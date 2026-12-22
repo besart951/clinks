@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'access.dart';
 import 'backend.dart';
+import 'domain/work_time.dart';
 import 'workspace.dart';
 import 'limits.g.dart';
 import 'strings.g.dart';

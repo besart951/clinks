@@ -1,3 +1,4 @@
+import type { VacationDecision } from '../data/vacations.ts';
 import type { OrderNoticeRepository } from '../data/order-notices.ts';
 import type { CapacityRepository } from '../data/spitex-capacity.ts';
 import type { ContractRepos } from '../data/contracts/repositories.ts';
@@ -63,6 +64,7 @@ export interface Backend {
 	mediaAssignments: MediaAssignmentRepository;
 	mediaSettings: MediaSettingsRepository;
 	orderNotices: OrderNoticeRepository;
+	vacations: VacationDecision;
 	capacity: CapacityRepository;
 	visitReserves: VisitReserveRepository;
 	booking: BookingAdminRepository;

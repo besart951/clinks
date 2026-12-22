@@ -22,7 +22,15 @@ import type { Services, Caller } from '../context.ts';
 import { issueBookingContract } from '../contracts/issue.ts';
 import { issueLink } from '../one-time.ts';
 
-import { availability, releaseExpired, conflict, inPractice, missing, type settings } from './catalog.ts';
+import {
+	vacationSlots,
+	availability,
+	releaseExpired,
+	conflict,
+	inPractice,
+	missing,
+	type settings,
+} from './catalog.ts';
 import { bookingPatient } from './patient.ts';
 import { sendCode, sendOutcome, visitSummary, type Visit } from './messages.ts';
 
@@ -166,6 +174,23 @@ async function complete(tx: Tx, services: Services, tenantId: string, config: Se
 		.forUpdate()
 		.execute();
 	if (locks.length !== hold.slots.length) throw expire();
+	// A vacation may have been approved since the hold was placed.
+	const away = await vacationSlots(
+		tx,
+		new Date(now.valueOf() - 86400000),
+		new Date(now.valueOf() + (config.maxHorizonDays + 2) * 86400000),
+	);
+	if (
+		locks.some((r) =>
+			away.some(
+				(v) =>
+					v.assigneeId === r.assigneeId &&
+					Date.parse(v.startsAt) < r.effectiveEnd.valueOf() &&
+					Date.parse(v.endsAt) > r.effectiveStart.valueOf(),
+			),
+		)
+	)
+		throw conflict();
 	for (const slot of hold.slots) {
 		const appointment = await tx
 			.insertInto('appointments')

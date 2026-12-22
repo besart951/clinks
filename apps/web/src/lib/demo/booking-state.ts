@@ -1,3 +1,4 @@
+import type { BusyInterval } from '@clinks/domain/booking';
 import type { Appointment } from '@clinks/domain/appointments';
 import { bookingStarterTypes, type PublicTimeSlot } from '@clinks/domain/booking';
 import { newId } from '@clinks/domain/ids';
@@ -114,6 +115,15 @@ export function newDemoBookingState(
 
 /** Dedicated tenant partitions for the single-file demo. The production adapter never constructs this store. */
 export class DemoBookingStore {
+	private away = new Map<string, BusyInterval[]>();
+	saveVacations(tenant: string, slots: BusyInterval[]) {
+		this.away.set(tenant, slots);
+		this.storage?.setItem('clinks.demo.vacations.' + tenant, JSON.stringify(slots));
+	}
+	vacations(tenant: string): BusyInterval[] {
+		const raw = this.storage?.getItem('clinks.demo.vacations.' + tenant);
+		return raw ? JSON.parse(raw) : (this.away.get(tenant) ?? []);
+	}
 	private memory = new Map<string, DemoBookingState>();
 	constructor(private storage: StorageLike | null) {}
 	read(tenantId: string): DemoBookingState | null {

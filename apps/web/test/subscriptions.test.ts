@@ -60,7 +60,8 @@ describe('workspace stream handles', () => {
 		const admin = scope(...administratorPermissions);
 		await select(admin);
 		assert.deepEqual(active, new Set(Object.values(syncGroups).flatMap((group) => [...group.streams])));
-		assert.equal(opened.length, 61);
+		assert.equal(opened.length, active.size);
+		assert.ok(active.has('vacation_requests'));
 		await Promise.all([select(null), select(admin), select(null)]);
 		assert.equal(active.size, 0);
 	});

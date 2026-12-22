@@ -1,3 +1,4 @@
+import { requestVacation } from './vacations.ts';
 import { reserveStaff } from './staff-lock.ts';
 import { assertPhysioIssuable } from './physio-billing.ts';
 import { checkVisitBilling, checkVisitInvoiceLink } from './visit-billing.ts';
@@ -117,7 +118,20 @@ export class SyncService {
 					await labelCatalogWrite(tx, table, op, roleCheck);
 				if (mode === 'upload') await checkPlannable(tx, table, op);
 				if (table === 'party_links') await partyLinkWrite(tx, op, roleCheck);
-				if (table === 'work_time_days') await reserveStaff(tx, tenantId, [claims.sub]);
+				if (table === 'vacation_requests') {
+					if (op.op !== 'PUT' || mode !== 'upload') throw forbidden();
+					const { fields, unknown } = uploadToFields(table, op.data ?? {});
+					if (unknown.length || (op.data?.status && op.data.status !== 'pending')) throw forbidden();
+					await requestVacation(tx, { tenantId, userId: claims.sub }, op.id, fields, caller);
+					continue;
+				}
+				if (workTimeTables.has(table)) {
+					const target =
+						table === 'work_time_weeks'
+							? await tx.selectFrom('work_time_weeks').select('userId').where('id', '=', op.id).executeTakeFirst()
+							: null;
+					await reserveStaff(tx, tenantId, [target?.userId ?? claims.sub]);
+				}
 				const decides =
 					workTimeTables.has(table) && (await workTimeWrite(tx, table, op, roleCheck, claims.sub)) === 'decide';
 				const careDecision =
@@ -613,6 +627,29 @@ async function workTimeWrite(
 	const fields = op.op === 'DELETE' ? {} : uploadToFields(table, op.data ?? {}).fields;
 	const merged = { ...stored, ...fields };
 	if (stored && fields.userId !== undefined && fields.userId !== stored.userId) throw forbidden();
+	if (table === 'work_time_days') {
+		if (
+			(stored?.kind === 'vacation' || merged.kind === 'vacation') &&
+			(!stored ||
+				op.op === 'DELETE' ||
+				merged.kind !== stored.kind ||
+				merged.half !== stored.half ||
+				merged.date !== stored.date)
+		)
+			throw forbidden();
+		if (
+			op.op !== 'DELETE' &&
+			typeof merged.date === 'string' &&
+			(await tx
+				.selectFrom('work_time_days')
+				.select('id')
+				.where('userId', '=', userId)
+				.where('date', '=', merged.date)
+				.where('id', '!=', op.id)
+				.executeTakeFirst())
+		)
+			throw new ApiError(409, 'error.ws.vacation.occupied');
+	}
 	if (table === 'work_time_weeks') {
 		const approver = check.grants('time.approve');
 		if (op.op === 'DELETE') {

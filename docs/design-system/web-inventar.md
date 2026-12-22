@@ -157,6 +157,7 @@ Die Pfade sind relativ zu `apps/web/src`. Jede Datei zählt einmal. Der letzte S
 | `lib/components/time/TargetTimeValue.svelte` | [#622](https://github.com/besart951/clinks/issues/622) | Pensum ändern | [1440 px](review/635/pensumgross-offen-1440.webp) | [390 px](review/635/pensum-offen-390.webp) |
 | `lib/components/time/TimePage.svelte` | [#622](https://github.com/besart951/clinks/issues/622) | Tagesdetails in der Woche | [1440 px](review/635/622-offen-1440.webp) | [390 px](review/635/622-offen-390.webp) |
 | `lib/components/time/TimePayroll.svelte` | [#622](https://github.com/besart951/clinks/issues/622) | Lohnexport | [1440 px](review/635/lohn-1440.webp) | [390 px](review/635/lohn-390.webp) |
+| `lib/components/time/VacationSheet.svelte` | [#778](https://github.com/besart951/clinks/issues/778) | Ferien eintragen | [1440 px](review/778/ferien-1440.webp) | [390 px](review/778/ferien-390.webp) |
 | `lib/components/time/TimeTeamSheet.svelte` | [#622](https://github.com/besart951/clinks/issues/622) | Zeitfreigabe pro Person | [1440 px](review/635/622Team-offen-1440.webp) | [390 px](review/635/622Team-offen-390.webp) |
 | `routes/(app)/finance/expenses/+page.svelte` | [#614](https://github.com/besart951/clinks/issues/614) | Ausgabe erfassen | [1440 px](review/635/614Ausgaben-offen-1440.webp) | [390 px](review/635/614Ausgaben-offen-390.webp) |
 | `routes/(app)/finance/invoices/[id]/+page.svelte` | [#612](https://github.com/besart951/clinks/issues/612) | Zahlung erfassen | [1440 px](review/635/612-offen-1440.webp) | [390 px](review/635/612-offen-390.webp) |

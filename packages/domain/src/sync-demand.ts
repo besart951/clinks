@@ -73,7 +73,7 @@ export const syncGroups = {
 	prescriptions: { anyOf: ['physio.read'], streams: ['prescriptions'] },
 	physio: { anyOf: ['physio.read'], streams: ['physio_notes'] },
 	blocks: { anyOf: hours, streams: ['work_time_blocks'] },
-	time: { anyOf: hours, streams: ['work_time_days', 'work_time_weeks', 'work_time_accounts'] },
+	time: { anyOf: hours, streams: ['work_time_days', 'work_time_weeks', 'work_time_accounts', 'vacation_requests'] },
 	targets: { anyOf: [...hours, 'contacts.read', 'team.manage'], streams: ['employee_target_times'] },
 	activity: { anyOf: ['audit.read'], streams: ['audit'] },
 	booking: { anyOf: ['booking.manage'], streams: ['booking_configuration'] },

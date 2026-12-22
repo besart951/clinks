@@ -1,3 +1,4 @@
+import { remoteVacations } from '../data/vacations.ts';
 import { remoteOrderNotices } from '../data/order-notices.ts';
 import { remoteCapacity } from '../data/spitex-capacity.ts';
 import { toast } from 'svelte-sonner';
@@ -67,6 +68,7 @@ export function createRemoteBackend(core: BackendCore, apiUrl: string): Backend 
 		mediaAssignments: remoteMediaAssignments(client),
 		mediaSettings: remoteMediaSettings(client),
 		orderNotices: remoteOrderNotices(client),
+		vacations: remoteVacations(client),
 		capacity: remoteCapacity(client),
 		visitReserves: remoteVisitReserve(client),
 		booking: remoteBookingAdmin(client),

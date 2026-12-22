@@ -587,6 +587,7 @@ export const work_time_days = new Table(
 		date: column.text,
 		kind: column.text,
 		half: column.integer,
+		vacation_request_id: column.text,
 		note: column.text,
 		extras: column.text,
 	},
@@ -621,6 +622,26 @@ export const employee_target_times = new Table(
 	{ indexes: { tenant: ['tenant_id'] } },
 );
 
+export const vacation_requests = new Table(
+	{
+		tenant_id: column.text,
+		revision: column.integer,
+		created_at: column.text,
+		updated_at: column.text,
+		user_id: column.text,
+		starts_on: column.text,
+		ends_on: column.text,
+		starts_pm: column.integer,
+		ends_am: column.integer,
+		note: column.text,
+		status: column.text,
+		reason: column.text,
+		decided_by: column.text,
+		decided_at: column.text,
+	},
+	{ indexes: { tenant: ['tenant_id'] } },
+);
+
 export const work_time_accounts = new Table(
 	{
 		tenant_id: column.text,
@@ -629,6 +650,8 @@ export const work_time_accounts = new Table(
 		updated_at: column.text,
 		user_id: column.text,
 		year: column.integer,
+		employed_from: column.text,
+		employed_until: column.text,
 		vacation_tenths: column.integer,
 		carryover_vacation_tenths: column.integer,
 		carryover_minutes: column.integer,
@@ -1015,4 +1038,4 @@ export const visit_link_contact_points = new Table({
 	is_primary: column.integer,
 });
 
-export const powerSyncSchema = new Schema({ parties, party_people, party_organizations, party_employments, party_contact_points, party_addresses, party_roles, client_facets, patient_facets, employee_facets, finance_facets, referrer_facets, party_links, appointments, folders, documents, invoices, physio_tariff_settings, expenses, tasks, contact_label_groups, contact_labels, contact_comments, task_comments, invoice_comments, mails, templates, campaigns, prescriptions, physio_notes, spitex_notes, time_entries, work_time_blocks, work_time_days, work_time_weeks, employee_target_times, work_time_accounts, care_orders, visit_services, care_months, care_goals, medications, vital_limits, vital_signs, wounds, wound_entries, spitex_visit_needs, spitex_week_releases, notifications, booking_settings, booking_types, booking_type_assignees, availability_rules, availability_overrides, sync_access, audit, users, memberships, visit_parties, visit_party_addresses, visit_party_contact_points, visit_links, visit_link_parties, visit_link_contact_points });
+export const powerSyncSchema = new Schema({ parties, party_people, party_organizations, party_employments, party_contact_points, party_addresses, party_roles, client_facets, patient_facets, employee_facets, finance_facets, referrer_facets, party_links, appointments, folders, documents, invoices, physio_tariff_settings, expenses, tasks, contact_label_groups, contact_labels, contact_comments, task_comments, invoice_comments, mails, templates, campaigns, prescriptions, physio_notes, spitex_notes, time_entries, work_time_blocks, work_time_days, work_time_weeks, employee_target_times, vacation_requests, work_time_accounts, care_orders, visit_services, care_months, care_goals, medications, vital_limits, vital_signs, wounds, wound_entries, spitex_visit_needs, spitex_week_releases, notifications, booking_settings, booking_types, booking_type_assignees, availability_rules, availability_overrides, sync_access, audit, users, memberships, visit_parties, visit_party_addresses, visit_party_contact_points, visit_links, visit_link_parties, visit_link_contact_points });

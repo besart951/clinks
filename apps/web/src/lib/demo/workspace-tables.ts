@@ -1,3 +1,4 @@
+import { vacationRules } from './vacations.ts';
 import { contractScopeAccess, type ContractScope } from '@clinks/domain/contracts';
 import { canPlanNeed, canPlanVisit } from '@clinks/domain/client-status';
 import type { MergePartiesResponse } from '@clinks/contracts/parties';
@@ -429,7 +430,37 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 				},
 			},
 			work_time_blocks: workTime.entry,
-			work_time_days: workTime.entry,
+			vacation_requests: vacationRules(db, context),
+			work_time_days: {
+				...workTime.entry,
+				check(before, after) {
+					workTime.entry.check(before, after);
+					if (
+						(before?.kind === 'vacation' || after.kind === 'vacation') &&
+						(!before ||
+							before.kind !== after.kind ||
+							before.date !== after.date ||
+							before.half !== after.half ||
+							before.vacationRequestId !== after.vacationRequestId)
+					)
+						throw mockError(context, 'forbidden', 'error.forbidden');
+					if (
+						db
+							.table('workDays')
+							.some(
+								(d) =>
+									d.tenantId === after.tenantId &&
+									d.userId === after.userId &&
+									d.id !== after.id &&
+									d.date === after.date,
+							)
+					)
+						throw mockError(context, 'conflict', 'error.ws.vacation.occupied');
+				},
+				keeps: (row) =>
+					row.kind === 'vacation' ? mockError(context, 'forbidden', 'error.forbidden') : workTime.entry.keeps(row),
+			},
+
 			work_time_weeks: {
 				label: (row) => row.weekStart,
 				allows: (row) => row.userId === context.actorId() || context.can('time.approve'),
