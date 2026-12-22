@@ -4,6 +4,7 @@ Source of truth for the phases. Agents tick a box in the same PR that finishes t
 checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (22.11.2026, not maintained):
 [CLinks – Startplan](https://claude.ai/artifact/KW3EbQXgVVeDmgv4ghtyeH).
 
+- [x] Physio-Videothek 8/9 · Persönliche Übungspläne gezielt aktualisieren. [#796](https://github.com/besart951/clinks/issues/796)
 - [x] Physio-Videothek 7/9 · Praxis-Abo für neue Trainings aktualisieren. [#795](https://github.com/besart951/clinks/issues/795)
 - [x] Physio-Videothek 6/9 · Die Fassung für die ganze Trainingseinheit festhalten. [#794](https://github.com/besart951/clinks/issues/794)
 - [x] Physio-Videothek 5/9 · Eine vollständige Fassung manuell freigeben. [#793](https://github.com/besart951/clinks/issues/793)

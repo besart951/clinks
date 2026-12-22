@@ -196,6 +196,27 @@ export function mockPlanDesk(db: WorkspaceCache, ctx: RequestContext): MediaAssi
 		} else {
 			const p = existing(id, input.revision);
 			if (!changePlan.safeParse(input).success) throw conflict();
+			if (input.action === 'updatePlaylist') {
+				if (scope !== 'physio' || !d.enabled || p.through < d.today) throw conflict();
+				const lib = library(db, d.area);
+				const prior = lib?.published.find((v) => v.id === input.previous && v.kind === 'playlist');
+				const next = d.options.find((v) => v.id === input.next && v.kind === 'playlist');
+				if (
+					!next ||
+					!prior ||
+					!lib?.published.some((v) => v.ownerId === prior.ownerId && v.id === next.id) ||
+					p.targets.some((t) => t.id === next.id)
+				)
+					throw conflict();
+				const pos = p.targets.findIndex((t) => t.id === input.previous);
+				if (pos < 0) throw conflict();
+				p.targets[pos] = next;
+				p.clips = clips(db, d.area, p.targets);
+				p.revision++;
+				const old = positions(d.area);
+				delete old[id];
+				prefs().write(positionSlot(d.area), old);
+			}
 			if (input.action === 'revoke') {
 				p.revoked = true;
 				p.revision++;
@@ -211,6 +232,29 @@ export function mockPlanDesk(db: WorkspaceCache, ctx: RequestContext): MediaAssi
 		prefs().write(slot(d.area), data);
 	}
 	return {
+		async updates(playlistId, cursor) {
+			const { tenantId } = allowedCaller(ctx, 'physio.media.assign');
+			const area = { tenantId, scope: 'physio' as const };
+			if (!ctx.can('physio.read') || !ctx.booked('physio')) throw mockError(ctx, 'forbidden', 'error.forbidden');
+			const lib = library(db, area);
+			const current = lib?.records.find((r) => r.id === playlistId)?.currentVersionId;
+			const rows = load(area)
+				.plans.filter((p) => !p.revoked && p.through >= localDay(db, area) && (!cursor || p.id > cursor))
+				.sort((a, b) => a.id.localeCompare(b.id))
+				.flatMap((p) =>
+					p.targets
+						.filter((t) => t.id !== current && lib?.published.some((v) => v.ownerId === playlistId && v.id === t.id))
+						.map((t) => ({
+							planId: p.id,
+							recipientId: p.recipient,
+							title: t.title,
+							revision: p.revision,
+							through: p.through,
+							previous: t.id,
+						})),
+				);
+			return { items: rows.slice(0, 50), cursor: rows.length > 50 ? rows[49]?.planId : undefined };
+		},
 		async desk(scope, id) {
 			const { data, area: _, ...d } = subject(scope, id);
 			return { ...d, plans: data.plans.filter((p) => p.recipient === id) };

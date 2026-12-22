@@ -22,7 +22,28 @@ export const newPlan = z.strictObject({
 	replaces: z.strictObject({ planId: id, revision: z.int().positive() }).optional(),
 });
 export type NewPlan = z.infer<typeof newPlan>;
+export const playlistUpdates = z.object({
+	items: z.array(
+		z.object({
+			planId: id,
+			recipientId: id,
+			revision: z.int().positive(),
+			title: z.string(),
+			through: z.iso.date(),
+			previous: id,
+		}),
+	),
+	cursor: id.optional(),
+});
+export type PlaylistUpdates = z.infer<typeof playlistUpdates>;
 export const changePlan = z.discriminatedUnion('action', [
+	z.strictObject({
+		operationId: id,
+		action: z.literal('updatePlaylist'),
+		revision: z.int().positive(),
+		previous: id,
+		next: id,
+	}),
 	z.strictObject({ operationId: id, action: z.literal('extend'), revision: z.int().positive(), through: z.iso.date() }),
 	z.strictObject({ operationId: id, action: z.literal('revoke'), revision: z.int().positive() }),
 	z.strictObject({ operationId: id, action: z.literal('resend'), revision: z.int().positive() }),

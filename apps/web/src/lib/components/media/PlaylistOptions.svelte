@@ -6,6 +6,7 @@
 	import EditorialMetadata from './EditorialMetadata.svelte';
 	import EditorialAccess from './EditorialAccess.svelte';
 	import EditorialBlock from './EditorialBlock.svelte';
+	import PlanUpdates from './PlanUpdates.svelte';
 	import StudioAssignment from './StudioAssignment.svelte';
 	import OfferManager from './OfferManager.svelte';
 	let { model, index, refresh }: { model: PlaylistDraft; index: EditorialIndex; refresh: () => Promise<void> } =
@@ -20,7 +21,7 @@
 		record: model.record,
 		changed: () => model.changed(),
 	});
-	let panel = $state<'assign' | 'offer'>();
+	let panel = $state<'assign' | 'offer' | 'updates'>();
 </script>
 
 <details class="text-sm space-y-3">
@@ -56,6 +57,14 @@
 			<Button variant="outline" size="sm" onclick={() => (panel = panel === 'assign' ? undefined : 'assign')}>
 				{workspace.t('ui.ws.studio.assign')}
 			</Button>
+			<Button
+				variant="ghost"
+				size="sm"
+				class="min-h-9 h-auto whitespace-normal"
+				onclick={() => (panel = panel === 'updates' ? undefined : 'updates')}
+			>
+				{workspace.t('ui.ws.physio_studio.updates')}
+			</Button>
 		{/if}
 		{#if live.draft.packageEligible && workspace.session.can('physio.media.sell')}
 			<Button variant="outline" size="sm" onclick={() => (panel = panel === 'offer' ? undefined : 'offer')}>
@@ -63,8 +72,11 @@
 			</Button>
 		{/if}
 	</div>
-	{#if panel === 'assign'}<StudioAssignment version={live.id} />{:else if panel === 'offer'}<OfferManager
-			scope="physio"
+	{#if panel === 'updates'}{#key live.id}<PlanUpdates
+				playlistId={model.id}
+				version={live.id}
+				title={live.draft.title}
+			/>{/key}{:else if panel === 'assign'}<StudioAssignment
 			version={live.id}
-		/>{/if}
+		/>{:else if panel === 'offer'}<OfferManager scope="physio" version={live.id} />{/if}
 {/if}

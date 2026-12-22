@@ -33553,6 +33553,206 @@
 				}
 			}
 		},
+		"/media/physio/playlists/{playlistId}/updates": {
+			"get": {
+				"tags": [
+					"personal media assignments"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "playlistId",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": false,
+						"name": "cursor",
+						"in": "query"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"planId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"recipientId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"revision": {
+														"type": "integer",
+														"exclusiveMinimum": 0
+													},
+													"title": {
+														"type": "string"
+													},
+													"through": {
+														"type": "string",
+														"format": "date"
+													},
+													"previous": {
+														"type": "string",
+														"format": "uuid"
+													}
+												},
+												"required": [
+													"planId",
+													"recipientId",
+													"revision",
+													"title",
+													"through",
+													"previous"
+												]
+											}
+										},
+										"cursor": {
+											"type": "string",
+											"format": "uuid"
+										}
+									},
+									"required": [
+										"items"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/media/{scope}/recipients/{recipientId}/plans": {
 			"get": {
 				"tags": [
@@ -34459,6 +34659,41 @@
 						"application/json": {
 							"schema": {
 								"oneOf": [
+									{
+										"type": "object",
+										"properties": {
+											"operationId": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"action": {
+												"type": "string",
+												"enum": [
+													"updatePlaylist"
+												]
+											},
+											"revision": {
+												"type": "integer",
+												"exclusiveMinimum": 0
+											},
+											"previous": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"next": {
+												"type": "string",
+												"format": "uuid"
+											}
+										},
+										"required": [
+											"operationId",
+											"action",
+											"revision",
+											"previous",
+											"next"
+										],
+										"additionalProperties": false
+									},
 									{
 										"type": "object",
 										"properties": {
