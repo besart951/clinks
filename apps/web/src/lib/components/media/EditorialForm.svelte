@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { newId } from '@clinks/domain/ids';
 	import EditorialStage from './EditorialStage.svelte';
 	import StudioAssignment from './StudioAssignment.svelte';
 	import OfferManager from './OfferManager.svelte';
@@ -90,7 +91,7 @@
 	export function add(mediaVersionId: string) {
 		panel = null;
 		access = false;
-		draft.entries = [...draft.entries, { mediaVersionId, pauseSeconds: 0, repetitions: 1 }];
+		draft.entries = [...draft.entries, { entryId: newId<string>(), mediaVersionId, pauseSeconds: 0, repetitions: 1 }];
 	}
 	let access = $state(false);
 	let panel = $state<'preview' | 'assignment' | 'offer' | null>(null);

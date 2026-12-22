@@ -1,4 +1,4 @@
-import { viewerText } from '@clinks/contracts/media-editorial';
+import { entryText, viewerText } from '@clinks/contracts/media-editorial';
 import { exampleClip } from './media-examples.ts';
 import { publicOffer, type PublicOffer } from '@clinks/contracts/media-offers';
 import { moduleBooked } from '@clinks/domain/permissions';
@@ -63,7 +63,16 @@ export function projectDemoCatalog(db: WorkspaceCache, prefs: Preferences) {
 				if (d.freePlayback && kind === 'playlist')
 					for (const e of d.entries) {
 						const clip = getClip(e.mediaVersionId);
-						if (clip) clips.push({ ...clip, pauseSeconds: e.pauseSeconds, repetitions: e.repetitions });
+						if (clip)
+							clips.push({
+								...clip,
+								...entryText(
+									{ ...clip, language: lib?.published.find((p) => p.id === e.mediaVersionId)?.draft.language ?? 'de' },
+									e,
+								),
+								pauseSeconds: e.pauseSeconds,
+								repetitions: e.repetitions,
+							});
 						else restrictedEntries++;
 					}
 				return {

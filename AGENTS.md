@@ -95,6 +95,7 @@ test data, correct findings and review the updated images before submitting the 
 
 ## Phases
 
+- [x] Physio-Videothek 1/9 · Übungen pro Playlist speichern. [#789](https://github.com/besart951/clinks/issues/789)
 - [x] Videothek · Playlists in zwei Schritten, Entwurf beim Tabwechsel, direkt bearbeitbare Karten, Körperregionen und vier Textsprachen pro Fassung. [#787](https://github.com/besart951/clinks/issues/787)
 - [x] Physio · Videothek mit Playlist-Karten, Titelbildern, geschützter Vorschau, Einstellungen und Zuweisung direkt am Inhalt. [#785](https://github.com/besart951/clinks/issues/785)
 - [x] Kompakte Kontaktdetails mit aufklappbaren Karten, direkter Bearbeitung, Kopieren und rollenabhängiger Versicherung. [#574](https://github.com/besart951/clinks/issues/574)

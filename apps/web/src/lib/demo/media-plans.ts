@@ -1,4 +1,4 @@
-import { viewerText } from '@clinks/contracts/media-editorial';
+import { entryText, viewerText } from '@clinks/contracts/media-editorial';
 import { exampleClip } from './media-examples.ts';
 import { mediaPermission, type MediaScope } from '@clinks/domain/media';
 import { daysBetween } from '@clinks/domain/dates';
@@ -57,9 +57,7 @@ function clips(db: WorkspaceCache, ctx: ViewerContext, targets: PlanDesk['option
 				...exampleClip(v.draft.sourceVersionId),
 				versionId: v.id,
 				cover: v.draft.cover,
-				title: v.draft.title,
-				translations: viewerText(v.draft.translations, true),
-				instructions: v.draft.instructions,
+				...entryText(v.draft, i),
 				playlistVersionId: t.kind === 'video' ? null : t.id,
 				pauseSeconds: i.pauseSeconds,
 				repetitions: i.repetitions,

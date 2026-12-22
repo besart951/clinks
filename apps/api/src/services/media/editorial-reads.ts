@@ -5,6 +5,7 @@ import type { MediaAction, MediaScope } from '@clinks/domain/media';
 import {
 	editorialDetails,
 	regions,
+	type EditorialDetails,
 	type EditorialIndex,
 	type EditorialKind,
 	type EditorialRecord,
@@ -109,6 +110,9 @@ export async function readEditorialIndex(tx: Tx, tenantId: string, scope: MediaS
 		'packageEligible',
 		sql<string | null>`details ->> 'sourceVersionId'`.as('sourceVersionId'),
 		sql<string | null>`details ->> 'cover'`.as('cover'),
+		sql<string>`details ->> 'instructions'`.as('instructions'),
+		sql<EditorialDetails['translations']>`details -> 'translations'`.as('translations'),
+		sql<EditorialDetails['fields']>`details -> 'fields'`.as('fields'),
 		sql<string>`details ->> 'title'`.as('title'),
 		sql<string>`details ->> 'language'`.as('language'),
 	] as const;

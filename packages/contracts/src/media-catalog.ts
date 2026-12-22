@@ -40,6 +40,7 @@ export const catalogClip = z.object({
 	translations: viewerTranslations,
 	title: z.string(),
 	instructions: z.string(),
+	entryId: z.uuidv7().optional(),
 	pauseSeconds: z.int().nonnegative(),
 	repetitions: z.int().positive(),
 });
