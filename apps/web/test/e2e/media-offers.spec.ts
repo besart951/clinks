@@ -26,7 +26,7 @@ test(
 		await page.getByLabel('Dauer in Tagen').fill('10');
 		for (const width of [1440, 390, 320, 844]) {
 			await page.setViewportSize({ width, height: width === 844 ? 390 : 800 });
-			const form = page.locator('form');
+			const form = page.locator('form').filter({ has: page.getByLabel('Angebotsname') });
 			await expect(form).toBeVisible();
 			expect(
 				await form.evaluate(

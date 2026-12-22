@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ContentLanguage from './ContentLanguage.svelte';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Video from '@lucide/svelte/icons/video';
 	import ListVideo from '@lucide/svelte/icons/list-video';
@@ -20,17 +21,17 @@
 		$props();
 	const lang = useMediaLanguage(),
 		t = lang.t;
-	let detail = $state<CatalogDetail | null>(null),
+	let original = $state<CatalogDetail | null>(null),
 		repo: CatalogRepo,
 		error = $state(false),
 		active = $state<'full' | 'trailer' | null>(null);
 	async function load() {
 		active = null;
-		detail = null;
+		original = null;
 		error = false;
 		try {
 			repo = await publicMediaRepository(tenantId, scope);
-			detail = await repo.detail(kind, id);
+			original = await repo.detail(kind, id);
 		} catch {
 			error = true;
 		}
@@ -44,6 +45,7 @@
 			? fresh.trailer?.versionId === video
 			: fresh.free && fresh.clips.some((c) => c.versionId === video);
 	}
+	const detail = $derived(original && lang.localize(original));
 </script>
 
 <svelte:head>
@@ -63,6 +65,8 @@
 		<MediaLanguage />
 	</header>
 	{#if detail}
+		{#if detail.translations || detail.clips.some((c) => c.translations) || detail.trailer?.translations}<ContentLanguage
+			/>{/if}
 		<article class="grid min-w-0 grid-cols-1 gap-3 rounded-(--detail-radius) border bg-card p-3 sm:p-4">
 			<h1 class="flex min-w-0 items-start gap-2 text-xl font-semibold leading-snug sm:text-2xl">
 				{#if kind === 'playlist'}<ListVideo
@@ -124,7 +128,9 @@
 							scope,
 							...(kind === 'playlist' && active === 'full' ? { playlistVersionId: id } : {}),
 						}}
-						clips={active === 'trailer' && detail.trailer ? [detail.trailer] : detail.clips}
+						clips={(active === 'trailer' && detail.trailer ? [detail.trailer] : detail.clips).map((c) =>
+							lang.localize(c),
+						)}
 						{t}
 						canPreviewDemo={allowed}
 						showTitle={kind === 'playlist'}

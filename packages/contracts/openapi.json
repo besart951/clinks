@@ -2047,6 +2047,83 @@
 														"maxLength": 48000,
 														"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
 													},
+													"translations": {
+														"type": "object",
+														"properties": {
+															"de": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"fr": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"it": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"en": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															}
+														}
+													},
 													"title": {
 														"type": "string"
 													},
@@ -2212,6 +2289,83 @@
 											"maxLength": 48000,
 											"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
 										},
+										"translations": {
+											"type": "object",
+											"properties": {
+												"de": {
+													"type": "object",
+													"properties": {
+														"title": {
+															"type": "string",
+															"maxLength": 240
+														},
+														"instructions": {
+															"type": "string",
+															"maxLength": 5000
+														}
+													},
+													"required": [
+														"title",
+														"instructions"
+													],
+													"additionalProperties": false
+												},
+												"fr": {
+													"type": "object",
+													"properties": {
+														"title": {
+															"type": "string",
+															"maxLength": 240
+														},
+														"instructions": {
+															"type": "string",
+															"maxLength": 5000
+														}
+													},
+													"required": [
+														"title",
+														"instructions"
+													],
+													"additionalProperties": false
+												},
+												"it": {
+													"type": "object",
+													"properties": {
+														"title": {
+															"type": "string",
+															"maxLength": 240
+														},
+														"instructions": {
+															"type": "string",
+															"maxLength": 5000
+														}
+													},
+													"required": [
+														"title",
+														"instructions"
+													],
+													"additionalProperties": false
+												},
+												"en": {
+													"type": "object",
+													"properties": {
+														"title": {
+															"type": "string",
+															"maxLength": 240
+														},
+														"instructions": {
+															"type": "string",
+															"maxLength": 5000
+														}
+													},
+													"required": [
+														"title",
+														"instructions"
+													],
+													"additionalProperties": false
+												}
+											}
+										},
 										"title": {
 											"type": "string"
 										},
@@ -2247,6 +2401,83 @@
 														],
 														"maxLength": 48000,
 														"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+													},
+													"translations": {
+														"type": "object",
+														"properties": {
+															"de": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"fr": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"it": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"en": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															}
+														}
 													},
 													"title": {
 														"type": "string"
@@ -2289,6 +2520,83 @@
 													],
 													"maxLength": 48000,
 													"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+												},
+												"translations": {
+													"type": "object",
+													"properties": {
+														"de": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																}
+															},
+															"required": [
+																"title",
+																"instructions"
+															],
+															"additionalProperties": false
+														},
+														"fr": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																}
+															},
+															"required": [
+																"title",
+																"instructions"
+															],
+															"additionalProperties": false
+														},
+														"it": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																}
+															},
+															"required": [
+																"title",
+																"instructions"
+															],
+															"additionalProperties": false
+														},
+														"en": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																}
+															},
+															"required": [
+																"title",
+																"instructions"
+															],
+															"additionalProperties": false
+														}
+													}
 												},
 												"title": {
 													"type": "string"
@@ -4848,6 +5156,83 @@
 															"maxLength": 48000,
 															"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
 														},
+														"translations": {
+															"type": "object",
+															"properties": {
+																"de": {
+																	"type": "object",
+																	"properties": {
+																		"title": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"instructions": {
+																			"type": "string",
+																			"maxLength": 5000
+																		}
+																	},
+																	"required": [
+																		"title",
+																		"instructions"
+																	],
+																	"additionalProperties": false
+																},
+																"fr": {
+																	"type": "object",
+																	"properties": {
+																		"title": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"instructions": {
+																			"type": "string",
+																			"maxLength": 5000
+																		}
+																	},
+																	"required": [
+																		"title",
+																		"instructions"
+																	],
+																	"additionalProperties": false
+																},
+																"it": {
+																	"type": "object",
+																	"properties": {
+																		"title": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"instructions": {
+																			"type": "string",
+																			"maxLength": 5000
+																		}
+																	},
+																	"required": [
+																		"title",
+																		"instructions"
+																	],
+																	"additionalProperties": false
+																},
+																"en": {
+																	"type": "object",
+																	"properties": {
+																		"title": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"instructions": {
+																			"type": "string",
+																			"maxLength": 5000
+																		}
+																	},
+																	"required": [
+																		"title",
+																		"instructions"
+																	],
+																	"additionalProperties": false
+																}
+															}
+														},
 														"title": {
 															"type": "string"
 														}
@@ -4876,6 +5261,83 @@
 															],
 															"maxLength": 48000,
 															"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+														},
+														"translations": {
+															"type": "object",
+															"properties": {
+																"de": {
+																	"type": "object",
+																	"properties": {
+																		"title": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"instructions": {
+																			"type": "string",
+																			"maxLength": 5000
+																		}
+																	},
+																	"required": [
+																		"title",
+																		"instructions"
+																	],
+																	"additionalProperties": false
+																},
+																"fr": {
+																	"type": "object",
+																	"properties": {
+																		"title": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"instructions": {
+																			"type": "string",
+																			"maxLength": 5000
+																		}
+																	},
+																	"required": [
+																		"title",
+																		"instructions"
+																	],
+																	"additionalProperties": false
+																},
+																"it": {
+																	"type": "object",
+																	"properties": {
+																		"title": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"instructions": {
+																			"type": "string",
+																			"maxLength": 5000
+																		}
+																	},
+																	"required": [
+																		"title",
+																		"instructions"
+																	],
+																	"additionalProperties": false
+																},
+																"en": {
+																	"type": "object",
+																	"properties": {
+																		"title": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"instructions": {
+																			"type": "string",
+																			"maxLength": 5000
+																		}
+																	},
+																	"required": [
+																		"title",
+																		"instructions"
+																	],
+																	"additionalProperties": false
+																}
+															}
 														},
 														"title": {
 															"type": "string"
@@ -20650,6 +21112,191 @@
 													},
 													"additionalProperties": false
 												},
+												"translations": {
+													"type": "object",
+													"properties": {
+														"de": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																},
+																"fields": {
+																	"type": "object",
+																	"properties": {
+																		"bodyRegion": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"equipment": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"exerciseGoal": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"trainingTopic": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"audience": {
+																			"type": "string",
+																			"maxLength": 240
+																		}
+																	},
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"title",
+																"instructions",
+																"fields"
+															],
+															"additionalProperties": false
+														},
+														"fr": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																},
+																"fields": {
+																	"type": "object",
+																	"properties": {
+																		"bodyRegion": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"equipment": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"exerciseGoal": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"trainingTopic": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"audience": {
+																			"type": "string",
+																			"maxLength": 240
+																		}
+																	},
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"title",
+																"instructions",
+																"fields"
+															],
+															"additionalProperties": false
+														},
+														"it": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																},
+																"fields": {
+																	"type": "object",
+																	"properties": {
+																		"bodyRegion": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"equipment": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"exerciseGoal": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"trainingTopic": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"audience": {
+																			"type": "string",
+																			"maxLength": 240
+																		}
+																	},
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"title",
+																"instructions",
+																"fields"
+															],
+															"additionalProperties": false
+														},
+														"en": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																},
+																"fields": {
+																	"type": "object",
+																	"properties": {
+																		"bodyRegion": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"equipment": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"exerciseGoal": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"trainingTopic": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"audience": {
+																			"type": "string",
+																			"maxLength": 240
+																		}
+																	},
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"title",
+																"instructions",
+																"fields"
+															],
+															"additionalProperties": false
+														}
+													}
+												},
 												"captions": {
 													"type": "string",
 													"maxLength": 125000
@@ -20961,6 +21608,191 @@
 												},
 												"additionalProperties": false
 											},
+											"translations": {
+												"type": "object",
+												"properties": {
+													"de": {
+														"type": "object",
+														"properties": {
+															"title": {
+																"type": "string",
+																"maxLength": 240
+															},
+															"instructions": {
+																"type": "string",
+																"maxLength": 5000
+															},
+															"fields": {
+																"type": "object",
+																"properties": {
+																	"bodyRegion": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"equipment": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"exerciseGoal": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"trainingTopic": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"audience": {
+																		"type": "string",
+																		"maxLength": 240
+																	}
+																},
+																"additionalProperties": false
+															}
+														},
+														"required": [
+															"title",
+															"instructions",
+															"fields"
+														],
+														"additionalProperties": false
+													},
+													"fr": {
+														"type": "object",
+														"properties": {
+															"title": {
+																"type": "string",
+																"maxLength": 240
+															},
+															"instructions": {
+																"type": "string",
+																"maxLength": 5000
+															},
+															"fields": {
+																"type": "object",
+																"properties": {
+																	"bodyRegion": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"equipment": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"exerciseGoal": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"trainingTopic": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"audience": {
+																		"type": "string",
+																		"maxLength": 240
+																	}
+																},
+																"additionalProperties": false
+															}
+														},
+														"required": [
+															"title",
+															"instructions",
+															"fields"
+														],
+														"additionalProperties": false
+													},
+													"it": {
+														"type": "object",
+														"properties": {
+															"title": {
+																"type": "string",
+																"maxLength": 240
+															},
+															"instructions": {
+																"type": "string",
+																"maxLength": 5000
+															},
+															"fields": {
+																"type": "object",
+																"properties": {
+																	"bodyRegion": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"equipment": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"exerciseGoal": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"trainingTopic": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"audience": {
+																		"type": "string",
+																		"maxLength": 240
+																	}
+																},
+																"additionalProperties": false
+															}
+														},
+														"required": [
+															"title",
+															"instructions",
+															"fields"
+														],
+														"additionalProperties": false
+													},
+													"en": {
+														"type": "object",
+														"properties": {
+															"title": {
+																"type": "string",
+																"maxLength": 240
+															},
+															"instructions": {
+																"type": "string",
+																"maxLength": 5000
+															},
+															"fields": {
+																"type": "object",
+																"properties": {
+																	"bodyRegion": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"equipment": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"exerciseGoal": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"trainingTopic": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"audience": {
+																		"type": "string",
+																		"maxLength": 240
+																	}
+																},
+																"additionalProperties": false
+															}
+														},
+														"required": [
+															"title",
+															"instructions",
+															"fields"
+														],
+														"additionalProperties": false
+													}
+												}
+											},
 											"captions": {
 												"type": "string",
 												"maxLength": 125000
@@ -21136,6 +21968,191 @@
 														}
 													},
 													"additionalProperties": false
+												},
+												"translations": {
+													"type": "object",
+													"properties": {
+														"de": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																},
+																"fields": {
+																	"type": "object",
+																	"properties": {
+																		"bodyRegion": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"equipment": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"exerciseGoal": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"trainingTopic": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"audience": {
+																			"type": "string",
+																			"maxLength": 240
+																		}
+																	},
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"title",
+																"instructions",
+																"fields"
+															],
+															"additionalProperties": false
+														},
+														"fr": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																},
+																"fields": {
+																	"type": "object",
+																	"properties": {
+																		"bodyRegion": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"equipment": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"exerciseGoal": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"trainingTopic": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"audience": {
+																			"type": "string",
+																			"maxLength": 240
+																		}
+																	},
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"title",
+																"instructions",
+																"fields"
+															],
+															"additionalProperties": false
+														},
+														"it": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																},
+																"fields": {
+																	"type": "object",
+																	"properties": {
+																		"bodyRegion": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"equipment": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"exerciseGoal": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"trainingTopic": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"audience": {
+																			"type": "string",
+																			"maxLength": 240
+																		}
+																	},
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"title",
+																"instructions",
+																"fields"
+															],
+															"additionalProperties": false
+														},
+														"en": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																},
+																"fields": {
+																	"type": "object",
+																	"properties": {
+																		"bodyRegion": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"equipment": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"exerciseGoal": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"trainingTopic": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"audience": {
+																			"type": "string",
+																			"maxLength": 240
+																		}
+																	},
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"title",
+																"instructions",
+																"fields"
+															],
+															"additionalProperties": false
+														}
+													}
 												},
 												"captions": {
 													"type": "string",
@@ -21409,6 +22426,13 @@
 													"language",
 													"durationSeconds"
 												]
+											}
+										},
+										"regions": {
+											"type": "array",
+											"items": {
+												"type": "string",
+												"maxLength": 240
 											}
 										},
 										"publicCatalog": {
@@ -21869,6 +22893,191 @@
 													},
 													"additionalProperties": false
 												},
+												"translations": {
+													"type": "object",
+													"properties": {
+														"de": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																},
+																"fields": {
+																	"type": "object",
+																	"properties": {
+																		"bodyRegion": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"equipment": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"exerciseGoal": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"trainingTopic": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"audience": {
+																			"type": "string",
+																			"maxLength": 240
+																		}
+																	},
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"title",
+																"instructions",
+																"fields"
+															],
+															"additionalProperties": false
+														},
+														"fr": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																},
+																"fields": {
+																	"type": "object",
+																	"properties": {
+																		"bodyRegion": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"equipment": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"exerciseGoal": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"trainingTopic": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"audience": {
+																			"type": "string",
+																			"maxLength": 240
+																		}
+																	},
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"title",
+																"instructions",
+																"fields"
+															],
+															"additionalProperties": false
+														},
+														"it": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																},
+																"fields": {
+																	"type": "object",
+																	"properties": {
+																		"bodyRegion": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"equipment": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"exerciseGoal": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"trainingTopic": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"audience": {
+																			"type": "string",
+																			"maxLength": 240
+																		}
+																	},
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"title",
+																"instructions",
+																"fields"
+															],
+															"additionalProperties": false
+														},
+														"en": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																},
+																"fields": {
+																	"type": "object",
+																	"properties": {
+																		"bodyRegion": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"equipment": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"exerciseGoal": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"trainingTopic": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"audience": {
+																			"type": "string",
+																			"maxLength": 240
+																		}
+																	},
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"title",
+																"instructions",
+																"fields"
+															],
+															"additionalProperties": false
+														}
+													}
+												},
 												"captions": {
 													"type": "string",
 													"maxLength": 125000
@@ -22227,6 +23436,191 @@
 														}
 													},
 													"additionalProperties": false
+												},
+												"translations": {
+													"type": "object",
+													"properties": {
+														"de": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																},
+																"fields": {
+																	"type": "object",
+																	"properties": {
+																		"bodyRegion": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"equipment": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"exerciseGoal": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"trainingTopic": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"audience": {
+																			"type": "string",
+																			"maxLength": 240
+																		}
+																	},
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"title",
+																"instructions",
+																"fields"
+															],
+															"additionalProperties": false
+														},
+														"fr": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																},
+																"fields": {
+																	"type": "object",
+																	"properties": {
+																		"bodyRegion": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"equipment": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"exerciseGoal": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"trainingTopic": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"audience": {
+																			"type": "string",
+																			"maxLength": 240
+																		}
+																	},
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"title",
+																"instructions",
+																"fields"
+															],
+															"additionalProperties": false
+														},
+														"it": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																},
+																"fields": {
+																	"type": "object",
+																	"properties": {
+																		"bodyRegion": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"equipment": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"exerciseGoal": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"trainingTopic": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"audience": {
+																			"type": "string",
+																			"maxLength": 240
+																		}
+																	},
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"title",
+																"instructions",
+																"fields"
+															],
+															"additionalProperties": false
+														},
+														"en": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																},
+																"fields": {
+																	"type": "object",
+																	"properties": {
+																		"bodyRegion": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"equipment": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"exerciseGoal": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"trainingTopic": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"audience": {
+																			"type": "string",
+																			"maxLength": 240
+																		}
+																	},
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"title",
+																"instructions",
+																"fields"
+															],
+															"additionalProperties": false
+														}
+													}
 												},
 												"captions": {
 													"type": "string",
@@ -30626,6 +32020,83 @@
 														"maxLength": 48000,
 														"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
 													},
+													"translations": {
+														"type": "object",
+														"properties": {
+															"de": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"fr": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"it": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"en": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															}
+														}
+													},
 													"title": {
 														"type": "string"
 													}
@@ -30689,6 +32160,83 @@
 																	"maxLength": 48000,
 																	"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
 																},
+																"translations": {
+																	"type": "object",
+																	"properties": {
+																		"de": {
+																			"type": "object",
+																			"properties": {
+																				"title": {
+																					"type": "string",
+																					"maxLength": 240
+																				},
+																				"instructions": {
+																					"type": "string",
+																					"maxLength": 5000
+																				}
+																			},
+																			"required": [
+																				"title",
+																				"instructions"
+																			],
+																			"additionalProperties": false
+																		},
+																		"fr": {
+																			"type": "object",
+																			"properties": {
+																				"title": {
+																					"type": "string",
+																					"maxLength": 240
+																				},
+																				"instructions": {
+																					"type": "string",
+																					"maxLength": 5000
+																				}
+																			},
+																			"required": [
+																				"title",
+																				"instructions"
+																			],
+																			"additionalProperties": false
+																		},
+																		"it": {
+																			"type": "object",
+																			"properties": {
+																				"title": {
+																					"type": "string",
+																					"maxLength": 240
+																				},
+																				"instructions": {
+																					"type": "string",
+																					"maxLength": 5000
+																				}
+																			},
+																			"required": [
+																				"title",
+																				"instructions"
+																			],
+																			"additionalProperties": false
+																		},
+																		"en": {
+																			"type": "object",
+																			"properties": {
+																				"title": {
+																					"type": "string",
+																					"maxLength": 240
+																				},
+																				"instructions": {
+																					"type": "string",
+																					"maxLength": 5000
+																				}
+																			},
+																			"required": [
+																				"title",
+																				"instructions"
+																			],
+																			"additionalProperties": false
+																		}
+																	}
+																},
 																"title": {
 																	"type": "string"
 																}
@@ -30717,6 +32265,83 @@
 																	],
 																	"maxLength": 48000,
 																	"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+																},
+																"translations": {
+																	"type": "object",
+																	"properties": {
+																		"de": {
+																			"type": "object",
+																			"properties": {
+																				"title": {
+																					"type": "string",
+																					"maxLength": 240
+																				},
+																				"instructions": {
+																					"type": "string",
+																					"maxLength": 5000
+																				}
+																			},
+																			"required": [
+																				"title",
+																				"instructions"
+																			],
+																			"additionalProperties": false
+																		},
+																		"fr": {
+																			"type": "object",
+																			"properties": {
+																				"title": {
+																					"type": "string",
+																					"maxLength": 240
+																				},
+																				"instructions": {
+																					"type": "string",
+																					"maxLength": 5000
+																				}
+																			},
+																			"required": [
+																				"title",
+																				"instructions"
+																			],
+																			"additionalProperties": false
+																		},
+																		"it": {
+																			"type": "object",
+																			"properties": {
+																				"title": {
+																					"type": "string",
+																					"maxLength": 240
+																				},
+																				"instructions": {
+																					"type": "string",
+																					"maxLength": 5000
+																				}
+																			},
+																			"required": [
+																				"title",
+																				"instructions"
+																			],
+																			"additionalProperties": false
+																		},
+																		"en": {
+																			"type": "object",
+																			"properties": {
+																				"title": {
+																					"type": "string",
+																					"maxLength": 240
+																				},
+																				"instructions": {
+																					"type": "string",
+																					"maxLength": 5000
+																				}
+																			},
+																			"required": [
+																				"title",
+																				"instructions"
+																			],
+																			"additionalProperties": false
+																		}
+																	}
 																},
 																"title": {
 																	"type": "string"

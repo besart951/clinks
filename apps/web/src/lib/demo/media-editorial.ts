@@ -3,6 +3,7 @@ import { affectedMockPlans } from './media-plans.ts';
 import { mediaPermission, mediaProfiles, type MediaScope } from '@clinks/domain/media';
 import { newId } from '@clinks/domain/ids';
 import {
+	regions,
 	writeEditorial,
 	type EditorialKind,
 	type EditorialDetails,
@@ -67,7 +68,9 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 	) {
 		const allowed: readonly string[] = mediaProfiles[scope].fields;
 		if (
-			Object.keys(d.fields).some((key) => !allowed.includes(key)) ||
+			[d, ...Object.values(d.translations ?? {})].some((text) =>
+				Object.keys(text.fields).some((key) => !allowed.includes(key)),
+			) ||
 			d.categories.some(
 				(cid) => !lib.categories.some((c) => c.id === cid && (!c.archived || previous?.categories.includes(cid))),
 			)
@@ -123,6 +126,12 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 					sources,
 					categories,
 					publicCatalog,
+					regions: regions(
+						records.flatMap(({ draft }) => [
+							draft.fields.bodyRegion,
+							...Object.values(draft.translations ?? {}).map((t) => t.fields.bodyRegion),
+						]),
+					),
 					records: records.map(({ draft, ...r }) => ({
 						...r,
 						cover: draft.cover,

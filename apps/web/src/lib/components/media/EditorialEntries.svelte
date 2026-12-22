@@ -99,7 +99,7 @@
 		</SortableList>{:else}<p
 			class="text-muted-foreground rounded-lg border border-dashed px-4 py-4 text-center text-xs"
 		>
-			{workspace.t('ui.ws.editorial.entries_empty')}
+			{workspace.t('ui.ws.studio.queue_empty')}
 		</p>{/if}
 	{#if adding}<div
 			class="bg-muted/30 flex min-w-0 animate-[rise_var(--dur-2)_var(--ease-out)] items-center gap-2 rounded-xl border p-2"

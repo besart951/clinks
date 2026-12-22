@@ -1,3 +1,4 @@
+import { viewerText } from '@clinks/contracts/media-editorial';
 import { exampleClip } from './media-examples.ts';
 import { publicOffer, type PublicOffer } from '@clinks/contracts/media-offers';
 import { moduleBooked } from '@clinks/domain/permissions';
@@ -44,6 +45,7 @@ export function projectDemoCatalog(db: WorkspaceCache, prefs: Preferences) {
 						versionId: id,
 						cover: p.draft.cover,
 						title: p.draft.title,
+						translations: viewerText(p.draft.translations, true),
 						instructions: p.draft.instructions,
 						repetitions: 1,
 						pauseSeconds: 0,
@@ -69,6 +71,7 @@ export function projectDemoCatalog(db: WorkspaceCache, prefs: Preferences) {
 					kind,
 					cover: d.cover,
 					title: d.title,
+					translations: viewerText(d.translations, d.freePlayback),
 					language: d.language,
 					free: d.freePlayback,
 					poster: false,
@@ -143,12 +146,16 @@ export function demoCatalog(prefs: Preferences, tenantId: string, scope: MediaSc
 					(r) =>
 						(!query.language || r.language === query.language) &&
 						(!query.category || r.categories.includes(query.category)) &&
-						r.title.toLocaleLowerCase().includes(query.q.toLocaleLowerCase()),
+						[r.title, ...Object.values(r.translations ?? {}).map((t) => t.title)].some((title) =>
+							title.toLocaleLowerCase().includes(query.q.toLocaleLowerCase()),
+						),
 				);
 			const start = (query.page - 1) * pageSize;
 			return {
 				...header,
-				items: rows.slice(start, start + pageSize).map((r) => catalogItem.parse(r)),
+				items: rows
+					.slice(start, start + pageSize)
+					.map((r) => catalogItem.parse({ ...r, translations: viewerText(r.translations) })),
 				nextPage: rows.length > start + pageSize ? query.page + 1 : null,
 			};
 		},

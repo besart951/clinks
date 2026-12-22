@@ -4,18 +4,14 @@
 	import OfferManager from './OfferManager.svelte';
 	import Eye from '@lucide/svelte/icons/eye';
 
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-
 	import { actionBar } from '@clinks/ui/kit/action-bar';
 	import EditorialBlock from './EditorialBlock.svelte';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 
-	import { Textarea } from '@clinks/ui/components/ui/textarea';
-	import Chip from '#lib/components/common/Chip.svelte';
-
-	import PropertyChips from '#lib/components/common/PropertyChips.svelte';
-	import { mediaProfiles, mediaPermission } from '@clinks/domain/media';
+	import EditorialMetadata from './EditorialMetadata.svelte';
+	import { EditorialCopy } from '#lib/features/media/editorial-copy.svelte';
+	import { mediaPermission } from '@clinks/domain/media';
 	import { fieldMode } from '@clinks/domain/field-mode';
 	import {
 		editorialDetails,
@@ -23,8 +19,8 @@
 		type EditorialIndex,
 		type EditorialRecord,
 	} from '@clinks/contracts/media-editorial';
-	import type { EditorialEntry } from '#lib/features/media/editorial-entry';
-	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
+	import type { EditorialEntry, EditorialCard } from '#lib/features/media/editorial-entry';
+
 	import EditorialAccess from './EditorialAccess.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
 	import EditorialHeading from './EditorialHeading.svelte';
@@ -69,16 +65,33 @@
 			)
 			.map((v) => ({ value: v.id, label: v.draft.title, detail: v.id.slice(-8) })),
 	);
-	const fieldLabel = (name: string) => 'ui.ws.editorial.' + name.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
 	const uid = $props.id();
-
-	const properties = $derived(
-		mediaProfiles[scope].fields.map((field) => ({
-			key: field,
-			label: workspace.t(fieldLabel(field)),
-			value: draft.fields[field],
-		})),
-	);
+	const copy = untrack(() => new EditorialCopy(() => draft, entry.locale));
+	const creating = $derived(kind === 'playlist' && !record);
+	export function language() {
+		return copy.locale;
+	}
+	export function card(): EditorialCard {
+		return {
+			title: copy.text.title,
+			rename: (title: string) => copy.update({ title }),
+			busy,
+			show: async (where: 'access' | 'queue') => {
+				if (creating) return;
+				access = where === 'access';
+				await tick();
+				document.getElementById(uid + '-options')?.scrollIntoView({ block: 'center' });
+			},
+		};
+	}
+	export function occurrences(id: string) {
+		return draft.entries.filter((row) => row.mediaVersionId === id).length;
+	}
+	export function add(mediaVersionId: string) {
+		panel = null;
+		access = false;
+		draft.entries = [...draft.entries, { mediaVersionId, pauseSeconds: 0, repetitions: 1 }];
+	}
 	let access = $state(false);
 	let panel = $state<'preview' | 'assignment' | 'offer' | null>(null);
 	let stage = $state<EditorialStage>();
@@ -86,21 +99,23 @@
 		return panel === 'preview';
 	}
 	export function draftCard(): EditorialIndex['records'][number] | null {
-		if (!dirty) return null;
+		if (!dirty && copy.original) return null;
 		const { cover, publicListing, freePlayback, personalEligible, packageEligible } = draft;
 		return {
 			id,
 			kind,
-			title: draft.title || workspace.t('ui.ws.editorial.title_placeholder'),
+			title:
+				copy.text.title ||
+				workspace.t(kind === 'playlist' ? 'ui.ws.studio.playlist_title' : 'ui.ws.editorial.title_placeholder'),
 			cover,
 			publicListing,
 			freePlayback,
 			personalEligible,
 			packageEligible,
-			unpublished: true,
+			unpublished: dirty || !!index.records.find((r) => r.id === id)?.unpublished,
 			count: draft.entries.length,
 			revision: record?.revision ?? 0,
-			currentVersionId: null,
+			currentVersionId: record?.currentVersionId ?? null,
 			blocked: record?.blocked ?? false,
 		};
 	}
@@ -138,38 +153,47 @@
 </script>
 
 <div class="grid min-w-0 grid-cols-1 gap-3">
-	<div class="flex flex-wrap items-center gap-2">
-		{#if scope === 'physio'}<Button
-				variant="outline"
-				size="sm"
-				disabled={busy}
-				aria-pressed={panel === 'preview'}
-				onclick={() => (panel = panel === 'preview' ? null : 'preview')}
-			>
-				<Eye />{workspace.t(panel === 'preview' ? 'ui.ws.studio.back' : 'ui.ws.studio.view')}
-			</Button>{/if}
-		{#if panel !== 'preview'}
-			{#if assign}<Button
+	{#if !creating}<div class="flex flex-wrap items-center gap-2">
+			{#if scope === 'physio'}<Button
+					variant="outline"
 					size="sm"
-					variant={panel === 'assignment' ? 'secondary' : 'outline'}
-					aria-expanded={panel === 'assignment'}
-					onclick={() => (panel = panel === 'assignment' ? null : 'assignment')}
+					disabled={busy}
+					aria-pressed={panel === 'preview'}
+					onclick={() => (panel = panel === 'preview' ? null : 'preview')}
 				>
-					{workspace.t('ui.ws.studio.assign')}
+					<Eye />{workspace.t(panel === 'preview' ? 'ui.ws.studio.back' : 'ui.ws.studio.view')}
 				</Button>{/if}
-			{#if sell}<Button
-					size="sm"
-					variant={panel === 'offer' ? 'secondary' : 'outline'}
-					aria-expanded={panel === 'offer'}
-					onclick={() => (panel = panel === 'offer' ? null : 'offer')}
-				>
-					{workspace.t('ui.ws.studio.offer')}
-				</Button>{/if}
-		{/if}
-	</div>
+			{#if panel !== 'preview'}
+				{#if assign}<Button
+						size="sm"
+						variant={panel === 'assignment' ? 'secondary' : 'outline'}
+						aria-expanded={panel === 'assignment'}
+						onclick={() => (panel = panel === 'assignment' ? null : 'assignment')}
+					>
+						{workspace.t('ui.ws.studio.assign')}
+					</Button>{/if}
+				{#if sell}<Button
+						size="sm"
+						variant={panel === 'offer' ? 'secondary' : 'outline'}
+						aria-expanded={panel === 'offer'}
+						onclick={() => (panel = panel === 'offer' ? null : 'offer')}
+					>
+						{workspace.t('ui.ws.studio.offer')}
+					</Button>{/if}
+			{/if}
+		</div>{/if}
 	{#if panel === 'preview'}
 		<p role="status" class="text-muted-foreground text-sm">{workspace.t('ui.ws.studio.preview_note')}</p>
-		<EditorialStage {entry} {draft} {videos} mode="preview" />
+		<EditorialStage
+			{entry}
+			draft={{
+				...draft,
+				title: copy.text.title || draft.title,
+				instructions: copy.text.instructions || draft.instructions,
+			}}
+			{videos}
+			mode="preview"
+		/>
 	{:else}
 		{#if panel}
 			<div class="grid min-w-0 gap-3 rounded-xl border bg-card p-4">
@@ -187,109 +211,58 @@
 			onsubmit={save}
 		>
 			{#if canEdit}<fieldset class="grid min-w-0" disabled={busy}>
+					<legend class="sr-only">{workspace.t('ui.ws.editorial.' + kind)}</legend>
 					<EditorialHeading
-						{kind}
-						bind:draft
-						{record}
+						{copy}
+						{entry}
 						published={!!live && !dirty && !index.records.find((r) => r.id === id)?.unpublished}
 					/>
-					<div
-						class="grid grid-cols-1 min-w-0 items-start gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,3fr)_minmax(21rem,2fr)]"
-					>
-						<div class="grid min-w-0 grid-cols-1 gap-3">
-							<EditorialStage bind:this={stage} {entry} bind:draft {videos} mode="edit" /><label
-								for="{uid}-instructions"
-								class="sr-only"
-							>
-								{workspace.t('ui.ws.editorial.instructions')}
-							</label>
-							<!-- field-sizing: the text box grows with the instructions instead of scrolling in a fixed frame. -->
-							<Textarea
-								id="{uid}-instructions"
-								bind:value={draft.instructions}
-								maxlength={5000}
-								placeholder={workspace.t('ui.ws.editorial.instructions_placeholder')}
-								class="hover:border-input text-muted-foreground focus-visible:text-foreground max-h-[16lh] min-h-[2lh] w-full resize-none border-transparent bg-transparent px-1.5 py-1 leading-relaxed shadow-none dark:bg-transparent"
-							/>
+					{#if !copy.original && !draft.title.trim()}<p class="text-sm px-4 pb-2 text-destructive">
+							{workspace.t('ui.ws.studio.original_required', {
+								language:
+									new Intl.DisplayNames([workspace.i18n.locale], { type: 'language' }).of(copy.primary) ?? copy.primary,
+							})}
+						</p>{/if}
+					{#if !creating}<div
+							class="grid grid-cols-1 min-w-0 items-start gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(21rem,2fr)_minmax(0,3fr)]"
+						>
+							<div id="{uid}-options" class="grid min-w-0 grid-cols-1 gap-4">
+								{#if kind === 'playlist'}
+									<ToggleChoice
+										choice={{
+											id: uid + '-tab',
+											label: workspace.t('ui.ws.editorial.playlist'),
+											look: 'segmented',
+											quiet: true,
+											options: [
+												{ value: 'queue', label: workspace.t('ui.ws.studio.queue') },
+												{ value: 'access', label: workspace.t('ui.ws.editorial.access') },
+											],
+										}}
+										value={access ? 'access' : 'queue'}
+										onchange={(v) => (access = v === 'access')}
+									/>
+								{/if}
+								{#if kind === 'playlist' && !access}<div>
+										<EditorialEntries jump={(i) => stage?.jump(i)} bind:entries={draft.entries} {videos} />
+									</div>{:else}
+									<div class="grid min-w-0 gap-4">
+										<EditorialAccess bind:draft trailers={trailerOptions} />
 
-							<div class="grid min-w-0 gap-3 border-t pt-3">
-								<PropertyChips
-									items={properties}
-									onchange={(key, value) => (draft.fields = { ...draft.fields, [key]: value })}
-								/>
-								{#if index.categories.length}<div class="grid min-w-0">
-										<div class="flex min-w-0 flex-wrap items-center gap-1.5">
-											{#each draft.categories as cid (cid)}
-												{@const name = index.categories.find((c) => c.id === cid)?.name ?? ''}
-												<Chip
-													remove={{
-														label: workspace.t('ui.ws.editorial.chip_remove', { label: name }),
-														run: () => (draft.categories = draft.categories.filter((i) => i !== cid)),
-													}}
-												>
-													{name}
-												</Chip>
-											{/each}
-											<SearchPicker
-												value=""
-												size="sm"
-												class="w-auto max-w-full rounded-full border-dashed"
-												label={workspace.t('ui.ws.media.categories')}
-												placeholder={workspace.t('ui.ws.editorial.add_category')}
-												options={index.categories
-													.filter((c) => !c.archived && !draft.categories.includes(c.id))
-													.map((c) => ({ value: c.id, label: c.name }))}
-												onchange={(cid) => {
-													draft.categories = [...draft.categories, cid];
-												}}
-											/>
-										</div>
+										<EditorialPreview {draft} {index} {kind} blocked={record?.blocked ?? false} />
 									</div>{/if}
-								{#if kind === 'video'}<details class="group min-w-0">
-										<summary
-											class="text-muted-foreground hover:text-foreground flex min-h-8 w-fit cursor-pointer list-none items-center gap-1 rounded-md text-xs font-medium [&::-webkit-details-marker]:hidden"
-										>
-											<ChevronRight aria-hidden="true" class="size-4 shrink-0 group-open:rotate-90" />
-											{workspace.t('ui.ws.editorial.captions')}
-										</summary>
-										<label for="{uid}-captions" class="sr-only">{workspace.t('ui.ws.editorial.captions')}</label>
-										<Textarea
-											id="{uid}-captions"
-											class="mt-2 max-h-[14lh] font-mono text-xs"
-											bind:value={draft.captions}
-											maxlength={125000}
-											placeholder="WEBVTT"
-										/>
-									</details>{/if}
+							</div>
+							<div class="grid min-w-0 grid-cols-1 gap-3">
+								<EditorialStage
+									bind:this={stage}
+									{entry}
+									bind:draft
+									{videos}
+									mode="edit"
+								/>{#key copy.locale}<EditorialMetadata {entry} {copy} bind:draft {index} />{/key}
 							</div>
 						</div>
-						<div class="grid min-w-0 grid-cols-1 gap-4">
-							{#if kind === 'playlist'}
-								<ToggleChoice
-									choice={{
-										id: uid + '-tab',
-										label: workspace.t('ui.ws.editorial.playlist'),
-										look: 'segmented',
-										quiet: true,
-										options: [
-											{ value: 'queue', label: workspace.t('ui.ws.studio.queue') },
-											{ value: 'access', label: workspace.t('ui.ws.editorial.access') },
-										],
-									}}
-									value={access ? 'access' : 'queue'}
-									onchange={(v) => (access = v === 'access')}
-								/>
-							{/if}
-							{#if kind === 'playlist' && !access}<div>
-									<EditorialEntries jump={(i) => stage?.jump(i)} bind:entries={draft.entries} {videos} />
-								</div>{:else}
-								<div class="grid min-w-0 gap-4">
-									<EditorialAccess bind:draft trailers={trailerOptions} />
-
-									<EditorialPreview {draft} {index} {kind} blocked={record?.blocked ?? false} />
-								</div>{/if}
-						</div>
-					</div>
+					{/if}
 				</fieldset>{:else}<div class="grid min-w-0 gap-4 p-3 sm:p-4">
 					<EditorialStage {entry} {draft} {videos} mode="read" /><EditorialValues {scope} {kind} {draft} {index} />
 					<EditorialPreview {draft} {index} {kind} blocked={record?.blocked ?? false} />
@@ -307,13 +280,13 @@
 					{:else}{workspace.t('ui.ws.editorial.ready')}{/if}
 				</p>
 				<div class="ms-auto flex flex-wrap justify-end gap-2">
-					{#if record && canPublish}
+					{#if record && canPublish && !dirty}
 						{#if record.blocked}
 							<Button
 								type="button"
 								variant="ghost"
 								size="sm"
-								disabled={busy || dirty}
+								disabled={busy}
 								onclick={() =>
 									act(async () => {
 										if (record)
@@ -323,14 +296,17 @@
 								{workspace.t('ui.ws.editorial.unblock')}
 							</Button>
 						{:else if record.currentVersionId}
-							<EditorialBlock {entry} disabled={busy || dirty} {done} />
+							<EditorialBlock {entry} disabled={busy} {done} />
 						{/if}{/if}
 					{#if canEdit && dirty}<Button
 							type="button"
 							variant="ghost"
 							size="sm"
 							disabled={busy}
-							onclick={() => (draft = structuredClone($state.snapshot(record?.draft ?? entry.initial)))}
+							onclick={() => {
+								draft = structuredClone($state.snapshot(record?.draft ?? entry.initial));
+								copy.locale = copy.primary;
+							}}
 						>
 							{workspace.t('ui.ws.editorial.discard')}
 						</Button>{/if}
@@ -338,14 +314,14 @@
 							type="submit"
 							size="sm"
 							variant={record && !dirty ? 'outline' : 'default'}
-							disabled={busy || !dirty}
+							disabled={busy || !dirty || !draft.title.trim()}
 						>
 							{workspace.t('ui.save')}
 						</Button>{/if}
-					{#if record && canPublish}<Button
+					{#if record && canPublish && !dirty}<Button
 							type="button"
 							size="sm"
-							disabled={busy || dirty || record.blocked}
+							disabled={busy || record.blocked || (kind === 'playlist' && !draft.entries.length)}
 							onclick={() =>
 								act(async () => {
 									if (record) await done(await workspace.mediaEditorial.publish(scope, kind, id, record.revision));

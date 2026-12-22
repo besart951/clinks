@@ -4,6 +4,7 @@ import { asTenantSystem, inScope, type Tx } from '@clinks/db/scope';
 import type { MediaAction, MediaScope } from '@clinks/domain/media';
 import {
 	editorialDetails,
+	regions,
 	type EditorialIndex,
 	type EditorialKind,
 	type EditorialRecord,
@@ -64,6 +65,7 @@ export function editorialSources(tx: Tx, tenantId: string, scope: MediaScope) {
 }
 export async function readEditorialIndex(tx: Tx, tenantId: string, scope: MediaScope): Promise<EditorialIndex> {
 	const records: EditorialIndex['records'] = [];
+	const suggestions: (string | null)[] = [];
 	const published: EditorialIndex['published'] = [];
 	for (const kind of ['video', 'playlist'] as const) {
 		const versions = kind === 'video' ? sql`media_version_publications` : sql`media_playlist_versions`;
@@ -79,6 +81,11 @@ export async function readEditorialIndex(tx: Tx, tenantId: string, scope: MediaS
 				sql<boolean>`not exists (select from ${versions} p where p.id=current_version_id and draft=p.details)`.as(
 					'unpublished',
 				),
+				sql<
+					(string | null)[]
+				>`array(select draft->'fields'->>'bodyRegion' union all select value->'fields'->>'bodyRegion' from jsonb_each(draft->'translations'))`.as(
+					'regions',
+				),
 				sql<string>`draft ->> 'title'`.as('title'),
 				sql<string | null>`draft->>'cover'`.as('cover'),
 				sql<number>`jsonb_array_length(draft->'entries')`.as('count'),
@@ -88,7 +95,12 @@ export async function readEditorialIndex(tx: Tx, tenantId: string, scope: MediaS
 			])
 			.orderBy('updatedAt', 'desc')
 			.execute();
-		records.push(...drafts.map((r) => ({ ...r, kind })));
+		records.push(
+			...drafts.map(({ regions, ...r }) => {
+				suggestions.push(...regions);
+				return { ...r, kind };
+			}),
+		);
 	}
 	const vis = [
 		'publicListing',
@@ -141,7 +153,14 @@ export async function readEditorialIndex(tx: Tx, tenantId: string, scope: MediaS
 		.where('tenantId', '=', tenantId)
 		.where('scope', '=', scope)
 		.executeTakeFirst();
-	return { sources, records, published, categories, publicCatalog: config?.publicCatalog ?? false };
+	return {
+		regions: regions(suggestions),
+		sources,
+		records,
+		published,
+		categories,
+		publicCatalog: config?.publicCatalog ?? false,
+	};
 }
 export async function readPublishedCaptions(
 	tx: Tx,

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ContentLanguage from './ContentLanguage.svelte';
 	import ClipQueue from './ClipQueue.svelte';
 	import CirclePlay from '@lucide/svelte/icons/circle-play';
 	import Play from '@lucide/svelte/icons/play';
@@ -9,6 +10,8 @@
 	import type { MediaViewerRepository } from '#lib/data/media-viewer';
 	import { mediaNotice } from '#lib/features/media/public-language';
 	import type { PublicBookingLocale } from '#lib/features/booking/public-locale.svelte';
+	import { useMediaLanguage } from '#lib/features/media/public-language';
+	const language = useMediaLanguage();
 	import { Button } from '@clinks/ui/components/ui/button';
 	import MediaPlayer from './MediaPlayer.svelte';
 	let { viewer, repo, lang }: { viewer: ViewerSummary; repo: MediaViewerRepository; lang: PublicBookingLocale } =
@@ -66,7 +69,13 @@
 {#if failure !== null}<p role="alert">{mediaNotice(failure, t)}</p>
 	<Button variant="outline" onclick={refresh}>{t('ui.ws.media_plan.refresh')}</Button>
 {:else if ready}
-	{#each plans as p (p.id)}
+	{#if plans.some((p) => [...p.targets, ...p.clips].some((c) => c.translations))}<ContentLanguage />{/if}
+	{#each plans as original (original.id)}
+		{@const p = {
+			...original,
+			clips: original.clips.map((c) => language.localize(c)),
+			targets: original.targets.map((t) => language.localize(t)),
+		}}
 		{@const title = p.targets.map((t) => t.title).join(' · ')}
 		{@const resume = p.clips[p.position?.index ?? 0]}
 		<article class="grid min-w-0 grid-cols-1 gap-3 rounded-(--detail-radius) border bg-card p-3 sm:p-4">
