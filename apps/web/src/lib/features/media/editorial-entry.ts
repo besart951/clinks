@@ -3,6 +3,7 @@ import type { MediaScope } from '@clinks/domain/media';
 
 /** The video or playlist open in the editorial form: where it lives, what it is, its draft and its saved record. */
 export interface EditorialEntry {
+	changed?: () => void;
 	scope: MediaScope;
 	kind: EditorialKind;
 	id: string;

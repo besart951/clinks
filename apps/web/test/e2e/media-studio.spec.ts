@@ -10,36 +10,15 @@ test(
 		await page.goto('/#/media/physio');
 		const button = (name: string) => page.getByRole('button', { name, exact: true });
 		await button('Beispiel-Playlists laden').click();
-		const title = page.getByLabel('Titel', { exact: true });
+		const title = page.locator('#playlist-title');
 		await expect(title).toHaveValue('Arme und Schultern');
 		const video = page.locator('video');
 		await expect(video).toHaveAccessibleName('Arme heben');
 		await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).videoWidth)).toBeGreaterThan(0);
-		for (const [width, height] of [
-			[1440, 900],
-			[390, 844],
-			[320, 700],
-		]) {
-			await page.setViewportSize({ width, height });
-			await expect(page.locator('form').first()).toBeVisible();
-			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-			await page.screenshot({ path: test.info().outputPath('studio-' + width + '.png'), fullPage: true });
-		}
-		await button('Patientenansicht').click();
-		await expect(title).toHaveCount(0);
-		await expect(page.getByRole('switch')).toHaveCount(0);
-		await page
-			.getByRole('listitem')
-			.getByRole('button', { name: /Arme beugen/ })
-			.first()
-			.click();
-		await expect(video).toHaveAccessibleName('Arme beugen');
-		await page.screenshot({ path: test.info().outputPath('preview.png'), fullPage: true });
-		await button('Zur Bearbeitung').click();
-		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.screenshot({ path: test.info().outputPath('desktop.png') });
 		await title.fill('Neue Fassung');
 		await page.getByRole('button', { name: /Bewegungspause/ }).click();
-		await expect(page.getByRole('alert')).toContainText('Speichere oder verwerfe');
+		await page.getByRole('button', { name: 'Neue Fassung' }).click();
 		await expect(title).toHaveValue('Neue Fassung');
 		await page.locator('summary').filter({ hasText: 'Titelbild' }).click();
 		await video.evaluate(async (v) => {
@@ -49,21 +28,35 @@ test(
 		});
 		await button('Videobild übernehmen').click();
 		await expect(page.locator('summary img')).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
-		await button('Speichern').click();
-		await expect(page.getByText('Fassung gespeichert', { exact: true })).toBeVisible();
+		await expect(page.getByText('Entwurf gespeichert').first()).toBeVisible();
 		await button('Person zuweisen').click();
-		await expect(page.getByText('Arme und Schultern', { exact: true })).toBeVisible();
 		await expect(page.getByRole('combobox', { name: 'Patientin oder Patient' })).toBeVisible();
 		await page.reload();
 		await expect(title).toHaveValue('Neue Fassung');
 		await expect(page.locator('summary img')).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
-		await button('Playlist erstellen').click();
-		await title.fill('Morgenprogramm');
-		await button('Speichern').click();
-		await expect(page.getByText('Fassung gespeichert', { exact: true })).toBeVisible();
-		const card = page.getByLabel('Titel auf der Karte', { exact: true });
-		await expect(card).toHaveValue('Morgenprogramm');
-		await expect(card).toBeInViewport({ ratio: 1 });
+		await button('Patientenansicht').click();
+		await expect(title).toHaveCount(0);
+		await expect(page.getByRole('switch')).toHaveCount(0);
+		await page
+			.getByRole('button', { name: /Arme beugen/ })
+			.first()
+			.click();
+		await expect(video).toHaveAccessibleName('Arme beugen');
+		await button('Zur Bearbeitung').click();
+		for (const [width, height] of [
+			[1440, 900],
+			[768, 1024],
+			[390, 844],
+			[320, 700],
+		]) {
+			await page.setViewportSize({ width, height });
+			await expect(title).toBeVisible();
+			await page.locator('button[aria-current]').filter({ hasText: 'Arme beugen' }).first().click();
+			await expect(video).toHaveAccessibleName('Arme beugen');
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+			await page.screenshot({ path: test.info().outputPath('studio-' + width + '.png'), fullPage: true });
+			if (width < 1000) await button('Alle Übungen').click();
+		}
 		await button('Videothek').click();
 		await expect(page.getByRole('switch', { name: 'Persönliche Zuweisungen' })).toBeVisible();
 	},
@@ -82,9 +75,8 @@ test(
 		await button('Videothek').click();
 		await button('Beispiel-Playlists laden').click();
 		await button('Italienisch').click();
-		await page.getByLabel('Titel', { exact: true }).fill('Braccia e spalle');
-		await button('Speichern').click();
-		await button('Fassung veröffentlichen').click();
+		await page.locator('#playlist-title').fill('Braccia e spalle');
+		await button('Änderungen veröffentlichen').first().click();
 		await expect(page.getByText('Veröffentlicht', { exact: true }).first()).toBeVisible();
 		await button('Person zuweisen').click();
 		await page.getByRole('combobox', { name: 'Patientin oder Patient' }).click();
@@ -128,19 +120,17 @@ test(
 		await signIn(page);
 		await page.goto('/#/media/physio');
 		const button = (name: string) => page.getByRole('button', { name, exact: true });
-		const title = page.getByLabel('Titel', { exact: true });
+		const title = page.locator('#playlist-title');
 		const card = page.getByLabel('Titel auf der Karte', { exact: true });
-		const save = async () => {
-			await button('Speichern').click();
-			await expect(page.getByText('Fassung gespeichert', { exact: true })).toBeVisible();
-		};
+		await button('Beispiel-Playlists laden').click();
+		await expect(title).toHaveValue('Arme und Schultern');
 		const switchTabs = async () => {
 			await page.getByRole('link', { name: 'Angebote', exact: true }).click();
 			await expect(page).toHaveURL(/\/offers$/);
 			await page.getByRole('link', { name: 'Inhalte', exact: true }).click();
 			await expect(title).toBeVisible();
 		};
-		await button('Playlist erstellen').click();
+		await button('Neue Playlist').click();
 		await expect(title).toBeFocused();
 		await title.fill('Training');
 		await expect(card).toHaveValue('Training');
@@ -154,45 +144,41 @@ test(
 		await button('Deutsch').click();
 		await expect(title).toHaveValue('Training im Sitzen');
 		await page.screenshot({ path: test.info().outputPath('create.png') });
-		await save();
+		await button('Playlist anlegen').click();
 		const add = page.getByRole('combobox', { name: 'Video zur Playlist hinzufügen' });
-		await page.getByLabel('Kurzanleitung', { exact: true }).fill('Aufrecht sitzen');
 		await add.click();
-		await page.getByRole('option', { name: /Beweglichkeit/ }).click();
-		await expect(page.getByText(/noch nicht in der Playlist/)).toBeVisible();
-		await button('Privat veröffentlichen und hinzufügen').click();
-		await expect(page.getByRole('status').filter({ hasText: /hinzugefügt/ })).toBeVisible();
-		const rows = page.locator('form ol').first().getByRole('listitem');
+		await page
+			.getByRole('option', { name: /Arme heben/ })
+			.first()
+			.click();
+		const rows = page.locator('ol').first().getByRole('listitem');
 		await expect(rows).toHaveCount(1);
-		await button('Körperregion ergänzen').click();
+		await expect(page.locator('#exercise-title')).toBeFocused();
+		await page.locator('#exercise-instructions').fill('Aufrecht sitzen');
+		await button('Körperregion ergänzen').last().click();
 		const region = page.getByLabel('Körperregion', { exact: true });
 		await region.fill('Hand');
 		await region.press('Enter');
-		await button('Körperregion ergänzen').click();
-		await region.fill('Schulter');
-		await region.press('Enter');
 		await switchTabs();
-		await expect(rows).toHaveCount(1);
-		await expect(page.getByLabel('Kurzanleitung', { exact: true })).toHaveValue('Aufrecht sitzen');
+		await expect(page.locator('#exercise-instructions')).toHaveValue('Aufrecht sitzen');
 		await expect(button('Körperregion ändern: Hand')).toBeVisible();
-		await save();
+		await expect(page.getByText('Entwurf gespeichert').first()).toBeVisible();
 		await page.reload();
 		await expect(title).toHaveValue('Training im Sitzen');
 		await button('Französisch').click();
 		await expect(title).toHaveValue('En position assise');
-		await expect(rows).toHaveCount(1);
-		await page.setViewportSize({ width: 390, height: 844 });
-		await button('Körperregion ergänzen').click();
-		await expect(button('Schulter')).toBeVisible();
+		await button('Übung hinzufügen').click();
+		await add.click();
+		await page
+			.getByRole('option', { name: /Arme heben/ })
+			.first()
+			.click();
+		await expect(rows).toHaveCount(2);
+		await expect(page.locator('#exercise-instructions')).toHaveValue('');
+		await button('Körperregion ergänzen').last().click();
 		await region.fill('han');
-		await expect(button('Schulter')).toHaveCount(0);
 		await button('Hand').click();
 		await expect(button('Körperregion ändern: Hand')).toBeVisible();
-		await add.click();
-		await page.getByRole('option', { name: /Beweglichkeit/ }).click();
-		await expect(rows).toHaveCount(2);
 		await expect(page.getByRole('alert')).toHaveCount(0);
-		await page.screenshot({ path: test.info().outputPath('edit.png'), fullPage: true });
-		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 	},
 );

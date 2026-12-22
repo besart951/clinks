@@ -299,40 +299,42 @@
 			{#if session?.demo && !context.preview}<p class="text-sm text-muted-foreground">
 					{t('ui.media.player.demo')}
 				</p>{/if}
-			{#if selected.instructions}<p class="whitespace-pre-line break-words">{selected.instructions}</p>{/if}
-			<div
-				class="flex flex-wrap gap-2 [&_button]:h-auto [&_button]:min-h-11 [&_button]:max-w-full [&_button]:whitespace-normal"
-			>
-				{#if clips.length > 1}<Button
-						type="button"
-						variant="outline"
-						disabled={index === 0}
-						onclick={() => move(index - 1, false)}
-					>
-						<ArrowLeft aria-hidden="true" />{t('ui.media.player.previous')}
-					</Button>{/if}
-				<Button
-					type="button"
-					variant="outline"
-					disabled={error || loading}
-					onclick={() => {
-						clearTimeout(pauseTimer);
-						repeat = 0;
-						video.currentTime = 0;
-						void video.play().catch(() => {});
-					}}
+			{#if !context.editing}{#if selected.instructions}<p class="whitespace-pre-line break-words">
+						{selected.instructions}
+					</p>{/if}
+				<div
+					class="flex flex-wrap gap-2 [&_button]:h-auto [&_button]:min-h-11 [&_button]:max-w-full [&_button]:whitespace-normal"
 				>
-					<Repeat aria-hidden="true" />{t('ui.media.player.repeat')}
-				</Button>
-				{#if clips.length > 1}<Button
+					{#if clips.length > 1}<Button
+							type="button"
+							variant="outline"
+							disabled={index === 0}
+							onclick={() => move(index - 1, false)}
+						>
+							<ArrowLeft aria-hidden="true" />{t('ui.media.player.previous')}
+						</Button>{/if}
+					<Button
 						type="button"
 						variant="outline"
-						disabled={index + 1 >= clips.length}
-						onclick={() => move(index + 1, false)}
+						disabled={error || loading}
+						onclick={() => {
+							clearTimeout(pauseTimer);
+							repeat = 0;
+							video.currentTime = 0;
+							void video.play().catch(() => {});
+						}}
 					>
-						{t('ui.media.player.next')}<ArrowRight aria-hidden="true" />
-					</Button>{/if}
-			</div>
+						<Repeat aria-hidden="true" />{t('ui.media.player.repeat')}
+					</Button>
+					{#if clips.length > 1}<Button
+							type="button"
+							variant="outline"
+							disabled={index + 1 >= clips.length}
+							onclick={() => move(index + 1, false)}
+						>
+							{t('ui.media.player.next')}<ArrowRight aria-hidden="true" />
+						</Button>{/if}
+				</div>{/if}
 		</section>
 		{#if queue}<ClipQueue {clips} current={index} select={jump} />{/if}
 	</div>

@@ -22,6 +22,7 @@
 		const fields = { ...copy.text.fields, [key]: value };
 		if (!value) delete fields[key as keyof typeof fields];
 		copy.update({ fields });
+		entry.changed?.();
 	}
 	const fieldLabel = (name: string) => 'ui.ws.editorial.' + name.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
 	const uid = $props.id();
@@ -44,7 +45,10 @@
 <Textarea
 	id="{uid}-instructions"
 	value={copy.text.instructions}
-	oninput={(e) => copy.update({ instructions: e.currentTarget.value })}
+	oninput={(e) => {
+		copy.update({ instructions: e.currentTarget.value });
+		entry.changed?.();
+	}}
 	maxlength={5000}
 	placeholder={workspace.t('ui.ws.editorial.instructions_placeholder')}
 	class="hover:border-input text-muted-foreground focus-visible:text-foreground max-h-[16lh] min-h-[2lh] w-full resize-none border-transparent bg-transparent px-1.5 py-1 leading-relaxed shadow-none dark:bg-transparent"
@@ -64,7 +68,10 @@
 					<Chip
 						remove={{
 							label: workspace.t('ui.ws.editorial.chip_remove', { label: name }),
-							run: () => (draft.categories = draft.categories.filter((i) => i !== cid)),
+							run: () => {
+								draft.categories = draft.categories.filter((i) => i !== cid);
+								entry.changed?.();
+							},
 						}}
 					>
 						{name}
@@ -81,6 +88,7 @@
 						.map((c) => ({ value: c.id, label: c.name }))}
 					onchange={(cid) => {
 						draft.categories = [...draft.categories, cid];
+						entry.changed?.();
 					}}
 				/>
 			</div>

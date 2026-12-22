@@ -48,6 +48,7 @@ export function viewerText(translations: ViewerTranslations | null, instructions
 export const playlistEntry = z.strictObject({
 	entryId: uuid.optional(),
 	texts: viewerTranslations,
+	regions: short.optional(),
 	mediaVersionId: uuid,
 	pauseSeconds: z.int().min(0).max(3600),
 	repetitions: z.int().min(1).max(100),

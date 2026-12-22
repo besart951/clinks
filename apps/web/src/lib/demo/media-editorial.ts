@@ -130,6 +130,7 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 					regions: regions(
 						records.flatMap(({ draft }) => [
 							draft.fields.bodyRegion,
+							...draft.entries.map((e) => e.regions),
 							...Object.values(draft.translations ?? {}).map((t) => t.fields.bodyRegion),
 						]),
 					),

@@ -463,6 +463,7 @@ test(
 		await signIn(page);
 		await page.setViewportSize({ width: 768, height: 1024 });
 		await page.goto('/#/media/physio');
+		await page.getByRole('button', { name: 'Videos verwalten' }).click();
 		await page.getByRole('combobox', { name: 'Verarbeitetes Video wählen' }).click();
 		await page
 			.getByRole('option', { name: /Beweglichkeit/ })

@@ -14,6 +14,7 @@ test(
 		const catalogUrl = await page.getByRole('link', { name: 'Öffentliche Videothek öffnen' }).getAttribute('href');
 		expect(catalogUrl).toBeTruthy();
 		await page.goto('/#/media/physio');
+		await page.getByRole('button', { name: 'Videos verwalten' }).click();
 		await page.getByRole('combobox', { name: 'Verarbeitetes Video wählen' }).click();
 		await page.getByRole('option', { name: /Beweglichkeit/ }).click();
 		await page.getByRole('button', { name: 'Französisch', exact: true }).click();

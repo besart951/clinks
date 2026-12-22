@@ -21413,6 +21413,10 @@
 																	}
 																}
 															},
+															"regions": {
+																"type": "string",
+																"maxLength": 240
+															},
 															"mediaVersionId": {
 																"type": "string",
 																"format": "uuid"
@@ -21990,6 +21994,10 @@
 																}
 															}
 														},
+														"regions": {
+															"type": "string",
+															"maxLength": 240
+														},
 														"mediaVersionId": {
 															"type": "string",
 															"format": "uuid"
@@ -22431,6 +22439,10 @@
 																		"additionalProperties": false
 																	}
 																}
+															},
+															"regions": {
+																"type": "string",
+																"maxLength": 240
 															},
 															"mediaVersionId": {
 																"type": "string",
@@ -23654,6 +23666,10 @@
 																	}
 																}
 															},
+															"regions": {
+																"type": "string",
+																"maxLength": 240
+															},
 															"mediaVersionId": {
 																"type": "string",
 																"format": "uuid"
@@ -24278,6 +24294,10 @@
 																		"additionalProperties": false
 																	}
 																}
+															},
+															"regions": {
+																"type": "string",
+																"maxLength": 240
 															},
 															"mediaVersionId": {
 																"type": "string",
