@@ -49,7 +49,9 @@
 
 <div class="grid grid-cols-1 gap-4">
 	{#if !preview}
-		<Button variant="ghost" class="justify-self-start @min-[56rem]:hidden" onclick={onback}>← {t('list')}</Button>
+		<Button variant="ghost" class="justify-self-start @min-[56rem]:hidden" onclick={onback}>
+			<span aria-hidden="true">←</span>{t('list')}
+		</Button>
 	{/if}
 	{#if clips[0] && !model.record?.blocked}
 		{#if !preview && entry}
