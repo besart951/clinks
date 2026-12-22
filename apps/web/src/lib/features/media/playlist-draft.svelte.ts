@@ -134,6 +134,13 @@ export class PlaylistDraft {
 			await this.flush();
 			if (this.dirty || !this.record || this.conflict || this.saving) return;
 			this.record = await this.api.publish('physio', 'playlist', this.id, this.record.revision);
+			for (const entry of this.draft.entries) {
+				const resolved = this.record.draft.entries.find((e) => e.entryId === entry.entryId);
+				if (resolved && entry.pendingTitle) {
+					entry.mediaVersionId = resolved.mediaVersionId;
+					delete entry.pendingTitle;
+				}
+			}
 			this.error = '';
 			return this.record;
 		} catch (e) {
