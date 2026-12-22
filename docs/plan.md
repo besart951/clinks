@@ -4,6 +4,7 @@ Source of truth for the phases. Agents tick a box in the same PR that finishes t
 checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (22.11.2026, not maintained):
 [CLinks – Startplan](https://claude.ai/artifact/KW3EbQXgVVeDmgv4ghtyeH).
 
+- [x] Produktionsaudit · HTML-Parser der Mailverarbeitung mit domutils 4.1.1. [#800](https://github.com/besart951/clinks/issues/800)
 - [x] Videothek · Playlists in zwei Schritten, Entwurf beim Tabwechsel, direkt bearbeitbare Karten, Körperregionen und vier Textsprachen pro Fassung. [#787](https://github.com/besart951/clinks/issues/787)
 - [x] Physio · Videothek mit Playlist-Karten, Titelbildern, geschützter Vorschau, Einstellungen und Zuweisung direkt am Inhalt. [#785](https://github.com/besart951/clinks/issues/785)
 - [x] Kompakte Kontaktdetails mit aufklappbaren Karten, direkter Bearbeitung, Kopieren und rollenabhängiger Versicherung. [#574](https://github.com/besart951/clinks/issues/574)
