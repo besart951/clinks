@@ -3,6 +3,7 @@ import { affectedMockPlans } from './media-plans.ts';
 import { mediaPermission, mediaProfiles, type MediaScope } from '@clinks/domain/media';
 import { newId } from '@clinks/domain/ids';
 import {
+	newEditorialDraft,
 	identifyEntries,
 	regions,
 	writeEditorial,
@@ -185,14 +186,39 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 			db.request(() => {
 				const lib = library(scope, 'publish'),
 					r = find(lib.records, kind, id, revision);
-				if (
-					!r ||
-					r.blocked ||
-					r.draft.entries.some((e) => e.pendingTitle) ||
-					(kind === 'playlist' && !r.draft.entries.length)
-				)
-					invalid();
+				if (!r || r.blocked || (kind === 'playlist' && !r.draft.entries.length)) invalid();
 				check(lib, scope, kind, id, r.draft, r.draft);
+				const pending = r.draft.entries.filter((e) => e.pendingTitle);
+				if (pending.length) {
+					library(scope, 'edit');
+					const ready = new Map<string, (typeof lib.sources)[number]>();
+					for (const e of pending) {
+						const source = lib.sources.find((v) => v.id === e.mediaVersionId);
+						if (!source || lib.records.some((row) => row.id === source.assetId)) invalid();
+						ready.set(source.id, source);
+					}
+					for (const source of ready.values()) {
+						const video = {
+							...newEditorialDraft(source.title, source.id, source.language),
+							personalEligible: r.draft.personalEligible,
+							packageEligible: r.draft.packageEligible,
+						};
+						const version = newId<string>();
+						lib.records.push({
+							id: source.assetId,
+							kind: 'video',
+							revision: 2,
+							currentVersionId: version,
+							blocked: false,
+							draft: video,
+						});
+						lib.published.push({ id: version, ownerId: source.assetId, kind: 'video', draft: structuredClone(video) });
+						for (const e of pending.filter((e) => e.mediaVersionId === source.id)) {
+							e.mediaVersionId = version;
+							delete e.pendingTitle;
+						}
+					}
+				}
 				const versionId = newId<string>();
 				lib.published.push({ id: versionId, kind, ownerId: id, draft: structuredClone(r.draft) });
 				r.currentVersionId = versionId;

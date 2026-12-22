@@ -4,6 +4,7 @@ Source of truth for the phases. Agents tick a box in the same PR that finishes t
 checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (22.11.2026, not maintained):
 [CLinks – Startplan](https://claude.ai/artifact/KW3EbQXgVVeDmgv4ghtyeH).
 
+- [x] Physio-Videothek 5/9 · Eine vollständige Fassung manuell freigeben. [#793](https://github.com/besart951/clinks/issues/793)
 - [x] Physio-Videothek 4/9 · Uploads an die Zielplaylist binden. [#792](https://github.com/besart951/clinks/issues/792)
 - [x] Physio-Videothek 3/9 · Drei Spalten und eine eigene Handyansicht aufbauen. [#791](https://github.com/besart951/clinks/issues/791)
 - [x] Physio-Videothek 2/9 · Entwürfe beim Wechsel erhalten. [#790](https://github.com/besart951/clinks/issues/790)

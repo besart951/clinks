@@ -2,7 +2,8 @@ import { sql } from 'kysely';
 import type { Tx } from '@clinks/db/scope';
 import { mediaProfiles, type MediaScope } from '@clinks/domain/media';
 import { identifyEntries, type EditorialDetails, type EditorialKind } from '@clinks/contracts/media-editorial';
-import { ApiError } from '../../errors.ts';
+import { newEditorialDraft } from '@clinks/contracts/media-editorial';
+import { forbidden, ApiError } from '../../errors.ts';
 import { uuid } from '../../crypto.ts';
 import type { AccessClaims } from '../../tokens.ts';
 import type { Caller, Services } from '../context.ts';
@@ -80,6 +81,72 @@ async function validateDraft(
 	}
 	return source;
 }
+
+// A source is private until the user confirms the entire release. All writes share
+// the editorial lock and transaction, including the final playlist validation.
+async function publishSources(tx: Tx, tenantId: string, scope: MediaScope, draft: EditorialDetails) {
+	const pending = draft.entries.filter((e) => e.pendingTitle);
+	if (!pending.length) return;
+	if (scope !== 'physio') throw invalid();
+	const permissions = await tx
+		.selectNoFrom(sql<boolean>`media_can(${scope},'edit')`.as('edit'))
+		.executeTakeFirstOrThrow();
+	if (!permissions.edit) throw forbidden();
+	const versions = new Map<string, string>();
+	for (const entry of pending) {
+		const id = entry.mediaVersionId;
+		let version = versions.get(id);
+		if (!version) {
+			const source = await editorialSources(tx, tenantId, scope).where('v.id', '=', id).executeTakeFirst();
+			if (!source || (await readDraft(tx, tenantId, scope, 'video', source.assetId))) throw invalid();
+			const video = {
+				...newEditorialDraft(source.title, id, source.language),
+				personalEligible: draft.personalEligible,
+				packageEligible: draft.packageEligible,
+			};
+			const assetId = source.assetId;
+			version = uuid();
+			await tx.insertInto('mediaEditorialAssets').values({ tenantId, scope, id: assetId, draft: video }).execute();
+			await tx
+				.insertInto('mediaVersions')
+				.values({
+					id: version,
+					assetId,
+					tenantId,
+					scope,
+					title: source.title,
+					language: source.language,
+					durationSeconds: source.durationSeconds,
+				})
+				.execute();
+			await tx
+				.insertInto('mediaVersionPublications')
+				.values({
+					id: version,
+					assetId,
+					tenantId,
+					scope,
+					sourceVersionId: id,
+					details: video,
+					publicListing: false,
+					freePlayback: false,
+					personalEligible: video.personalEligible,
+					packageEligible: video.packageEligible,
+				})
+				.execute();
+			await tx
+				.updateTable('mediaEditorialAssets')
+				.set({ currentVersionId: version, revision: 2 })
+				.where('tenantId', '=', tenantId)
+				.where('scope', '=', scope)
+				.where('id', '=', assetId)
+				.execute();
+			versions.set(id, version);
+		}
+		entry.mediaVersionId = version;
+		delete entry.pendingTitle;
+	}
+}
 export function changeEditorial(
 	s: Services,
 	claims: AccessClaims,
@@ -126,6 +193,8 @@ export function changeEditorial(
 		} else if (before && command.type === 'publish') {
 			if (before.blocked) throw invalid();
 			const draft = before.draft;
+			const pending = draft.entries.some((e) => e.pendingTitle);
+			await publishSources(tx, tenantId, scope, draft);
 			const source = await validateDraft(tx, tenantId, scope, kind, id, draft, true, draft);
 			const versionId = uuid();
 			const { publicListing, freePlayback, personalEligible, packageEligible } = draft;
@@ -178,7 +247,7 @@ export function changeEditorial(
 					.execute();
 			}
 			await change()
-				.set({ ...stamp, currentVersionId: versionId })
+				.set({ ...stamp, ...(pending ? { draft } : {}), currentVersionId: versionId })
 				.execute();
 		}
 		await audit(

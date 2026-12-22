@@ -55,6 +55,22 @@ it('pins independent video and playlist revisions, checks editorial roles and bl
 	expect((await save(video, 0, { ...first, sourceVersionId: uuid() })).status).toBe(400);
 	expect((await save(video, 0, { ...first, fields: { trainingTopic: 'falsch' } })).status).toBe(400);
 	expect((await save(video, 0, first, reviewer.token)).status).toBe(403);
+	const pendingPlan = root + '/playlist/' + uuid();
+	const another = uuid();
+	const waiting = {
+		...newEditorialDraft('Upload'),
+		entries: [sourceId, another].map((mediaVersionId) => ({
+			entryId: uuid(),
+			pendingTitle: 'Upload',
+			mediaVersionId,
+			repetitions: 1,
+			pauseSeconds: 0,
+		})),
+	};
+	expect((await save(pendingPlan, 0, waiting)).status).toBe(200);
+	expect((await publish(pendingPlan, 1)).status).toBe(403);
+	expect((await publish(pendingPlan, 1, owner.token)).status).toBe(400);
+	expect((await call('GET', video)).status).toBe(404);
 	expect((await save(video, 0, first)).status).toBe(200);
 	expect((await publish(video, 1, editor.token)).status).toBe(403);
 	const pub = await publish(video, 1);
