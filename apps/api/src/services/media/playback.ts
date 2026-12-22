@@ -5,6 +5,7 @@ import { inScope } from '@clinks/db/scope';
 import { playbackClip } from '@clinks/contracts/media-playback';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
 import { forbidden, ApiError } from '../../errors.ts';
+import { trainingAccess } from './training.ts';
 import { authorizeMediaPlayback } from './access.ts';
 import { resolveMediaViewer } from './viewer-identity.ts';
 import { readPublishedCaptions } from './editorial-reads.ts';
@@ -61,7 +62,11 @@ export function mediaPlayback(s: Services) {
 			const now = s.now();
 			const viewerId = expected === null || !cookie ? null : (await resolveMediaViewer(tx, ctx, cookie, now)).viewerId;
 			if (expected !== undefined && expected !== viewerId) throw forbidden();
-			const access = await authorizeMediaPlayback(tx, { ...ctx, ...clip, viewerId }, now);
+			if (clip.trainingId && !viewerId) throw forbidden();
+			const access =
+				clip.trainingId && viewerId
+					? await trainingAccess(tx, { ...ctx, viewerId }, clip.trainingId, clip, now)
+					: await authorizeMediaPlayback(tx, { ...ctx, ...clip, viewerId }, now);
 			if (!access.allowed) throw forbidden();
 			const { rows } = await sql<{
 				prefix: string;

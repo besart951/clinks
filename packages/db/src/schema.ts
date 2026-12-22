@@ -377,6 +377,14 @@ export interface Database extends MediaViewerTables {
 		playlistVersionId: string | null;
 		title: string;
 	};
+	'auth.mediaTrainings': MediaRow & {
+		viewerId: string;
+		programId: string;
+		kind: 'personal' | 'subscription';
+		snapshot: Json<Record<string, unknown>>;
+		positionIndex: number;
+		positionSeconds: number;
+	};
 	'auth.mediaGrants': MediaGrantRow;
 	'auth.mediaGrantOperations': MediaRow & {
 		actorId: string | null;

@@ -39,7 +39,12 @@ export const clip = z.object({
 	pauseSeconds: z.int(),
 	repetitions: z.int(),
 });
+export const openTraining = z.strictObject({
+	resumeId: z.uuidv7().optional(),
+	access: z.enum(['personal', 'subscription']).optional(),
+});
 export const planPosition = z.strictObject({
+	trainingId: z.uuidv7().optional(),
 	index: z.int().nonnegative().max(4799),
 	seconds: z.number().nonnegative().max(86400),
 });
@@ -49,6 +54,8 @@ export const option = target.extend({
 	title: z.string(),
 });
 export const planView = z.object({
+	trainingId: z.uuidv7().optional(),
+	access: z.enum(['personal', 'subscription']).optional(),
 	id,
 	revision: z.int().positive(),
 	startsOn: z.iso.date(),

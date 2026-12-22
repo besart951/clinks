@@ -10,6 +10,7 @@ export interface MediaViewerRepository {
 	confirm(id: string, code: string): Promise<ViewerPortal>;
 	account(invitation?: string): Promise<ViewerPortal>;
 	plans(): Promise<PlanView[]>;
+	start?(plan: PlanView, resume: boolean): Promise<PlanView>;
 	position(id: string, p: NonNullable<PlanView['position']>): Promise<void>;
 	logout(): Promise<void>;
 }
@@ -38,6 +39,11 @@ export async function mediaViewerRepository(ctx: ViewerContext, lang: PublicLang
 				client.forget();
 			}
 		},
+		start: (plan, resume) =>
+			client.request('POST', path + '/plans/' + encodeURIComponent(plan.id) + '/training', {
+				access: plan.access,
+				resumeId: resume ? plan.trainingId : undefined,
+			}),
 		plans: () => client.request('GET', path + '/plans'),
 		position: (id, p) => client.request('PUT', path + '/plans/' + encodeURIComponent(id) + '/position', p),
 		async logout() {
