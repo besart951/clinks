@@ -172,7 +172,8 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 					return rec;
 				}
 				const created = { id, kind, revision: 1, blocked: false, currentVersionId: null, draft: parsed.data.draft };
-				lib.records.push(created);
+				// Match the API's newest-first shelf. Keep a newly saved playlist in its draft card's place.
+				lib.records.unshift(created);
 				return created;
 			}, ['mediaEditorial']),
 		publish: (scope, kind, id, revision) =>

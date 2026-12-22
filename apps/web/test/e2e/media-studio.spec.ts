@@ -57,6 +57,13 @@ test(
 		await page.reload();
 		await expect(title).toHaveValue('Neue Fassung');
 		await expect(page.locator('summary img')).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
+		await button('Playlist erstellen').click();
+		await title.fill('Morgenprogramm');
+		await button('Speichern').click();
+		await expect(page.getByText('Fassung gespeichert', { exact: true })).toBeVisible();
+		const card = page.getByLabel('Titel auf der Karte', { exact: true });
+		await expect(card).toHaveValue('Morgenprogramm');
+		await expect(card).toBeInViewport({ ratio: 1 });
 		await button('Videothek').click();
 		await expect(page.getByRole('switch', { name: 'Persönliche Zuweisungen' })).toBeVisible();
 	},
