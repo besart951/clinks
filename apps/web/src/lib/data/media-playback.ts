@@ -34,14 +34,14 @@ export async function openPlayback(
 	canPreviewDemo?: (id: string) => Promise<boolean>,
 ): Promise<MediaSession> {
 	if (ctx.preview) return ctx.preview(versionId);
-	const api = import.meta.env.VITE_API_URL?.replace(/\/$/u, '');
-	if (!api) {
+	if (!import.meta.env.VITE_API_URL) {
 		if (!(await canPreviewDemo?.(versionId))) throw Error('unavailable');
 		signal.throwIfAborted();
 		const { exampleVideo } = await import('../demo/media-examples.ts');
 		return { url: exampleVideo(versionId, ctx.example), expires: Date.now() + 30000, demo: true };
 	}
-	const base = api + '/public/media/' + encodeURIComponent(ctx.tenantId) + '/' + ctx.scope + '/play';
+	const origin = import.meta.env.VITE_API_URL.replace(/\/$/u, '');
+	const base = origin + '/public/media/' + encodeURIComponent(ctx.tenantId) + '/' + ctx.scope + '/play';
 	const response = await fetch(base, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json', 'X-Clinks-Client': 'web' },
@@ -53,7 +53,7 @@ export async function openPlayback(
 	});
 	if (!response.ok) throw Error('unavailable');
 	const session = playbackSession.parse(await response.json());
-	const path = api + session.path;
+	const path = origin + session.path;
 	return {
 		url: path + 'index.m3u8',
 		captions: session.hasCaptions ? path + 'captions.vtt' : undefined,
