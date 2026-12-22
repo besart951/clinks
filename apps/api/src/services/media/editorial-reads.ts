@@ -84,7 +84,7 @@ export async function readEditorialIndex(tx: Tx, tenantId: string, scope: MediaS
 				),
 				sql<
 					(string | null)[]
-				>`array(select draft->'fields'->>'bodyRegion' union all select value->'fields'->>'bodyRegion' from jsonb_each(draft->'translations'))`.as(
+				>`array(select draft->'fields'->>'bodyRegion' union all select value->'fields'->>'bodyRegion' from jsonb_each(draft->'translations') union all select value->>'regions' from jsonb_array_elements(draft->'entries'))`.as(
 					'regions',
 				),
 				sql<string>`draft ->> 'title'`.as('title'),

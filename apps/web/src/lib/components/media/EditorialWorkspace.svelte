@@ -27,7 +27,7 @@
 	import MediaHeader from './MediaHeader.svelte';
 	import EditorialForm from './EditorialForm.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	let { scope }: { scope: MediaScope } = $props();
+	let { scope, videosOnly = false }: { scope: MediaScope; videosOnly?: boolean } = $props();
 	const workspace = useWorkspace();
 	let index = $state<EditorialIndex | null>(null),
 		selection = $state<{
@@ -71,7 +71,7 @@
 	}
 
 	const shown = $derived.by(() => {
-		const rows = [...(index?.records ?? [])];
+		const rows = (index?.records ?? []).filter((r) => !videosOnly || r.kind === 'video');
 		const card = editor?.draftCard();
 		if (card) {
 			const i = rows.findIndex((row) => row.id === card.id && row.kind === card.kind);
@@ -89,7 +89,9 @@
 		error = '';
 		try {
 			index = await workspace.mediaEditorial.list(scope);
-			const first = index.records.find((r) => r.kind === 'playlist') ?? index.records[0];
+			const first = videosOnly
+				? index.records.find((r) => r.kind === 'video')
+				: (index.records.find((r) => r.kind === 'playlist') ?? index.records[0]);
 			if (!selection && first) choose(first.kind + '/' + first.id);
 		} catch (e) {
 			error = workspace.message(e);
@@ -167,21 +169,21 @@
 				</Button>
 			{/if}
 			{#if canEdit}
-				<Button
-					variant="outline"
-					size="sm"
-					disabled={busy}
-					onclick={() => {
-						if (canLeave()) {
-							filter = '';
-							settings = false;
-							select('playlist', newId<string>(), newEditorialDraft());
-						}
-					}}
-				>
-					<Plus />{workspace.t('ui.ws.editorial.create')}
-				</Button>
-				{#if workspace.remote && selection?.kind !== 'playlist'}<Button
+				{#if !videosOnly}<Button
+						variant="outline"
+						size="sm"
+						disabled={busy}
+						onclick={() => {
+							if (canLeave()) {
+								filter = '';
+								settings = false;
+								select('playlist', newId<string>(), newEditorialDraft());
+							}
+						}}
+					>
+						<Plus />{workspace.t('ui.ws.editorial.create')}
+					</Button>
+				{/if}{#if workspace.remote && selection?.kind !== 'playlist'}<Button
 						size="sm"
 						onclick={() => document.getElementById('editorial-upload-file')?.click()}
 					>
@@ -241,7 +243,7 @@
 					</div>{/if}
 			</div>
 		</div>
-		{#if !previewing}<MediaShelf rows={shown} kind="playlist" {current} {choose} />
+		{#if !previewing && !videosOnly}<MediaShelf rows={shown} kind="playlist" {current} {choose} />
 			{#if !shown.length && filter}<p role="status">{workspace.t('ui.ws.editorial.library_empty')}</p>{/if}
 		{/if}{#if selection}
 			{#key selection.id}

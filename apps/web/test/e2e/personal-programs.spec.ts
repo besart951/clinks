@@ -11,6 +11,7 @@ test(
 		await page.getByRole('switch', { name: 'Persönliche Zuweisungen' }).check();
 		await expect(page.getByText('Persönliche Zuweisungen gespeichert')).toBeVisible();
 		await page.goto('/#/media/physio');
+		await page.getByRole('button', { name: 'Videos verwalten' }).click();
 		await page.getByRole('combobox', { name: 'Verarbeitetes Video wählen' }).click();
 		await page.getByRole('option').first().click();
 		await page

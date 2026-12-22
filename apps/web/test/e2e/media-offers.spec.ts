@@ -7,6 +7,7 @@ test(
 	async ({ page }) => {
 		await signIn(page);
 		await page.getByRole('link', { name: 'Medien', exact: true }).first().click();
+		await page.getByRole('button', { name: 'Videos verwalten' }).click();
 		await page.getByRole('combobox', { name: 'Verarbeitetes Video wählen' }).click();
 		await page
 			.getByRole('option', { name: /Beweglichkeit/ })

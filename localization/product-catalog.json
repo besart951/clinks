@@ -15974,6 +15974,190 @@
         "de-CH": "Aktuellen Stand laden",
         "en-US": "Reload current settings"
       },
+      "ui.ws.physio_studio.new": {
+        "de-CH": "Neue Playlist",
+        "en-US": "New playlist"
+      },
+      "ui.ws.physio_studio.name": {
+        "de-CH": "Titel der Playlist",
+        "en-US": "Playlist title"
+      },
+      "ui.ws.physio_studio.create": {
+        "de-CH": "Playlist anlegen",
+        "en-US": "Create playlist"
+      },
+      "ui.ws.physio_studio.exercise": {
+        "de-CH": "Titel der Übung",
+        "en-US": "Exercise title"
+      },
+      "ui.ws.physio_studio.list": {
+        "de-CH": "Alle Übungen",
+        "en-US": "All exercises"
+      },
+      "ui.ws.physio_studio.edit": {
+        "de-CH": "Übung bearbeiten",
+        "en-US": "Edit exercise"
+      },
+      "ui.ws.physio_studio.search": {
+        "de-CH": "Playlists durchsuchen …",
+        "en-US": "Search playlists …"
+      },
+      "ui.ws.physio_studio.draft": {
+        "de-CH": "Entwurf",
+        "en-US": "Draft"
+      },
+      "ui.ws.physio_studio.live": {
+        "de-CH": "Veröffentlicht",
+        "en-US": "Published"
+      },
+      "ui.ws.physio_studio.saved": {
+        "de-CH": "Entwurf gespeichert",
+        "en-US": "Draft saved"
+      },
+      "ui.ws.physio_studio.saving": {
+        "de-CH": "Wird gespeichert …",
+        "en-US": "Saving …"
+      },
+      "ui.ws.physio_studio.retry": {
+        "de-CH": "Erneut versuchen",
+        "en-US": "Retry"
+      },
+      "ui.ws.physio_studio.publish": {
+        "de-CH": "Änderungen veröffentlichen",
+        "en-US": "Publish changes"
+      },
+      "ui.ws.physio_studio.conflict": {
+        "de-CH": "Diese Playlist wurde auch an einem anderen Ort geändert.",
+        "en-US": "This playlist was changed elsewhere."
+      },
+      "ui.ws.physio_studio.mine": {
+        "de-CH": "Meine Fassung behalten",
+        "en-US": "Keep my version"
+      },
+      "ui.ws.physio_studio.theirs": {
+        "de-CH": "Serverfassung laden",
+        "en-US": "Load server version"
+      },
+      "ui.ws.physio_studio.pause": {
+        "de-CH": "Pause (Sek.)",
+        "en-US": "Rest (sec)"
+      },
+      "ui.ws.physio_studio.reps": {
+        "de-CH": "Wiederholungen",
+        "en-US": "Repetitions"
+      },
+      "ui.ws.physio_studio.reset": {
+        "de-CH": "Videoanleitung verwenden",
+        "en-US": "Use video instructions"
+      },
+      "ui.ws.physio_studio.options": {
+        "de-CH": "Angaben und Zugriff",
+        "en-US": "Details and access"
+      },
+      "ui.ws.physio_studio.original": {
+        "de-CH": "Original",
+        "en-US": "Original"
+      },
+      "ui.ws.physio_studio.add": {
+        "de-CH": "Übung hinzufügen",
+        "en-US": "Add exercise"
+      },
+      "ui.ws.physio_studio.videos": {
+        "de-CH": "Videos verwalten",
+        "en-US": "Manage videos"
+      },
+      "ui.ws.physio_studio.empty": {
+        "de-CH": "Benenne deine Playlist und füge danach die erste Übung hinzu.",
+        "en-US": "Name your playlist and then add the first exercise."
+      },
+      "ui.ws.physio_studio.remove": {
+        "de-CH": "Übung entfernen",
+        "en-US": "Remove exercise"
+      },
+      "ui.ws.physio_studio.none": {
+        "de-CH": "Keine Playlist gefunden",
+        "en-US": "No matching playlists"
+      },
+      "ui.ws.physio_studio.tags": {
+        "de-CH": "Tags und Regionen",
+        "en-US": "Tags and regions"
+      },
+      "ui.ws.physio_studio.regions": {
+        "de-CH": "Körperregion",
+        "en-US": "Body region"
+      },
+      "ui.ws.physio_studio.instructions": {
+        "de-CH": "Kurzanleitung",
+        "en-US": "Instructions"
+      },
+      "ui.ws.physio_studio.video_text": {
+        "de-CH": "Originalvideo bearbeiten",
+        "en-US": "Edit original video"
+      },
+      "ui.ws.physio_studio.shared": {
+        "de-CH": "Für alle Verwendungen",
+        "en-US": "For all uses"
+      },
+      "ui.ws.physio_studio.upload": {
+        "de-CH": "Übungsvideos hier ablegen oder auswählen",
+        "en-US": "Drop or choose exercise videos here"
+      },
+      "ui.ws.physio_studio.uploadhint": {
+        "de-CH": "MP4, MOV oder WebM · Direkt zur Playlist hinzufügen",
+        "en-US": "MP4, MOV or WebM · Add directly to the playlist"
+      },
+      "ui.ws.physio_studio.uploading": {
+        "de-CH": "Wird hochgeladen",
+        "en-US": "Uploading"
+      },
+      "ui.ws.physio_studio.processing": {
+        "de-CH": "Wird verarbeitet",
+        "en-US": "Processing"
+      },
+      "ui.ws.physio_studio.ready": {
+        "de-CH": "Bereit",
+        "en-US": "Ready"
+      },
+      "ui.ws.physio_studio.failed": {
+        "de-CH": "Fehlgeschlagen",
+        "en-US": "Failed"
+      },
+      "ui.ws.physio_studio.pending": {
+        "de-CH": "Vor der Freigabe alle Uploads abschliessen.",
+        "en-US": "Complete all uploads before publishing."
+      },
+      "ui.ws.physio_studio.source": {
+        "de-CH": "Neue Videofassung wird mit dieser Playlist freigegeben.",
+        "en-US": "New video version will be released with this playlist."
+      },
+      "ui.ws.physio_studio.abo": {
+        "de-CH": "Im Praxis-Abo sichtbar",
+        "en-US": "Visible in practice subscription"
+      },
+      "ui.ws.physio_studio.in_abo": {
+        "de-CH": "Im Abo",
+        "en-US": "Included"
+      },
+      "ui.ws.physio_studio.active": {
+        "de-CH": "Praxis-Abo aktiv",
+        "en-US": "Practice subscription active"
+      },
+      "ui.ws.physio_studio.withdraw": {
+        "de-CH": "Freigabe entfernen",
+        "en-US": "Remove access"
+      },
+      "ui.ws.physio_studio.queue": {
+        "de-CH": "Übungen in dieser Playlist",
+        "en-US": "Exercises in this playlist"
+      },
+      "ui.ws.physio_studio.one": {
+        "de-CH": "1 Übung",
+        "en-US": "1 exercise"
+      },
+      "ui.ws.physio_studio.count": {
+        "de-CH": "{count} Übungen",
+        "en-US": "{count} exercises"
+      },
       "ui.ws.studio.playlists": {
         "de-CH": "Playlists",
         "en-US": "Playlists"
