@@ -1,4 +1,4 @@
-import { viewerText, type EditorialDetails } from '@clinks/contracts/media-editorial';
+import { entryText, type PlaylistEntry, viewerText, type EditorialDetails } from '@clinks/contracts/media-editorial';
 import { sql } from 'kysely';
 import type { Tx } from '@clinks/db/scope';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
@@ -93,6 +93,8 @@ export async function readPlans(
 	type Clip = PlanView['clips'][number];
 	const { rows } = await sql<
 		Clip & {
+			entry: PlaylistEntry | null;
+			language: string;
 			planId: string;
 			position: number;
 			kind: PlanTarget['kind'];
@@ -103,7 +105,7 @@ export async function readPlans(
 			texts: EditorialDetails['translations'] | null;
 		}
 	>`
- SELECT i.plan_id,i.position,CASE WHEN l.id IS NULL THEN 'video' ELSE 'playlist' END kind,coalesce(l.id,v.id) target_id,
+ SELECT l.details->'entries'->e.position as entry, v.details->>'language' as language,i.plan_id,i.position,CASE WHEN l.id IS NULL THEN 'video' ELSE 'playlist' END kind,coalesce(l.id,v.id) target_id,
  coalesce(l.details,v.details)->>'title' target_title,coalesce(l.details,v.details)->'translations' target_texts,v.details->'translations' texts,coalesce(l.details,v.details)->>'cover' target_cover,v.details->>'cover' cover,v.id version_id,v.details->>'title' title,v.details->>'instructions' instructions,
  l.id playlist_version_id,coalesce(e.pause_seconds,0) pause_seconds,coalesce(e.repetitions,1) repetitions
  FROM auth.media_plan_items i JOIN auth.media_grants g ON g.id=i.grant_id
@@ -127,7 +129,19 @@ export async function readPlans(
 			},
 		]),
 	);
-	for (const { planId, kind, targetId, targetTitle, targetTexts, texts, targetCover, position: _, ...clip } of rows) {
+	for (const {
+		planId,
+		kind,
+		targetId,
+		targetTitle,
+		targetTexts,
+		texts,
+		language,
+		entry,
+		targetCover,
+		position: _,
+		...clip
+	} of rows) {
 		const p = results.get(planId)!;
 		if (!p.targets.some((t) => t.id === targetId))
 			p.targets.push({
@@ -137,7 +151,7 @@ export async function readPlans(
 				translations: viewerText(targetTexts),
 				cover: targetCover,
 			});
-		p.clips.push({ ...clip, translations: viewerText(texts, true) });
+		p.clips.push({ ...clip, ...entryText({ ...clip, language, translations: texts }, entry) });
 	}
 	return [...results.values()].filter((p) => !portal || p.clips.length > 0);
 }

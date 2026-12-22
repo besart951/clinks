@@ -2485,6 +2485,10 @@
 													"instructions": {
 														"type": "string"
 													},
+													"entryId": {
+														"type": "string",
+														"format": "uuid"
+													},
 													"pauseSeconds": {
 														"type": "integer",
 														"minimum": 0
@@ -2603,6 +2607,10 @@
 												},
 												"instructions": {
 													"type": "string"
+												},
+												"entryId": {
+													"type": "string",
+													"format": "uuid"
 												},
 												"pauseSeconds": {
 													"type": "integer",
@@ -5350,6 +5358,10 @@
 																"string",
 																"null"
 															],
+															"format": "uuid"
+														},
+														"entryId": {
+															"type": "string",
 															"format": "uuid"
 														},
 														"pauseSeconds": {
@@ -21320,6 +21332,87 @@
 													"items": {
 														"type": "object",
 														"properties": {
+															"entryId": {
+																"type": "string",
+																"format": "uuid"
+															},
+															"texts": {
+																"type": "object",
+																"properties": {
+																	"de": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	},
+																	"fr": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	},
+																	"it": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	},
+																	"en": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	}
+																}
+															},
 															"mediaVersionId": {
 																"type": "string",
 																"format": "uuid"
@@ -21816,6 +21909,87 @@
 												"items": {
 													"type": "object",
 													"properties": {
+														"entryId": {
+															"type": "string",
+															"format": "uuid"
+														},
+														"texts": {
+															"type": "object",
+															"properties": {
+																"de": {
+																	"type": "object",
+																	"properties": {
+																		"title": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"instructions": {
+																			"type": "string",
+																			"maxLength": 5000
+																		}
+																	},
+																	"required": [
+																		"title",
+																		"instructions"
+																	],
+																	"additionalProperties": false
+																},
+																"fr": {
+																	"type": "object",
+																	"properties": {
+																		"title": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"instructions": {
+																			"type": "string",
+																			"maxLength": 5000
+																		}
+																	},
+																	"required": [
+																		"title",
+																		"instructions"
+																	],
+																	"additionalProperties": false
+																},
+																"it": {
+																	"type": "object",
+																	"properties": {
+																		"title": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"instructions": {
+																			"type": "string",
+																			"maxLength": 5000
+																		}
+																	},
+																	"required": [
+																		"title",
+																		"instructions"
+																	],
+																	"additionalProperties": false
+																},
+																"en": {
+																	"type": "object",
+																	"properties": {
+																		"title": {
+																			"type": "string",
+																			"maxLength": 240
+																		},
+																		"instructions": {
+																			"type": "string",
+																			"maxLength": 5000
+																		}
+																	},
+																	"required": [
+																		"title",
+																		"instructions"
+																	],
+																	"additionalProperties": false
+																}
+															}
+														},
 														"mediaVersionId": {
 															"type": "string",
 															"format": "uuid"
@@ -22177,6 +22351,87 @@
 													"items": {
 														"type": "object",
 														"properties": {
+															"entryId": {
+																"type": "string",
+																"format": "uuid"
+															},
+															"texts": {
+																"type": "object",
+																"properties": {
+																	"de": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	},
+																	"fr": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	},
+																	"it": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	},
+																	"en": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	}
+																}
+															},
 															"mediaVersionId": {
 																"type": "string",
 																"format": "uuid"
@@ -22538,6 +22793,221 @@
 													"draft": {
 														"type": "object",
 														"properties": {
+															"instructions": {
+																"type": "string",
+																"maxLength": 5000
+															},
+															"translations": {
+																"type": "object",
+																"properties": {
+																	"de": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			},
+																			"fields": {
+																				"type": "object",
+																				"properties": {
+																					"bodyRegion": {
+																						"type": "string",
+																						"maxLength": 240
+																					},
+																					"equipment": {
+																						"type": "string",
+																						"maxLength": 240
+																					},
+																					"exerciseGoal": {
+																						"type": "string",
+																						"maxLength": 240
+																					},
+																					"trainingTopic": {
+																						"type": "string",
+																						"maxLength": 240
+																					},
+																					"audience": {
+																						"type": "string",
+																						"maxLength": 240
+																					}
+																				},
+																				"additionalProperties": false
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions",
+																			"fields"
+																		],
+																		"additionalProperties": false
+																	},
+																	"fr": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			},
+																			"fields": {
+																				"type": "object",
+																				"properties": {
+																					"bodyRegion": {
+																						"type": "string",
+																						"maxLength": 240
+																					},
+																					"equipment": {
+																						"type": "string",
+																						"maxLength": 240
+																					},
+																					"exerciseGoal": {
+																						"type": "string",
+																						"maxLength": 240
+																					},
+																					"trainingTopic": {
+																						"type": "string",
+																						"maxLength": 240
+																					},
+																					"audience": {
+																						"type": "string",
+																						"maxLength": 240
+																					}
+																				},
+																				"additionalProperties": false
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions",
+																			"fields"
+																		],
+																		"additionalProperties": false
+																	},
+																	"it": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			},
+																			"fields": {
+																				"type": "object",
+																				"properties": {
+																					"bodyRegion": {
+																						"type": "string",
+																						"maxLength": 240
+																					},
+																					"equipment": {
+																						"type": "string",
+																						"maxLength": 240
+																					},
+																					"exerciseGoal": {
+																						"type": "string",
+																						"maxLength": 240
+																					},
+																					"trainingTopic": {
+																						"type": "string",
+																						"maxLength": 240
+																					},
+																					"audience": {
+																						"type": "string",
+																						"maxLength": 240
+																					}
+																				},
+																				"additionalProperties": false
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions",
+																			"fields"
+																		],
+																		"additionalProperties": false
+																	},
+																	"en": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			},
+																			"fields": {
+																				"type": "object",
+																				"properties": {
+																					"bodyRegion": {
+																						"type": "string",
+																						"maxLength": 240
+																					},
+																					"equipment": {
+																						"type": "string",
+																						"maxLength": 240
+																					},
+																					"exerciseGoal": {
+																						"type": "string",
+																						"maxLength": 240
+																					},
+																					"trainingTopic": {
+																						"type": "string",
+																						"maxLength": 240
+																					},
+																					"audience": {
+																						"type": "string",
+																						"maxLength": 240
+																					}
+																				},
+																				"additionalProperties": false
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions",
+																			"fields"
+																		],
+																		"additionalProperties": false
+																	}
+																}
+															},
+															"fields": {
+																"type": "object",
+																"properties": {
+																	"bodyRegion": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"equipment": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"exerciseGoal": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"trainingTopic": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"audience": {
+																		"type": "string",
+																		"maxLength": 240
+																	}
+																},
+																"additionalProperties": false
+															},
 															"cover": {
 																"type": "string",
 																"maxLength": 48000,
@@ -22574,6 +23044,8 @@
 															}
 														},
 														"required": [
+															"instructions",
+															"fields",
 															"sourceVersionId",
 															"title",
 															"language",
@@ -23101,6 +23573,87 @@
 													"items": {
 														"type": "object",
 														"properties": {
+															"entryId": {
+																"type": "string",
+																"format": "uuid"
+															},
+															"texts": {
+																"type": "object",
+																"properties": {
+																	"de": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	},
+																	"fr": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	},
+																	"it": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	},
+																	"en": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	}
+																}
+															},
 															"mediaVersionId": {
 																"type": "string",
 																"format": "uuid"
@@ -23645,6 +24198,87 @@
 													"items": {
 														"type": "object",
 														"properties": {
+															"entryId": {
+																"type": "string",
+																"format": "uuid"
+															},
+															"texts": {
+																"type": "object",
+																"properties": {
+																	"de": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	},
+																	"fr": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	},
+																	"it": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	},
+																	"en": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	}
+																}
+															},
 															"mediaVersionId": {
 																"type": "string",
 																"format": "uuid"
@@ -32354,6 +32988,10 @@
 																		"string",
 																		"null"
 																	],
+																	"format": "uuid"
+																},
+																"entryId": {
+																	"type": "string",
 																	"format": "uuid"
 																},
 																"pauseSeconds": {

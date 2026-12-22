@@ -1,4 +1,4 @@
-import { viewerText, type EditorialDetails } from '@clinks/contracts/media-editorial';
+import { entryText, type PlaylistEntry, viewerText, type EditorialDetails } from '@clinks/contracts/media-editorial';
 import { sql } from 'kysely';
 import { inScope, type Tx } from '@clinks/db/scope';
 import type { MediaScope } from '@clinks/domain/media';
@@ -147,14 +147,21 @@ export async function publicCatalogDetail(
 				pauseSeconds: number;
 				repetitions: number;
 				cover: string | null;
+				entry: PlaylistEntry;
+				language: string;
 				allowed: boolean;
 			}
-		>`${cte} SELECT e.media_version_id AS version_id,l.details->'translations' as texts,l.title,l.details->>'cover' AS cover,l.details->>'instructions' AS instructions,e.pause_seconds,e.repetitions,coalesce(l.free,false) AS allowed
- FROM media_playlist_entries e LEFT JOIN listed l ON l.id=e.media_version_id AND l.kind='video' WHERE e.tenant_id=${ctx.tenantId} AND e.scope=${ctx.scope} AND e.playlist_version_id=${id} ORDER BY e.position`.execute(
+		>`${cte} SELECT pv.details->'entries'->e.position as entry,l.details->>'language' as language,e.media_version_id AS version_id,l.details->'translations' as texts,l.title,l.details->>'cover' AS cover,l.details->>'instructions' AS instructions,e.pause_seconds,e.repetitions,coalesce(l.free,false) AS allowed
+ FROM media_playlist_entries e JOIN media_playlist_versions pv on pv.id=e.playlist_version_id LEFT JOIN listed l ON l.id=e.media_version_id AND l.kind='video' WHERE e.tenant_id=${ctx.tenantId} AND e.scope=${ctx.scope} AND e.playlist_version_id=${id} ORDER BY e.position`.execute(
 			tx,
 		);
-		for (const { allowed, cover, texts, ...clip } of entries.rows) {
-			if (allowed) clips.push({ ...clip, ...(cover ? { cover } : {}), translations: viewerText(texts, true) });
+		for (const { allowed, cover, texts, language, entry, ...clip } of entries.rows) {
+			if (allowed)
+				clips.push({
+					...clip,
+					...(cover ? { cover } : {}),
+					...entryText({ ...clip, language, translations: texts }, entry),
+				});
 			else restrictedEntries++;
 		}
 	}

@@ -3,6 +3,7 @@ import { affectedMockPlans } from './media-plans.ts';
 import { mediaPermission, mediaProfiles, type MediaScope } from '@clinks/domain/media';
 import { newId } from '@clinks/domain/ids';
 import {
+	identifyEntries,
 	regions,
 	writeEditorial,
 	type EditorialKind,
@@ -149,6 +150,9 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 						draft: {
 							cover: draft.cover,
 							sourceVersionId: draft.sourceVersionId,
+							instructions: draft.instructions,
+							translations: draft.translations,
+							fields: draft.fields,
 							title: draft.title,
 							language: draft.language,
 							freePlayback: draft.freePlayback,
@@ -164,7 +168,7 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 				const lib = library(scope, 'edit'),
 					rec = find(lib.records, kind, id, revision);
 				const parsed = writeEditorial.safeParse({ revision, draft });
-				if (!parsed.success) invalid();
+				if (!parsed.success || !identifyEntries(parsed.data.draft, () => newId<string>(), rec?.draft)) invalid();
 				check(lib, scope, kind, id, parsed.data.draft, rec?.draft);
 				if (rec) {
 					rec.draft = parsed.data.draft;

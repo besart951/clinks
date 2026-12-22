@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { newId } from '@clinks/domain/ids';
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -113,7 +114,7 @@
 					placeholder={workspace.t('ui.ws.editorial.add_entry')}
 					focusOnMount
 					onchange={(mediaVersionId) => {
-						entries = [...entries, { mediaVersionId, pauseSeconds: 0, repetitions: 1 }];
+						entries = [...entries, { entryId: newId<string>(), mediaVersionId, pauseSeconds: 0, repetitions: 1 }];
 					}}
 				/>
 			</div>

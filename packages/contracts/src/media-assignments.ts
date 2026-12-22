@@ -35,6 +35,7 @@ export const clip = z.object({
 	title: z.string(),
 	instructions: z.string(),
 	playlistVersionId: id.nullable(),
+	entryId: z.uuidv7().optional(),
 	pauseSeconds: z.int(),
 	repetitions: z.int(),
 });

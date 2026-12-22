@@ -1,7 +1,7 @@
 import { sql } from 'kysely';
 import type { Tx } from '@clinks/db/scope';
 import { mediaProfiles, type MediaScope } from '@clinks/domain/media';
-import type { EditorialDetails, EditorialKind } from '@clinks/contracts/media-editorial';
+import { identifyEntries, type EditorialDetails, type EditorialKind } from '@clinks/contracts/media-editorial';
 import { ApiError } from '../../errors.ts';
 import { uuid } from '../../crypto.ts';
 import type { AccessClaims } from '../../tokens.ts';
@@ -102,6 +102,7 @@ export function changeEditorial(
 			tx.updateTable(table).where('id', '=', id).where('tenantId', '=', tenantId).where('scope', '=', scope);
 		if (command.type === 'save') {
 			const draft = command.draft;
+			if (!identifyEntries(draft, uuid, before?.draft)) throw invalid();
 			await validateDraft(tx, tenantId, scope, kind, id, draft, false, before?.draft);
 			if (before)
 				await change()
@@ -163,7 +164,9 @@ export function changeEditorial(
 					.insertInto('mediaPlaylistEntries')
 					.values(
 						draft.entries.map((entry, position) => ({
-							...entry,
+							mediaVersionId: entry.mediaVersionId,
+							repetitions: entry.repetitions,
+							pauseSeconds: entry.pauseSeconds,
 							id: uuid(),
 							tenantId,
 							scope,

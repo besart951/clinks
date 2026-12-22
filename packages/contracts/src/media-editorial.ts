@@ -9,11 +9,6 @@ export const editorialAccess = z.strictObject({
 	personalEligible: z.boolean(),
 	packageEligible: z.boolean(),
 });
-export const playlistEntry = z.strictObject({
-	mediaVersionId: uuid,
-	pauseSeconds: z.int().min(0).max(3600),
-	repetitions: z.int().min(1).max(100),
-});
 // Explicit cover art is part of the publication, including public listings.
 export const mediaCover = z
 	.string()
@@ -48,6 +43,55 @@ export function viewerText(translations: ViewerTranslations | null, instructions
 			{ title: value.title, instructions: instructions ? value.instructions : '' },
 		]),
 	);
+}
+
+export const playlistEntry = z.strictObject({
+	entryId: uuid.optional(),
+	texts: viewerTranslations,
+	mediaVersionId: uuid,
+	pauseSeconds: z.int().min(0).max(3600),
+	repetitions: z.int().min(1).max(100),
+});
+export type PlaylistEntry = z.infer<typeof playlistEntry>;
+
+// Immutable versions already carry entries in their details. Only project viewer-safe copy.
+export function entryText(
+	video: { title: string; instructions: string; language: string; translations?: ViewerTranslations | null },
+	entry?: PlaylistEntry | null,
+) {
+	const translations = viewerText(video.translations, true) ?? {};
+	const primary = mediaLocale.safeParse(video.language.split('-')[0]).data;
+	const original = primary && entry?.texts?.[primary];
+	for (const lang of mediaLocale.options) {
+		const own = entry?.texts?.[lang];
+		const base = translations[lang];
+		if (own)
+			translations[lang] = {
+				title: own.title || base?.title || '',
+				instructions: own.instructions || base?.instructions || '',
+			};
+	}
+	return {
+		entryId: entry?.entryId,
+		title: original?.title || video.title,
+		instructions: original?.instructions || video.instructions,
+		translations: Object.keys(translations).length ? translations : undefined,
+	};
+}
+
+export function identifyEntries(draft: EditorialDetails, make: () => string, previous?: EditorialDetails) {
+	const seen = new Set<string>();
+	for (const entry of draft.entries) {
+		if (
+			!entry.entryId &&
+			previous?.entries.some((e) => e.entryId && e.mediaVersionId === entry.mediaVersionId && e.texts)
+		)
+			return false;
+		entry.entryId ??= make();
+		if (seen.has(entry.entryId)) return false;
+		seen.add(entry.entryId);
+	}
+	return true;
 }
 
 export function regions(values: (string | undefined | null)[]) {
@@ -95,6 +139,9 @@ export const editorialRecord = z.object({
 });
 export type EditorialRecord = z.infer<typeof editorialRecord>;
 const pickerDetails = editorialDetails.pick({
+	instructions: true,
+	translations: true,
+	fields: true,
 	cover: true,
 	sourceVersionId: true,
 	title: true,
