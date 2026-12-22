@@ -106,6 +106,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Im API-Browsertest Web-Build und Vorbereitung der Testdatenbanken gleichzeitig starten.
 - [x] Aufgaben im Planner als verschiebbares Fenster oder als rechte Seitenleiste mit gespeicherter Position öffnen.
 - [x] Verträge über das gemeinsame Modul ausstellen, unterschreiben und archivierte Original-PDFs abrufen. [#255](https://github.com/besart951/clinks/issues/255)
+- [x] Physio · Patientenwiedergabe ohne Download-Menü, direkte Browsernavigation zu Streamingdateien gesperrt. [#809](https://github.com/besart951/clinks/issues/809)
 - [x] Wiederaufnehmbare private Medienuploads und geprüfte HLS-Fassungen für beide Fachbereiche (#226).
 - [x] Geschützte Wiedergabe mit erneut geprüften HLS-Abrufen, Untertiteln und Positionsübernahme. Geräteabnahme siehe #229.
 - [x] Videothek je Mandant und Fachbereich mit versionierten Einstellungen und archivierbaren Filterkategorien konfigurieren (#225).

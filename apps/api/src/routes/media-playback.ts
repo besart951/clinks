@@ -1,3 +1,4 @@
+import { forbidden } from '../errors.ts';
 import { getCookie, setCookie } from 'hono/cookie';
 import { viewerContext } from '@clinks/contracts/media-viewer';
 import { playbackClip, playbackParams, playbackSession, playbackRenewal } from '@clinks/contracts/media-playback';
@@ -69,6 +70,17 @@ export function registerPlayback(app: Router, { services }: RouteDeps, secure: b
 		}),
 		async (c) => {
 			const { tenantId, scope, ticket, file } = c.req.valid('param');
+			// Reject direct browser navigation before any storage lookup. Native HLS and
+			// media fetches still require the normal ticket and per-request rights checks.
+			if (scope === 'physio') {
+				const destination = c.req.header('Sec-Fetch-Dest');
+				if (
+					c.req.header('Sec-Fetch-Mode') === 'navigate' ||
+					(destination && ['document', 'frame', 'iframe', 'embed', 'object'].includes(destination))
+				)
+					throw forbidden();
+				c.header('Content-Disposition', 'inline');
+			}
 			const bytes = await playback.read(
 				{ tenantId, scope },
 				ticket,

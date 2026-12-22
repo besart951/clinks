@@ -49,6 +49,7 @@
 	let wasPrepared = false,
 		pauseTimer: ReturnType<typeof setTimeout> | undefined,
 		prepared: { id: string; key: string; value: MediaSession } | undefined;
+	const patientPlayback = $derived(context.scope === 'physio' && !context.editing);
 	let scopeKey = $derived(JSON.stringify([context.tenantId, context.scope, context.playlistVersionId]));
 	function clipContext(ctx: PlayerContext, clip: PlayerClip) {
 		return {
@@ -263,6 +264,15 @@
 				aria-label={selected.title}
 				bind:this={video}
 				controls
+				controlslist={patientPlayback ? 'nodownload' : undefined}
+				draggable={patientPlayback ? false : undefined}
+				style:-webkit-touch-callout={patientPlayback ? 'none' : undefined}
+				oncontextmenu={(event) => {
+					if (patientPlayback) event.preventDefault();
+				}}
+				ondragstart={(event) => {
+					if (patientPlayback) event.preventDefault();
+				}}
 				playsinline
 				crossorigin="use-credentials"
 				preload="metadata"
