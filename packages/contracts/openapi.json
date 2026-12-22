@@ -4382,6 +4382,10 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"trainingId": {
+										"type": "string",
+										"format": "uuid"
+									},
 									"versionId": {
 										"type": "string",
 										"format": "uuid"
@@ -5118,6 +5122,17 @@
 									"items": {
 										"type": "object",
 										"properties": {
+											"trainingId": {
+												"type": "string",
+												"format": "uuid"
+											},
+											"access": {
+												"type": "string",
+												"enum": [
+													"personal",
+													"subscription"
+												]
+											},
 											"id": {
 												"type": "string",
 												"format": "uuid"
@@ -5387,6 +5402,10 @@
 													"null"
 												],
 												"properties": {
+													"trainingId": {
+														"type": "string",
+														"format": "uuid"
+													},
 													"index": {
 														"type": "integer",
 														"minimum": 0,
@@ -5417,6 +5436,432 @@
 											"position"
 										]
 									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/public/media/{tenantId}/{scope}/viewer/plans/{planId}/training": {
+			"post": {
+				"tags": [
+					"personal media assignments"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "tenantId",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "planId",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"resumeId": {
+										"type": "string",
+										"format": "uuid"
+									},
+									"access": {
+										"type": "string",
+										"enum": [
+											"personal",
+											"subscription"
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"trainingId": {
+											"type": "string",
+											"format": "uuid"
+										},
+										"access": {
+											"type": "string",
+											"enum": [
+												"personal",
+												"subscription"
+											]
+										},
+										"id": {
+											"type": "string",
+											"format": "uuid"
+										},
+										"revision": {
+											"type": "integer",
+											"exclusiveMinimum": 0
+										},
+										"startsOn": {
+											"type": "string",
+											"format": "date"
+										},
+										"through": {
+											"type": "string",
+											"format": "date"
+										},
+										"revoked": {
+											"type": "boolean"
+										},
+										"instruction": {
+											"type": "string"
+										},
+										"targets": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"kind": {
+														"type": "string",
+														"enum": [
+															"video",
+															"playlist"
+														]
+													},
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"cover": {
+														"type": [
+															"string",
+															"null"
+														],
+														"maxLength": 48000,
+														"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+													},
+													"translations": {
+														"type": "object",
+														"properties": {
+															"de": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"fr": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"it": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"en": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															}
+														}
+													},
+													"title": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"kind",
+													"id",
+													"title"
+												],
+												"additionalProperties": false
+											}
+										},
+										"clips": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"versionId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"cover": {
+														"type": [
+															"string",
+															"null"
+														],
+														"maxLength": 48000,
+														"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+													},
+													"translations": {
+														"type": "object",
+														"properties": {
+															"de": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"fr": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"it": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"en": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															}
+														}
+													},
+													"title": {
+														"type": "string"
+													},
+													"instructions": {
+														"type": "string"
+													},
+													"playlistVersionId": {
+														"type": [
+															"string",
+															"null"
+														],
+														"format": "uuid"
+													},
+													"entryId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"pauseSeconds": {
+														"type": "integer"
+													},
+													"repetitions": {
+														"type": "integer"
+													}
+												},
+												"required": [
+													"versionId",
+													"title",
+													"instructions",
+													"playlistVersionId",
+													"pauseSeconds",
+													"repetitions"
+												]
+											}
+										},
+										"position": {
+											"type": [
+												"object",
+												"null"
+											],
+											"properties": {
+												"trainingId": {
+													"type": "string",
+													"format": "uuid"
+												},
+												"index": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 4799
+												},
+												"seconds": {
+													"type": "number",
+													"minimum": 0,
+													"maximum": 86400
+												}
+											},
+											"required": [
+												"index",
+												"seconds"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": [
+										"id",
+										"revision",
+										"startsOn",
+										"through",
+										"revoked",
+										"instruction",
+										"targets",
+										"clips",
+										"position"
+									]
 								}
 							}
 						}
@@ -5505,6 +5950,10 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"trainingId": {
+										"type": "string",
+										"format": "uuid"
+									},
 									"index": {
 										"type": "integer",
 										"minimum": 0,
@@ -32793,6 +33242,17 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"trainingId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"access": {
+														"type": "string",
+														"enum": [
+															"personal",
+															"subscription"
+														]
+													},
 													"id": {
 														"type": "string",
 														"format": "uuid"
@@ -33062,6 +33522,10 @@
 															"null"
 														],
 														"properties": {
+															"trainingId": {
+																"type": "string",
+																"format": "uuid"
+															},
 															"index": {
 																"type": "integer",
 																"minimum": 0,

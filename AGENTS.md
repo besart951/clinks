@@ -95,6 +95,7 @@ test data, correct findings and review the updated images before submitting the 
 
 ## Phases
 
+- [x] Physio-Videothek 6/9 · Die Fassung für die ganze Trainingseinheit festhalten. [#794](https://github.com/besart951/clinks/issues/794)
 - [x] Physio-Videothek 5/9 · Eine vollständige Fassung manuell freigeben. [#793](https://github.com/besart951/clinks/issues/793)
 - [x] Physio-Videothek 4/9 · Uploads an die Zielplaylist binden. [#792](https://github.com/besart951/clinks/issues/792)
 - [x] Physio-Videothek 3/9 · Drei Spalten und eine eigene Handyansicht aufbauen. [#791](https://github.com/besart951/clinks/issues/791)

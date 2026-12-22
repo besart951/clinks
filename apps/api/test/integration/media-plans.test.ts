@@ -131,6 +131,25 @@ for (const scope of ['physio', 'spitex'] as const)
 			instruction: body.instruction,
 			clips: [{ versionId: version, title: 'Erste Fassung' }],
 		});
+		let trainingId: string | undefined;
+		if (scope === 'physio') {
+			const path = viewer + '/plans/' + planId + '/training';
+			const started = await guest.call('POST', path, { body: {} });
+			expect(started.status).toBe(200);
+			expect(started.body.trainingId).toBeTruthy();
+			trainingId = started.body.trainingId;
+			expect(
+				(
+					await guest.call('PUT', viewer + '/plans/' + planId + '/position', {
+						body: { trainingId: started.body.trainingId, index: 0, seconds: 12 },
+					})
+				).status,
+			).toBe(204);
+			expect(
+				(await guest.call('POST', path, { body: { resumeId: started.body.trainingId } })).body.position.seconds,
+			).toBe(12);
+			expect((await api.client().call('POST', path, { body: { resumeId: started.body.trainingId } })).status).toBe(401);
+		}
 		const viewerId = (await guest.call('GET', viewer)).body.viewerId;
 		const play = () =>
 			inScope(api.db, { tenantId: t, userId: null }, (tx) =>
@@ -138,13 +157,17 @@ for (const scope of ['physio', 'spitex'] as const)
 			);
 		expect((await play()).allowed).toBe(true);
 		const ticket = await guest.call('POST', '/public/media/' + t + '/' + scope + '/play', {
-			body: { versionId: version },
+			body: { trainingId, versionId: version },
 		});
 		expect(ticket.status).toBe(200);
 		const manifest = () => api.app.request(ticket.body.path + 'index.m3u8', { headers: { Cookie: guest.cookie! } });
 		expect(await (await manifest()).text()).toBe('#EXTM3U');
 		expect(
-			(await guest.call('PUT', viewer + '/plans/' + planId + '/position', { body: { index: 0, seconds: 14 } })).status,
+			(
+				await guest.call('PUT', viewer + '/plans/' + planId + '/position', {
+					body: { trainingId, index: 0, seconds: 14 },
+				})
+			).status,
 		).toBe(204);
 		expect((await programs()).body[0].position).toEqual({ index: 0, seconds: 14 });
 		expect((await api.client().call('GET', viewer + '/plans')).status).toBe(401);

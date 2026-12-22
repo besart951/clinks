@@ -16158,6 +16158,54 @@
         "de-CH": "{count} Übungen",
         "en-US": "{count} exercises"
       },
+      "ui.ws.physio_studio.restart": {
+        "de-CH": "Training neu starten",
+        "en-US": "Restart training"
+      },
+      "ui.ws.physio_studio.subscription": {
+        "de-CH": "Praxis-Abo",
+        "en-US": "Practice subscription"
+      },
+      "ui.ws.physio_studio.personal": {
+        "de-CH": "Mein Plan",
+        "en-US": "My plan"
+      },
+      "ui.ws.physio_studio.map": {
+        "de-CH": "Als Praxis-Abo verwenden",
+        "en-US": "Use as practice subscription"
+      },
+      "ui.ws.physio_studio.impact": {
+        "de-CH": "Aktive Abos erhalten die freigegebenen Playlists beim nächsten Trainingsstart. Bestehende Paketkäufe bleiben erhalten.",
+        "en-US": "Active subscriptions receive shared playlists on their next training start. Previous purchases are preserved."
+      },
+      "ui.ws.physio_studio.apply": {
+        "de-CH": "Auswahl übernehmen",
+        "en-US": "Apply selection"
+      },
+      "ui.ws.physio_studio.updates": {
+        "de-CH": "Persönliche Pläne aktualisieren",
+        "en-US": "Update personal plans"
+      },
+      "ui.ws.physio_studio.updated": {
+        "de-CH": "Aktualisiert",
+        "en-US": "Updated"
+      },
+      "ui.ws.physio_studio.review": {
+        "de-CH": "Bisherige Fassung",
+        "en-US": "Previous version"
+      },
+      "ui.ws.physio_studio.current": {
+        "de-CH": "Neue Fassung",
+        "en-US": "New version"
+      },
+      "ui.ws.physio_studio.compare": {
+        "de-CH": "Änderungen prüfen",
+        "en-US": "Review changes"
+      },
+      "ui.ws.physio_studio.matched": {
+        "de-CH": "Betroffene Abos",
+        "en-US": "Affected subscriptions"
+      },
       "ui.ws.studio.playlists": {
         "de-CH": "Playlists",
         "en-US": "Playlists"

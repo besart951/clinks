@@ -2,6 +2,7 @@ import { playbackSession, playbackRenewal } from '@clinks/contracts/media-playba
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
 
 export type PlayerContext = ViewerContext & {
+	trainingId?: string;
 	example?: number;
 	editing?: boolean;
 	preview?: (source: string) => MediaSession;
@@ -45,7 +46,7 @@ export async function openPlayback(
 	const response = await fetch(base, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json', 'X-Clinks-Client': 'web' },
-		body: JSON.stringify({ versionId, playlistVersionId: ctx.playlistVersionId }),
+		body: JSON.stringify({ trainingId: ctx.trainingId, versionId, playlistVersionId: ctx.playlistVersionId }),
 		credentials: 'include',
 		cache: 'no-store',
 		referrerPolicy: 'no-referrer',
