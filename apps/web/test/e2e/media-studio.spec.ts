@@ -59,7 +59,18 @@ test(
 			await page.locator('button[aria-current]').filter({ hasText: 'Arme beugen' }).first().click();
 			await expect(video).toHaveAccessibleName('Arme beugen');
 			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-			await page.screenshot({ path: test.info().outputPath('studio-' + width + '.png'), fullPage: true });
+			await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).readyState)).toBeGreaterThan(1);
+			if (width < 768) {
+				const publish = button('Änderungen veröffentlichen');
+				await expect(publish).toBeInViewport({ ratio: 1 });
+				await expect
+					.poll(async () => {
+						const box = await publish.boundingBox();
+						return box ? box.y + box.height : Infinity;
+					})
+					.toBeLessThanOrEqual(height - 56);
+			}
+			await page.screenshot({ path: test.info().outputPath('studio-' + width + '.png') });
 			if (width < 1000) {
 				await expect(button('Alle Übungen')).toBeInViewport();
 				await button('Alle Übungen').click();

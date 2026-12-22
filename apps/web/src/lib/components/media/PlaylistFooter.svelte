@@ -19,7 +19,9 @@
 	);
 </script>
 
-<div class="border-t bg-background p-3 flex flex-wrap items-center gap-2 sticky bottom-0">
+<div
+	class="border-t bg-background p-3 flex flex-wrap items-center gap-2 sticky bottom-(--mobile-nav-height) z-10 md:bottom-0"
+>
 	{#if model.error}<p role="alert" class="text-sm text-destructive w-full">{model.error}</p>
 		{#if model.conflict}<div class="text-sm space-y-2">
 				<p>{t('conflict')}</p>
