@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { MediaUploads } from '#lib/data/media-upload';
+	import { enqueueUpload, PlaylistUpload } from '#lib/features/media/playlist-upload.svelte';
+	import DropZone from '#lib/components/common/DropZone.svelte';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -30,13 +33,21 @@
 	const t = (name: string) => workspace.t('ui.ws.physio_studio.' + name);
 	const names = $derived(new Intl.DisplayNames([workspace.i18n.locale], { type: 'language' }));
 	const clip = (e: PlaylistEntry) => clipFor(index, e, model.copy.locale);
-	const label = (e: PlaylistEntry) => clip(e)?.title ?? workspace.t('ui.ws.editorial.unavailable');
+	const label = (e: PlaylistEntry) => clip(e)?.title ?? e.pendingTitle ?? workspace.t('ui.ws.editorial.unavailable');
 	let adding = $state(false);
 	const sources = $derived(
 		index.published.filter((v) => v.kind === 'video' && index.records.some((r) => !r.blocked && r.id === v.ownerId)),
 	);
+	const original = $derived(
+		index.sources.filter((s) => !index.records.some((r) => r.kind === 'video' && r.id === s.assetId)),
+	);
+	function start(job: PlaylistUpload, file?: File) {
+		if (!workspace.remote) return;
+		job.target.uploads.set(job.entryId, job);
+		void job.run(new MediaUploads(workspace.remote, 'physio'), file, actions.load, workspace.t('error.validation'));
+	}
 	function choose(id: string) {
-		model.add(id);
+		model.add(id, original.find((v) => v.id === id)?.title);
 		adding = false;
 		void actions.select();
 	}
@@ -93,6 +104,42 @@
 	{/if}
 </form>
 {#if !actions.creating}
+	{#if workspace.remote}
+		<DropZone
+			label={t('upload')}
+			hint={t('uploadhint')}
+			accept="video/mp4,video/quicktime,video/webm"
+			onpick={(file) => start(enqueueUpload(model, file), file)}
+		/>
+	{:else}
+		<button
+			type="button"
+			class="grid w-full place-items-center gap-2 rounded-lg border border-dashed py-6 text-sm hover:bg-muted"
+			onclick={() => (adding = true)}
+		>
+			<Plus class="size-6 text-muted-foreground" />{workspace.t('ui.ws.studio.add_source')}
+		</button>
+	{/if}
+	{#each model.draft.entries.filter((e) => e.pendingTitle) as pending (pending.entryId)}
+		{@const job = model.uploads.get(pending.entryId!)}
+		<div class="grid min-w-0 gap-1 text-xs">
+			<span class="wrap-anywhere" role="status">
+				{pending.pendingTitle} · {t(job?.state ?? (clip(pending) ? 'ready' : 'pending'))}
+			</span>
+			{#if job?.state === 'failed'}<span role="alert">{job.error}</span><Button
+					size="sm"
+					variant="outline"
+					onclick={() => start(job)}
+				>
+					{t('retry')}
+				</Button>
+			{:else if !job && !clip(pending) && workspace.remote}<DropZone
+					label={t('retry')}
+					onpick={(file) =>
+						start(new PlaylistUpload(model, pending.mediaVersionId, pending.entryId!, pending.pendingTitle!), file)}
+				/>{/if}
+		</div>
+	{/each}
 	<div class="space-y-3">
 		<h2 class="text-sm font-semibold">{t('queue')} ({model.draft.entries.length})</h2>
 		{#if model.draft.entries.length}
@@ -157,7 +204,10 @@
 				size="sm"
 				label={workspace.t('ui.ws.studio.add_source')}
 				placeholder={t('add')}
-				options={sources.map((s) => ({ value: s.id, label: s.draft.title, detail: s.draft.language }))}
+				options={[
+					...sources.map((s) => ({ value: s.id, label: s.draft.title, detail: s.draft.language })),
+					...original.map((s) => ({ value: s.id, label: s.title, detail: s.language })),
+				]}
 				onchange={choose}
 			/>
 		{:else}

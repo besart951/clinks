@@ -52,7 +52,8 @@ async function validateDraft(
 	if (kind === 'video') {
 		if (!source || draft.entries.length) throw invalid();
 	} else if (draft.sourceVersionId || draft.captions || (publishing && !draft.entries.length)) throw invalid();
-	const ids = new Set(draft.entries.map((e) => e.mediaVersionId));
+	if ((scope !== 'physio' || publishing) && draft.entries.some((e) => e.pendingTitle)) throw invalid();
+	const ids = new Set(draft.entries.filter((e) => !e.pendingTitle).map((e) => e.mediaVersionId));
 	if (draft.trailerVersionId) ids.add(draft.trailerVersionId);
 	if (ids.size) {
 		const rows = await tx

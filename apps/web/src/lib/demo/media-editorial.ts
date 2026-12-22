@@ -90,7 +90,7 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 					p.kind === 'video' &&
 					lib.records.some((r) => r.kind === 'video' && r.id === p.ownerId && !r.blocked),
 			);
-		if (d.entries.some((e) => !video(e.mediaVersionId))) invalid();
+		if (d.entries.some((e) => !video(e.mediaVersionId) && !(scope === 'physio' && e.pendingTitle))) invalid();
 		if (d.trailerVersionId) {
 			const trailer = video(d.trailerVersionId);
 			if (
@@ -185,7 +185,13 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 			db.request(() => {
 				const lib = library(scope, 'publish'),
 					r = find(lib.records, kind, id, revision);
-				if (!r || r.blocked || (kind === 'playlist' && !r.draft.entries.length)) invalid();
+				if (
+					!r ||
+					r.blocked ||
+					r.draft.entries.some((e) => e.pendingTitle) ||
+					(kind === 'playlist' && !r.draft.entries.length)
+				)
+					invalid();
 				check(lib, scope, kind, id, r.draft, r.draft);
 				const versionId = newId<string>();
 				lib.published.push({ id: versionId, kind, ownerId: id, draft: structuredClone(r.draft) });

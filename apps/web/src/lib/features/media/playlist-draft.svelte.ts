@@ -1,3 +1,5 @@
+import { SvelteMap } from 'svelte/reactivity';
+import type { PlaylistUpload } from './playlist-upload.svelte.ts';
 import { newId } from '@clinks/domain/ids';
 import {
 	identifyEntries,
@@ -13,6 +15,7 @@ import { EditorialCopy } from './editorial-copy.svelte.ts';
 type SaveApi = Pick<MediaEditorialRepository, 'get' | 'save' | 'publish'>;
 // One queue per playlist, owned by the keyed workspace (tenant, user and scope).
 export class PlaylistDraft {
+	readonly uploads = new SvelteMap<string, PlaylistUpload>();
 	readonly id: string;
 	readonly copy: EditorialCopy;
 	draft = $state<EditorialDetails>(newEditorialDraft());
@@ -41,8 +44,14 @@ export class PlaylistDraft {
 	get active() {
 		return this.draft.entries.find((e) => e.entryId === this.selected);
 	}
-	add(mediaVersionId: string) {
-		const entry = { entryId: newId<string>(), mediaVersionId, repetitions: 1, pauseSeconds: 0 };
+	add(mediaVersionId: string, pendingTitle?: string) {
+		const entry = {
+			entryId: newId<string>(),
+			mediaVersionId,
+			...(pendingTitle ? { pendingTitle } : {}),
+			repetitions: 1,
+			pauseSeconds: 0,
+		};
 		this.draft.entries.push(entry);
 		this.selected = entry.entryId;
 		this.changed();
@@ -52,6 +61,10 @@ export class PlaylistDraft {
 		const i = this.draft.entries.indexOf(entry);
 		if (i < 0) return;
 		this.draft.entries.splice(i, 1);
+		if (entry.entryId) {
+			this.uploads.get(entry.entryId)?.cancel();
+			this.uploads.delete(entry.entryId);
+		}
 		if (this.selected === entry.entryId) this.selected = (this.draft.entries[i] ?? this.draft.entries.at(-1))?.entryId;
 		this.changed();
 	}
@@ -131,6 +144,7 @@ export class PlaylistDraft {
 		}
 	}
 	dispose() {
+		for (const upload of this.uploads.values()) upload.cancel();
 		clearTimeout(this.timer);
 	}
 }
