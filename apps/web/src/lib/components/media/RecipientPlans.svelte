@@ -7,7 +7,7 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { addDays } from '@clinks/domain/dates';
 	import { newId } from '@clinks/domain/ids';
-	import type { ChangePlan, PlanDesk, PlanView } from '@clinks/contracts/media-assignments';
+	import type { PlanDesk, PlanView } from '@clinks/contracts/media-assignments';
 	import type { MediaScope } from '@clinks/domain/media';
 	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
 	import { href, routeQuery } from '#lib/navigation';
@@ -71,7 +71,7 @@
 		replaces = plan;
 		form = true;
 	}
-	async function perform(p: PlanView, action: ChangePlan['action'], through?: string) {
+	async function perform(p: PlanView, action: 'extend' | 'revoke' | 'resend', through?: string) {
 		await act(async () => {
 			const base = { action, revision: p.revision, through },
 				operationId = commandId([p.id, base]);
