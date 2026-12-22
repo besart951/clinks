@@ -110,6 +110,7 @@ export function regions(values: (string | undefined | null)[]) {
 	].sort((a, b) => a.localeCompare(b));
 }
 export const editorialDetails = z.strictObject({
+	inSubscription: z.boolean().optional(),
 	cover: mediaCover.optional(),
 	title: z.string().trim().min(1).max(240),
 	language: z.string().trim().min(2).max(35),
@@ -141,6 +142,7 @@ export const editorialRecord = z.object({
 });
 export type EditorialRecord = z.infer<typeof editorialRecord>;
 const pickerDetails = editorialDetails.pick({
+	inSubscription: true,
 	instructions: true,
 	translations: true,
 	fields: true,
@@ -158,6 +160,7 @@ export type EditorialPublished = z.infer<typeof editorialPublished>;
 export const editorialIndex = z.object({
 	sources: z.array(mediaVersionView),
 	regions: z.array(short).optional(),
+	activeSubscription: z.boolean().optional(),
 	publicCatalog: z.boolean(),
 	records: z.array(
 		editorialRecord.omit({ draft: true }).extend({

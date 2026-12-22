@@ -110,6 +110,7 @@ export async function readEditorialIndex(tx: Tx, tenantId: string, scope: MediaS
 		'packageEligible',
 		sql<string | null>`details ->> 'sourceVersionId'`.as('sourceVersionId'),
 		sql<string | null>`details ->> 'cover'`.as('cover'),
+		sql<boolean>`coalesce((details->>'inSubscription')::boolean,false)`.as('inSubscription'),
 		sql<string>`details ->> 'instructions'`.as('instructions'),
 		sql<EditorialDetails['translations']>`details -> 'translations'`.as('translations'),
 		sql<EditorialDetails['fields']>`details -> 'fields'`.as('fields'),
@@ -157,7 +158,17 @@ export async function readEditorialIndex(tx: Tx, tenantId: string, scope: MediaS
 		.where('tenantId', '=', tenantId)
 		.where('scope', '=', scope)
 		.executeTakeFirst();
+	const activeSubscription =
+		scope === 'physio' &&
+		!!(await tx
+			.selectFrom('mediaOffers')
+			.select('id')
+			.where('tenantId', '=', tenantId)
+			.where('scope', '=', scope)
+			.where('practiceSubscription', '=', true)
+			.executeTakeFirst());
 	return {
+		activeSubscription,
 		regions: regions(suggestions),
 		sources,
 		records,

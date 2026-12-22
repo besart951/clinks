@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
+import { newEditorialDraft } from '@clinks/contracts/media-editorial';
 import Stripe from 'stripe';
 import { inScope } from '@clinks/db/scope';
 import type { OfferWrite } from '@clinks/contracts/media-offers';
@@ -285,7 +286,40 @@ it('recovers missed renewals, handles failure, repayment, cancellation and an ab
 	s.state = { state: 'active', subscription: 'sub_demo', periods: [current] };
 	await api.processMediaPayments();
 	expect((await call('GET', '/orders')).body.find((o: { id: string }) => o.id === id).periods).toHaveLength(1);
+	const mapping = '/media/physio/offers/subscription';
+	const assign = (id: string) =>
+		admin.browser.call('PUT', mapping, { token: admin.token, body: { id, revision: 1, enabled: true } });
+	expect((await assign(abandoned.id)).status).toBe(409);
+	expect((await assign(sub.id)).status).toBe(200);
+	const playlist = uuid(),
+		entryId = uuid();
+	async function publishVersion(repetitions: number, revision: number) {
+		const path = '/media/physio/editorial/playlist/' + playlist;
+		const draft = {
+			...newEditorialDraft('Testprogramm'),
+			inSubscription: true,
+			packageEligible: true,
+			entries: [{ entryId, mediaVersionId: video, repetitions, pauseSeconds: 15 }],
+		};
+		expect((await admin.browser.call('PUT', path, { token: admin.token, body: { revision, draft } })).status).toBe(200);
+		expect(
+			(await admin.browser.call('POST', path + '/publish', { token: admin.token, body: { revision: revision + 1 } }))
+				.status,
+		).toBe(200);
+	}
+	await publishVersion(2, 0);
+	const startPath = '/viewer/plans/' + playlist + '/training';
+	const previous = await call('POST', startPath, { access: 'subscription' });
+	expect(previous.status).toBe(200);
+	expect(previous.body.clips[0].repetitions).toBe(2);
+	expect((await call('POST', startPath, { access: 'subscription' }, other)).status).not.toBe(200);
+	await publishVersion(5, 2);
+	const resume = { access: 'subscription', resumeId: previous.body.trainingId };
+	expect((await call('POST', startPath, resume)).body.clips[0].repetitions).toBe(2);
+	expect((await call('POST', startPath, { access: 'subscription' })).body.clips[0].repetitions).toBe(5);
+	expect((await call('POST', startPath, resume)).status).toBe(403);
 	api.clock.offset += 86400000 + 3600000;
+	expect((await call('POST', startPath, { access: 'subscription' })).status).not.toBe(200);
 	s.state.state = 'past_due';
 	await api.processMediaPayments();
 	expect((await play()).allowed).toBe(false);

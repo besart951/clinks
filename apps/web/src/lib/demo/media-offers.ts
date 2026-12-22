@@ -61,6 +61,7 @@ export function demoMediaOffers(db: WorkspaceCache, ctx: RequestContext): MediaO
 				const next: OfferView = {
 					...input,
 					revision: input.revision + 1,
+					practiceSubscription: previous?.practiceSubscription,
 					paused: previous?.paused ?? false,
 					checkoutReady: false,
 					seller: lib.merchant.seller,
@@ -70,13 +71,15 @@ export function demoMediaOffers(db: WorkspaceCache, ctx: RequestContext): MediaO
 				else db.table('mediaOffers').push({ id: input.id, scope, tenantId: lib.tenantId, versions: [next] });
 				return library(scope).view();
 			}, ['mediaOffers']),
-		pause: (scope, input) =>
+		subscription: (scope, input) =>
 			db.request(() => {
 				const lib = library(scope);
 				const latest = lib.rows.find((r) => r.id === input.id)?.versions.at(-1);
 				if (!latest || latest.revision !== input.revision) throw mockError(ctx, 'conflict', 'error.conflict');
 				latest.revision++;
-				latest.paused = input.paused;
+				if (scope !== 'physio' || (input.enabled && latest.unit === 'day'))
+					throw mockError(ctx, 'validation', 'error.validation');
+				latest.practiceSubscription = input.enabled;
 				return lib.view();
 			}, ['mediaOffers']),
 	};
