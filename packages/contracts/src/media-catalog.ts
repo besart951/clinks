@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { mediaScope } from './media.ts';
-import { editorialKind } from './media-editorial.ts';
+import { editorialKind, mediaCover } from './media-editorial.ts';
 export const catalogContext = z.strictObject({ tenantId: z.uuid(), scope: mediaScope });
 export const catalogItemParam = catalogContext.extend({ kind: editorialKind, id: z.uuid() });
 export const catalogQuery = z.object({
@@ -14,6 +14,7 @@ export const pageSize = 24;
 export const catalogItem = z.object({
 	id: z.uuid(),
 	kind: editorialKind,
+	cover: mediaCover.nullish(),
 	title: z.string(),
 	language: z.string(),
 	durationSeconds: z.int().nonnegative(),
@@ -34,6 +35,7 @@ export const catalogPage = z.object({
 export type CatalogPage = z.infer<typeof catalogPage>;
 export const catalogClip = z.object({
 	versionId: z.uuid(),
+	cover: mediaCover.nullish(),
 	title: z.string(),
 	instructions: z.string(),
 	pauseSeconds: z.int().nonnegative(),

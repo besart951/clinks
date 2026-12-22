@@ -91,10 +91,17 @@ export async function readPlans(
 	const ids = plans.map((p) => p.id);
 	type Clip = PlanView['clips'][number];
 	const { rows } = await sql<
-		Clip & { planId: string; position: number; kind: PlanTarget['kind']; targetId: string; targetTitle: string }
+		Clip & {
+			planId: string;
+			position: number;
+			kind: PlanTarget['kind'];
+			targetId: string;
+			targetCover: string | null;
+			targetTitle: string;
+		}
 	>`
  SELECT i.plan_id,i.position,CASE WHEN l.id IS NULL THEN 'video' ELSE 'playlist' END kind,coalesce(l.id,v.id) target_id,
- coalesce(l.details,v.details)->>'title' target_title,v.id version_id,v.details->>'title' title,v.details->>'instructions' instructions,
+ coalesce(l.details,v.details)->>'title' target_title,coalesce(l.details,v.details)->>'cover' target_cover,v.details->>'cover' cover,v.id version_id,v.details->>'title' title,v.details->>'instructions' instructions,
  l.id playlist_version_id,coalesce(e.pause_seconds,0) pause_seconds,coalesce(e.repetitions,1) repetitions
  FROM auth.media_plan_items i JOIN auth.media_grants g ON g.id=i.grant_id
  LEFT JOIN media_playlist_versions l ON l.id=g.playlist_version_id LEFT JOIN media_playlists a ON a.id=l.playlist_id
@@ -117,9 +124,10 @@ export async function readPlans(
 			},
 		]),
 	);
-	for (const { planId, kind, targetId, targetTitle, position: _, ...clip } of rows) {
+	for (const { planId, kind, targetId, targetTitle, targetCover, position: _, ...clip } of rows) {
 		const p = results.get(planId)!;
-		if (!p.targets.some((t) => t.id === targetId)) p.targets.push({ kind, id: targetId, title: targetTitle });
+		if (!p.targets.some((t) => t.id === targetId))
+			p.targets.push({ kind, id: targetId, title: targetTitle, cover: targetCover });
 		p.clips.push(clip);
 	}
 	return [...results.values()].filter((p) => !portal || p.clips.length > 0);

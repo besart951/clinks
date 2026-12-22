@@ -43,10 +43,13 @@ it('pins independent video and playlist revisions, checks editorial roles and bl
 		call('POST', p + '/publish', { revision }, token);
 	const first = {
 		...newEditorialDraft('Anleitung 1', sourceId),
+		cover: 'data:image/jpeg;base64,/9j/AA==',
 		publicListing: true,
 		personalEligible: true,
 		captions: 'WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nAnleitung eins',
 	};
+	expect((await save(video, 0, { ...first, cover: 'data:image/svg+xml;base64,AA==' })).status).toBe(400);
+	expect((await save(video, 0, { ...first, cover: first.cover + 'A'.repeat(48000) })).status).toBe(400);
 	expect((await save(video, 0, { ...first, sourceVersionId: uuid() })).status).toBe(400);
 	expect((await save(video, 0, { ...first, fields: { trainingTopic: 'falsch' } })).status).toBe(400);
 	expect((await save(video, 0, first, reviewer.token)).status).toBe(403);
@@ -92,7 +95,12 @@ it('pins independent video and playlist revisions, checks editorial roles and bl
 	expect(pinned).toEqual(bundle.entries);
 	const index = (await call('GET', root)).body;
 	expect(index.sources.map((s: { id: string }) => s.id)).toEqual([sourceId]);
-	expect(index.published.find((p: { id: string }) => p.id === v1).draft.title).toBe(first.title);
+	expect(index.published.find((p: { id: string }) => p.id === v1).draft).toMatchObject({
+		title: first.title,
+		cover: first.cover,
+		sourceVersionId: sourceId,
+	});
+	expect(index.records.find((r: { id: string }) => r.id === playlistId).count).toBe(2);
 	expect(index.published.find((p: { id: string }) => p.id === v2).draft.title).toBe(second.title);
 	expect((await call('GET', root, undefined, other.token)).body.published).toEqual([]);
 	expect((await call('GET', '/media/spitex/editorial')).body.published).toEqual([]);

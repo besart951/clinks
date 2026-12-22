@@ -14,8 +14,14 @@ export const playlistEntry = z.strictObject({
 	pauseSeconds: z.int().min(0).max(3600),
 	repetitions: z.int().min(1).max(100),
 });
+// Explicit cover art is part of the publication, including public listings.
+export const mediaCover = z
+	.string()
+	.max(48000)
+	.regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/u);
 const short = z.string().trim().max(240);
 export const editorialDetails = z.strictObject({
+	cover: mediaCover.optional(),
 	title: z.string().trim().min(1).max(240),
 	language: z.string().trim().min(2).max(35),
 	instructions: z.string().trim().max(5000),
@@ -51,6 +57,8 @@ export const editorialRecord = z.object({
 });
 export type EditorialRecord = z.infer<typeof editorialRecord>;
 const pickerDetails = editorialDetails.pick({
+	cover: true,
+	sourceVersionId: true,
 	title: true,
 	language: true,
 	publicListing: true,
@@ -63,7 +71,15 @@ export type EditorialPublished = z.infer<typeof editorialPublished>;
 export const editorialIndex = z.object({
 	sources: z.array(mediaVersionView),
 	publicCatalog: z.boolean(),
-	records: z.array(editorialRecord.omit({ draft: true }).extend({ title: z.string() })),
+	records: z.array(
+		editorialRecord.omit({ draft: true }).extend({
+			title: z.string(),
+			cover: mediaCover.nullish(),
+			count: z.int().nonnegative(),
+			unpublished: z.boolean(),
+			...editorialAccess.shape,
+		}),
+	),
 	published: z.array(editorialPublished),
 	categories: z.array(z.object({ id: uuid, name: z.string(), archived: z.boolean() })),
 });

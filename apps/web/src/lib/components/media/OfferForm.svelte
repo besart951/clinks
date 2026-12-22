@@ -20,7 +20,7 @@
 		save,
 		cancel,
 	}: {
-		data: OfferManagement;
+		data: OfferManagement & { version?: string };
 		value: OfferView | null;
 		busy: boolean;
 		save: (input: OfferWrite) => Promise<void>;
@@ -35,7 +35,7 @@
 	}
 	function initial(row: OfferView | null) {
 		return {
-			title: row?.title ?? '',
+			title: row?.title ?? data.choices.find((c) => c.id === data.version)?.title ?? '',
 			terms: row?.terms ?? '',
 			merchantId: row?.merchantId ?? data.merchants[0]?.id ?? '',
 			price: row ? row.amountRappen / 100 : undefined,
@@ -43,7 +43,7 @@
 			units: row?.units ?? 1,
 			from: local(row?.startsAt),
 			until: local(row?.endsAt),
-			selected: row?.items.map((i) => i.id) ?? [],
+			selected: row?.items.map((i) => i.id) ?? data.choices.filter((c) => c.id === data.version).map((c) => c.id),
 		};
 	}
 	let form = $state(untrack(() => initial(value))),

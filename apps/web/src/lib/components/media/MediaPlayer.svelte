@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ClipQueue from './ClipQueue.svelte';
+	import { videoCover } from '#lib/platform/media-cover';
 	import Repeat from '@lucide/svelte/icons/repeat';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
@@ -51,6 +53,7 @@
 	function clipContext(ctx: PlayerContext, clip: PlayerClip) {
 		return {
 			...ctx,
+			example: clip.example,
 			playlistVersionId:
 				clip.playlistVersionId === undefined ? ctx.playlistVersionId : (clip.playlistVersionId ?? undefined),
 		};
@@ -65,6 +68,12 @@
 			lastReport = Date.now();
 			onProgress?.({ versionId: selected.versionId, seconds: position, index });
 		}
+	}
+	export function frame() {
+		return videoCover(video);
+	}
+	export function jump(i: number) {
+		if (i !== index) move(i, false);
 	}
 	function move(next: number, play: boolean) {
 		if (!clips[next]) return;
@@ -165,7 +174,7 @@
 				renewing = false;
 			}
 		}
-		renewCurrent = refresh;
+		renewCurrent = ctx.preview ? undefined : refresh;
 		const element = video;
 		function mediaError() {
 			if (element?.error && element.getAttribute('src')) fail();
@@ -182,7 +191,7 @@
 				if (ctl.signal.aborted) return;
 				session = current;
 				activeIndex = index;
-				if (!schedule(current.expires)) return;
+				if (!ctx.preview && !schedule(current.expires)) return;
 				await attachVideo(video, current, binding.signal, fail);
 				if (!ctl.signal.aborted) loading = false;
 			} catch {
@@ -245,63 +254,76 @@
 </script>
 
 {#if selected}
-	<section class="grid min-w-0 grid-cols-1 gap-3 wrap-anywhere" aria-label={t('ui.media.player.title')}>
-		{#if showTitle}<h3 class="min-w-0 break-words font-semibold">{selected.title}</h3>{/if}
-		<video
-			class="aspect-video max-h-[65dvh] w-full min-w-0 rounded-lg bg-black"
-			aria-label={selected.title}
-			bind:this={video}
-			controls
-			playsinline
-			crossorigin="use-credentials"
-			preload="metadata"
-			poster={session?.poster}
-			onloadedmetadata={restore}
-			ontimeupdate={() => void progress()}
-			onpause={() => report(true)}
-			onended={ended}
-		>
-			{#if session?.captions}<track
-					kind="captions"
-					src={session.captions}
-					srclang={selected.language ?? 'de-CH'}
-					label={t('ui.media.player.captions')}
-					default
-				/>{/if}
-		</video>
-		{#if error}<p role="alert">{t('ui.media.player.unavailable')}</p>
-			<Button variant="outline" onclick={() => retry++}>{t('ui.media.player.retry')}</Button>{:else if loading}<p
-				role="status"
+	{@const queue = !context.editing && clips.length > 1}
+	<div class="grid min-w-0 grid-cols-1 items-start gap-4 {queue ? 'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}">
+		<section class="grid min-w-0 grid-cols-1 gap-3 wrap-anywhere" aria-label={t('ui.media.player.title')}>
+			{#if showTitle}<h3 class="min-w-0 break-words font-semibold">{selected.title}</h3>{/if}
+			<video
+				class="aspect-video max-h-[65dvh] w-full min-w-0 rounded-lg bg-black"
+				aria-label={selected.title}
+				bind:this={video}
+				controls
+				playsinline
+				crossorigin="use-credentials"
+				preload="metadata"
+				poster={selected.cover ?? session?.poster}
+				onloadedmetadata={restore}
+				ontimeupdate={() => void progress()}
+				onpause={() => report(true)}
+				onended={ended}
 			>
-				{t('ui.media.player.loading')}
-			</p>{/if}
-		{#if session?.demo}<p class="text-sm text-muted-foreground">{t('ui.media.player.demo')}</p>{/if}
-		{#if selected.instructions}<p class="whitespace-pre-line break-words">{selected.instructions}</p>{/if}
-		<div
-			class="flex flex-wrap gap-2 [&_button]:h-auto [&_button]:min-h-11 [&_button]:max-w-full [&_button]:whitespace-normal"
-		>
-			{#if clips.length > 1}<Button variant="outline" disabled={index === 0} onclick={() => move(index - 1, false)}>
-					<ArrowLeft aria-hidden="true" />{t('ui.media.player.previous')}
-				</Button>{/if}
-			<Button
-				variant="outline"
-				disabled={error || loading}
-				onclick={() => {
-					clearTimeout(pauseTimer);
-					repeat = 0;
-					video.currentTime = 0;
-					void video.play().catch(() => {});
-				}}
+				{#if session?.captions}<track
+						kind="captions"
+						src={session.captions}
+						srclang={selected.language ?? 'de-CH'}
+						label={t('ui.media.player.captions')}
+						default
+					/>{/if}
+			</video>
+			{#if error}<p role="alert">{t('ui.media.player.unavailable')}</p>
+				<Button type="button" variant="outline" onclick={() => retry++}>
+					{t('ui.media.player.retry')}
+				</Button>{:else if loading}<p role="status">
+					{t('ui.media.player.loading')}
+				</p>{/if}
+			{#if session?.demo && !context.preview}<p class="text-sm text-muted-foreground">
+					{t('ui.media.player.demo')}
+				</p>{/if}
+			{#if selected.instructions}<p class="whitespace-pre-line break-words">{selected.instructions}</p>{/if}
+			<div
+				class="flex flex-wrap gap-2 [&_button]:h-auto [&_button]:min-h-11 [&_button]:max-w-full [&_button]:whitespace-normal"
 			>
-				<Repeat aria-hidden="true" />{t('ui.media.player.repeat')}
-			</Button>
-			{#if clips.length > 1}<Button
+				{#if clips.length > 1}<Button
+						type="button"
+						variant="outline"
+						disabled={index === 0}
+						onclick={() => move(index - 1, false)}
+					>
+						<ArrowLeft aria-hidden="true" />{t('ui.media.player.previous')}
+					</Button>{/if}
+				<Button
+					type="button"
 					variant="outline"
-					disabled={index + 1 >= clips.length}
-					onclick={() => move(index + 1, false)}
+					disabled={error || loading}
+					onclick={() => {
+						clearTimeout(pauseTimer);
+						repeat = 0;
+						video.currentTime = 0;
+						void video.play().catch(() => {});
+					}}
 				>
-					{t('ui.media.player.next')}<ArrowRight aria-hidden="true" />
-				</Button>{/if}
-		</div>
-	</section>
+					<Repeat aria-hidden="true" />{t('ui.media.player.repeat')}
+				</Button>
+				{#if clips.length > 1}<Button
+						type="button"
+						variant="outline"
+						disabled={index + 1 >= clips.length}
+						onclick={() => move(index + 1, false)}
+					>
+						{t('ui.media.player.next')}<ArrowRight aria-hidden="true" />
+					</Button>{/if}
+			</div>
+		</section>
+		{#if queue}<ClipQueue {clips} current={index} select={jump} />{/if}
+	</div>
 {/if}

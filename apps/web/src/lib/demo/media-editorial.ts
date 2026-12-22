@@ -1,3 +1,4 @@
+import { exampleVideo, addExamples } from './media-examples.ts';
 import { affectedMockPlans } from './media-plans.ts';
 import { mediaPermission, mediaProfiles, type MediaScope } from '@clinks/domain/media';
 import { newId } from '@clinks/domain/ids';
@@ -98,6 +99,17 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 		}
 	}
 	return {
+		examples: () =>
+			db.request(() => {
+				library('physio', 'publish');
+				addExamples(library('physio', 'edit'), ctx);
+			}, ['mediaEditorial']),
+		preview: (scope, id) => {
+			const lib = library(scope, 'read');
+			const source = lib.sources.find((s) => s.id === id);
+			if (!source || lib.records.some((r) => r.id === source.assetId && r.blocked)) invalid();
+			return { url: exampleVideo(id), expires: Infinity, demo: true };
+		},
 		get: (scope, kind, id) =>
 			db.request(() => {
 				const row = library(scope, 'read').records.find((r) => r.id === id && r.kind === kind);
@@ -111,10 +123,23 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 					sources,
 					categories,
 					publicCatalog,
-					records: records.map(({ draft, ...r }) => ({ ...r, title: draft.title })),
+					records: records.map(({ draft, ...r }) => ({
+						...r,
+						cover: draft.cover,
+						unpublished:
+							JSON.stringify(draft) !== JSON.stringify(published.find((p) => p.id === r.currentVersionId)?.draft),
+						count: draft.entries.length,
+						publicListing: draft.publicListing,
+						freePlayback: draft.freePlayback,
+						personalEligible: draft.personalEligible,
+						packageEligible: draft.packageEligible,
+						title: draft.title,
+					})),
 					published: published.map(({ draft, ...r }) => ({
 						...r,
 						draft: {
+							cover: draft.cover,
+							sourceVersionId: draft.sourceVersionId,
 							title: draft.title,
 							language: draft.language,
 							freePlayback: draft.freePlayback,

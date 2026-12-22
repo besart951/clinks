@@ -1,3 +1,4 @@
+import { readRendition } from './stores.ts';
 import { sql } from 'kysely';
 import { asTenantSystem, inScope, type Tx } from '@clinks/db/scope';
 import type { MediaAction, MediaScope } from '@clinks/domain/media';
@@ -65,11 +66,26 @@ export async function readEditorialIndex(tx: Tx, tenantId: string, scope: MediaS
 	const records: EditorialIndex['records'] = [];
 	const published: EditorialIndex['published'] = [];
 	for (const kind of ['video', 'playlist'] as const) {
+		const versions = kind === 'video' ? sql`media_version_publications` : sql`media_playlist_versions`;
 		const drafts = await tx
 			.selectFrom(draftTable(kind))
 			.where('tenantId', '=', tenantId)
 			.where('scope', '=', scope)
-			.select(['id', 'currentVersionId', 'revision', 'blocked', sql<string>`draft ->> 'title'`.as('title')])
+			.select([
+				'id',
+				'currentVersionId',
+				'revision',
+				'blocked',
+				sql<boolean>`not exists (select from ${versions} p where p.id=current_version_id and draft=p.details)`.as(
+					'unpublished',
+				),
+				sql<string>`draft ->> 'title'`.as('title'),
+				sql<string | null>`draft->>'cover'`.as('cover'),
+				sql<number>`jsonb_array_length(draft->'entries')`.as('count'),
+				...(['publicListing', 'freePlayback', 'personalEligible', 'packageEligible'] as const).map((key) =>
+					sql<boolean>`(draft->>${key}::text)::boolean`.as(key),
+				),
+			])
 			.orderBy('updatedAt', 'desc')
 			.execute();
 		records.push(...drafts.map((r) => ({ ...r, kind })));
@@ -79,6 +95,8 @@ export async function readEditorialIndex(tx: Tx, tenantId: string, scope: MediaS
 		'freePlayback',
 		'personalEligible',
 		'packageEligible',
+		sql<string | null>`details ->> 'sourceVersionId'`.as('sourceVersionId'),
+		sql<string | null>`details ->> 'cover'`.as('cover'),
 		sql<string>`details ->> 'title'`.as('title'),
 		sql<string>`details ->> 'language'`.as('language'),
 	] as const;
@@ -100,7 +118,14 @@ export async function readEditorialIndex(tx: Tx, tenantId: string, scope: MediaS
 		['video', videos],
 		['playlist', playlists],
 	] as const) {
-		published.push(...rows.map(({ id, ownerId, ...draft }) => ({ id, ownerId, kind, draft })));
+		published.push(
+			...rows.map(({ id, ownerId, cover, ...draft }) => ({
+				id,
+				ownerId,
+				kind,
+				draft: { ...draft, cover: cover ?? undefined },
+			})),
+		);
 	}
 	const sources = await editorialSources(tx, tenantId, scope).orderBy('v.createdAt', 'desc').execute();
 	const categories = await tx
@@ -170,4 +195,27 @@ export async function withdrawalImpact(tx: Tx, actor: MemberScope, scope: MediaS
 			: [];
 		return { ...result.rows[0]!, links };
 	});
+}
+
+/** Recheck the editor's scope and the block on every playlist and segment request. */
+export async function previewSource(s: Services, claims: AccessClaims, scope: MediaScope, id: string, file: string) {
+	const result = await editorialScope(s, claims, scope, 'read', async (tx, actor) => {
+		const { tenantId } = actor;
+		const source = await editorialSources(tx, tenantId, scope)
+			.leftJoin('mediaEditorialAssets as a', 'a.id', 'v.assetId')
+			.where('v.id', '=', id)
+			.where((eb) => eb.or([eb('a.blocked', '=', false), eb('a.id', 'is', null)]))
+			.executeTakeFirst();
+		if (!source) throw noEditorialRecord();
+		const { rows } = await asTenantSystem(tx, actor, (system) =>
+			sql<{ prefix: string; provider: string; mirrored: boolean }>`
+ select s.provider_ref as prefix,s.provider,
+ exists(select from auth.media_copies c where c.id=s.id and c.status='ready') as mirrored
+ from auth.media_sources s where s.tenant_id=${tenantId} and s.scope=${scope} and s.id=${id}
+ and s.provider in ('ch-s3-hls','ch-postgres-hls')`.execute(system),
+		);
+		if (!rows[0]) throw noEditorialRecord();
+		return { ctx: { tenantId, scope }, store: rows[0] };
+	});
+	return readRendition(s, result.ctx, result.store, result.store.prefix + file);
 }

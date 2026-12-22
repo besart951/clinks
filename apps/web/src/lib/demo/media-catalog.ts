@@ -1,3 +1,4 @@
+import { exampleClip } from './media-examples.ts';
 import { publicOffer, type PublicOffer } from '@clinks/contracts/media-offers';
 import { moduleBooked } from '@clinks/domain/permissions';
 import type { MediaScope } from '@clinks/domain/media';
@@ -38,7 +39,15 @@ export function projectDemoCatalog(db: WorkspaceCache, prefs: Preferences) {
 		const getClip = (id: string) => {
 			const p = published.find((p) => p.kind === 'video' && p.id === id && p.draft.freePlayback);
 			return p
-				? { versionId: id, title: p.draft.title, instructions: p.draft.instructions, repetitions: 1, pauseSeconds: 0 }
+				? {
+						...exampleClip(p.draft.sourceVersionId),
+						versionId: id,
+						cover: p.draft.cover,
+						title: p.draft.title,
+						instructions: p.draft.instructions,
+						repetitions: 1,
+						pauseSeconds: 0,
+					}
 				: null;
 		};
 		const entries: PublicEntry[] = published
@@ -58,6 +67,7 @@ export function projectDemoCatalog(db: WorkspaceCache, prefs: Preferences) {
 				return {
 					id,
 					kind,
+					cover: d.cover,
 					title: d.title,
 					language: d.language,
 					free: d.freePlayback,

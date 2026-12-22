@@ -1,0 +1,108 @@
+import { expect, test } from '@playwright/test';
+import { signIn } from './helpers.ts';
+
+test.skip(!!process.env.VITE_API_URL, 'Uses the opt-in example playlists');
+test(
+	'previews and edits a playlist in place without changing its published version',
+	{ tag: ['@media', '@physio'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/media/physio');
+		const button = (name: string) => page.getByRole('button', { name, exact: true });
+		await button('Beispiel-Playlists laden').click();
+		const title = page.getByLabel('Titel', { exact: true });
+		await expect(title).toHaveValue('Arme und Schultern');
+		const video = page.locator('video');
+		await expect(video).toHaveAccessibleName('Arme heben');
+		await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).videoWidth)).toBeGreaterThan(0);
+		for (const [width, height] of [
+			[1440, 900],
+			[390, 844],
+			[320, 700],
+		]) {
+			await page.setViewportSize({ width, height });
+			await expect(page.locator('form').first()).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+			await page.screenshot({ path: test.info().outputPath('studio-' + width + '.png'), fullPage: true });
+		}
+		await button('Patientenansicht').click();
+		await expect(title).toHaveCount(0);
+		await expect(page.getByRole('switch')).toHaveCount(0);
+		await page
+			.getByRole('listitem')
+			.getByRole('button', { name: /Arme beugen/ })
+			.first()
+			.click();
+		await expect(video).toHaveAccessibleName('Arme beugen');
+		await page.screenshot({ path: test.info().outputPath('preview.png'), fullPage: true });
+		await button('Zur Bearbeitung').click();
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await title.fill('Neue Fassung');
+		await page.getByRole('button', { name: /Bewegungspause/ }).click();
+		await expect(page.getByRole('alert')).toContainText('Speichere oder verwerfe');
+		await expect(title).toHaveValue('Neue Fassung');
+		await page.locator('summary').filter({ hasText: 'Titelbild' }).click();
+		await video.evaluate(async (v) => {
+			const el = v as HTMLVideoElement;
+			await el.play();
+			el.pause();
+		});
+		await button('Videobild übernehmen').click();
+		await expect(page.locator('summary img')).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
+		await button('Speichern').click();
+		await expect(page.getByText('Fassung gespeichert', { exact: true })).toBeVisible();
+		await button('Person zuweisen').click();
+		await expect(page.getByText('Arme und Schultern', { exact: true })).toBeVisible();
+		await expect(page.getByRole('combobox', { name: 'Patientin oder Patient' })).toBeVisible();
+		await page.reload();
+		await expect(title).toHaveValue('Neue Fassung');
+		await expect(page.locator('summary img')).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
+		await button('Videothek').click();
+		await expect(page.getByRole('switch', { name: 'Persönliche Zuweisungen' })).toBeVisible();
+	},
+);
+
+test(
+	'assigns the open playlist inline and plays its pinned clips in the separate patient session',
+	{ tag: ['@media', '@physio'] },
+	async ({ page, context }) => {
+		await signIn(page);
+		await page.goto('/#/media/physio');
+		const button = (name: string) => page.getByRole('button', { name, exact: true });
+		await button('Videothek').click();
+		await page.getByRole('switch', { name: 'Persönliche Zuweisungen' }).check();
+		await expect(page.getByText('Persönliche Zuweisungen gespeichert')).toBeVisible();
+		await button('Videothek').click();
+		await button('Beispiel-Playlists laden').click();
+		await button('Person zuweisen').click();
+		await page.getByRole('combobox', { name: 'Patientin oder Patient' }).click();
+		const patient = page.getByRole('option', { name: /@/ }).first();
+		const email = (await patient.innerText()).match(/[\w.+-]+@[\w.-]+/)![0];
+		await patient.click();
+		await button('Zugang einladen').click();
+		const link = await page.getByRole('link', { name: 'Demo-Einladung öffnen' }).getAttribute('href');
+		const guest = await context.newPage();
+		await guest.goto('/' + link);
+		await guest.getByLabel('E-Mail-Adresse').fill(email);
+		await guest.getByRole('button', { name: 'Code anfordern' }).click();
+		await guest.getByLabel('Bestätigungscode').fill('000000');
+		await guest.getByRole('button', { name: 'Code bestätigen' }).click();
+		await expect(guest.getByText('Sie sind angemeldet.')).toBeVisible();
+		await button('Aktualisieren').click();
+		await button('Inhalte zuweisen').click();
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		const assignment = page.getByRole('form', { name: 'Inhalte zuweisen' });
+		await expect(assignment.getByText('1. Arme und Schultern')).toBeVisible();
+		await assignment.getByRole('button', { name: 'Bestätigen' }).click();
+		await expect(page.getByText('Änderung gespeichert.')).toBeVisible();
+		await guest.reload();
+		await expect(guest.getByRole('heading', { name: 'Arme und Schultern' })).toBeVisible();
+		await expect(guest.getByRole('button', { name: 'Person zuweisen' })).toHaveCount(0);
+		await guest.getByRole('button', { name: 'Wiedergabe starten' }).click();
+		await expect(guest.locator('video')).toHaveAccessibleName('Arme heben');
+		await guest.getByRole('button', { name: /Arme beugen/ }).click();
+		await expect(guest.locator('video')).toHaveAccessibleName('Arme beugen');
+		await guest.setViewportSize({ width: 390, height: 844 });
+		await guest.screenshot({ path: test.info().outputPath('personal.png'), fullPage: true });
+	},
+);

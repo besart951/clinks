@@ -51,7 +51,7 @@
 </svelte:head>
 <main
 	lang={lang.locale}
-	class="mx-auto grid min-w-0 max-w-3xl grid-cols-1 gap-4 px-3 py-4 wrap-anywhere sm:px-5 sm:py-6 [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
+	class="mx-auto grid min-w-0 max-w-5xl grid-cols-1 gap-4 px-3 py-4 wrap-anywhere sm:px-5 sm:py-6 [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
 >
 	<header class="flex flex-wrap items-center justify-between gap-2">
 		<a
@@ -78,6 +78,11 @@
 				{t('ui.ws.editorial.' + kind)} · {detail.language}
 				<MediaDuration seconds={detail.durationSeconds} />
 			</p>
+			{#if detail.cover && !active}<img
+					src={detail.cover}
+					alt=""
+					class="aspect-video w-full max-w-2xl rounded-xl object-cover"
+				/>{/if}
 			{#if detail.instructions && (kind === 'playlist' || active !== 'full')}<p class="whitespace-pre-line break-words">
 					{detail.instructions}
 				</p>{/if}

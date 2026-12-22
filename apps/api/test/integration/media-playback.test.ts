@@ -17,7 +17,7 @@ afterAll(async () => {
 	store.client.destroy();
 });
 it.each(['physio', 'spitex'] as const)('checks every warm and cold request for %s', async (scope) => {
-	const { tenantId } = await api.administrator(scope + '-play@example.test', 'Medientest');
+	const { tenantId, token: staff } = await api.administrator(scope + '-play@example.test', 'Medientest');
 	const src = uuid(),
 		asset = uuid(),
 		version = uuid();
@@ -66,6 +66,13 @@ it.each(['physio', 'spitex'] as const)('checks every warm and cold request for %
 			tx.updateTable('mediaEditorialAssets').set(patch).where('id', '=', asset).execute(),
 		);
 	await publish({ currentVersionId: version });
+	const preview = '/media/' + scope + '/editorial/preview/' + src + '/';
+	const auth = { headers: { Authorization: 'Bearer ' + staff } };
+	expect((await api.app.request(preview + 'index.m3u8')).status).toBe(401);
+	expect((await api.app.request(preview + 'index.m3u8', auth)).status).toBe(200);
+	expect((await api.app.request(preview + 'low-00000.ts', auth)).status).toBe(200);
+	expect((await api.app.request(preview + 'other.txt', auth)).status).toBe(400);
+	expect((await api.app.request(preview.replace(src, version) + 'index.m3u8', auth)).status).toBe(404);
 	const root = '/public/media/' + tenantId + '/' + scope + '/play';
 	const issue = (cookie?: string) =>
 		api.app.request(root, {
@@ -114,6 +121,7 @@ it.each(['physio', 'spitex'] as const)('checks every warm and cold request for %
 		expect((await api.app.request(own, { headers: { Cookie: 'clinks_media_viewer=' + token } })).status).toBe(401);
 	}
 	await publish({ blocked: true });
+	expect((await api.app.request(preview + 'low-00000.ts', auth)).status).toBe(404);
 	for (const f of ['low-00000.ts', 'poster.jpg', 'captions.vtt', 'index.m3u8'])
 		expect((await api.app.request(path + f)).status).toBe(403);
 	await publish({ blocked: false });
@@ -128,6 +136,7 @@ it.each(['physio', 'spitex'] as const)('checks every warm and cold request for %
 	const independent = playbackSession.parse(await (await issue()).json()).path;
 	expect((await api.app.request(independent + 'low-00000.ts', { headers: renewHeaders })).status).toBe(403);
 	await publish({ blocked: true });
+	expect((await api.app.request(preview + 'low-00000.ts', auth)).status).toBe(404);
 	expect(
 		(await api.app.request(path + 'renew', { method: 'POST', headers: { ...renewHeaders, 'X-Clinks-Client': 'web' } }))
 			.status,

@@ -16,7 +16,7 @@ export async function attachVideo(
 	};
 	signal.throwIfAborted();
 	signal.addEventListener('abort', clear, { once: true });
-	if (session.demo || video.canPlayType('application/vnd.apple.mpegurl')) {
+	if (session.demo || (!session.authorize && video.canPlayType('application/vnd.apple.mpegurl'))) {
 		video.src = session.url;
 		return;
 	}
@@ -27,7 +27,18 @@ export async function attachVideo(
 		maxBufferLength: 12,
 		backBufferLength: 0,
 		maxMaxBufferLength: 16,
-		xhrSetup(xhr) {
+		async xhrSetup(xhr, url) {
+			if (session.authorize) {
+				const base = new URL(session.url, document.baseURI);
+				const resource = new URL(url, base);
+				if (new URL('.', resource).href !== new URL('.', base).href) throw Error('Unexpected preview URL');
+				const token = await session.authorize();
+				signal.throwIfAborted();
+				if (!token) throw Error('Unauthorized');
+				xhr.open('GET', resource.href, true);
+				xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+				return;
+			}
 			xhr.withCredentials = true;
 		},
 	});

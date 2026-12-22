@@ -2,10 +2,13 @@
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import Clapperboard from '@lucide/svelte/icons/clapperboard';
 	import { onMount } from 'svelte';
-	import ListVideo from '@lucide/svelte/icons/list-video';
+	import Settings from '@lucide/svelte/icons/settings';
+	import MediaSettingsForm from '#lib/components/settings/MediaSettingsForm.svelte';
+	import { configurableMediaScopes } from '#lib/features/settings/media';
+	import MediaShelf from './MediaShelf.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Upload from '@lucide/svelte/icons/upload';
-	import Video from '@lucide/svelte/icons/video';
+
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { mediaPermission, type MediaScope } from '@clinks/domain/media';
@@ -25,23 +28,61 @@
 	let { scope }: { scope: MediaScope } = $props();
 	const workspace = useWorkspace();
 	let index = $state<EditorialIndex | null>(null),
-		selection = $state<{ id: string; kind: EditorialKind; draft: EditorialDetails; key: string } | null>(null);
+		selection = $state<{
+			id: string;
+			kind: EditorialKind;
+			draft: EditorialDetails;
+			record: EditorialRecord | null;
+			key: string;
+		} | null>(null);
 	let error = $state(''),
 		saved = $state(false),
 		busy = $state(false);
 	const canEdit = $derived(workspace.session.can(mediaPermission(scope, 'edit')));
-	let record = $state<EditorialRecord | null>(null);
+
 	let selectedRequest = 0;
 	let filter = $state('');
-	/** Filled in by the open form: whether it holds unsaved changes. */
-	const shown = $derived(
-		(index?.records ?? []).filter((r) => r.title.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase())),
-	);
+	let settings = $state(false);
+	let editor = $state<EditorialForm>();
+	const previewing = $derived(editor?.previewing() ?? false);
+	function canLeave() {
+		if (!editor?.pending()) {
+			error = '';
+			return true;
+		}
+		error = workspace.t('ui.ws.studio.unsaved');
+		return false;
+	}
+	async function examples() {
+		if (!canLeave()) return;
+		busy = true;
+		try {
+			await workspace.mediaEditorial.examples?.();
+			await load();
+		} catch (e) {
+			error = workspace.message(e);
+		} finally {
+			busy = false;
+		}
+	}
+
+	const shown = $derived.by(() => {
+		const rows = [...(index?.records ?? [])];
+		const card = editor?.draftCard();
+		if (card) {
+			const i = rows.findIndex((row) => row.id === card.id && row.kind === card.kind);
+			if (i < 0) rows.unshift(card);
+			else rows[i] = card;
+		}
+		return rows.filter((r) => r.title.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()));
+	});
 	async function load() {
 		busy = true;
 		error = '';
 		try {
 			index = await workspace.mediaEditorial.list(scope);
+			const first = index.records.find((r) => r.kind === 'playlist') ?? index.records[0];
+			if (!selection && first) choose(first.kind + '/' + first.id);
 		} catch (e) {
 			error = workspace.message(e);
 		} finally {
@@ -49,9 +90,10 @@
 		}
 	}
 	function select(kind: EditorialKind, id: string, draft: EditorialDetails, row: EditorialRecord | null = null) {
+		error = '';
 		selectedRequest++;
-		record = row;
-		selection = { kind, id, draft, key: newId<string>() };
+
+		selection = { kind, id, draft, record: row, key: newId<string>() };
 		saved = false;
 	}
 
@@ -60,18 +102,18 @@
 		error = '';
 		try {
 			const row = await workspace.mediaEditorial.get(scope, kind, id);
-			if (seq === selectedRequest) next(row);
+			if (seq === selectedRequest && canLeave()) next(row);
 		} catch (e) {
 			if (seq === selectedRequest) error = workspace.message(e);
 		}
 	}
 	function choose(id: string) {
 		const r = index?.records.find((r) => r.kind + '/' + r.id === id);
-		if (r) void read(r.kind, r.id, (row) => select(row.kind, row.id, row.draft, row));
+		if (r && canLeave()) void read(r.kind, r.id, (row) => select(row.kind, row.id, row.draft, row));
 	}
 	function selectSource(versionId: string) {
 		const src = index?.sources.find((s) => s.id === versionId);
-		if (!src) return;
+		if (!src || !canLeave()) return;
 		if (index?.records.some((r) => r.kind === 'video' && r.id === src.assetId))
 			void read('video', src.assetId, (row) =>
 				select('video', src.assetId, { ...row.draft, sourceVersionId: versionId }, row),
@@ -88,31 +130,69 @@
 	});
 </script>
 
-{#snippet uploadAction()}<Button
-		variant="outline"
-		size="sm"
-		onclick={() => document.getElementById('editorial-upload-file')?.click()}
-	>
-		<Upload />{workspace.t('ui.ws.editorial.new_video')}
-	</Button>{/snippet}
-<MediaHeader actions={canEdit && workspace.remote ? uploadAction : undefined} />
-<div class="grid w-full min-w-0 gap-4">
-	{#if error}<div role="alert" class="flex flex-wrap items-center gap-2 text-sm">
+<div hidden={previewing}>
+	<MediaHeader>
+		{#snippet actions()}
+			{#if configurableMediaScopes(workspace).includes(scope)}
+				<Button
+					variant="outline"
+					size="sm"
+					aria-label={workspace.t('ui.ws.media.settings')}
+					title={workspace.t('ui.ws.media.settings')}
+					aria-expanded={settings}
+					onclick={() => (settings = !settings)}
+				>
+					<Settings />
+				</Button>
+			{/if}
+			{#if canEdit}
+				<Button
+					variant="outline"
+					size="sm"
+					disabled={busy}
+					onclick={() => {
+						if (canLeave()) select('playlist', newId<string>(), newEditorialDraft());
+					}}
+				>
+					<Plus />{workspace.t('ui.ws.editorial.create')}
+				</Button>
+				{#if workspace.remote}<Button
+						size="sm"
+						onclick={() => document.getElementById('editorial-upload-file')?.click()}
+					>
+						<Upload />{workspace.t('ui.ws.editorial.new_video')}
+					</Button>
+				{:else if scope === 'physio' && workspace.session.can('physio.media.publish') && !index?.records.length}<Button
+						size="sm"
+						disabled={busy}
+						onclick={examples}
+					>
+						{workspace.t('ui.ws.studio.samples')}
+					</Button>{/if}
+			{/if}
+		{/snippet}
+	</MediaHeader>
+</div>
+<div class="grid w-full min-w-0 grid-cols-1 gap-4">
+	{#if settings && configurableMediaScopes(workspace).includes(scope)}<div hidden={previewing}>
+			<MediaSettingsForm {scope} onchange={load} />
+		</div>{/if}
+	{#if error && !previewing}<div role="alert" class="flex flex-wrap items-center gap-2 text-sm">
 			{error}
 			<Button variant="outline" size="sm" onclick={load}>{workspace.t('ui.ws.media.reload')}</Button>
 		</div>{/if}
 	{#if index}
-		<div class="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-			<div class="grid min-w-0 gap-4 lg:sticky lg:top-4">
-				{#if canEdit}<section
-						class="bg-card grid min-w-0 gap-3 rounded-(--detail-radius) border p-3"
-						aria-labelledby="editorial-contents"
-					>
-						<h2 id="editorial-contents" class="flex items-center gap-2 border-b pb-3 text-sm font-semibold">
-							<Clapperboard aria-hidden="true" class="size-4 shrink-0 text-muted-foreground" />{workspace.t(
-								'ui.ws.editorial.contents',
-							)}
-						</h2>
+		<div hidden={previewing}>
+			<div class="flex min-w-0 flex-wrap items-center gap-3">
+				<h2 class="me-auto text-lg font-semibold">{workspace.t('ui.ws.studio.studio')}</h2>
+				{#if index.records.length > 8}<Input
+						aria-label={workspace.t('ui.ws.editorial.filter')}
+						type="search"
+						class="h-8 max-w-52"
+						bind:value={filter}
+						placeholder={workspace.t('ui.ws.editorial.filter')}
+					/>{/if}
+				{#if canEdit}<div class="grid min-w-0 max-w-full gap-2 sm:w-80">
 						{#if workspace.remote}<MediaUpload
 								{scope}
 								inputId="editorial-upload-file"
@@ -133,92 +213,33 @@
 								}))}
 								onchange={selectSource}
 							/>{/if}
-					</section>{/if}
-				<section
-					class="bg-card grid min-w-0 gap-2 rounded-(--detail-radius) border p-2"
-					aria-labelledby="editorial-library"
-				>
-					<div class="flex min-w-0 flex-wrap items-center gap-2 border-b ps-1 pb-2">
-						<h2 id="editorial-library" class="flex items-center gap-2 text-sm font-semibold">
-							<ListVideo aria-hidden="true" class="size-4 shrink-0 text-muted-foreground" />{workspace.t(
-								'ui.ws.editorial.library',
-							)}
-						</h2>
-						{#if canEdit}<Button
-								variant="ghost"
-								size="sm"
-								class="ms-auto"
-								disabled={busy}
-								onclick={() => select('playlist', newId<string>(), newEditorialDraft())}
-							>
-								<Plus />{workspace.t('ui.ws.editorial.create')}
-							</Button>{/if}
-					</div>
-					{#if index.records.length > 8}<label class="sr-only" for="editorial-filter">
-							{workspace.t('ui.ws.editorial.filter')}
-						</label><Input
-							id="editorial-filter"
-							type="search"
-							class="h-8"
-							bind:value={filter}
-							placeholder={workspace.t('ui.ws.editorial.filter')}
-						/>{/if}
-					{#if shown.length}<ul class="grid max-h-[28rem] min-w-0 gap-0.5 overflow-y-auto">
-							{#each shown as r (r.kind + '/' + r.id)}
-								{@const active = selection?.kind === r.kind && selection.id === r.id}
-								<li>
-									<button
-										type="button"
-										class="hover:bg-muted/60 aria-[current=true]:bg-muted aria-[current=true]:ring-border grid w-full min-w-0 grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg px-2 py-2 text-start aria-[current=true]:ring-1"
-										aria-current={active ? 'true' : undefined}
-										onclick={() => choose(r.kind + '/' + r.id)}
-									>
-										{#if r.kind === 'playlist'}<ListVideo class="text-muted-foreground size-4" aria-hidden="true" />
-										{:else}<Video class="text-muted-foreground size-4" aria-hidden="true" />{/if}
-										<span class="grid min-w-0">
-											<span class="truncate text-sm {active ? 'font-semibold' : 'font-medium'}">{r.title}</span>
-											<span class="text-muted-foreground truncate text-xs">
-												{workspace.t('ui.ws.editorial.' + r.kind)} · {workspace.t(
-													r.blocked
-														? 'ui.ws.editorial.list_blocked'
-														: r.currentVersionId
-															? 'ui.ws.editorial.list_published'
-															: 'ui.ws.editorial.list_draft',
-												)}
-											</span>
-										</span>
-										<span
-											class="size-1.5 rounded-full {r.blocked
-												? 'bg-destructive'
-												: r.currentVersionId
-													? 'bg-success'
-													: 'bg-muted-foreground/40'}"
-											aria-hidden="true"
-										></span>
-									</button>
-								</li>{/each}
-						</ul>{:else}<p class="text-muted-foreground px-2 pb-2 text-xs">
-							{workspace.t('ui.ws.editorial.library_empty')}
-						</p>{/if}
-				</section>
+					</div>{/if}
 			</div>
-			{#if selection}
-				{#key selection.key}<EditorialForm
-						entry={{ scope, kind: selection.kind, id: selection.id, initial: selection.draft, record }}
-						{index}
-						notice={saved ? workspace.t('ui.ws.editorial.saved') : ''}
-						{done}
-					/>{/key}
-			{:else}<EmptyState
-					icon={Clapperboard}
-					title={workspace.t('ui.ws.editorial.none_selected')}
-					description={workspace.t(
-						!canEdit
-							? 'ui.ws.editorial.none_selected_read'
-							: workspace.remote
-								? 'ui.ws.editorial.none_selected_hint'
-								: 'ui.ws.editorial.none_selected_edit',
-					)}
-				/>{/if}
-		</div>{:else if busy}<p role="status">{workspace.t('ui.loading')}</p>{/if}
+		</div>
+		{#if !previewing}<MediaShelf rows={shown} kind="playlist" current={selection?.id} {choose} />
+			{#if !shown.length && filter}<p role="status">{workspace.t('ui.ws.editorial.library_empty')}</p>{/if}
+		{/if}{#if selection}
+			{#key selection.key}<EditorialForm
+					bind:this={editor}
+					entry={{ scope, kind: selection.kind, id: selection.id, initial: selection.draft, record: selection.record }}
+					{index}
+					notice={saved ? workspace.t('ui.ws.editorial.saved') : ''}
+					{done}
+				/>{/key}
+		{:else}<EmptyState
+				icon={Clapperboard}
+				title={workspace.t('ui.ws.editorial.none_selected')}
+				description={workspace.t(
+					!canEdit
+						? 'ui.ws.editorial.none_selected_read'
+						: workspace.remote
+							? 'ui.ws.editorial.none_selected_hint'
+							: 'ui.ws.editorial.none_selected_edit',
+				)}
+			/>{/if}
+		{#if !previewing}<MediaShelf rows={shown} kind="video" current={selection?.id} {choose} />{/if}{:else if busy}<p
+			role="status"
+		>
+			{workspace.t('ui.loading')}
+		</p>{/if}
 </div>

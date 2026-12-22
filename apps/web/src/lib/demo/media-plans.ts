@@ -1,3 +1,4 @@
+import { exampleClip } from './media-examples.ts';
 import { mediaPermission, type MediaScope } from '@clinks/domain/media';
 import { daysBetween } from '@clinks/domain/dates';
 import { roleGrants } from '@clinks/domain/permissions';
@@ -52,7 +53,9 @@ function clips(db: WorkspaceCache, ctx: ViewerContext, targets: PlanDesk['option
 			const v = lib?.published.find((x) => x.id === i.mediaVersionId);
 			if (!v || !v.draft.personalEligible || lib?.records.find((r) => r.id === v.ownerId)?.blocked) continue;
 			out.push({
+				...exampleClip(v.draft.sourceVersionId),
 				versionId: v.id,
+				cover: v.draft.cover,
 				title: v.draft.title,
 				instructions: v.draft.instructions,
 				playlistVersionId: t.kind === 'video' ? null : t.id,
@@ -120,7 +123,7 @@ export function mockPlanDesk(db: WorkspaceCache, ctx: RequestContext): MediaAssi
 			options =
 				lib?.published
 					.filter((p) => p.draft.personalEligible && lib.records.some((r) => !r.blocked && r.currentVersionId === p.id))
-					.map((p) => ({ id: p.id, kind: p.kind, title: p.draft.title })) ?? [];
+					.map((p) => ({ id: p.id, kind: p.kind, cover: p.draft.cover, title: p.draft.title })) ?? [];
 		return {
 			area,
 			data,
