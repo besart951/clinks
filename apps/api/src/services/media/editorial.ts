@@ -26,7 +26,12 @@ async function validateDraft(
 	previous?: EditorialDetails,
 ) {
 	const allowed: readonly string[] = mediaProfiles[scope].fields;
-	if (Object.keys(draft.fields).some((k) => !allowed.includes(k))) throw invalid();
+	if (
+		[draft, ...Object.values(draft.translations ?? {})].some((text) =>
+			Object.keys(text.fields).some((k) => !allowed.includes(k)),
+		)
+	)
+		throw invalid();
 	if (draft.categories.length) {
 		const rows = await tx
 			.selectFrom('mediaCategories')

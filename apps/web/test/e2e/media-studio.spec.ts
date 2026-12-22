@@ -57,6 +57,13 @@ test(
 		await page.reload();
 		await expect(title).toHaveValue('Neue Fassung');
 		await expect(page.locator('summary img')).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
+		await button('Playlist erstellen').click();
+		await title.fill('Morgenprogramm');
+		await button('Speichern').click();
+		await expect(page.getByText('Fassung gespeichert', { exact: true })).toBeVisible();
+		const card = page.getByLabel('Titel auf der Karte', { exact: true });
+		await expect(card).toHaveValue('Morgenprogramm');
+		await expect(card).toBeInViewport({ ratio: 1 });
 		await button('Videothek').click();
 		await expect(page.getByRole('switch', { name: 'Persönliche Zuweisungen' })).toBeVisible();
 	},
@@ -74,6 +81,11 @@ test(
 		await expect(page.getByText('Persönliche Zuweisungen gespeichert')).toBeVisible();
 		await button('Videothek').click();
 		await button('Beispiel-Playlists laden').click();
+		await button('Italienisch').click();
+		await page.getByLabel('Titel', { exact: true }).fill('Braccia e spalle');
+		await button('Speichern').click();
+		await button('Fassung veröffentlichen').click();
+		await expect(page.getByText('Veröffentlicht', { exact: true }).first()).toBeVisible();
 		await button('Person zuweisen').click();
 		await page.getByRole('combobox', { name: 'Patientin oder Patient' }).click();
 		const patient = page.getByRole('option', { name: /@/ }).first();
@@ -97,6 +109,8 @@ test(
 		await expect(page.getByText('Änderung gespeichert.')).toBeVisible();
 		await guest.reload();
 		await expect(guest.getByRole('heading', { name: 'Arme und Schultern' })).toBeVisible();
+		await guest.getByRole('combobox', { name: 'Textsprache' }).selectOption('it');
+		await expect(guest.getByRole('heading', { name: 'Braccia e spalle' })).toBeVisible();
 		await expect(guest.getByRole('button', { name: 'Person zuweisen' })).toHaveCount(0);
 		await guest.getByRole('button', { name: 'Wiedergabe starten' }).click();
 		await expect(guest.locator('video')).toHaveAccessibleName('Arme heben');
@@ -104,5 +118,81 @@ test(
 		await expect(guest.locator('video')).toHaveAccessibleName('Arme beugen');
 		await guest.setViewportSize({ width: 390, height: 844 });
 		await guest.screenshot({ path: test.info().outputPath('personal.png'), fullPage: true });
+	},
+);
+
+test(
+	'keeps a translated playlist across tabs and confirms every added source',
+	{ tag: ['@media', '@physio'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/media/physio');
+		const button = (name: string) => page.getByRole('button', { name, exact: true });
+		const title = page.getByLabel('Titel', { exact: true });
+		const card = page.getByLabel('Titel auf der Karte', { exact: true });
+		const save = async () => {
+			await button('Speichern').click();
+			await expect(page.getByText('Fassung gespeichert', { exact: true })).toBeVisible();
+		};
+		const switchTabs = async () => {
+			await page.getByRole('link', { name: 'Angebote', exact: true }).click();
+			await expect(page).toHaveURL(/\/offers$/);
+			await page.getByRole('link', { name: 'Inhalte', exact: true }).click();
+			await expect(title).toBeVisible();
+		};
+		await button('Playlist erstellen').click();
+		await expect(title).toBeFocused();
+		await title.fill('Training');
+		await expect(card).toHaveValue('Training');
+		await card.click();
+		await card.fill('Training im Sitzen');
+		await expect(title).toHaveValue('Training im Sitzen');
+		await button('Französisch').click();
+		await title.fill('En position assise');
+		await switchTabs();
+		await expect(title).toHaveValue('En position assise');
+		await button('Deutsch').click();
+		await expect(title).toHaveValue('Training im Sitzen');
+		await page.screenshot({ path: test.info().outputPath('create.png') });
+		await save();
+		const add = page.getByRole('combobox', { name: 'Video zur Playlist hinzufügen' });
+		await page.getByLabel('Kurzanleitung', { exact: true }).fill('Aufrecht sitzen');
+		await add.click();
+		await page.getByRole('option', { name: /Beweglichkeit/ }).click();
+		await expect(page.getByText(/noch nicht in der Playlist/)).toBeVisible();
+		await button('Privat veröffentlichen und hinzufügen').click();
+		await expect(page.getByRole('status').filter({ hasText: /hinzugefügt/ })).toBeVisible();
+		const rows = page.locator('form ol').first().getByRole('listitem');
+		await expect(rows).toHaveCount(1);
+		await button('Körperregion ergänzen').click();
+		const region = page.getByLabel('Körperregion', { exact: true });
+		await region.fill('Hand');
+		await region.press('Enter');
+		await button('Körperregion ergänzen').click();
+		await region.fill('Schulter');
+		await region.press('Enter');
+		await switchTabs();
+		await expect(rows).toHaveCount(1);
+		await expect(page.getByLabel('Kurzanleitung', { exact: true })).toHaveValue('Aufrecht sitzen');
+		await expect(button('Körperregion ändern: Hand')).toBeVisible();
+		await save();
+		await page.reload();
+		await expect(title).toHaveValue('Training im Sitzen');
+		await button('Französisch').click();
+		await expect(title).toHaveValue('En position assise');
+		await expect(rows).toHaveCount(1);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await button('Körperregion ergänzen').click();
+		await expect(button('Schulter')).toBeVisible();
+		await region.fill('han');
+		await expect(button('Schulter')).toHaveCount(0);
+		await button('Hand').click();
+		await expect(button('Körperregion ändern: Hand')).toBeVisible();
+		await add.click();
+		await page.getByRole('option', { name: /Beweglichkeit/ }).click();
+		await expect(rows).toHaveCount(2);
+		await expect(page.getByRole('alert')).toHaveCount(0);
+		await page.screenshot({ path: test.info().outputPath('edit.png'), fullPage: true });
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 	},
 );

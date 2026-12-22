@@ -44,6 +44,8 @@ it('pins independent video and playlist revisions, checks editorial roles and bl
 	const first = {
 		...newEditorialDraft('Anleitung 1', sourceId),
 		cover: 'data:image/jpeg;base64,/9j/AA==',
+		fields: { bodyRegion: 'Hand, Schulter' },
+		translations: { fr: { title: 'Exercice', instructions: 'Lever la main', fields: { bodyRegion: 'Main' } } },
 		publicListing: true,
 		personalEligible: true,
 		captions: 'WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nAnleitung eins',
@@ -94,6 +96,8 @@ it('pins independent video and playlist revisions, checks editorial roles and bl
 		.execute();
 	expect(pinned).toEqual(bundle.entries);
 	const index = (await call('GET', root)).body;
+	expect(index.regions).toEqual(['Hand', 'Main', 'Schulter']);
+	expect((await call('GET', video)).body.draft.translations).toEqual(first.translations);
 	expect(index.sources.map((s: { id: string }) => s.id)).toEqual([sourceId]);
 	expect(index.published.find((p: { id: string }) => p.id === v1).draft).toMatchObject({
 		title: first.title,

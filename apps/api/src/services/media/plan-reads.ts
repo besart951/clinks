@@ -1,3 +1,4 @@
+import { viewerText, type EditorialDetails } from '@clinks/contracts/media-editorial';
 import { sql } from 'kysely';
 import type { Tx } from '@clinks/db/scope';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
@@ -98,10 +99,12 @@ export async function readPlans(
 			targetId: string;
 			targetCover: string | null;
 			targetTitle: string;
+			targetTexts: EditorialDetails['translations'] | null;
+			texts: EditorialDetails['translations'] | null;
 		}
 	>`
  SELECT i.plan_id,i.position,CASE WHEN l.id IS NULL THEN 'video' ELSE 'playlist' END kind,coalesce(l.id,v.id) target_id,
- coalesce(l.details,v.details)->>'title' target_title,coalesce(l.details,v.details)->>'cover' target_cover,v.details->>'cover' cover,v.id version_id,v.details->>'title' title,v.details->>'instructions' instructions,
+ coalesce(l.details,v.details)->>'title' target_title,coalesce(l.details,v.details)->'translations' target_texts,v.details->'translations' texts,coalesce(l.details,v.details)->>'cover' target_cover,v.details->>'cover' cover,v.id version_id,v.details->>'title' title,v.details->>'instructions' instructions,
  l.id playlist_version_id,coalesce(e.pause_seconds,0) pause_seconds,coalesce(e.repetitions,1) repetitions
  FROM auth.media_plan_items i JOIN auth.media_grants g ON g.id=i.grant_id
  LEFT JOIN media_playlist_versions l ON l.id=g.playlist_version_id LEFT JOIN media_playlists a ON a.id=l.playlist_id
@@ -124,11 +127,17 @@ export async function readPlans(
 			},
 		]),
 	);
-	for (const { planId, kind, targetId, targetTitle, targetCover, position: _, ...clip } of rows) {
+	for (const { planId, kind, targetId, targetTitle, targetTexts, texts, targetCover, position: _, ...clip } of rows) {
 		const p = results.get(planId)!;
 		if (!p.targets.some((t) => t.id === targetId))
-			p.targets.push({ kind, id: targetId, title: targetTitle, cover: targetCover });
-		p.clips.push(clip);
+			p.targets.push({
+				kind,
+				id: targetId,
+				title: targetTitle,
+				translations: viewerText(targetTexts),
+				cover: targetCover,
+			});
+		p.clips.push({ ...clip, translations: viewerText(texts, true) });
 	}
 	return [...results.values()].filter((p) => !portal || p.clips.length > 0);
 }

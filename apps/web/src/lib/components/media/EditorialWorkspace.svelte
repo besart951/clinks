@@ -1,7 +1,8 @@
 <script lang="ts">
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import Clapperboard from '@lucide/svelte/icons/clapperboard';
-	import { onMount } from 'svelte';
+	import PlaylistSource from './PlaylistSource.svelte';
+	import { tick, onMount } from 'svelte';
 	import Settings from '@lucide/svelte/icons/settings';
 	import MediaSettingsForm from '#lib/components/settings/MediaSettingsForm.svelte';
 	import { configurableMediaScopes } from '#lib/features/settings/media';
@@ -16,6 +17,7 @@
 	import {
 		newEditorialDraft,
 		type EditorialKind,
+		type MediaLocale,
 		type EditorialDetails,
 		type EditorialRecord,
 		type EditorialIndex,
@@ -34,6 +36,7 @@
 			draft: EditorialDetails;
 			record: EditorialRecord | null;
 			key: string;
+			locale?: MediaLocale;
 		} | null>(null);
 	let error = $state(''),
 		saved = $state(false),
@@ -44,6 +47,7 @@
 	let filter = $state('');
 	let settings = $state(false);
 	let editor = $state<EditorialForm>();
+	const current = $derived(selection ? { id: selection.id, card: canEdit ? editor?.card() : undefined } : undefined);
 	const previewing = $derived(editor?.previewing() ?? false);
 	function canLeave() {
 		if (!editor?.pending()) {
@@ -74,7 +78,11 @@
 			if (i < 0) rows.unshift(card);
 			else rows[i] = card;
 		}
-		return rows.filter((r) => r.title.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()));
+		return rows.filter(
+			(r) =>
+				(r.id === selection?.id && !!editor?.pending()) ||
+				r.title.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()),
+		);
 	});
 	async function load() {
 		busy = true;
@@ -89,11 +97,17 @@
 			busy = false;
 		}
 	}
-	function select(kind: EditorialKind, id: string, draft: EditorialDetails, row: EditorialRecord | null = null) {
+	function select(
+		kind: EditorialKind,
+		id: string,
+		draft: EditorialDetails,
+		row: EditorialRecord | null = null,
+		locale?: MediaLocale,
+	) {
 		error = '';
 		selectedRequest++;
 
-		selection = { kind, id, draft, record: row, key: newId<string>() };
+		selection = { kind, id, draft, locale, record: row, key: newId<string>() };
 		saved = false;
 	}
 
@@ -107,9 +121,16 @@
 			if (seq === selectedRequest) error = workspace.message(e);
 		}
 	}
-	function choose(id: string) {
+	function choose(id: string, focus?: string) {
 		const r = index?.records.find((r) => r.kind + '/' + r.id === id);
-		if (r && canLeave()) void read(r.kind, r.id, (row) => select(row.kind, row.id, row.draft, row));
+		if (r && canLeave())
+			void read(r.kind, r.id, async (row) => {
+				select(row.kind, row.id, row.draft, row);
+				if (focus) {
+					await tick();
+					document.getElementById(focus)?.focus();
+				}
+			});
 	}
 	function selectSource(versionId: string) {
 		const src = index?.sources.find((s) => s.id === versionId);
@@ -122,7 +143,7 @@
 	}
 	async function done(r: EditorialRecord) {
 		await load();
-		select(r.kind, r.id, r.draft, r);
+		select(r.kind, r.id, r.draft, r, editor?.language());
 		saved = true;
 	}
 	onMount(() => {
@@ -151,18 +172,22 @@
 					size="sm"
 					disabled={busy}
 					onclick={() => {
-						if (canLeave()) select('playlist', newId<string>(), newEditorialDraft());
+						if (canLeave()) {
+							filter = '';
+							settings = false;
+							select('playlist', newId<string>(), newEditorialDraft());
+						}
 					}}
 				>
 					<Plus />{workspace.t('ui.ws.editorial.create')}
 				</Button>
-				{#if workspace.remote}<Button
+				{#if workspace.remote && selection?.kind !== 'playlist'}<Button
 						size="sm"
 						onclick={() => document.getElementById('editorial-upload-file')?.click()}
 					>
 						<Upload />{workspace.t('ui.ws.editorial.new_video')}
 					</Button>
-				{:else if scope === 'physio' && workspace.session.can('physio.media.publish') && !index?.records.length}<Button
+				{:else if !workspace.remote && !selection && scope === 'physio' && workspace.session.can('physio.media.publish') && !index?.records.length}<Button
 						size="sm"
 						disabled={busy}
 						onclick={examples}
@@ -192,7 +217,7 @@
 						bind:value={filter}
 						placeholder={workspace.t('ui.ws.editorial.filter')}
 					/>{/if}
-				{#if canEdit}<div class="grid min-w-0 max-w-full gap-2 sm:w-80">
+				{#if canEdit && selection?.kind !== 'playlist'}<div class="grid min-w-0 max-w-full gap-2 sm:w-80">
 						{#if workspace.remote}<MediaUpload
 								{scope}
 								inputId="editorial-upload-file"
@@ -216,12 +241,39 @@
 					</div>{/if}
 			</div>
 		</div>
-		{#if !previewing}<MediaShelf rows={shown} kind="playlist" current={selection?.id} {choose} />
+		{#if !previewing}<MediaShelf rows={shown} kind="playlist" {current} {choose} />
 			{#if !shown.length && filter}<p role="status">{workspace.t('ui.ws.editorial.library_empty')}</p>{/if}
 		{/if}{#if selection}
+			{#key selection.id}
+				{#if canEdit && selection.kind === 'playlist' && selection.record}
+					<div hidden={previewing}>
+						<PlaylistSource
+							{scope}
+							{index}
+							refresh={async () => {
+								await load();
+								return index!;
+							}}
+							playlist={{
+								add: (id) => editor?.add(id),
+								count: (id) => editor?.occurrences(id) ?? 0,
+								revision: selection.record.revision,
+								empty: !selection.record.draft.entries.length,
+								disabled: current?.card?.busy ?? false,
+							}}
+						/>
+					</div>
+				{/if}{/key}
 			{#key selection.key}<EditorialForm
 					bind:this={editor}
-					entry={{ scope, kind: selection.kind, id: selection.id, initial: selection.draft, record: selection.record }}
+					entry={{
+						scope,
+						kind: selection.kind,
+						id: selection.id,
+						initial: selection.draft,
+						locale: selection.locale,
+						record: selection.record,
+					}}
 					{index}
 					notice={saved ? workspace.t('ui.ws.editorial.saved') : ''}
 					{done}
@@ -237,9 +289,7 @@
 							: 'ui.ws.editorial.none_selected_edit',
 				)}
 			/>{/if}
-		{#if !previewing}<MediaShelf rows={shown} kind="video" current={selection?.id} {choose} />{/if}{:else if busy}<p
-			role="status"
-		>
+		{#if !previewing}<MediaShelf rows={shown} kind="video" {current} {choose} />{/if}{:else if busy}<p role="status">
 			{workspace.t('ui.loading')}
 		</p>{/if}
 </div>

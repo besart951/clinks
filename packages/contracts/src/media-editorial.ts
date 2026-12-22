@@ -20,6 +20,49 @@ export const mediaCover = z
 	.max(48000)
 	.regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/u);
 const short = z.string().trim().max(240);
+const editorialFields = z.strictObject({
+	bodyRegion: short.optional(),
+	equipment: short.optional(),
+	exerciseGoal: short.optional(),
+	trainingTopic: short.optional(),
+	audience: short.optional(),
+});
+export const mediaLocale = z.enum(['de', 'fr', 'it', 'en']);
+export type MediaLocale = z.infer<typeof mediaLocale>;
+const editorialTranslation = z.strictObject({
+	title: short,
+	instructions: z.string().trim().max(5000),
+	fields: editorialFields,
+});
+export const viewerTranslations = z
+	.partialRecord(mediaLocale, editorialTranslation.pick({ title: true, instructions: true }))
+	.optional();
+export type ViewerTranslations = z.infer<typeof viewerTranslations>;
+
+/** Project only the text a viewer may see. A listing never grants access to instructions. */
+export function viewerText(translations: ViewerTranslations | null, instructions = false): ViewerTranslations {
+	if (!translations) return;
+	return Object.fromEntries(
+		Object.entries(translations).map(([key, value]) => [
+			key,
+			{ title: value.title, instructions: instructions ? value.instructions : '' },
+		]),
+	);
+}
+
+export function regions(values: (string | undefined | null)[]) {
+	return [
+		...new Set(
+			values.flatMap(
+				(v) =>
+					v
+						?.split(',')
+						.map((s) => s.trim())
+						.filter(Boolean) ?? [],
+			),
+		),
+	].sort((a, b) => a.localeCompare(b));
+}
 export const editorialDetails = z.strictObject({
 	cover: mediaCover.optional(),
 	title: z.string().trim().min(1).max(240),
@@ -29,13 +72,8 @@ export const editorialDetails = z.strictObject({
 		.array(uuid)
 		.max(200)
 		.refine((ids) => new Set(ids).size === ids.length),
-	fields: z.strictObject({
-		bodyRegion: short.optional(),
-		equipment: short.optional(),
-		exerciseGoal: short.optional(),
-		trainingTopic: short.optional(),
-		audience: short.optional(),
-	}),
+	fields: editorialFields,
+	translations: z.partialRecord(mediaLocale, editorialTranslation).optional(),
 	captions: z
 		.string()
 		.max(125000)
@@ -70,6 +108,7 @@ export const editorialPublished = z.object({ id: uuid, kind: editorialKind, owne
 export type EditorialPublished = z.infer<typeof editorialPublished>;
 export const editorialIndex = z.object({
 	sources: z.array(mediaVersionView),
+	regions: z.array(short).optional(),
 	publicCatalog: z.boolean(),
 	records: z.array(
 		editorialRecord.omit({ draft: true }).extend({

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ContentLanguage from './ContentLanguage.svelte';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import Tag from '@lucide/svelte/icons/tag';
@@ -135,6 +136,7 @@
 					</select>
 				</label>{/if}
 		</div>
+		{#if catalog.items.some((item) => item.translations)}<ContentLanguage />{/if}
 		{#if catalog.items.length}
 			<ul class="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy={busy}>
 				{#each catalog.items as item (item.kind + '/' + item.id)}<li class="min-w-0">
@@ -159,7 +161,7 @@
 									/>{:else}<Video class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{/if}<span
 									class="min-w-0"
 								>
-									{item.title}
+									{lang.localize(item).title}
 								</span>
 							</span>
 							<span class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">

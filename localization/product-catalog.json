@@ -16070,6 +16070,74 @@
         "de-CH": "Speichere oder verwerfe deine Änderungen vor dem Wechsel.",
         "en-US": "Save or discard changes before switching."
       },
+      "ui.ws.studio.first": {
+        "de-CH": "1 · Playlist benennen",
+        "en-US": "1 · Name your playlist"
+      },
+      "ui.ws.studio.playlist_title": {
+        "de-CH": "Titel der Playlist",
+        "en-US": "Playlist title"
+      },
+      "ui.ws.studio.card_title": {
+        "de-CH": "Titel auf der Karte",
+        "en-US": "Title on card"
+      },
+      "ui.ws.studio.first_help": {
+        "de-CH": "Ein Titel genügt. Nach dem Speichern kannst du Videos hinzufügen und die Playlist ergänzen.",
+        "en-US": "A title is enough. Save to add videos and edit the playlist."
+      },
+      "ui.ws.studio.content_language": {
+        "de-CH": "Textsprache",
+        "en-US": "Text language"
+      },
+      "ui.ws.studio.original": {
+        "de-CH": "Original",
+        "en-US": "Original"
+      },
+      "ui.ws.studio.fallback": {
+        "de-CH": "Leere Texte erscheinen auf {language}. Alle Sprachen nutzen dieselben Videos.",
+        "en-US": "Empty fields use {language}. All languages share the same videos."
+      },
+      "ui.ws.studio.second": {
+        "de-CH": "2 · Videos hinzufügen",
+        "en-US": "2 · Add videos"
+      },
+      "ui.ws.studio.add_source": {
+        "de-CH": "Video zur Playlist hinzufügen",
+        "en-US": "Add video to playlist"
+      },
+      "ui.ws.studio.confirm_source": {
+        "de-CH": "«{title}» ist noch nicht in der Playlist. Erstelle zuerst eine private Videofassung.",
+        "en-US": "“{title}” is not in the playlist yet. Create a private video version first."
+      },
+      "ui.ws.studio.publish_source": {
+        "de-CH": "Privat veröffentlichen und hinzufügen",
+        "en-US": "Publish privately and add"
+      },
+      "ui.ws.studio.needs_review": {
+        "de-CH": "Noch nicht hinzugefügt. Dieses Video muss zuerst in der Videoredaktion geprüft und veröffentlicht werden.",
+        "en-US": "Not added yet. This video must be reviewed and published in the video editor first."
+      },
+      "ui.ws.studio.added": {
+        "de-CH": "«{title}» hinzugefügt. Speichere die Playlist, um die Änderung zu übernehmen.",
+        "en-US": "“{title}” added. Save the playlist to keep your change."
+      },
+      "ui.ws.studio.new_region": {
+        "de-CH": "Region eingeben und mit Enter bestätigen",
+        "en-US": "Enter one region and press Enter"
+      },
+      "ui.ws.studio.region_limit": {
+        "de-CH": "Die Körperregionen dürfen zusammen höchstens 240 Zeichen lang sein.",
+        "en-US": "Body regions can have a combined length of up to 240 characters."
+      },
+      "ui.ws.studio.queue_empty": {
+        "de-CH": "Füge dein erstes Video hinzu. Hier siehst du dann die Reihenfolge.",
+        "en-US": "Add your first video to see the playback order here."
+      },
+      "ui.ws.studio.original_required": {
+        "de-CH": "Ergänze zuerst den Titel auf {language}.",
+        "en-US": "Enter the title in {language} first."
+      },
       "ui.ws.studio.queue": {
         "de-CH": "Übungen",
         "en-US": "Exercises"

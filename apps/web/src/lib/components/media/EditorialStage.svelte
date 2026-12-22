@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import type { PlayerClip } from '#lib/data/media-playback';
 	import type { EditorialDetails, EditorialPublished } from '@clinks/contracts/media-editorial';
@@ -50,7 +51,7 @@
 		<h2 class="text-xl font-semibold wrap-anywhere">{draft.title}</h2>
 		<p class="text-sm whitespace-pre-line wrap-anywhere">{draft.instructions}</p>
 	{/if}
-	{#if clips.length && clips.length >= draft.entries.length}
+	{#if page.route.id?.endsWith('/offers')}{:else if clips.length && clips.length >= draft.entries.length}
 		<MediaPlayer
 			bind:this={player}
 			{context}
@@ -58,7 +59,7 @@
 			t={(key) => workspace.t(key)}
 			showTitle={entry.kind === 'playlist'}
 		/>
-	{:else}
+	{:else if mode !== 'edit' || draft.cover || draft.entries.length || entry.record?.blocked}
 		<div
 			class="grid aspect-video place-content-center justify-items-center gap-3 rounded-xl bg-muted p-4 text-center text-sm text-muted-foreground"
 		>

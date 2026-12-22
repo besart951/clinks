@@ -84,7 +84,9 @@ test(
 		await save();
 		await publish();
 		await page.getByRole('button', { name: 'Playlist erstellen' }).click();
+		await expect(title).toBeFocused();
 		await title.fill('Übungsfolge');
+		await save();
 		await pick('Kategorien', 'Bewegungsprogramm 08');
 		await expect(page.getByRole('button', { name: /Bewegungsprogramm 08.* entfernen/ })).toBeVisible();
 		await page.getByRole('button', { name: 'Körperregion ergänzen' }).click();
