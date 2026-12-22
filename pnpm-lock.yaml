@@ -275,8 +275,8 @@ importers:
         specifier: 23.2.0
         version: 23.2.0(@types/node@26.6.11)
       unpdf:
-        specifier: 2.2.3
-        version: 2.2.3(@napi-rs/canvas@1.2.1)(pdfjs-dist@6.5.438)
+        specifier: 3.1.0
+        version: 3.1.0(@napi-rs/canvas@1.2.1)(pdfjs-dist@6.5.438)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -492,8 +492,8 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
       unpdf:
-        specifier: 2.2.3
-        version: 2.2.3(@napi-rs/canvas@1.2.1)(pdfjs-dist@6.5.438)
+        specifier: 3.1.0
+        version: 3.1.0(@napi-rs/canvas@1.2.1)(pdfjs-dist@6.5.438)
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
@@ -3111,8 +3111,8 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
-  unpdf@2.2.3:
-    resolution: {integrity: sha512-fDdQW4Wh+fYow4W0/Cid+Hh4ql1hw3RxhpwXCVHrDzwOpcptqww5QejjssClz7l/srO1S8ObdYswXQbtg+bjbg==}
+  unpdf@3.1.0:
+    resolution: {integrity: sha512-QR8UEfSvfKoj6dJ94p9Ao91ozcyGQlUHwYs3/ev0fYXW++WMBo7KFQYQ9VAvnDzbx+WHeaf/ZsacUaUqnWfhYg==}
     peerDependencies:
       '@napi-rs/canvas': ^0.1.69 || ^1.0.0
       pdfjs-dist: '*'
@@ -5594,7 +5594,7 @@ snapshots:
 
   undici-types@8.9.0: {}
 
-  unpdf@2.2.3(@napi-rs/canvas@1.2.1)(pdfjs-dist@6.5.438):
+  unpdf@3.1.0(@napi-rs/canvas@1.2.1)(pdfjs-dist@6.5.438):
     optionalDependencies:
       '@napi-rs/canvas': 1.2.1
       pdfjs-dist: 6.5.438
