@@ -77,7 +77,7 @@ test(
 		await button('Person zuweisen').click();
 		await page.getByRole('combobox', { name: 'Patientin oder Patient' }).click();
 		const patient = page.getByRole('option', { name: /@/ }).first();
-		const email = (await patient.innerText()).match(/[\w.\-+]+@[\w.\-]+/)![0];
+		const email = (await patient.innerText()).match(/[\w.+-]+@[\w.-]+/)![0];
 		await patient.click();
 		await button('Zugang einladen').click();
 		const link = await page.getByRole('link', { name: 'Demo-Einladung öffnen' }).getAttribute('href');
