@@ -59,7 +59,7 @@ test(
 			await page.locator('button[aria-current]').filter({ hasText: 'Arme beugen' }).first().click();
 			await expect(video).toHaveAccessibleName('Arme beugen');
 			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-			await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).readyState)).toBeGreaterThan(1);
+			await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).videoWidth)).toBeGreaterThan(1);
 			if (width < 768) {
 				const publish = button('Änderungen veröffentlichen');
 				await expect(publish).toBeInViewport({ ratio: 1 });
