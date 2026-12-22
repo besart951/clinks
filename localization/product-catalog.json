@@ -16206,6 +16206,14 @@
         "de-CH": "Betroffene Abos",
         "en-US": "Affected subscriptions"
       },
+      "ui.ws.physio_studio.no_plans": {
+        "de-CH": "Alle persönlichen Pläne sind aktuell.",
+        "en-US": "All personal plans are up to date."
+      },
+      "ui.ws.physio_studio.more": {
+        "de-CH": "Weitere Pläne laden",
+        "en-US": "Load more plans"
+      },
       "ui.ws.studio.playlists": {
         "de-CH": "Playlists",
         "en-US": "Playlists"

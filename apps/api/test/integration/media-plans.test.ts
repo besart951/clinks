@@ -186,6 +186,68 @@ for (const scope of ['physio', 'spitex'] as const)
 		).toBe(204);
 		const newVersion = await publish(2, 'Neuer Titel');
 		expect((await programs()).body[0].clips[0].title).toBe('Erste Fassung');
+		if (scope === 'physio') {
+			const playlistId = uuid();
+			const route = '/media/physio/editorial/playlist/' + playlistId;
+			const entryId = uuid();
+			async function release(repetitions: number, revision: number) {
+				const draft = {
+					...newEditorialDraft('Programm'),
+					personalEligible: true,
+					entries: [{ entryId, mediaVersionId: version, repetitions, pauseSeconds: 0 }],
+				};
+				expect((await w.call('PUT', route, { token, body: { revision, draft } })).status).toBe(200);
+				const result = await w.call('POST', route + '/publish', { token, body: { revision: revision + 1 } });
+				expect(result.status).toBe(200);
+				return result.body.currentVersionId as string;
+			}
+			const previous = await release(2, 0);
+			const extra = uuid();
+			expect(
+				(
+					await w.call('POST', endpoint, {
+						token,
+						body: {
+							...body,
+							operationId: uuid(),
+							planId: extra,
+							targets: [
+								{ kind: 'video', id: newVersion },
+								{ kind: 'playlist', id: previous },
+							],
+						},
+					})
+				).status,
+			).toBe(204);
+			const training = viewer + '/plans/' + extra + '/training';
+			const running = await guest.call('POST', training, { body: {} });
+			expect(running.status).toBe(200);
+			const next = await release(5, 2);
+			const updates = await w.call('GET', '/media/physio/playlists/' + playlistId + '/updates', { token });
+			expect(updates.status).toBe(200);
+			expect(updates.body.items).toMatchObject([{ planId: extra, previous, revision: 1 }]);
+			const replace = { operationId: uuid(), action: 'updatePlaylist', previous, next, revision: 1 };
+			expect((await w.call('POST', endpoint + '/' + extra, { token, body: replace })).status).toBe(204);
+			expect(
+				(await w.call('POST', endpoint + '/' + extra, { token, body: { ...replace, operationId: uuid() } })).status,
+			).toBe(409);
+			const continued = await guest.call('POST', training, { body: { resumeId: running.body.trainingId } });
+			expect(continued.body.clips[1].repetitions).toBe(2);
+			const updated = await guest.call('POST', training, { body: {} });
+			expect(updated.body).toMatchObject({
+				instruction: body.instruction,
+				through: body.through,
+				clips: [{ versionId: newVersion }, { entryId, repetitions: 5 }],
+			});
+			expect(
+				(
+					await w.call('POST', endpoint + '/' + extra, {
+						token,
+						body: { operationId: uuid(), action: 'revoke', revision: 2 },
+					})
+				).status,
+			).toBe(204);
+		}
 		const replaced = {
 			...body,
 			operationId: uuid(),

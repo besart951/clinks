@@ -18,6 +18,25 @@ export function registerMediaPlanRoutes(app: Router, me: Router, { services, cal
 	const portal = '/public/media/{tenantId}/{scope}/viewer/plans' as const;
 	me.openapi(
 		route(
+			{
+				method: 'get',
+				path: '/media/physio/playlists/{playlistId}/updates',
+				tags,
+				request: { params: z.object({ playlistId: z.uuid() }), query: z.object({ cursor: z.uuid().optional() }) },
+				responses: { 200: json(dto.playlistUpdates) },
+			},
+			true,
+		),
+		async (c) => {
+			c.header('Cache-Control', 'private, no-store');
+			return c.json(
+				await desk.updates(c.var.claims, c.req.valid('param').playlistId, c.req.valid('query').cursor),
+				200,
+			);
+		},
+	);
+	me.openapi(
+		route(
 			{ method: 'get', path: staff, tags, request: { params: dto.planOwner }, responses: { 200: json(dto.planDesk) } },
 			true,
 		),
