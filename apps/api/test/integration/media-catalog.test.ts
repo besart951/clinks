@@ -123,6 +123,7 @@ it('keeps public catalog, free playback and listed previews independent of draft
 	expect(detail.durationSeconds).toBe(81);
 	expect(detail.clips).toEqual([
 		{
+			entryId: expect.any(String),
 			versionId: free.id,
 			title: 'Übung Sitz',
 			translations: { fr: { title: 'Exercice', instructions: 'Contenu Übung Sitz' } },
