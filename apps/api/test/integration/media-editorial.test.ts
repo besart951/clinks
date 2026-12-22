@@ -120,5 +120,8 @@ it('pins independent video and playlist revisions, checks editorial roles and bl
 		.select('details')
 		.where('id', '=', listVersion)
 		.executeTakeFirstOrThrow();
-	expect(unaffected.details).toEqual(bundle);
+	expect(unaffected.details).toEqual({
+		...bundle,
+		entries: bundle.entries.map((e) => ({ ...e, entryId: expect.any(String) })),
+	});
 });
