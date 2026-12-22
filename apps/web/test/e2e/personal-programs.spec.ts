@@ -90,7 +90,19 @@ test(
 		await guest.reload();
 		await expect(guest.getByText('Persönliche Demo-Anleitung')).toBeVisible();
 		await guest.getByRole('button', { name: 'Wiedergabe starten' }).click();
-		await expect(guest.locator('video')).toBeVisible();
+		const player = guest.locator('video');
+		await expect(player).toBeVisible();
+		await expect(player).toHaveAttribute('controlslist', 'nodownload');
+		await expect(player).toHaveAttribute('draggable', 'false');
+		await expect(guest.locator('a[download]')).toHaveCount(0);
+		for (const type of ['contextmenu', 'dragstart']) {
+			expect(
+				await player.evaluate(
+					(element, name) => !element.dispatchEvent(new MouseEvent(name, { bubbles: true, cancelable: true })),
+					type,
+				),
+			).toBe(true);
+		}
 		await expect(guest.getByRole('heading', { name: /Kontrollierte Bewegung/ })).toHaveCount(1);
 		await expect(guest.getByRole('article').getByRole('list')).toHaveCount(0);
 		await expect(guest.getByRole('button', { name: /Wiedergabe starten|Weiter mit/ })).toHaveCount(0);

@@ -114,7 +114,27 @@ it.each(['physio', 'spitex'] as const)('checks every warm and cold request for %
 		);
 		const personal = await issue(token);
 		expect(personal.status).toBe(200);
-		const own = playbackSession.parse(await personal.json()).path + 'low-00000.ts';
+		const base = playbackSession.parse(await personal.json()).path;
+		const own = base + 'low-00000.ts';
+		const Cookie = 'clinks_media_viewer=' + token;
+		for (const file of ['original', 'video.mp4', 'original.webm']) {
+			expect((await api.app.request(base + file, { headers: { Cookie } })).status).toBe(400);
+		}
+		for (const file of ['index.m3u8', 'low-00000.ts']) {
+			for (const headers of [
+				{ Cookie, 'Sec-Fetch-Mode': 'navigate' },
+				{ Cookie, 'Sec-Fetch-Dest': 'document' },
+				{ Cookie, 'Sec-Fetch-Dest': 'iframe' },
+			]) {
+				expect((await api.app.request(base + file, { headers })).status).toBe(403);
+			}
+			for (const dest of ['video', 'empty']) {
+				const response = await api.app.request(base + file, { headers: { Cookie, 'Sec-Fetch-Dest': dest } });
+				expect(response.status).toBe(200);
+				expect(response.headers.get('content-disposition')).toBe('inline');
+				expect(response.headers.get('cache-control')).toBe('private, no-store');
+			}
+		}
 		expect((await api.app.request(own)).status).toBe(403);
 		expect((await api.app.request(own, { headers: { Cookie: 'clinks_media_viewer=' + token } })).status).toBe(200);
 		await sql`delete from auth.media_viewer_sessions where viewer_id=${viewer}`.execute(api.owner);
