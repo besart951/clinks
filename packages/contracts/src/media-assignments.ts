@@ -1,3 +1,4 @@
+import { mediaCover } from './media-editorial.ts';
 import { z } from 'zod';
 import { viewerContext } from './media-viewer.ts';
 import { mediaScope } from './media.ts';
@@ -29,6 +30,7 @@ export const changePlan = z.discriminatedUnion('action', [
 export type ChangePlan = z.infer<typeof changePlan>;
 export const clip = z.object({
 	versionId: id,
+	cover: mediaCover.nullish(),
 	title: z.string(),
 	instructions: z.string(),
 	playlistVersionId: id.nullable(),
@@ -39,7 +41,7 @@ export const planPosition = z.strictObject({
 	index: z.int().nonnegative().max(4799),
 	seconds: z.number().nonnegative().max(86400),
 });
-export const option = target.extend({ title: z.string() });
+export const option = target.extend({ cover: mediaCover.nullish(), title: z.string() });
 export const planView = z.object({
 	id,
 	revision: z.int().positive(),

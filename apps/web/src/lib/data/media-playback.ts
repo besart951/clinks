@@ -1,9 +1,15 @@
 import { playbackSession, playbackRenewal } from '@clinks/contracts/media-playback';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
-import demo from '../assets/media-player-demo.webm?url';
 
-export type PlayerContext = ViewerContext & { playlistVersionId?: string };
+export type PlayerContext = ViewerContext & {
+	example?: number;
+	editing?: boolean;
+	preview?: (source: string) => MediaSession;
+	playlistVersionId?: string;
+};
 export type PlayerClip = {
+	example?: number;
+	cover?: string | null;
 	versionId: string;
 	title: string;
 	playlistVersionId?: string | null;
@@ -13,18 +19,27 @@ export type PlayerClip = {
 	language?: string;
 };
 export type PlayerPosition = { versionId: string; seconds: number; index?: number };
-export type MediaSession = { url: string; captions?: string; poster?: string; expires: number; demo: boolean };
+export type MediaSession = {
+	authorize?: () => Promise<string | null>;
+	url: string;
+	captions?: string;
+	poster?: string;
+	expires: number;
+	demo: boolean;
+};
 export async function openPlayback(
 	ctx: PlayerContext,
 	versionId: string,
 	signal: AbortSignal,
 	canPreviewDemo?: (id: string) => Promise<boolean>,
 ): Promise<MediaSession> {
+	if (ctx.preview) return ctx.preview(versionId);
 	const api = import.meta.env.VITE_API_URL?.replace(/\/$/u, '');
 	if (!api) {
 		if (!(await canPreviewDemo?.(versionId))) throw Error('unavailable');
 		signal.throwIfAborted();
-		return { url: demo, expires: Date.now() + 30000, demo: true };
+		const { exampleVideo } = await import('../demo/media-examples.ts');
+		return { url: exampleVideo(versionId, ctx.example), expires: Date.now() + 30000, demo: true };
 	}
 	const base = api + '/public/media/' + encodeURIComponent(ctx.tenantId) + '/' + ctx.scope + '/play';
 	const response = await fetch(base, {

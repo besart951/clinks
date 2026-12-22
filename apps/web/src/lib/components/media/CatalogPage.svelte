@@ -142,8 +142,8 @@
 							class="grid h-full min-w-0 grid-cols-1 content-start gap-2 rounded-(--detail-radius) border bg-card p-3 hover:border-muted-foreground focus-visible:outline-2 focus-visible:outline-ring sm:p-4"
 							href={routeHash(publicRoutes.mediaCatalogItem(tenantId, scope, item.kind, item.id))}
 						>
-							{#if item.poster}<img
-									src={catalogPoster(tenantId, scope, item.id)}
+							{#if item.cover || item.poster}<img
+									src={item.cover ?? catalogPoster(tenantId, scope, item.id)}
 									alt=""
 									width="320"
 									height="180"

@@ -2039,6 +2039,14 @@
 															"playlist"
 														]
 													},
+													"cover": {
+														"type": [
+															"string",
+															"null"
+														],
+														"maxLength": 48000,
+														"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+													},
 													"title": {
 														"type": "string"
 													},
@@ -2196,6 +2204,14 @@
 												"playlist"
 											]
 										},
+										"cover": {
+											"type": [
+												"string",
+												"null"
+											],
+											"maxLength": 48000,
+											"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+										},
 										"title": {
 											"type": "string"
 										},
@@ -2223,6 +2239,14 @@
 													"versionId": {
 														"type": "string",
 														"format": "uuid"
+													},
+													"cover": {
+														"type": [
+															"string",
+															"null"
+														],
+														"maxLength": 48000,
+														"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
 													},
 													"title": {
 														"type": "string"
@@ -2257,6 +2281,14 @@
 												"versionId": {
 													"type": "string",
 													"format": "uuid"
+												},
+												"cover": {
+													"type": [
+														"string",
+														"null"
+													],
+													"maxLength": 48000,
+													"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
 												},
 												"title": {
 													"type": "string"
@@ -4808,6 +4840,14 @@
 															"type": "string",
 															"format": "uuid"
 														},
+														"cover": {
+															"type": [
+																"string",
+																"null"
+															],
+															"maxLength": 48000,
+															"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+														},
 														"title": {
 															"type": "string"
 														}
@@ -4828,6 +4868,14 @@
 														"versionId": {
 															"type": "string",
 															"format": "uuid"
+														},
+														"cover": {
+															"type": [
+																"string",
+																"null"
+															],
+															"maxLength": 48000,
+															"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
 														},
 														"title": {
 															"type": "string"
@@ -20311,6 +20359,163 @@
 				}
 			}
 		},
+		"/media/{scope}/editorial/preview/{id}/{file}": {
+			"get": {
+				"tags": [
+					"media"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"physio",
+								"spitex"
+							]
+						},
+						"required": true,
+						"name": "scope",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "id",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"pattern": "^(?:index\\.m3u8|(?:low|high)(?:\\.m3u8|-\\d{5}\\.ts)|poster\\.jpg|captions\\.vtt)$/u"
+						},
+						"required": true,
+						"name": "file",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Editorial HLS preview"
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/media/{scope}/editorial/{kind}/{id}": {
 			"get": {
 				"tags": [
@@ -20392,6 +20597,11 @@
 										"draft": {
 											"type": "object",
 											"properties": {
+												"cover": {
+													"type": "string",
+													"maxLength": 48000,
+													"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+												},
 												"title": {
 													"type": "string",
 													"minLength": 1,
@@ -20698,6 +20908,11 @@
 									"draft": {
 										"type": "object",
 										"properties": {
+											"cover": {
+												"type": "string",
+												"maxLength": 48000,
+												"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+											},
 											"title": {
 												"type": "string",
 												"minLength": 1,
@@ -20869,6 +21084,11 @@
 										"draft": {
 											"type": "object",
 											"properties": {
+												"cover": {
+													"type": "string",
+													"maxLength": 48000,
+													"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+												},
 												"title": {
 													"type": "string",
 													"minLength": 1,
@@ -21226,6 +21446,33 @@
 													},
 													"title": {
 														"type": "string"
+													},
+													"cover": {
+														"type": [
+															"string",
+															"null"
+														],
+														"maxLength": 48000,
+														"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+													},
+													"count": {
+														"type": "integer",
+														"minimum": 0
+													},
+													"unpublished": {
+														"type": "boolean"
+													},
+													"publicListing": {
+														"type": "boolean"
+													},
+													"freePlayback": {
+														"type": "boolean"
+													},
+													"personalEligible": {
+														"type": "boolean"
+													},
+													"packageEligible": {
+														"type": "boolean"
 													}
 												},
 												"required": [
@@ -21234,7 +21481,13 @@
 													"revision",
 													"blocked",
 													"currentVersionId",
-													"title"
+													"title",
+													"count",
+													"unpublished",
+													"publicListing",
+													"freePlayback",
+													"personalEligible",
+													"packageEligible"
 												]
 											}
 										},
@@ -21261,6 +21514,18 @@
 													"draft": {
 														"type": "object",
 														"properties": {
+															"cover": {
+																"type": "string",
+																"maxLength": 48000,
+																"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+															},
+															"sourceVersionId": {
+																"type": [
+																	"string",
+																	"null"
+																],
+																"format": "uuid"
+															},
 															"title": {
 																"type": "string",
 																"minLength": 1,
@@ -21285,6 +21550,7 @@
 															}
 														},
 														"required": [
+															"sourceVersionId",
 															"title",
 															"language",
 															"publicListing",
@@ -21550,6 +21816,11 @@
 										"draft": {
 											"type": "object",
 											"properties": {
+												"cover": {
+													"type": "string",
+													"maxLength": 48000,
+													"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+												},
 												"title": {
 													"type": "string",
 													"minLength": 1,
@@ -21904,6 +22175,11 @@
 										"draft": {
 											"type": "object",
 											"properties": {
+												"cover": {
+													"type": "string",
+													"maxLength": 48000,
+													"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+												},
 												"title": {
 													"type": "string",
 													"minLength": 1,
@@ -30342,6 +30618,14 @@
 														"type": "string",
 														"format": "uuid"
 													},
+													"cover": {
+														"type": [
+															"string",
+															"null"
+														],
+														"maxLength": 48000,
+														"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+													},
 													"title": {
 														"type": "string"
 													}
@@ -30397,6 +30681,14 @@
 																	"type": "string",
 																	"format": "uuid"
 																},
+																"cover": {
+																	"type": [
+																		"string",
+																		"null"
+																	],
+																	"maxLength": 48000,
+																	"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+																},
 																"title": {
 																	"type": "string"
 																}
@@ -30417,6 +30709,14 @@
 																"versionId": {
 																	"type": "string",
 																	"format": "uuid"
+																},
+																"cover": {
+																	"type": [
+																		"string",
+																		"null"
+																	],
+																	"maxLength": 48000,
+																	"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
 																},
 																"title": {
 																	"type": "string"

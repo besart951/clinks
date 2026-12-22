@@ -20,7 +20,7 @@
 	 * A library's settings, saved change by change: the name on Enter or blur, each switch as it changes, a category with
 	 * its button. Only the duration limits, which must stay in order, are saved together with «Dauer speichern».
 	 */
-	let { scope }: { scope: MediaScope } = $props();
+	let { scope, onchange }: { scope: MediaScope; onchange?: () => void } = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
 	let settings = $state<LibrarySettings | null>(null);
@@ -93,6 +93,7 @@
 			undo: async () => {
 				const restored = await workspace.mediaSettings.save(scope, { ...confirmed!, ...before });
 				confirmed = restored;
+				onchange?.();
 				settings = { ...settings!, ...before, revision: restored.revision };
 				duration = { minDays: settings.minDays, defaultDays: settings.defaultDays, maxDays: settings.maxDays };
 				name = settings.displayName;
@@ -100,6 +101,7 @@
 		});
 		if (saved) {
 			confirmed = saved;
+			onchange?.();
 			settings = { ...settings!, revision: saved.revision };
 		} else {
 			settings = { ...settings!, ...before };

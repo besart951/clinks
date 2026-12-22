@@ -16,7 +16,8 @@
 	import AssignmentForm from './AssignmentForm.svelte';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
-	let { scope, recipient, name }: { scope: MediaScope; recipient: string; name: string } = $props();
+	let { scope, recipient, name, version }: { version?: string; scope: MediaScope; recipient: string; name: string } =
+		$props();
 	const workspace = useWorkspace(),
 		t = (k: string) => workspace.t('ui.ws.media_plan.' + k);
 	let desk = $state<PlanDesk | null>(null),
@@ -43,6 +44,8 @@
 	}
 	async function refresh() {
 		desk = await workspace.mediaAssignments.desk(scope, recipient);
+		if (version && !desk.enabled) error = workspace.t('ui.ws.studio.disabled');
+		else if (version && !desk.options.some((o) => o.id === version)) error = workspace.t('ui.ws.studio.missing');
 		email = desk.addresses[0] ?? '';
 	}
 	async function act(work: () => Promise<void>) {
@@ -99,7 +102,7 @@
 			</h2>
 			{#if desk?.verified && desk.enabled}<Button
 					size="sm"
-					disabled={busy || !desk.options.length}
+					disabled={busy || !desk.options.length || (!!version && !desk.options.some((o) => o.id === version))}
 					onclick={() => start()}
 				>
 					{t('assign')}
@@ -192,7 +195,7 @@
 						{/if}{/if}
 				</article>{/each}
 			{#if form}<AssignmentForm
-					{desk}
+					desk={{ ...desk, version }}
 					{recipient}
 					recipientName={name}
 					{scope}

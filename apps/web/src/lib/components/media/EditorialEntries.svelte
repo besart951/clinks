@@ -8,7 +8,11 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import type { EditorialDetails, EditorialPublished } from '@clinks/contracts/media-editorial';
 	type Entry = EditorialDetails['entries'][number];
-	let { entries = $bindable(), videos }: { entries: Entry[]; videos: EditorialPublished[] } = $props();
+	let {
+		entries = $bindable(),
+		videos,
+		jump,
+	}: { jump: (i: number) => void; entries: Entry[]; videos: EditorialPublished[] } = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
 	let adding = $state(false);
@@ -36,16 +40,21 @@
 			itemClass="bg-background hover:border-foreground/25 rounded-lg border ps-1.5 transition-colors"
 		>
 			{#snippet row(entry, i)}
-				<div
-					class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-2 pe-2 sm:grid-cols-[minmax(0,1fr)_auto]"
-				>
-					<p class="min-w-0 truncate text-sm font-medium" title={title(entry)}>
+				{@const art = videos.find((v) => v.id === entry.mediaVersionId)?.draft.cover}
+				<div class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-2 pe-2">
+					<button
+						type="button"
+						class="flex min-w-0 items-center gap-2 text-left text-sm font-medium hover:text-primary"
+						onclick={() => jump(i)}
+						title={title(entry)}
+					>
+						{#if art}<img src={art} alt="" class="aspect-video w-16 rounded-md object-cover" />{/if}
 						<span
 							class="bg-muted text-muted-foreground me-2 inline-grid size-5 place-items-center rounded text-[11px] font-medium tabular-nums"
 						>
 							{i + 1}
-						</span>{title(entry)}
-					</p>
+						</span><span class="min-w-0 wrap-anywhere">{title(entry)}</span>
+					</button>
 					<div class="flex min-w-0 flex-wrap items-center gap-2">
 						<label class="sr-only" for="{uid}-pause-{i}">{workspace.t('ui.ws.editorial.pause')}</label>
 						<InputGroup.Root class="h-8 w-28">

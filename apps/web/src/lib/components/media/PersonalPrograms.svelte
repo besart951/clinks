@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ClipQueue from './ClipQueue.svelte';
 	import CirclePlay from '@lucide/svelte/icons/circle-play';
 	import Play from '@lucide/svelte/icons/play';
 
@@ -47,7 +48,7 @@
 		selected = { id: p.id, index, seconds };
 		progressError = false;
 	}
-	const group = (c: PlanView['clips'][number]) => c.playlistVersionId ?? c.versionId;
+
 	function report(plan: PlanView, versionId: string, seconds: number, i?: number) {
 		const index =
 			i !== undefined && plan.clips[i]?.versionId === versionId
@@ -79,29 +80,31 @@
 				)} – {lang.day(p.through)}
 			</p>
 			{#if p.instruction}<p class="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{p.instruction}</p>{/if}
-			{#if resume && selected?.id !== p.id}<Button
-					class="h-auto min-h-11 w-full min-w-0 justify-start whitespace-normal px-3 py-2 text-start [overflow-wrap:anywhere]"
-					variant="outline"
-					onclick={() => play(p, p.position?.index ?? 0, p.position?.seconds ?? 0)}
+			{#if resume && selected?.id !== p.id}
+				{@const cover = p.position ? resume.cover : (p.targets[0]?.cover ?? resume.cover)}
+				<div
+					class="grid min-w-0 grid-cols-1 items-start gap-3 {p.clips.length > 1
+						? 'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'
+						: ''}"
 				>
-					<Play class="size-4 shrink-0" aria-hidden="true" />{p.position
-						? t('ui.ws.media_plan.continue', { title: resume.title })
-						: t('ui.ws.media_plan.start')}
-				</Button>{/if}
-			{#if p.targets.length > 1}<ol class="grid min-w-0 list-decimal grid-cols-1 gap-2 pl-6">
-					{#each p.targets as target (target.id)}<li>
-							<button
-								class="max-w-full text-start underline [overflow-wrap:anywhere]"
-								onclick={() =>
-									play(
-										p,
-										p.clips.findIndex((c) => group(c) === target.id),
-									)}
-							>
-								{target.title}
-							</button>
-						</li>{/each}
-				</ol>{/if}
+					<button
+						type="button"
+						class="grid min-w-0 overflow-hidden rounded-xl border text-start hover:border-primary"
+						onclick={() => play(p, p.position?.index ?? 0, p.position?.seconds ?? 0)}
+					>
+						{#if cover}<img src={cover} alt="" class="aspect-video w-full object-cover" />{/if}
+						<span class="flex items-center gap-2 p-3 text-sm font-semibold wrap-anywhere">
+							<Play class="size-4 shrink-0 text-primary" aria-hidden="true" />{p.position
+								? t('ui.ws.media_plan.continue', { title: resume.title })
+								: t('ui.ws.media_plan.start')}
+						</span>
+					</button>
+					{#if p.clips.length > 1}<ClipQueue
+							clips={p.clips}
+							current={p.position?.index ?? 0}
+							select={(i) => play(p, i)}
+						/>{/if}
+				</div>{/if}
 			{#if selected?.id === p.id}
 				{@const start = p.clips[selected.index]}
 				{#if start}

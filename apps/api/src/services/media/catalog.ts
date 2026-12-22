@@ -50,7 +50,7 @@ function listed(ctx: Context) {
  WHERE l.tenant_id=${ctx.tenantId} AND l.scope=${ctx.scope} AND NOT l.blocked AND pv.public_listing
  )`;
 }
-const projection = sql`id,kind,title,language,duration_seconds::float8 AS duration_seconds,free,poster`;
+const projection = sql`id,kind,title,language,duration_seconds::float8 AS duration_seconds,free,poster,details->>'cover' as cover`;
 export async function publicCatalog(
 	tx: Tx,
 	ctx: Context,
@@ -121,7 +121,14 @@ export async function publicCatalogDetail(
 	const clips: Clip[] = [];
 	let restrictedEntries = 0;
 	if (row.free && kind === 'video')
-		clips.push({ versionId: id, title: row.title, instructions: row.instructions, pauseSeconds: 0, repetitions: 1 });
+		clips.push({
+			versionId: id,
+			cover: row.cover,
+			title: row.title,
+			instructions: row.instructions,
+			pauseSeconds: 0,
+			repetitions: 1,
+		});
 	if (row.free && kind === 'playlist') {
 		const entries = await sql<{
 			versionId: string;
@@ -129,13 +136,14 @@ export async function publicCatalogDetail(
 			instructions: string;
 			pauseSeconds: number;
 			repetitions: number;
+			cover: string | null;
 			allowed: boolean;
-		}>`${cte} SELECT e.media_version_id AS version_id,l.title,l.details->>'instructions' AS instructions,e.pause_seconds,e.repetitions,coalesce(l.free,false) AS allowed
+		}>`${cte} SELECT e.media_version_id AS version_id,l.title,l.details->>'cover' AS cover,l.details->>'instructions' AS instructions,e.pause_seconds,e.repetitions,coalesce(l.free,false) AS allowed
  FROM media_playlist_entries e LEFT JOIN listed l ON l.id=e.media_version_id AND l.kind='video' WHERE e.tenant_id=${ctx.tenantId} AND e.scope=${ctx.scope} AND e.playlist_version_id=${id} ORDER BY e.position`.execute(
 			tx,
 		);
-		for (const { allowed, ...clip } of entries.rows) {
-			if (allowed) clips.push(clip);
+		for (const { allowed, cover, ...clip } of entries.rows) {
+			if (allowed) clips.push(cover ? { ...clip, cover } : clip);
 			else restrictedEntries++;
 		}
 	}
