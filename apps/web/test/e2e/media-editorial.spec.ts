@@ -137,11 +137,7 @@ test(
 		await page.mouse.move(from.x + from.width / 2, target.y + target.height - 4, { steps: 8 });
 		await page.mouse.up();
 		await expect(rows.first()).toContainText(longTitle);
-		await rows
-			.first()
-			.getByRole('button', { name: new RegExp(longTitle) })
-			.first()
-			.click();
+		await rows.first().locator('button[aria-current]').click();
 		await page.locator('#exercise-pauseSeconds').fill('15');
 		await page.locator('#exercise-pauseSeconds').blur();
 		await page.getByRole('button', { name: 'Änderungen veröffentlichen' }).click();
