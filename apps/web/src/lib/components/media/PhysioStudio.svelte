@@ -132,6 +132,17 @@
 	});
 </script>
 
+{#each cache.values() as target (target.id)}
+	{#each target.uploads.values() as upload (upload.id)}
+		{#if upload.state !== 'ready'}<button
+				class="flex flex-wrap gap-2 items-center text-sm rounded-md bg-muted p-2 mb-1"
+				onclick={() => select(target)}
+			>
+				<span class="wrap-anywhere">{target.draft.title} · {upload.title} · {t(upload.state)}</span>
+				{#if upload.state === 'uploading'}<progress max="100" value={upload.percent}></progress>{upload.percent}%{/if}
+			</button>{/if}
+	{/each}
+{/each}
 {#if mode === 'videos'}
 	<Button
 		size="sm"

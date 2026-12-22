@@ -21417,6 +21417,11 @@
 																"type": "string",
 																"maxLength": 240
 															},
+															"pendingTitle": {
+																"type": "string",
+																"minLength": 1,
+																"maxLength": 240
+															},
 															"mediaVersionId": {
 																"type": "string",
 																"format": "uuid"
@@ -21998,6 +22003,11 @@
 															"type": "string",
 															"maxLength": 240
 														},
+														"pendingTitle": {
+															"type": "string",
+															"minLength": 1,
+															"maxLength": 240
+														},
 														"mediaVersionId": {
 															"type": "string",
 															"format": "uuid"
@@ -22442,6 +22452,11 @@
 															},
 															"regions": {
 																"type": "string",
+																"maxLength": 240
+															},
+															"pendingTitle": {
+																"type": "string",
+																"minLength": 1,
 																"maxLength": 240
 															},
 															"mediaVersionId": {
@@ -23670,6 +23685,11 @@
 																"type": "string",
 																"maxLength": 240
 															},
+															"pendingTitle": {
+																"type": "string",
+																"minLength": 1,
+																"maxLength": 240
+															},
 															"mediaVersionId": {
 																"type": "string",
 																"format": "uuid"
@@ -24297,6 +24317,11 @@
 															},
 															"regions": {
 																"type": "string",
+																"maxLength": 240
+															},
+															"pendingTitle": {
+																"type": "string",
+																"minLength": 1,
 																"maxLength": 240
 															},
 															"mediaVersionId": {

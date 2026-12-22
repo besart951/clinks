@@ -8,6 +8,9 @@
 		$props();
 	const workspace = useWorkspace();
 	const t = (name: string) => workspace.t('ui.ws.physio_studio.' + name);
+	const waiting = $derived(
+		model.draft.entries.some((e) => e.pendingTitle && !index.sources.some((s) => s.id === e.mediaVersionId)),
+	);
 	const live = $derived(
 		model.record?.currentVersionId &&
 			!model.dirty &&
@@ -34,7 +37,8 @@
 		<Button
 			size="sm"
 			class="min-h-9 h-auto whitespace-normal"
-			disabled={!!live ||
+			disabled={waiting ||
+				!!live ||
 				!!model.conflict ||
 				!model.draft.title.trim() ||
 				!model.draft.entries.length ||

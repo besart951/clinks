@@ -64,7 +64,7 @@
 					maxlength={240}
 					value={entry.texts?.[locale]?.title ||
 						video?.translations?.[locale]?.title ||
-						(video?.language.startsWith(locale) ? video.title : '')}
+						(entry.pendingTitle ? entry.pendingTitle : video?.language.startsWith(locale) ? video.title : '')}
 					placeholder={clips[0].title}
 					oninput={(e) => update('title', e.currentTarget.value)}
 				/>
