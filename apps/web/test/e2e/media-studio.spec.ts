@@ -15,7 +15,12 @@ test(
 		const video = page.locator('video');
 		await expect(video).toHaveAccessibleName('Arme heben');
 		await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).videoWidth)).toBeGreaterThan(0);
+		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.screenshot({ path: test.info().outputPath('desktop.png') });
+		await page.getByText('Dunkel', { exact: true }).first().click();
+		await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+		await page.screenshot({ path: test.info().outputPath('studio-dark.png') });
+		await page.getByText('Hell', { exact: true }).first().click();
 		await title.fill('Neue Fassung');
 		await page.getByRole('button', { name: /Bewegungspause/ }).click();
 		await page.getByRole('button', { name: 'Neue Fassung' }).click();
@@ -55,7 +60,11 @@ test(
 			await expect(video).toHaveAccessibleName('Arme beugen');
 			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 			await page.screenshot({ path: test.info().outputPath('studio-' + width + '.png'), fullPage: true });
-			if (width < 1000) await button('Alle Übungen').click();
+			if (width < 1000) {
+				await expect(button('Alle Übungen')).toBeInViewport();
+				await button('Alle Übungen').click();
+				await expect(page.locator('button[aria-current="true"]').filter({ hasText: 'Arme beugen' })).toBeFocused();
+			}
 		}
 		await button('Videothek').click();
 		await expect(page.getByRole('switch', { name: 'Persönliche Zuweisungen' })).toBeVisible();

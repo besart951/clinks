@@ -5122,6 +5122,134 @@
 									"items": {
 										"type": "object",
 										"properties": {
+											"resumeOnly": {
+												"type": "boolean"
+											},
+											"resumeClip": {
+												"type": "object",
+												"properties": {
+													"versionId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"cover": {
+														"type": [
+															"string",
+															"null"
+														],
+														"maxLength": 48000,
+														"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+													},
+													"translations": {
+														"type": "object",
+														"properties": {
+															"de": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"fr": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"it": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															},
+															"en": {
+																"type": "object",
+																"properties": {
+																	"title": {
+																		"type": "string",
+																		"maxLength": 240
+																	},
+																	"instructions": {
+																		"type": "string",
+																		"maxLength": 5000
+																	}
+																},
+																"required": [
+																	"title",
+																	"instructions"
+																],
+																"additionalProperties": false
+															}
+														}
+													},
+													"title": {
+														"type": "string"
+													},
+													"instructions": {
+														"type": "string"
+													},
+													"playlistVersionId": {
+														"type": [
+															"string",
+															"null"
+														],
+														"format": "uuid"
+													},
+													"entryId": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"pauseSeconds": {
+														"type": "integer"
+													},
+													"repetitions": {
+														"type": "integer"
+													}
+												},
+												"required": [
+													"versionId",
+													"title",
+													"instructions",
+													"playlistVersionId",
+													"pauseSeconds",
+													"repetitions"
+												]
+											},
 											"trainingId": {
 												"type": "string",
 												"format": "uuid"
@@ -5549,6 +5677,134 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"resumeOnly": {
+											"type": "boolean"
+										},
+										"resumeClip": {
+											"type": "object",
+											"properties": {
+												"versionId": {
+													"type": "string",
+													"format": "uuid"
+												},
+												"cover": {
+													"type": [
+														"string",
+														"null"
+													],
+													"maxLength": 48000,
+													"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+												},
+												"translations": {
+													"type": "object",
+													"properties": {
+														"de": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																}
+															},
+															"required": [
+																"title",
+																"instructions"
+															],
+															"additionalProperties": false
+														},
+														"fr": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																}
+															},
+															"required": [
+																"title",
+																"instructions"
+															],
+															"additionalProperties": false
+														},
+														"it": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																}
+															},
+															"required": [
+																"title",
+																"instructions"
+															],
+															"additionalProperties": false
+														},
+														"en": {
+															"type": "object",
+															"properties": {
+																"title": {
+																	"type": "string",
+																	"maxLength": 240
+																},
+																"instructions": {
+																	"type": "string",
+																	"maxLength": 5000
+																}
+															},
+															"required": [
+																"title",
+																"instructions"
+															],
+															"additionalProperties": false
+														}
+													}
+												},
+												"title": {
+													"type": "string"
+												},
+												"instructions": {
+													"type": "string"
+												},
+												"playlistVersionId": {
+													"type": [
+														"string",
+														"null"
+													],
+													"format": "uuid"
+												},
+												"entryId": {
+													"type": "string",
+													"format": "uuid"
+												},
+												"pauseSeconds": {
+													"type": "integer"
+												},
+												"repetitions": {
+													"type": "integer"
+												}
+											},
+											"required": [
+												"versionId",
+												"title",
+												"instructions",
+												"playlistVersionId",
+												"pauseSeconds",
+												"repetitions"
+											]
+										},
 										"trainingId": {
 											"type": "string",
 											"format": "uuid"
@@ -33925,6 +34181,134 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"resumeOnly": {
+														"type": "boolean"
+													},
+													"resumeClip": {
+														"type": "object",
+														"properties": {
+															"versionId": {
+																"type": "string",
+																"format": "uuid"
+															},
+															"cover": {
+																"type": [
+																	"string",
+																	"null"
+																],
+																"maxLength": 48000,
+																"pattern": "^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+/]+={0,2}$/u"
+															},
+															"translations": {
+																"type": "object",
+																"properties": {
+																	"de": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	},
+																	"fr": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	},
+																	"it": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	},
+																	"en": {
+																		"type": "object",
+																		"properties": {
+																			"title": {
+																				"type": "string",
+																				"maxLength": 240
+																			},
+																			"instructions": {
+																				"type": "string",
+																				"maxLength": 5000
+																			}
+																		},
+																		"required": [
+																			"title",
+																			"instructions"
+																		],
+																		"additionalProperties": false
+																	}
+																}
+															},
+															"title": {
+																"type": "string"
+															},
+															"instructions": {
+																"type": "string"
+															},
+															"playlistVersionId": {
+																"type": [
+																	"string",
+																	"null"
+																],
+																"format": "uuid"
+															},
+															"entryId": {
+																"type": "string",
+																"format": "uuid"
+															},
+															"pauseSeconds": {
+																"type": "integer"
+															},
+															"repetitions": {
+																"type": "integer"
+															}
+														},
+														"required": [
+															"versionId",
+															"title",
+															"instructions",
+															"playlistVersionId",
+															"pauseSeconds",
+															"repetitions"
+														]
+													},
 													"trainingId": {
 														"type": "string",
 														"format": "uuid"

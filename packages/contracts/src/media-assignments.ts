@@ -75,6 +75,8 @@ export const option = target.extend({
 	title: z.string(),
 });
 export const planView = z.object({
+	resumeOnly: z.boolean().optional(),
+	resumeClip: clip.optional(),
 	trainingId: z.uuidv7().optional(),
 	access: z.enum(['personal', 'subscription']).optional(),
 	id,

@@ -34,7 +34,11 @@
 	const t = (name: string) => workspace.t('ui.ws.physio_studio.' + name);
 	const names = $derived(new Intl.DisplayNames([workspace.i18n.locale], { type: 'language' }));
 	const clip = (e: PlaylistEntry) => clipFor(index, e, model.copy.locale);
-	const label = (e: PlaylistEntry) => clip(e)?.title ?? e.pendingTitle ?? workspace.t('ui.ws.editorial.unavailable');
+	const label = (e: PlaylistEntry) =>
+		clip(e)?.title ||
+		e.texts?.[model.copy.locale]?.title ||
+		e.pendingTitle ||
+		workspace.t('ui.ws.editorial.unavailable');
 	let adding = $state(false);
 	const sources = $derived(
 		index.published.filter((v) => v.kind === 'video' && index.records.some((r) => !r.blocked && r.id === v.ownerId)),
@@ -121,7 +125,11 @@
 			label={t('upload')}
 			hint={t('uploadhint')}
 			accept="video/mp4,video/quicktime,video/webm"
-			onpick={(file) => start(enqueueUpload(model, file), file)}
+			multiple
+			onpick={(file) => {
+				start(enqueueUpload(model, file), file);
+				void actions.select();
+			}}
 		/>
 	{:else}
 		<button

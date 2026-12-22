@@ -37,16 +37,27 @@ export async function subscriptionAccess(tx: Tx, ctx: Subscriber, version: strin
 export async function subscriptionPrograms(tx: Tx, ctx: Subscriber, now: Date): Promise<PlanView[]> {
 	const period = await coverage(tx, ctx, now);
 	if (!period) return [];
-	const { rows } = await sql<{ id: string; version: string; details: EditorialDetails; videos: EditorialDetails[] }>`
- SELECT l.id,p.id AS version,p.details,jsonb_agg(v.details ORDER BY e.position) videos
- FROM media_playlists l JOIN media_playlist_versions p ON p.id=l.current_version_id
+	const { rows } = await sql<{
+		id: string;
+		version: string;
+		resumeOnly: boolean;
+		details: EditorialDetails;
+		videos: EditorialDetails[];
+	}>`
+ SELECT l.id,p.id AS version,p.id<>l.current_version_id AS resume_only,p.details,jsonb_agg(v.details ORDER BY e.position) videos
+ FROM media_playlists l JOIN media_playlist_versions live ON live.id=l.current_version_id
+ LEFT JOIN auth.media_trainings t ON t.program_id=l.id AND t.kind='subscription' AND t.viewer_id=${ctx.viewerId} AND t.tenant_id=l.tenant_id AND t.scope=l.scope
+ JOIN media_playlist_versions p ON p.playlist_id=l.id AND p.id=CASE
+ WHEN live.details->>'inSubscription'='true' THEN live.id
+ ELSE (t.snapshot->'clips'->0->>'playlistVersionId')::uuid END
  JOIN media_playlist_entries e ON e.playlist_version_id=p.id
  JOIN media_version_publications v ON v.id=e.media_version_id JOIN media_editorial_assets a ON a.id=v.asset_id
  WHERE l.tenant_id=${ctx.tenantId} AND l.scope=${ctx.scope} AND NOT l.blocked AND p.package_eligible AND p.details->>'inSubscription'='true'
  GROUP BY l.id,p.id HAVING bool_and(v.package_eligible AND NOT a.blocked) ORDER BY p.details->>'title'`.execute(tx);
-	return rows.map(({ id, version, details, videos }) => ({
+	return rows.map(({ id, version, resumeOnly, details, videos }) => ({
 		id,
 		access: 'subscription',
+		...(resumeOnly ? { resumeOnly } : {}),
 		revision: 1,
 		revoked: false,
 		startsOn: period.startsAt.toISOString().slice(0, 10),

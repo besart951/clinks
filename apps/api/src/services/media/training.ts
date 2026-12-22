@@ -61,14 +61,19 @@ export async function trainingAccess(
 export async function programsWithProgress(tx: Tx, ctx: Access, programs: PlanView[]) {
 	if (ctx.scope !== 'physio') return programs;
 	const { rows } = await sql<
-		Pick<Session, 'programId' | 'kind' | 'positionIndex' | 'positionSeconds' | 'id'>
-	>`SELECT id,program_id,kind,position_index,position_seconds FROM auth.media_trainings WHERE viewer_id=${ctx.viewerId} AND tenant_id=${ctx.tenantId} AND scope=${ctx.scope}`.execute(
+		Pick<Session, 'programId' | 'kind' | 'positionIndex' | 'positionSeconds' | 'id'> & Pick<PlanView, 'resumeClip'>
+	>`SELECT id,program_id,kind,position_index,position_seconds,snapshot->'clips'->position_index AS resume_clip FROM auth.media_trainings WHERE viewer_id=${ctx.viewerId} AND tenant_id=${ctx.tenantId} AND scope=${ctx.scope}`.execute(
 		tx,
 	);
 	return programs.map((p) => {
 		const active = rows.find((r) => r.programId === p.id && r.kind === (p.access ?? 'personal'));
 		return active
-			? { ...p, trainingId: active.id, position: { index: active.positionIndex, seconds: active.positionSeconds } }
+			? {
+					...p,
+					trainingId: active.id,
+					resumeClip: active.resumeClip,
+					position: { index: active.positionIndex, seconds: active.positionSeconds },
+				}
 			: p;
 	});
 }
@@ -89,7 +94,7 @@ export async function startTraining(tx: Tx, ctx: Access, program: PlanView, now:
 			position: { index: active.positionIndex, seconds: active.positionSeconds },
 		};
 	}
-	if (!program.clips.length) throw forbidden();
+	if (program.resumeOnly || !program.clips.length) throw forbidden();
 	const id = uuid();
 	const data = {
 		...program,
