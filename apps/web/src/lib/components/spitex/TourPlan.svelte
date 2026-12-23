@@ -11,7 +11,7 @@
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import * as Card from '@clinks/ui/components/ui/card';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
-	import CircleCheck from '@lucide/svelte/icons/circle-check';
+
 	import VisitBoard from '#lib/components/spitex/VisitBoard.svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
@@ -22,7 +22,7 @@
 	import ClientPicker from './ClientPicker.svelte';
 	import type { Appointment } from '@clinks/domain/appointments';
 	import VisitSuggestionDialog from './VisitSuggestionDialog.svelte';
-	import OpenVisit from './OpenVisit.svelte';
+	import VisitGroups from './VisitGroups.svelte';
 	import StaffRowHead from './StaffRowHead.svelte';
 	import StaffMenu from './StaffMenu.svelte';
 	import { tourDayName } from '#lib/features/spitex/tour-days';
@@ -308,25 +308,16 @@
 						</Card.Action>
 					</Card.Header>
 					<Card.Content>
-						<ul class="space-y-2">
-							{#each model.open as visit (visit.id)}
-								<OpenVisit
-									{visit}
-									{model}
-									{selection}
-									tools={{
-										staff,
-										editClient: (client) => clientSheet.show(client),
-										reserve: (open) => sheet.showReserve(open),
-										suggest: (open) => (suggestion = open),
-									}}
-								/>
-							{:else}
-								<li class="text-muted-foreground flex items-center gap-2 text-sm">
-									<CircleCheck class="text-success size-4" />{workspace.t('ui.ws.spitex.none_open')}
-								</li>
-							{/each}
-						</ul>
+						<VisitGroups
+							{model}
+							{selection}
+							{staff}
+							actions={{
+								edit: (visit) => sheet.show(visit),
+								reserve: (visit) => sheet.showReserve(visit),
+								suggest: (visit) => (suggestion = visit),
+							}}
+						/>
 					</Card.Content>
 				</Card.Root>
 			{/snippet}
@@ -380,7 +371,7 @@
 		bind:selectedId={selection.selectedId}
 		contacts={model.resource.data?.clients ?? []}
 		people={people.people}
-		appointments={model.day}
+		appointments={model.resource.data?.visits ?? []}
 	/>
 </div>
 <ContactFormSheet bind:this={clientSheet} onSaved={(client, created) => created && planFirstVisit(client)} />

@@ -1876,28 +1876,27 @@ test(
 );
 
 test(
-	'edits a client from their open visit, without planning a new visit',
+	'opens the client week from an open visit and can still edit a single appointment',
 	{ tag: ['@spitex', '@contacts'] },
 	async ({ page }) => {
 		await signIn(page);
 		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
-		await page.goto('/#/spitex');
+		await page.goto('/#/spitex?date=2026-11-24');
 		const card = page
 			.getByRole('listitem')
 			.filter({ has: page.getByRole('combobox', { name: 'Zuweisen' }) })
 			.first();
-		const edit = card.getByRole('button', { name: /^Angaben von .+ bearbeiten$/ });
-		await expect(edit).toHaveCSS('opacity', '0');
-		await card.hover();
-		await expect(edit).toHaveCSS('opacity', '1');
+		const edit = card.getByRole('button', { name: /^Wochenplan von .+ bearbeiten$/ });
 		await edit.click();
-		const sheet = page.getByRole('dialog', { name: 'Kontakt bearbeiten' });
-		if (!(await sheet.getByLabel('Telefon').isVisible())) await addContactField(page, 'Telefon');
-		await sheet.getByLabel('Telefon').fill('+41 32 555 66 77');
-		await sheet.getByRole('button', { name: 'Speichern' }).click();
-		await expect(sheet).toBeHidden();
-		await expect(page.getByRole('dialog', { name: 'Neuer Termin' })).toHaveCount(0);
+		const sheet = page.getByRole('dialog', { name: /^Wochenplan/ });
+		await expect(sheet).toBeVisible();
+		await expect(page.getByRole('dialog', { name: 'Kontakt bearbeiten' })).toHaveCount(0);
+		await expect(sheet.getByRole('button', { name: /Einsatz hinzufügen/ })).toHaveCount(7);
+		await sheet.getByRole('button', { name: 'Nur dieser Einsatz' }).click();
+		await expect(page.locator('#a-contact')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(sheet).toBeVisible();
 	},
 );
 
