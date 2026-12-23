@@ -76,6 +76,7 @@ export interface Occurrence {
 	assigneeId: string | null;
 	billedInvoiceId: string | null;
 	reserveState?: string | null;
+	durationOnly?: boolean;
 	visitOrigin?: { date: string; revision: number } | null;
 }
 
@@ -91,6 +92,8 @@ export function visitPreview<T extends Occurrence>(
 		.flatMap((row) => {
 			const date = row.visitOrigin?.date ?? dayOf(row.start);
 			if (
+				// A recurring rule cannot turn an untimed need into a noon appointment.
+				(row.durationOnly && !row.assigneeId && action.kind === 'assign') ||
 				row.billedInvoiceId ||
 				row.reserveState ||
 				row.status === 'done' ||

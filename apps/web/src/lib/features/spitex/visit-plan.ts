@@ -1,4 +1,5 @@
-import { addDays, atTime, daysBetween, isoWeekday } from '@clinks/domain/dates';
+import { addDays, daysBetween, isoWeekday } from '@clinks/domain/dates';
+import { visitTimes } from '@clinks/domain/tour-changes';
 import { nextVisitNeedStart } from '@clinks/domain/visit-needs';
 import type { Appointment } from '@clinks/domain/appointments';
 import type { VisitNeed } from '@clinks/domain/care';
@@ -35,10 +36,21 @@ export function visitPeriod(draft: ReturnType<typeof visitPlan>) {
 	};
 }
 
-type VisitDetails = Pick<VisitNeed, 'title' | 'notes' | 'partyId' | 'durationMinutes' | 'startTime' | 'arrivalWindow'>;
+export function visitClock(timeZone: string) {
+	return new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+}
 
-export function openVisit(details: VisitDetails, date: CalendarDate, seriesId: Appointment['seriesId']) {
-	const start = atTime(date, details.startTime);
+type VisitDetails = Pick<
+	VisitNeed,
+	'title' | 'notes' | 'partyId' | 'durationOnly' | 'durationMinutes' | 'startTime' | 'arrivalWindow'
+>;
+
+export function openVisit(
+	details: VisitDetails,
+	date: CalendarDate,
+	seriesId: Appointment['seriesId'],
+	timeZone: string,
+) {
 	return {
 		title: details.title,
 		kind: 'spitex' as const,
@@ -48,8 +60,7 @@ export function openVisit(details: VisitDetails, date: CalendarDate, seriesId: A
 		notes: details.notes,
 		location: '',
 		assigneeId: null,
-		start,
-		end: new Date(Date.parse(start) + details.durationMinutes * 60000).toISOString(),
+		...visitTimes(details, date, timeZone),
 		arrivalWindow: details.arrivalWindow,
 		service: null,
 		billedInvoiceId: null,

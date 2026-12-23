@@ -63,7 +63,15 @@ async function applyOccurrence(tx: Tx, ctx: Context, row: Row, date: string, edi
 		.updateTable('appointments')
 		.set({
 			...(times
-				? { startsAt, endsAt, title: times.title, service: times.service, arrivalWindow: times.arrivalWindow }
+				? {
+						startsAt,
+						endsAt,
+						title: times.title,
+						service: times.service,
+						arrivalWindow: times.arrivalWindow,
+						durationOnly: false,
+						preferredTimes: assigneeId ? { start: times.start, end: times.end } : null,
+					}
 				: {}),
 			assigneeId,
 			revision,
@@ -104,7 +112,9 @@ export async function extendVisitRules(tx: Tx, ctx: Omit<Context, 'timeZone'>, n
 		}
 		const { edit, assignment } = rulesOn(need.visitRules, date);
 		result.push(
-			edit || assignment ? (await applyOccurrence(tx, { ...ctx, timeZone }, row, date, edit, assignment)).saved : row,
+			edit || (assignment && !row.durationOnly)
+				? (await applyOccurrence(tx, { ...ctx, timeZone }, row, date, edit, assignment)).saved
+				: row,
 		);
 	}
 	return result;
@@ -145,7 +155,7 @@ export async function saveVisitRule(
 			.where('id', '=', id)
 			.forUpdate()
 			.executeTakeFirst();
-		if (!need) throw new ApiError(404, 'error.ws.not_found');
+		if (!need || need.retired) throw new ApiError(404, 'error.ws.not_found');
 		if (need.revision !== change.revision) throw conflict();
 		const { action } = change;
 		const day = calendarDatesIn(timeZone),

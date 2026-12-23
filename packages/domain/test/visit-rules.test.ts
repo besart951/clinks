@@ -52,6 +52,9 @@ describe('visit rules', () => {
 			status: 'planned',
 			billedInvoiceId: null,
 		};
+		const flexible = { ...row, durationOnly: true };
+		expect(visitPreview([flexible], assign, (s) => s, tue)).toEqual([]);
+		expect(visitPreview([flexible], edit, (s) => s, tue)).toHaveLength(1);
 		const items = visitPreview(
 			[
 				row,

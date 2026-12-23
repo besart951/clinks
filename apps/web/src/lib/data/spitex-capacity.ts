@@ -5,7 +5,12 @@ import type { CapacityPlan } from '@clinks/domain/spitex-capacity';
 import type { CalendarDate } from '@clinks/domain/records';
 import type { ApiClient } from './api-client.ts';
 
+import type { TourDay, Placement } from '@clinks/domain/tour-slots';
+import type { DropCommand, PlanCommand, PlanResult } from '@clinks/contracts/tour';
 export interface CapacityRepository {
+	slots(date: string): Promise<TourDay>;
+	place(cmd: DropCommand): Promise<Placement>;
+	revise(cmd: PlanCommand): Promise<PlanResult>;
 	saveRule(id: string, change: VisitRuleChange): Promise<VisitRuleResult>;
 	get(weekStart: CalendarDate): Promise<CapacityPlan>;
 	save(change: WindowChange): Promise<CapacityPlan>;
@@ -16,6 +21,9 @@ export function remoteCapacity(api: ApiClient): CapacityRepository {
 	const path = '/spitex/capacity';
 	const suggestions = (id: string) => '/spitex/visits/' + encodeURIComponent(id) + '/suggestions';
 	return {
+		slots: (date) => api.request('GET', '/spitex/tour/slots?date=' + encodeURIComponent(date)),
+		place: (cmd) => api.request('POST', '/spitex/tour/assign', cmd),
+		revise: (cmd) => api.request('POST', '/spitex/tour/plan', cmd),
 		saveRule: (id, change) => api.request('POST', '/spitex/needs/' + encodeURIComponent(id) + '/rules', change),
 		get: (weekStart) => api.request('GET', path + '?weekStart=' + encodeURIComponent(weekStart)),
 		save: (change) => api.request('PUT', path, change),

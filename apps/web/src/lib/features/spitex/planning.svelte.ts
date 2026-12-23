@@ -3,9 +3,19 @@ import { isOffered } from '@clinks/domain/client-status';
 import { saveTimes, TimeEdits, type AppointmentTimes } from '../calendar/retime.ts';
 import { clientStatusOf, rolesOf } from '../contacts/contact-roles.ts';
 import { toast } from 'svelte-sonner';
-import { addDays, atTime, minutesToTime, toCalendarDate, startOfWeek, minutesBetween } from '@clinks/domain/dates';
+import {
+	addDays,
+	atTime,
+	minutesToTime,
+	timeToMinutes,
+	toCalendarDate,
+	startOfWeek,
+	minutesBetween,
+} from '@clinks/domain/dates';
 import type { PartyId, UserId } from '@clinks/domain/ids';
-import { firstFreeStart, planAssignments, withinArrivalWindow } from '@clinks/domain/scheduling';
+import { selectable, findPlacement, type TourDay } from '@clinks/domain/tour-slots';
+import type { VisitNeed } from '@clinks/domain/care';
+import { planAssignments, withinArrivalWindow } from '@clinks/domain/scheduling';
 import type { Appointment } from '@clinks/domain/appointments';
 import type { WeekRelease } from '@clinks/domain/care';
 import type { CalendarDate } from '@clinks/domain/records';
@@ -17,6 +27,8 @@ import type { Workspace } from '../../workspace.svelte.ts';
 import type { Person } from '../collaboration/people.svelte.ts';
 
 export interface PlanningData {
+	needs: VisitNeed[];
+	slots: TourDay | null;
 	weekStart: CalendarDate;
 	visits: Appointment[];
 	parties: Map<PartyId, PartyView>;
@@ -45,30 +57,39 @@ export class PlanningModel {
 			weekdays: { key: 'spitex', preferences: workspace.platform.preferences },
 			onchange: () => {
 				ondate?.(this.date);
-				if (this.resource.data?.weekStart !== startOfWeek(this.date) || this.resource.status === 'loading')
-					void this.resource.reload();
+				void this.resource.reload(true);
 			},
 		});
-		this.resource = new Resource(workspace.db, ['appointments', ...partyTableNames, 'weekReleases'], async () => {
-			const from = startOfWeek(this.date);
-			const to = addDays(from, 6);
-			const [visits, parties, releases] = await Promise.all([
-				workspace.api.appointments.list(
-					(row) => row.kind === 'spitex' && toCalendarDate(row.start) >= from && toCalendarDate(row.start) <= to,
-				),
-				loadPartyViews(workspace),
-				workspace.api.weekReleases.list((row) => row.weekStart === from),
-			]);
-			return {
-				weekStart: from,
-				visits: visits.map(this.#times.display),
-				parties: new Map(parties.map((party) => [party.id, party])),
-				clients: parties.filter(
-					(party) => !party.party.archived && rolesOf(party).includes('client') && isOffered(clientStatusOf(party)),
-				),
-				release: releases[0] ?? null,
-			};
-		});
+		this.resource = new Resource(
+			workspace.db,
+			['appointments', ...partyTableNames, 'weekReleases', 'visitNeeds', 'workDays', 'workWindows'],
+			async () => {
+				const from = startOfWeek(this.date);
+				const to = addDays(from, 6);
+				const [visits, parties, releases, needs, slots] = await Promise.all([
+					workspace.api.appointments.list(
+						(row) => row.kind === 'spitex' && toCalendarDate(row.start) >= from && toCalendarDate(row.start) <= to,
+					),
+					loadPartyViews(workspace),
+					workspace.api.weekReleases.list((row) => row.weekStart === from),
+					workspace.api.visitNeeds.list((row) => !row.retired),
+					workspace.session.can('calendar.write') && workspace.session.can('spitex.write')
+						? workspace.capacity.slots(this.date).catch(() => null)
+						: null,
+				]);
+				return {
+					weekStart: from,
+					needs,
+					slots,
+					visits: visits.map(this.#times.display),
+					parties: new Map(parties.map((party) => [party.id, party])),
+					clients: parties.filter(
+						(party) => !party.party.archived && rolesOf(party).includes('client') && isOffered(clientStatusOf(party)),
+					),
+					release: releases[0] ?? null,
+				};
+			},
+		);
 	}
 
 	get date(): CalendarDate {
@@ -82,11 +103,32 @@ export class PlanningModel {
 	get open(): Appointment[] {
 		return this.day
 			.filter((row) => row.assigneeId === null)
-			.sort((left, right) => left.start.localeCompare(right.start));
+			.sort((left, right) =>
+				left.durationOnly && right.durationOnly
+					? (left.seriesId ?? left.id).localeCompare(right.seriesId ?? right.id)
+					: Number(!!left.durationOnly) - Number(!!right.durationOnly) || left.start.localeCompare(right.start),
+			);
 	}
 
 	get assignableOpen() {
-		return this.open.filter((visit) => !visit.reserveState);
+		return this.open.filter(selectable);
+	}
+	get slots() {
+		const day = this.resource.data?.slots;
+		return day?.date === this.date ? day : null;
+	}
+	get groups() {
+		const groups = new Map<string, Appointment[]>();
+		for (const visit of [
+			...this.open,
+			...this.day.filter((v) => v.assigneeId).sort((a, b) => a.start.localeCompare(b.start)),
+		]) {
+			const key = visit.partyId ?? visit.id;
+			const group = groups.get(key);
+			if (group) group.push(visit);
+			else groups.set(key, [visit]);
+		}
+		return Array.from(groups);
 	}
 
 	get weekStart(): CalendarDate {
@@ -161,10 +203,17 @@ export class PlanningModel {
 	}
 
 	async assign(visit: Appointment, assigneeId: UserId | null, minutes: number | null) {
-		const start = minutes === null ? visit.start : atTime(this.date, minutesToTime(minutes));
-		const end = new Date(
-			new Date(start).getTime() + (new Date(visit.end).getTime() - new Date(visit.start).getTime()),
-		).toISOString();
+		// Return a released visit to its requested interval, even after moving it on the staff track.
+		const requested =
+			!assigneeId && visit.preferredTimes && toCalendarDate(visit.preferredTimes.start) === this.date
+				? visit.preferredTimes
+				: null;
+		const start = requested?.start ?? (minutes === null ? visit.start : atTime(this.date, minutesToTime(minutes)));
+		const end =
+			requested?.end ??
+			new Date(
+				new Date(start).getTime() + (new Date(visit.end).getTime() - new Date(visit.start).getTime()),
+			).toISOString();
 		const outside = assigneeId !== null && !withinArrivalWindow(start, visit.arrivalWindow);
 		this.resource.patch((data) => ({
 			...data,
@@ -201,54 +250,48 @@ export class PlanningModel {
 	}
 
 	async autoAssign(staff: readonly Person[]) {
+		const slots = this.slots;
+		if (!slots) {
+			toast.error(this.#workspace.t('ui.ws.tour.unavailable'));
+			return;
+		}
+		const date = this.date;
+		const clock = new Intl.DateTimeFormat('en-GB', {
+			timeZone: slots.timeZone,
+			hour: '2-digit',
+			minute: '2-digit',
+			hourCycle: 'h23',
+		});
 		const plan = planAssignments(
 			this.assignableOpen,
 			this.day,
 			staff.map((person) => person.id),
-			this.date,
-		);
+			date,
+			slots.people,
+		).flatMap(({ visit, start, assigneeId }) => {
+			const target = timeToMinutes(clock.format(new Date(start)));
+			const expected = findPlacement([visit], target, assigneeId, slots);
+			return expected?.start === start ? [{ date, target, expected }] : [];
+		});
 		if (plan.length === 0) {
 			toast.info(this.#workspace.t('ui.ws.spitex.nothing_to_assign'));
 			return;
 		}
-		const api = this.#workspace.api.appointments;
 		await this.#workspace.run(
 			async () => {
-				for (const entry of plan) {
-					const current = entry.visit;
-					const end = new Date(
-						new Date(entry.start).getTime() + (new Date(current.end).getTime() - new Date(current.start).getTime()),
-					).toISOString();
-					await api.update(current.id, current.revision, { assigneeId: entry.assigneeId, start: entry.start, end });
-				}
+				for (const command of plan) await this.#workspace.capacity.place(command);
 			},
 			{
 				success: 'ui.ws.spitex.auto_assigned',
 				successParams: { count: plan.length, open: this.open.length - plan.length },
 			},
 		);
+		await this.resource.reload(true);
 	}
 
 	/** The client a visit is for, from the plan's parties. */
 	clientOf(visit: Appointment): PartyView | null {
 		return visit.partyId ? (this.resource.data?.parties.get(visit.partyId) ?? null) : null;
-	}
-
-	/** Staff for «Zuweisen»: whoever has the earliest free start first, those without room last. */
-	candidates(visit: Appointment, staff: Person[]) {
-		return staff
-			.map((person) => ({ person, slot: firstFreeStart(visit, this.date, person.id, this.day) }))
-			.sort((left, right) =>
-				left.slot && right.slot ? left.slot.localeCompare(right.slot) : left.slot ? -1 : right.slot ? 1 : 0,
-			);
-	}
-
-	/** Assigns an open visit to someone at their first free start, or without a time when the day has no room. */
-	assignTo(visit: Appointment, assigneeId: UserId) {
-		const start = firstFreeStart(visit, this.date, assigneeId, this.day);
-		if (!start) return this.assign(visit, assigneeId, null);
-		const date = new Date(start);
-		return this.assign(visit, assigneeId, date.getHours() * 60 + date.getMinutes());
 	}
 
 	/** Someone's planned minutes across the week on show. */

@@ -1081,6 +1081,9 @@ export interface Database extends MediaViewerTables {
 		photoDocumentId: string | null;
 	};
 	spitex_visit_needs: SyncedRow & {
+		service: Defaulted<string | null>;
+		durationOnly: Defaulted<boolean>;
+		retired: Defaulted<boolean>;
 		visitRules: Json<NonNullable<VisitNeed['visitRules']> | null, undefined>;
 		partyId: string;
 		title: string;
@@ -1249,6 +1252,9 @@ export interface Database extends MediaViewerTables {
 		status: Defaulted<import('@clinks/domain/spitex-reserve').ReserveCandidate['status']>;
 	};
 	appointments: SyncedRow & {
+		preferredTimes: Json<{ start: string; end: string } | null, undefined>;
+		durationOnly: Defaulted<boolean>;
+		planWithdrawn: Defaulted<boolean>;
 		visitOrigin: Json<{ date: string; revision: number; conflict?: boolean } | null, undefined>;
 		reserveState: Defaulted<import('@clinks/domain/spitex-reserve').ReserveState | null>;
 		bookingTypeId: Defaulted<string | null>;

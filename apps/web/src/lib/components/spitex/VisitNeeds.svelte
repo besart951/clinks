@@ -6,10 +6,10 @@
 	import { addDays, today } from '@clinks/domain/dates';
 	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
-	import { openVisit, visitPeriod, visitPlan } from '#lib/features/spitex/visit-plan';
+	import { openVisit, visitClock, visitPeriod, visitPlan } from '#lib/features/spitex/visit-plan';
 	import { maxVisitInterval, validVisitInterval, visitNeedDays } from '@clinks/domain/visit-needs';
 	import type { Appointment } from '@clinks/domain/appointments';
-	import { timeOfDay, minutesBetween } from '@clinks/domain/dates';
+	import { minutesBetween } from '@clinks/domain/dates';
 	import { untrack } from 'svelte';
 	import type { PartyId } from '@clinks/domain/ids';
 	import type { VisitNeed } from '@clinks/domain/care';
@@ -27,6 +27,7 @@
 		embedded?: { date: string; done: () => void; seed?: Appointment };
 	} = $props();
 	const workspace = useWorkspace();
+	const zone = workspace.session.tenant?.timeZone ?? 'Europe/Zurich';
 	const uid = $props.id();
 	const canPlan = $derived(
 		workspace.session.can('spitex.write') && workspace.session.can('calendar.write') && canPlanVisit(status),
@@ -48,6 +49,8 @@
 		return [frequency, need.weekdays.map((day) => dayLabel(day)).join(', ')].join(' · ');
 	}
 
+	import TourEditor from './TourEditor.svelte';
+	let tour = $state(false);
 	let editing = $state(untrack(() => !!embedded));
 	let existing = $state.raw<VisitNeed | null>(null);
 	let busy = $state(false);
@@ -59,7 +62,7 @@
 			if (seed)
 				Object.assign(initial, {
 					title: seed.title,
-					startTime: timeOfDay(seed.start),
+					startTime: visitClock(zone).format(new Date(seed.start)),
 					notes: seed.notes,
 					durationMinutes: minutesBetween(seed.start, seed.end),
 					repeat: true,
@@ -102,8 +105,8 @@
 		try {
 			const saved = await workspace.run(
 				async () => {
-					if (!repeating) return workspace.api.appointments.create(openVisit(details, startsOn, null));
-					const fields = { ...details, ...$state.snapshot(period) };
+					if (!repeating) return workspace.api.appointments.create(openVisit(details, startsOn, null, zone));
+					const fields = { ...details, service: existing?.service ?? null, ...$state.snapshot(period) };
 					return existing
 						? workspace.api.visitNeeds.update(existing.id, existing.revision, fields)
 						: workspace.api.visitNeeds.create(fields);
@@ -120,9 +123,13 @@
 	}
 </script>
 
+{#if tour}<TourEditor {partyId} from={today()} source={{ needs }} close={() => (tour = false)} />{/if}
 <section class="bg-card min-w-0 space-y-3 rounded-xl border p-3" aria-labelledby="visit-needs-title">
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<h2 id="visit-needs-title" class="font-heading font-medium">{workspace.t('ui.ws.spitex.planning')}</h2>
+		{#if canRepeat && !editing && needs.some((n) => n.endsOn >= today())}
+			<Button size="sm" variant="outline" onclick={() => (tour = true)}>{workspace.t('ui.ws.tour.plan')}</Button>
+		{/if}
 		{#if canPlan && !editing}<Button size="sm" variant="outline" onclick={() => start(null)}>
 				{workspace.t('ui.ws.spitex.create_need')}
 			</Button>{/if}
@@ -139,7 +146,7 @@
 			<div class="min-w-0 [overflow-wrap:anywhere]">
 				<b>{need.title}</b>
 				<p class="text-muted-foreground text-sm">
-					{rhythm(need)} · {need.startTime}
+					{rhythm(need)} · {need.durationOnly ? workspace.t('ui.ws.tour.flex') : need.startTime}
 					· {need.durationMinutes} min · {workspace.t('ui.ws.spitex.through', {
 						date: workspace.i18n.date(need.endsOn),
 					})}
@@ -165,9 +172,14 @@
 						bind:value={draft.startsOn}
 					/>
 				</label>
-				<label class="grid min-w-0 gap-1">
-					{workspace.t('ui.ws.spitex.time')}<Input required type="time" bind:value={draft.startTime} />
-				</label>
+
+				{#if existing?.durationOnly}
+					<p>{workspace.t('ui.ws.tour.flex')}</p>
+				{:else}
+					<label class="grid min-w-0 gap-1">
+						{workspace.t('ui.ws.spitex.time')}<Input required type="time" bind:value={draft.startTime} />
+					</label>
+				{/if}
 				<label class="grid min-w-0 gap-1">
 					{workspace.t('ui.ws.spitex.duration')}<Input
 						required
@@ -297,22 +309,22 @@
 					<label class="grid gap-1 sm:col-span-2">
 						{workspace.t('ui.ws.field.notes')}<Textarea maxlength={4000} bind:value={draft.notes} />
 					</label>
-					<label class="grid min-w-0 gap-1">
-						{workspace.t('ui.ws.spitex.window_from')}<Input
-							type="time"
-							max={draft.startTime}
-							required={!!draft.to}
-							bind:value={draft.from}
-						/>
-					</label>
-					<label class="grid min-w-0 gap-1">
-						{workspace.t('ui.ws.spitex.window_to')}<Input
-							type="time"
-							min={draft.startTime}
-							required={!!draft.from}
-							bind:value={draft.to}
-						/>
-					</label>
+					{#if !existing?.durationOnly}<label class="grid min-w-0 gap-1">
+							{workspace.t('ui.ws.spitex.window_from')}<Input
+								type="time"
+								max={draft.startTime}
+								required={!!draft.to}
+								bind:value={draft.from}
+							/>
+						</label>
+						<label class="grid min-w-0 gap-1">
+							{workspace.t('ui.ws.spitex.window_to')}<Input
+								type="time"
+								min={draft.startTime}
+								required={!!draft.from}
+								bind:value={draft.to}
+							/>
+						</label>{/if}
 				</div>
 			</details>
 			<div class="flex flex-wrap gap-2">

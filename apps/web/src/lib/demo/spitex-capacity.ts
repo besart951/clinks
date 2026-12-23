@@ -1,3 +1,4 @@
+import { demoTour } from './tour.ts';
 import { demoWeek } from './duty-week.ts';
 import { demoSaveRule } from './visit-rules.ts';
 import type { DemoBookingStore } from './booking-state.ts';
@@ -17,11 +18,11 @@ import { allowedCaller, mockError } from './repository.ts';
 import { eligibleTeam, reserveRecord, reserveTables } from './spitex-reserve.ts';
 
 export function demoCapacity(db: WorkspaceCache, ctx: RequestContext, bookings: DemoBookingStore): CapacityRepository {
-	function week(weekStart: string, change?: WindowChange): CapacityPlan {
+	function week(weekStart: string, change?: WindowChange, project = false): CapacityPlan {
 		const { tenantId, actorId } = allowedCaller(ctx, 'spitex.read');
 		const access = capacityAccess((p) => ctx.can(p));
 		const tenant = db.table('tenants').find((t) => t.id === tenantId);
-		if (!tenant || !ctx.booked('spitex') || !access.read || (change && !access.write))
+		if (!tenant || !ctx.booked('spitex') || (!project && !access.read) || (change && !access.write))
 			throw mockError(ctx, 'forbidden', 'error.forbidden');
 		const facet = (userId: string) =>
 			db.table('employeeFacets').find((f) => f.tenantId === tenantId && f.userId === userId);
@@ -85,6 +86,7 @@ export function demoCapacity(db: WorkspaceCache, ctx: RequestContext, bookings: 
 		return { revision };
 	}
 	return {
+		...demoTour(db, ctx, bookings, (start) => week(start, undefined, true)),
 		saveRule: (id, input) =>
 			db.request(
 				() => demoSaveRule(db, ctx, bookings, id, input),

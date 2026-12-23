@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { signIn } from './helpers.ts';
 import type { Snapshot } from '../../src/lib/data/database';
 import { layoutProblems } from './layout-probe.ts';
+test.use({ timezoneId: 'UTC' });
 test.skip(!!process.env.VITE_API_URL, 'Uses a demo client with two visits.');
 test(
 	'assigns two visits independently, repeats mornings and reviews weekday changes',
@@ -114,11 +115,14 @@ test(
 		await expect(sheet).toContainText('Fatma');
 		await page.keyboard.press('Escape');
 		await expect(card).toContainText('1/2 geplant');
-		await card.getByRole('combobox', { name: 'Zuweisen' }).click();
+		await card.getByRole('button', { name: /zuweisen an$/ }).click();
+		const assignment = page.getByRole('dialog', { name: 'Zuweisen' });
+		await assignment.getByRole('combobox').click();
 		await page
 			.getByRole('option', { name: /Daniel/ })
 			.first()
 			.click();
+		await assignment.getByRole('button', { name: 'Zuweisen', exact: true }).click();
 		await expect(card).toContainText('2/2 geplant');
 		await expect(card.locator('[draggable=true]')).toHaveCount(0);
 		await card.getByRole('button', { name: /Wochenplan von/ }).click();

@@ -40,6 +40,10 @@ export type Appointment = TenantOwned<AppointmentId> & {
 	location: string;
 	notes: string;
 	seriesId: SeriesId | null;
+	durationOnly?: boolean;
+	/** Original requested interval, captured when an open visit is placed. */
+	preferredTimes?: { start: Timestamp; end: Timestamp } | null;
+	planWithdrawn?: boolean;
 	visitOrigin?: { date: string; revision: number; conflict?: boolean } | null;
 	service: SpitexService | PhysioService | null;
 	arrivalWindow: ArrivalWindow | null;

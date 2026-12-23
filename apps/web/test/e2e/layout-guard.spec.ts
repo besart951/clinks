@@ -235,6 +235,33 @@ const areas: Area[] = [
 					await dialog.getByRole('radio').last().check();
 				},
 			},
+			{
+				name: '/spitex › edit a treatment schedule',
+				async open(tab) {
+					await tab.keyboard.press('Escape');
+					await tab
+						.getByRole('button', { name: /Behandlungsplan von/ })
+						.first()
+						.click();
+					const sheet = tab.getByRole('dialog', { name: /Behandlungsplan/ });
+					await sheet.getByText('Als Serie kopieren').first().click();
+					await expect(sheet.getByRole('button', { name: 'So', exact: true }).last()).toBeVisible();
+				},
+			},
+			{
+				name: '/spitex › assign a visit',
+				async open(tab) {
+					await tab.keyboard.press('Escape');
+					await tab
+						.getByRole('button', { name: /zuweisen an$/ })
+						.first()
+						.click();
+					const sheet = tab.getByRole('dialog', { name: 'Zuweisen' });
+					await sheet.getByRole('combobox').click();
+					await tab.getByRole('option', { name: /Fatma/ }).click();
+					await expect(sheet.getByRole('status')).toBeVisible();
+				},
+			},
 		],
 	},
 	{

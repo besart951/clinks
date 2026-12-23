@@ -8,7 +8,6 @@
 	import { weekGroups } from '#lib/features/calendar/week-groups';
 	import WeekGroup from './WeekGroup.svelte';
 	import GridBlock from './GridBlock.svelte';
-	import { dayEndMinutes, dayStartMinutes } from '#lib/features/calendar/calendar.svelte';
 	import { clock } from '#lib/features/calendar/grid-scale.svelte';
 	import type { GridColumn } from '#lib/features/calendar/grid-types';
 	import type { TimeGridModel } from '#lib/features/calendar/time-grid.svelte';
@@ -19,7 +18,7 @@
 	const scale = $derived(grid.scale);
 	const horizontal = $derived(scale.horizontal);
 	let width = $state(0);
-	const slots = $derived(layoutDay(column.appointments, dayStartMinutes, dayEndMinutes));
+	const slots = $derived(layoutDay(column.appointments, scale.start, scale.end));
 	const groups = $derived(weekGroups(slots, column.day && !horizontal && scale.width < 640 ? width : 0));
 	let focused = $state<string>();
 	const activeId = $derived(
@@ -57,13 +56,13 @@
 	}
 	const arrival = $derived(grid.arrival?.date === column.date ? grid.arrival : null);
 	const arrivalBand = $derived(arrival && scale.span(arrival.from, arrival.to));
-	const dragging = $derived(grid.selection.dragging);
+	const dragging = $derived(grid.suggested?.appointment ?? grid.selection.dragging);
 	const preview = $derived(
 		grid.hover?.key === column.key && dragging
 			? {
-					minutes: grid.hover.minutes,
+					minutes: grid.suggested?.minutes ?? grid.hover.minutes,
 					box: scale.place(
-						grid.hover.minutes - dayStartMinutes,
+						(grid.suggested?.minutes ?? grid.hover.minutes) - scale.start,
 						(new Date(dragging.end).getTime() - new Date(dragging.start).getTime()) / 60000,
 					),
 				}
@@ -93,7 +92,9 @@
 	}}
 	onkeydown={navigate}
 	ondragover={(event) => grid.dragOver(event, column)}
-	ondragleave={() => (grid.hover = null)}
+	ondragleave={(e) => {
+		if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) grid.hover = null;
+	}}
 	ondrop={(event) => grid.drop(event, column)}
 >
 	{#each column.bands ?? [] as band ([band.from, band.to, band.closed, band.label].join('/'))}
@@ -123,7 +124,7 @@
 	{/if}
 	{#if arrival && arrivalBand}
 		{@const at = along(arrivalBand)}
-		<!-- The client's arrival window: a band to aim for; a drop outside it lands where it is let go. -->
+		<!-- Show the client's arrival window alongside the proposed start. -->
 		<div
 			data-arrival-window
 			class="arrival-window pointer-events-none absolute z-[2] border-emerald-500/70 {horizontal
@@ -147,12 +148,25 @@
 		{/if}
 	{/if}
 	{#if preview}
-		<!-- Outside the arrival window the preview turns amber and says so in a second line: the drop still lands there. -->
+		{@const tint =
+			grid.suggested && !grid.suggested.placement
+				? 'border-destructive tint-destructive'
+				: grid.outside
+					? 'border-warning tint-warning'
+					: grid.suggested?.appointment.arrivalWindow
+						? 'border-success tint-success'
+						: 'border-primary bg-primary/10'}
+		{#if grid.suggested}
+			<div
+				class="pointer-events-none sticky start-1 top-1 z-[6] w-fit max-w-56 rounded-md border bg-background px-2 py-1 text-xs font-medium shadow-md {tint}"
+				data-tour-preview
+			>
+				{grid.suggested.label}
+			</div>
+		{/if}
 		<div
 			data-drop-preview
-			class="pointer-events-none absolute z-[4] overflow-hidden rounded-md border-2 border-dashed px-1 text-[11px] leading-tight {grid.outside
-				? 'border-warning tint-warning'
-				: 'border-primary bg-primary/10'}"
+			class="pointer-events-none absolute z-[4] overflow-hidden rounded-md border-2 border-dashed px-1 text-[11px] leading-tight {tint}"
 			style:top={preview.box.top}
 			style:left={preview.box.left}
 			style:width={preview.box.width}

@@ -121,15 +121,23 @@ export class DemoBookingStore {
 		return raw ? (JSON.parse(raw) as DemoBookingState) : structuredClone(this.memory.get(tenantId) ?? null);
 	}
 	reservedDuring(tenant: string, interval: { start: number; end: number }, appointments: readonly Appointment[]) {
+		return new Set(
+			this.blockedSlots(tenant, appointments)
+				.filter((r) => Date.parse(r.start) < interval.end && Date.parse(r.end) > interval.start)
+				.map((r) => r.assigneeId),
+		);
+	}
+	blockedSlots(tenant: string, appointments: readonly Appointment[]) {
 		const types = this.read(tenant)?.types ?? [];
-		const result = new Set<string>();
+		const result: { assigneeId: string; start: string; end: string; status: string }[] = [];
 		const check = (person: string, typeId: string | undefined, start: string, end: string) => {
 			const type = types.find((t) => t.id === typeId);
-			if (
-				Date.parse(start) - (type?.bufferBeforeMinutes ?? 0) * 60000 < interval.end &&
-				Date.parse(end) + (type?.bufferAfterMinutes ?? 0) * 60000 > interval.start
-			)
-				result.add(person);
+			result.push({
+				assigneeId: person,
+				start: new Date(Date.parse(start) - (type?.bufferBeforeMinutes ?? 0) * 60000).toISOString(),
+				end: new Date(Date.parse(end) + (type?.bufferAfterMinutes ?? 0) * 60000).toISOString(),
+				status: 'planned',
+			});
 		};
 		const raw = this.storage?.getItem(publicBookingKey);
 		const holds = raw ? (JSON.parse(raw) as { holds: HeldSlots[] }).holds : [];

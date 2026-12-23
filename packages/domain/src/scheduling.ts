@@ -1,5 +1,6 @@
 import { addDays, atTime, isoWeekday, minutesOfDay, minutesToTime, timeToMinutes } from './dates.ts';
 import type { Appointment, ArrivalWindow } from './appointments.ts';
+import type { Slot as FreeSlot } from './spitex-capacity.ts';
 import type { CalendarDate } from './records.ts';
 import type { AppointmentId, UserId } from './ids.ts';
 
@@ -50,8 +51,9 @@ export function seriesSlots(request: SeriesRequest): { start: string; end: strin
 	return slots;
 }
 
-/** The times a visit may start: its arrival window, or only its planned time when it has none. */
-function startRange(visit: Pick<Appointment, 'start' | 'arrivalWindow'>) {
+/** Automatic planning considers flexible visits last. The date anchor is never an arrival preference. */
+function startRange(visit: Pick<Appointment, 'start' | 'arrivalWindow' | 'durationOnly'>) {
+	if (visit.durationOnly) return { from: 0, to: 1439, planned: 8 * 60 };
 	const planned = minutesOfDay(visit.start);
 	return visit.arrivalWindow
 		? { from: timeToMinutes(visit.arrivalWindow.from), to: timeToMinutes(visit.arrivalWindow.to), planned }
@@ -63,10 +65,11 @@ function startRange(visit: Pick<Appointment, 'start' | 'arrivalWindow'>) {
  * time when it is inside the window and free, otherwise the free time closest to it, in steps of 5 minutes.
  */
 export function firstFreeStart(
-	visit: Pick<Appointment, 'start' | 'end' | 'arrivalWindow'>,
+	visit: Pick<Appointment, 'start' | 'end' | 'arrivalWindow' | 'durationOnly'>,
 	date: CalendarDate,
 	assigneeId: UserId,
 	day: readonly Slot[],
+	free?: readonly FreeSlot[],
 ): string | null {
 	const duration = (new Date(visit.end).getTime() - new Date(visit.start).getTime()) / 60_000;
 	const range = startRange(visit);
@@ -78,6 +81,7 @@ export function firstFreeStart(
 	for (const minutes of options) {
 		const start = atTime(date, minutesToTime(minutes));
 		const end = new Date(new Date(start).getTime() + duration * 60_000).toISOString();
+		if (free && !free.some((slot) => slot.start <= Date.parse(start) && slot.end >= Date.parse(end))) continue;
 		const candidate = { id: 'candidate' as AppointmentId, start, end, assigneeId, status: 'planned' as const };
 		if (conflictsFor(candidate, day).length === 0) return start;
 	}
@@ -90,6 +94,7 @@ export function planAssignments(
 	day: readonly Appointment[],
 	staff: readonly UserId[],
 	date: CalendarDate,
+	availability?: readonly { userId: string; free: readonly FreeSlot[] }[],
 ) {
 	const planned = [...day];
 	const result: { visit: Appointment; assigneeId: UserId; start: string }[] = [];
@@ -103,7 +108,9 @@ export function planAssignments(
 	for (const visit of order) {
 		const candidates = [...staff].sort((left, right) => (load.get(left) ?? 0) - (load.get(right) ?? 0));
 		for (const assigneeId of candidates) {
-			const start = firstFreeStart(visit, date, assigneeId, planned);
+			const free = availability ? (availability.find((p) => p.userId === assigneeId)?.free ?? []) : undefined;
+			if (free && !free.length) continue;
+			const start = firstFreeStart(visit, date, assigneeId, planned, free);
 			if (!start) continue;
 			const end = new Date(
 				new Date(start).getTime() + (new Date(visit.end).getTime() - new Date(visit.start).getTime()),

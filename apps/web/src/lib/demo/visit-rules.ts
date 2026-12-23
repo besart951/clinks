@@ -57,6 +57,10 @@ export function applyDemoRule(
 		if (conflict && visit.assigneeId) return false;
 		if (!conflict) next.assigneeId = wanted as UserId;
 	}
+	if (times) {
+		next.durationOnly = false;
+		next.preferredTimes = next.assigneeId ? { start: times.start, end: times.end } : null;
+	}
 	const revision = visit.revision + 1;
 	Object.assign(visit, next, {
 		revision,
@@ -80,7 +84,7 @@ export function demoSaveRule(
 	if (!parsed.success) throw mockError(ctx, 'validation', 'error.validation');
 	const { action, revision, visits } = parsed.data;
 	const need = db.table('visitNeeds').find((n) => n.tenantId === tenantId && n.id === id);
-	if (!need || need.revision !== revision) throw mockError(ctx, 'conflict', 'error.conflict');
+	if (!need || need.retired || need.revision !== revision) throw mockError(ctx, 'conflict', 'error.conflict');
 	if (action.kind === 'assign' && !eligibleTeam(db, tenantId).some((uid) => uid === action.userId))
 		throw mockError(ctx, 'forbidden', 'error.forbidden');
 	const day = calendarDatesIn(db.table('tenants').find((t) => t.id === tenantId)!.timeZone);
