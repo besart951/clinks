@@ -20,6 +20,10 @@ test(
 			const source = db.appointments.find(
 				(v) => v.tenantId === tenantId && v.kind === 'spitex' && v.partyId && !v.assigneeId,
 			)!;
+			// Recurring needs are only available for active clients. The seed also includes inquiries.
+			db.partyRoles.find((r) => r.role === 'client' && r.partyId === source.partyId)!.status = 'active';
+			const facet = db.clientFacets.find((f) => f.partyId === source.partyId);
+			if (facet) facet.status = 'active';
 			const date = '2032-01-06';
 			const id = (n: number) => '019be661-2a0f-71fa-91dc-61045e6bc0' + n;
 			db.workWindows.push({
