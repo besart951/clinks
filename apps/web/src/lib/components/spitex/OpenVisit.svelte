@@ -5,8 +5,9 @@
 -->
 <script lang="ts">
 	import { capacityAccess } from '@clinks/domain/spitex-capacity';
+	import Repeat from '@lucide/svelte/icons/repeat-2';
 	import Grip from '@lucide/svelte/icons/grip-vertical';
-	import Pencil from '@lucide/svelte/icons/pencil';
+
 	import type { UserId } from '@clinks/domain/ids';
 	import type { Appointment } from '@clinks/domain/appointments';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -14,13 +15,13 @@
 	import type { GridSelection } from '#lib/features/calendar/time-grid.svelte';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
 	import type { PlanningModel } from '#lib/features/spitex/planning.svelte';
-	import type { PartyView } from '#lib/data/parties';
+
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	interface OpenVisitTools {
 		/** Everyone who can take the visit, for «Zuweisen». */
 		staff: Person[];
-		editClient: (client: PartyView) => void;
+		repeat: (visit: Appointment) => void;
 		reserve: (visit: Appointment) => void;
 		suggest: (visit: Appointment) => void;
 	}
@@ -39,7 +40,7 @@
 			visit.status !== 'cancelled' &&
 			capacityAccess((p) => workspace.session.can(p)).write,
 	);
-	const canEditClients = $derived(workspace.session.can('contacts.write'));
+
 	const client = $derived(model.clientOf(visit));
 	const name = $derived(client?.name || workspace.t('ui.ws.spitex.no_linked_client'));
 	const arrival = $derived(
@@ -48,7 +49,7 @@
 
 	/** Drags the whole card, not just the handle, so the drag image shows what is being assigned. */
 	function drag(event: DragEvent) {
-		const card = (event.currentTarget as HTMLElement).closest('li');
+		const card = (event.currentTarget as HTMLElement).closest('[data-visit]');
 		if (card) event.dataTransfer?.setDragImage(card, 16, 16);
 		event.dataTransfer?.setData('text/plain', visit.id);
 		selection.dragging = visit;
@@ -56,10 +57,14 @@
 	}
 </script>
 
-<li
-	class="group/visit bg-background relative rounded-lg border border-dashed p-2 text-sm {canWrite && !visit.reserveState
-		? 'ps-7'
-		: ''} {selection.dragging?.id === visit.id ? 'opacity-40' : ''}"
+<div
+	data-visit
+	role="group"
+	aria-label={name}
+	class="relative border-t py-2 px-1 text-sm {canWrite && !visit.reserveState ? 'ps-7' : ''} {selection.dragging?.id ===
+	visit.id
+		? 'opacity-40'
+		: ''}"
 	onpointerenter={() => (selection.focus = visit)}
 	onpointerleave={() => (selection.focus = null)}
 >
@@ -76,24 +81,16 @@
 			<Grip class="size-4" />
 		</span>
 	{/if}
-	{#if canEditClients && client}
-		<Button
-			size="icon-xs"
-			variant="ghost"
-			class="absolute end-1 top-1 opacity-0 transition-opacity group-focus-within/visit:opacity-100 group-hover/visit:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
-			aria-label={workspace.t('ui.ws.spitex.edit_client', { name: client.name })}
-			title={workspace.t('ui.ws.spitex.edit_client', { name: client.name })}
-			onclick={() => tools.editClient(client)}
-		>
-			<Pencil class="size-3.5" />
-		</Button>
-	{/if}
-	<p class="pe-6 font-medium">{name}</p>
-	<p class="text-muted-foreground text-xs">
-		{workspace.t('ui.ws.spitex.window', { window: arrival })} · {visit.service
-			? workspace.t(`ui.ws.spitex.service.${visit.service}`)
-			: ''}
+
+	<p class="font-medium tabular-nums">{workspace.i18n.time(visit.start)}–{workspace.i18n.time(visit.end)}</p>
+	<p class="text-muted-foreground text-xs [overflow-wrap:anywhere]">
+		{visit.title}{#if visit.service}
+			· {workspace.t(`ui.ws.spitex.service.${visit.service}`)}{/if}
 	</p>
+	{#if visit.arrivalWindow}<p class="text-muted-foreground text-xs">
+			{workspace.t('ui.ws.spitex.window', { window: arrival })}
+		</p>{/if}
+	{#if visit.visitOrigin?.conflict}<p class="text-warning text-xs">{workspace.t('ui.ws.weekplan.blocked')}</p>{/if}
 	{#if canWrite && (!visit.reserveState || suggest)}
 		<div class="mt-2 flex flex-wrap items-center gap-1.5">
 			{#if !visit.reserveState}
@@ -112,6 +109,17 @@
 					}))}
 					onchange={(id) => void model.assignTo(visit, id as UserId)}
 				/>
+			{/if}
+			{#if visit.seriesId && !visit.reserveState}
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					aria-label={workspace.t('ui.ws.weekplan.repeat_for', { title: visit.title })}
+					title={workspace.t('ui.ws.weekplan.repeat_assign')}
+					onclick={() => tools.repeat(visit)}
+				>
+					<Repeat />
+				</Button>
 			{/if}
 			{#if suggest}
 				<Button
@@ -138,4 +146,4 @@
 	{:else if visit.reserveState}<span class="text-muted-foreground text-xs">
 			{workspace.t('ui.ws.reserve.open')}
 		</span>{/if}
-</li>
+</div>

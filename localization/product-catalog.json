@@ -12314,9 +12314,133 @@
         "de-CH": "«{title}» zuweisen an",
         "en-US": "Assign “{title}” to"
       },
-      "ui.ws.spitex.edit_client": {
-        "de-CH": "Angaben von {name} bearbeiten",
-        "en-US": "Edit the details of {name}"
+      "ui.ws.weekplan.edit": {
+        "de-CH": "Wochenplan von {name} bearbeiten",
+        "en-US": "Edit weekly plan for {name}"
+      },
+      "ui.ws.weekplan.title": {
+        "de-CH": "Wochenplan",
+        "en-US": "Weekly plan"
+      },
+      "ui.ws.weekplan.count": {
+        "de-CH": "{assigned}/{total} geplant",
+        "en-US": "{assigned}/{total} assigned"
+      },
+      "ui.ws.weekplan.blocked": {
+        "de-CH": "Zuweisung prüfen · Verfügbarkeit fehlt",
+        "en-US": "Check assignment · availability unconfirmed"
+      },
+      "ui.ws.weekplan.repeat_for": {
+        "de-CH": "Zuweisung für «{title}» wiederholen",
+        "en-US": "Repeat assignment for “{title}”"
+      },
+      "ui.ws.weekplan.repeat_assign": {
+        "de-CH": "Zuweisung wiederholen",
+        "en-US": "Repeat assignment"
+      },
+      "ui.ws.weekplan.prev": {
+        "de-CH": "Vorherige Woche",
+        "en-US": "Previous week"
+      },
+      "ui.ws.weekplan.next": {
+        "de-CH": "Nächste Woche",
+        "en-US": "Next week"
+      },
+      "ui.ws.weekplan.current": {
+        "de-CH": "Diese Woche",
+        "en-US": "This week"
+      },
+      "ui.ws.weekplan.add": {
+        "de-CH": "Einsatz hinzufügen · {day}",
+        "en-US": "Add visit · {day}"
+      },
+      "ui.ws.weekplan.assigned": {
+        "de-CH": "Zugewiesen",
+        "en-US": "Assigned"
+      },
+      "ui.ws.weekplan.open": {
+        "de-CH": "Offen",
+        "en-US": "Unassigned"
+      },
+      "ui.ws.weekplan.single": {
+        "de-CH": "Nur dieser Einsatz",
+        "en-US": "This visit only"
+      },
+      "ui.ws.weekplan.modify": {
+        "de-CH": "Wochenplan ändern",
+        "en-US": "Edit weekly plan"
+      },
+      "ui.ws.weekplan.follow": {
+        "de-CH": "Folgetermine planen",
+        "en-US": "Plan follow-up visits"
+      },
+      "ui.ws.weekplan.conflicts": {
+        "de-CH": "Konflikte bei {count} Einsätzen. Bitte Zuweisung und Arbeitsfenster prüfen.",
+        "en-US": "Conflicts for {count} visits. Check assignments and working hours."
+      },
+      "ui.ws.weekplan.saved": {
+        "de-CH": "Regel gespeichert · {count} Einsätze angepasst",
+        "en-US": "Rule saved · {count} visits updated"
+      },
+      "ui.ws.weekplan.preview": {
+        "de-CH": "Vorschau",
+        "en-US": "Preview"
+      },
+      "ui.ws.weekplan.stop_info": {
+        "de-CH": "Die Wiederholung endet. Bisherige Zuweisungen bleiben erhalten.",
+        "en-US": "This ends the repetition. Existing assignments stay in place."
+      },
+      "ui.ws.weekplan.minutes": {
+        "de-CH": "{count} Min.",
+        "en-US": "{count} min"
+      },
+      "ui.ws.weekplan.indefinite": {
+        "de-CH": "bis auf Widerruf",
+        "en-US": "until revoked"
+      },
+      "ui.ws.weekplan.affected": {
+        "de-CH": "{count} von {total} Einsätzen werden berücksichtigt.",
+        "en-US": "{count} of {total} visits selected."
+      },
+      "ui.ws.weekplan.review": {
+        "de-CH": "Zugewiesene und individuell geänderte Einsätze nur bei Bedarf auswählen. Prüfe auch ältere Termine ohne ursprüngliche Plandaten.",
+        "en-US": "Select assigned or edited visits only when needed. Check older visits without original plan data too."
+      },
+      "ui.ws.weekplan.individual": {
+        "de-CH": "Einzeln prüfen",
+        "en-US": "Review individually"
+      },
+      "ui.ws.weekplan.stop": {
+        "de-CH": "Wiederholung beenden",
+        "en-US": "End repetition"
+      },
+      "ui.ws.weekplan.apply": {
+        "de-CH": "Übernehmen",
+        "en-US": "Apply"
+      },
+      "ui.ws.weekplan.back": {
+        "de-CH": "Zurück",
+        "en-US": "Back"
+      },
+      "ui.ws.weekplan.person": {
+        "de-CH": "Person wählen",
+        "en-US": "Choose staff member"
+      },
+      "ui.ws.weekplan.until": {
+        "de-CH": "Enddatum (optional)",
+        "en-US": "End date (optional)"
+      },
+      "ui.ws.weekplan.match": {
+        "de-CH": "Gilt für passende Einsätze dieser Serie. Bei fehlender Verfügbarkeit bleibt der Einsatz offen.",
+        "en-US": "Applies to matching visits in this series. Visits stay open if availability is unconfirmed."
+      },
+      "ui.ws.weekplan.none": {
+        "de-CH": "Keine Angabe",
+        "en-US": "Unspecified"
+      },
+      "ui.ws.weekplan.window": {
+        "de-CH": "Gewünschte Ankunft",
+        "en-US": "Preferred arrival"
       },
       "ui.ws.spitex.resize_open_row": {
         "de-CH": "Höhe der offenen Einsätze anpassen",

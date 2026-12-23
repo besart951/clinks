@@ -34,7 +34,7 @@ export function createDemoBackend(core: BackendCore): Backend {
 	});
 	const bookings = new DemoBookingStore(storage);
 	const store = new ContractDemoStore(db, context, storage);
-	const tables = new DemoWorkspaceTables(db, context, store);
+	const tables = new DemoWorkspaceTables(db, context, store, bookings);
 	const api = new WorkspaceApi(tables, context);
 	const account = new AccountApi(db, core.caller, { password: demoPassword, starterRows: demoRowsFor });
 	const templates = () =>

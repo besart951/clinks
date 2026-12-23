@@ -8,6 +8,9 @@
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
 	import { openVisit, visitPeriod, visitPlan } from '#lib/features/spitex/visit-plan';
 	import { maxVisitInterval, validVisitInterval, visitNeedDays } from '@clinks/domain/visit-needs';
+	import type { Appointment } from '@clinks/domain/appointments';
+	import { timeOfDay, minutesBetween } from '@clinks/domain/dates';
+	import { untrack } from 'svelte';
 	import type { PartyId } from '@clinks/domain/ids';
 	import type { VisitNeed } from '@clinks/domain/care';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -16,7 +19,13 @@
 		partyId,
 		needs,
 		status = defaultClientStatus,
-	}: { partyId: PartyId; needs: VisitNeed[]; status?: ClientStatus } = $props();
+		embedded,
+	}: {
+		partyId: PartyId;
+		needs: VisitNeed[];
+		status?: ClientStatus;
+		embedded?: { date: string; done: () => void; seed?: Appointment };
+	} = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
 	const canPlan = $derived(
@@ -39,11 +48,27 @@
 		return [frequency, need.weekdays.map((day) => dayLabel(day)).join(', ')].join(' · ');
 	}
 
-	let editing = $state(false);
+	let editing = $state(untrack(() => !!embedded));
 	let existing = $state.raw<VisitNeed | null>(null);
 	let busy = $state(false);
 	let intervalTouched = $state(false);
-	let draft = $state(visitPlan(null, today()));
+	let draft = $state(
+		untrack(() => {
+			const initial = visitPlan(null, embedded?.date ?? today());
+			const seed = embedded?.seed;
+			if (seed)
+				Object.assign(initial, {
+					title: seed.title,
+					startTime: timeOfDay(seed.start),
+					notes: seed.notes,
+					durationMinutes: minutesBetween(seed.start, seed.end),
+					repeat: true,
+					from: seed.arrivalWindow?.from ?? '',
+					to: seed.arrivalWindow?.to ?? '',
+				});
+			return initial;
+		}),
+	);
 	const repeating = $derived(canRepeat && draft.repeat);
 	const period = $derived(visitPeriod(draft));
 	const intervalError = $derived(intervalTouched && !validVisitInterval(draft.interval));
@@ -85,7 +110,10 @@
 				},
 				{ success: 'ui.ws.calendar.saved' },
 			);
-			if (saved) editing = false;
+			if (saved) {
+				editing = false;
+				embedded?.done();
+			}
 		} finally {
 			busy = false;
 		}
@@ -106,7 +134,7 @@
 			})}
 		</p>
 	{/if}
-	{#each needs as need (need.id)}
+	{#each editing && embedded ? [] : needs as need (need.id)}
 		<div class="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
 			<div class="min-w-0 [overflow-wrap:anywhere]">
 				<b>{need.title}</b>
@@ -297,7 +325,15 @@
 								? workspace.t('ui.ws.spitex.plan_one')
 								: workspace.t('ui.ws.spitex.plan_count', { count })}
 				</Button>
-				<Button type="button" variant="ghost" disabled={busy} onclick={() => (editing = false)}>
+				<Button
+					type="button"
+					variant="ghost"
+					disabled={busy}
+					onclick={() => {
+						editing = false;
+						embedded?.done();
+					}}
+				>
 					{workspace.t('ui.ws.cancel')}
 				</Button>
 			</div>

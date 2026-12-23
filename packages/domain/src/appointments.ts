@@ -40,6 +40,7 @@ export type Appointment = TenantOwned<AppointmentId> & {
 	location: string;
 	notes: string;
 	seriesId: SeriesId | null;
+	visitOrigin?: { date: string; revision: number; conflict?: boolean } | null;
 	service: SpitexService | PhysioService | null;
 	arrivalWindow: ArrivalWindow | null;
 	billedInvoiceId: InvoiceId | null;

@@ -216,6 +216,18 @@ const areas: Area[] = [
 			missingService,
 			workWindows,
 			{
+				name: '/spitex › client week',
+				async open(tab) {
+					await goto(tab, '/spitex');
+					await tab
+						.getByRole('button', { name: /^Wochenplan von .+ bearbeiten$/ })
+						.first()
+						.click();
+					const sheet = tab.getByRole('dialog', { name: /Wochenplan/ });
+					await expect(sheet.getByRole('button', { name: /Einsatz hinzufügen/ })).toHaveCount(7);
+				},
+			},
+			{
 				name: '/spitex › suggested staff for an open visit',
 				async open(tab) {
 					const { dialog } = await suggestionFixture(tab);
