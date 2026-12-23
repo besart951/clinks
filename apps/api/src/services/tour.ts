@@ -249,7 +249,7 @@ export function revisePlan(services: Services, claims: AccessClaims, cmd: PlanCo
 		for (const { existing, change, date, remove } of delta.mutations) {
 			const p = change.values;
 			const revision = (existing?.revision ?? 0) + 1;
-			const generatedRevision = change.single || change.weekOnly ? null : revision;
+			const visitOrigin = change.single || change.weekOnly ? (existing?.visitOrigin ?? null) : { date, revision };
 			if (remove && existing) {
 				await tx
 					.updateTable('appointments')
@@ -257,7 +257,7 @@ export function revisePlan(services: Services, claims: AccessClaims, cmd: PlanCo
 						status: 'cancelled',
 						planWithdrawn: !change.single && !change.weekOnly,
 						revision,
-						generatedRevision,
+						visitOrigin,
 						updatedAt: now,
 					})
 					.where('id', '=', existing.id)
@@ -273,7 +273,7 @@ export function revisePlan(services: Services, claims: AccessClaims, cmd: PlanCo
 					durationOnly: !!p.durationOnly,
 					startsAt: times.start,
 					endsAt: times.end,
-					generatedRevision,
+					visitOrigin,
 					revision,
 					status: change.single && existing?.status === 'confirmed' ? 'confirmed' : 'planned',
 					planWithdrawn: false,
@@ -288,7 +288,6 @@ export function revisePlan(services: Services, claims: AccessClaims, cmd: PlanCo
 					inserts.push({
 						...fields,
 						id: uuid(),
-						originalDay: date,
 						tenantId,
 						partyId,
 						seriesId: change.id,

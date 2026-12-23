@@ -31,8 +31,7 @@ export type Occurrence = {
 	reserveState?: string | null;
 	billedInvoiceId: string | null;
 	durationOnly?: boolean;
-	originalDay?: string | null;
-	generatedRevision?: number | null;
+	visitOrigin?: { date: string; revision: number } | null;
 	planWithdrawn?: boolean;
 	title: string;
 	notes: string;
@@ -75,13 +74,16 @@ export function planDelta(
 		)
 			return null;
 		const period = previous.find((n) => n.id === change.id);
-		const uncertain = period && current.some((r) => !r.originalDay && r.revision > 1) ? visitNeedDays(period) : [];
+		const uncertain =
+			period && current.some((r) => !r.visitOrigin?.date && r.revision > 1) ? visitNeedDays(period) : [];
 		const movedTo = new Set(
-			current.filter((r) => r.originalDay && r.originalDay !== localDate(r.start)).map((r) => localDate(r.start)),
+			current
+				.filter((r) => r.visitOrigin?.date && r.visitOrigin?.date !== localDate(r.start))
+				.map((r) => localDate(r.start)),
 		);
 		for (const row of current) {
 			const actual = localDate(row.start);
-			const date = row.originalDay ?? actual;
+			const date = row.visitOrigin?.date ?? actual;
 			if (change.weekOnly && (date < from || startOfWeek(date) !== startOfWeek(from) || row.planWithdrawn)) continue;
 			if (date < from && actual < from) {
 				if (change.single) return null;
@@ -96,7 +98,7 @@ export function planDelta(
 				row.reserveState ||
 				row.billedInvoiceId ||
 				(!row.planWithdrawn && row.status !== 'planned' && !(change.single && row.status === 'confirmed')) ||
-				(!change.single && (row.revision !== (row.generatedRevision ?? 1) || date !== actual))
+				(!change.single && (row.revision !== row.visitOrigin?.revision || date !== actual))
 			) {
 				if (change.single) return null;
 				// A manually shifted visit also occupies its new day.

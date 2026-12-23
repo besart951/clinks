@@ -1,4 +1,6 @@
 import { demoTour } from './tour.ts';
+import { demoWeek } from './duty-week.ts';
+import { demoSaveRule } from './visit-rules.ts';
 import type { DemoBookingStore } from './booking-state.ts';
 import {
 	assignSuggestionInput,
@@ -7,7 +9,7 @@ import {
 } from '@clinks/contracts/spitex-suggestions';
 import { matchesSuggestion, suggestStaff, visitPeriod, visitWeeks } from '@clinks/domain/spitex-suggestions';
 import { saveWindowsInput, type WindowChange } from '@clinks/contracts/spitex-capacity';
-import { capacityAccess, byWindow, dutyDays, type CapacityPlan } from '@clinks/domain/spitex-capacity';
+import { capacityAccess, byWindow, type CapacityPlan } from '@clinks/domain/spitex-capacity';
 import { newId } from '@clinks/domain/ids';
 import type { WorkspaceCache } from '../data/database.ts';
 import { appendAudit, type RequestContext } from '../data/repository.ts';
@@ -48,18 +50,7 @@ export function demoCapacity(db: WorkspaceCache, ctx: RequestContext, bookings: 
 				target: { kind: 'plan', id, label: weekStart },
 			});
 		}
-		const people = team.map((userId) => {
-			const match = (row: { tenantId: string; userId: string }) => row.tenantId === tenantId && row.userId === userId;
-			const stored = entry(userId);
-			const days = dutyDays(weekStart, {
-				targets: db.table('targetTimes').filter(match),
-				fallback: facet(userId)?.weeklyTargetMinutes ?? null,
-				accounts: db.table('workAccounts').filter(match),
-				days: db.table('workDays').filter(match),
-			});
-			return { userId, revision: stored?.revision ?? 0, windows: stored?.windows ?? [], days };
-		});
-		return { people, timeZone: tenant.timeZone, weekStart };
+		return demoWeek(db, tenantId, weekStart);
 	}
 	function suggestions(id: string) {
 		const { tenantId } = allowedCaller(ctx, 'spitex.read');
@@ -96,6 +87,11 @@ export function demoCapacity(db: WorkspaceCache, ctx: RequestContext, bookings: 
 	}
 	return {
 		...demoTour(db, ctx, bookings, (start) => week(start, undefined, true)),
+		saveRule: (id, input) =>
+			db.request(
+				() => demoSaveRule(db, ctx, bookings, id, input),
+				['visitNeeds', 'appointments', 'notifications', 'audit'],
+			),
 		get: (start) => db.request(() => week(start)),
 		save: (change) => db.request(() => week(change.weekStart, change), ['workWindows', 'audit']),
 		suggestions: (id) => db.request(() => suggestions(id).list),

@@ -36,6 +36,7 @@ import { isSyncedTable, syncedTables, type Column, type SyncedTableName } from '
 import type { ProductTranslationKey } from '@clinks/i18n-types';
 import { z } from 'zod';
 import { sql } from 'kysely';
+import { extendVisitRules } from './visit-rules.ts';
 import { appointmentChanged, mailedFromFields } from './appointment-mail.ts';
 import { ApiError, forbidden } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';
@@ -241,11 +242,21 @@ export class SyncService {
 		if (table === 'appointments' && !deferred)
 			await this.#appointmentChanged(tx, scope.tenantId, op.id, existing, merged);
 		if (existingVisitIds) {
-			const visits = await tx.selectFrom('appointments').selectAll().where('seriesId', '=', op.id).execute();
+			const generated = await tx
+				.selectFrom('appointments')
+				.selectAll()
+				.where('tenantId', '=', scope.tenantId)
+				.where('kind', '=', 'spitex')
+				.where('seriesId', '=', op.id)
+				.execute();
+			const visits = await extendVisitRules(
+				tx,
+				{ ...scope, services: this.#services },
+				op.id,
+				generated.filter((v) => !existingVisitIds.has(v.id)),
+			);
 			for (const visit of visits) {
-				const visitId = String(visit.id);
-				if (!existingVisitIds.has(visitId))
-					await this.#appointmentChanged(tx, scope.tenantId, visitId, undefined, dbToFields('appointments', visit));
+				await this.#appointmentChanged(tx, scope.tenantId, visit.id, undefined, dbToFields('appointments', visit));
 			}
 		}
 		return action;

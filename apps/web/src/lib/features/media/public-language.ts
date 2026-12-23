@@ -1,9 +1,9 @@
 import { createContext } from 'svelte';
 import { ApiError } from '../../data/api-error.ts';
-import type { PublicBookingLocale } from '../booking/public-locale.svelte';
+import type { MediaLanguageState } from './content-language.svelte';
 
 /** Keep the guest's selection across in-app media routes without putting it in shared links or stored records. */
-export const [useMediaLanguage, setMediaLanguage] = createContext<PublicBookingLocale>();
+export const [useMediaLanguage, setMediaLanguage] = createContext<MediaLanguageState>();
 
 /** Display known access errors in the current language without requesting a new verification code. */
 export function mediaNotice(failure: unknown, t: (key: string) => string) {

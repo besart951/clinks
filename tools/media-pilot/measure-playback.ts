@@ -35,7 +35,9 @@ export async function measurePlayback(page: Page, requiresMediaSource: boolean) 
 	});
 	const start = performance.now();
 	// Cold and warm starts both begin at the first clip.
-	await page.getByRole('button', { name: /Wiedergabe starten|Weiter mit «Start im Sitzen/ }).click();
+	await page
+		.getByRole('button', { name: /Wiedergabe starten|Training neu starten|Weiter mit «Start im Sitzen/ })
+		.click();
 	const video = page.locator('video');
 	async function firstFrame() {
 		await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(1);

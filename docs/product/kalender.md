@@ -18,6 +18,8 @@ Vorhaben: [#443](https://github.com/besart951/clinks/issues/443).
   Wunschende sind freiwillig. Eine Änderung gilt wahlweise für einen Einsatz, für die restliche Woche bis Sonntag oder
   ab dem gewählten Tag für die Serie. Die Vorschau zählt auch geschützte Termine. Zugewiesene, einzeln geänderte,
   abgerechnete und erledigte Einsätze bleiben bei Serienänderungen bestehen. Kontaktdaten sind über «Weitere Aktionen» erreichbar.
+- Über die Anzahl geplanter Einsätze auf der Karte öffnet sich die Wochenübersicht mit Terminauswahl und wiederkehrenden Zuweisungen.
+  Für eine wiederkehrende Zuweisung braucht der Einsatz eine Uhrzeit. Einsätze ohne Wunschzeit bleiben frei zuteilbar.
 - **Zuweisen** durch Ziehen am Namen oder an der freien Kartenfläche wählt den zeitlich nächsten offenen Einsatz
   nach Wunschzeit oder Ankunftsfenster. Haben alle Einsätze nur eine Dauer, gilt die Reihenfolge auf der Karte.
   Eine einzelne Einsatzzeile oder ein Block unter «Offene Einsätze» wählt gezielt diesen Besuch. Einsätze ohne Wunschzeit

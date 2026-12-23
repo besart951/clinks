@@ -6,8 +6,8 @@ ALTER TABLE spitex_visit_needs ADD COLUMN duration_only boolean NOT NULL DEFAULT
 CREATE FUNCTION inherit_visit_duration_mode() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
  IF NEW.kind='spitex' AND NEW.series_id IS NOT NULL AND pg_trigger_depth()>1 THEN
-  NEW.duration_only := COALESCE((SELECT duration_only FROM spitex_visit_needs
-    WHERE tenant_id=NEW.tenant_id AND id=NEW.series_id), false);
+  SELECT duration_only, service INTO NEW.duration_only, NEW.service FROM spitex_visit_needs
+   WHERE tenant_id=NEW.tenant_id AND id=NEW.series_id;
  END IF;
  RETURN NEW;
 END $$;

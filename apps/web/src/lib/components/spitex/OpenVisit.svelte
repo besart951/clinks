@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { capacityAccess } from '@clinks/domain/spitex-capacity';
 	import Grip from '@lucide/svelte/icons/grip-vertical';
+	import Repeat from '@lucide/svelte/icons/repeat';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
+	import type { Person } from '#lib/features/collaboration/people.svelte';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import { selectable } from '@clinks/domain/tour-slots';
 	import { minutesBetween } from '@clinks/domain/dates';
@@ -16,6 +20,8 @@
 
 	interface OpenVisitTools {
 		actions: TourActions;
+		staff: Person[];
+		week: (visit: Appointment, repeat: boolean) => void;
 		editClient: (client: PartyView) => void;
 		reserve: (visit: Appointment) => void;
 		suggest: (visit: Appointment) => void;
@@ -32,6 +38,8 @@
 	const suggest = $derived(canWrite && capacityAccess((p) => workspace.session.can(p)).write);
 	const selection = $derived(tools.actions.selection);
 	const available = $derived(visits.filter(selectable));
+	const assigned = $derived(visits.filter((v) => v.assigneeId));
+	const count = $derived(workspace.t('ui.ws.weekplan.count', { assigned: assigned.length, total: visits.length }));
 	const client = $derived(model.clientOf(visits[0]));
 	const name = $derived(client?.name || workspace.t('ui.ws.spitex.no_linked_client'));
 	const canDrag = $derived(showGrid && canWrite && available.length > 0);
@@ -66,6 +74,7 @@
 	</span>
 {/snippet}
 <li
+	data-client-visits
 	class="group/visit bg-background rounded-lg border p-2 text-sm {canDrag
 		? 'cursor-grab select-none active:cursor-grabbing'
 		: ''}"
@@ -83,10 +92,12 @@
 		onpointerenter={() => (selection.focus = available[0] ?? null)}
 		onpointerleave={() => (selection.focus = null)}
 	>
-		{#if canDrag}{@render grip(name)}{/if}
+		{#if canDrag}{@render grip(name)}{:else if assigned.length === visits.length}<CircleCheck
+				class="text-success size-4 shrink-0"
+			/>{/if}
 		<p class="min-w-0 flex-1 font-medium wrap-anywhere">{name}</p>
 		{#if client}
-			{#if canWrite && visits.some((v) => v.status !== 'done')}
+			{#if canWrite && visits.some((v) => !v.assigneeId && v.status !== 'done')}
 				<Button
 					size="icon-sm"
 					variant="ghost"
@@ -115,7 +126,22 @@
 			{/if}
 		{/if}
 	</div>
-	{#each visits as visit (visit.id)}
+	<div class="flex flex-wrap items-center gap-x-1">
+		{#if canWrite && client}
+			<Button
+				type="button"
+				size="sm"
+				variant="ghost"
+				class="text-muted-foreground px-1 text-xs pointer-coarse:min-h-11"
+				title={workspace.t('ui.ws.weekplan.edit', { name })}
+				aria-label={workspace.t('ui.ws.weekplan.edit', { name })}
+				onclick={() => tools.week(visits[0], false)}
+			>
+				<CalendarDays class="size-3.5" />{count}
+			</Button>
+		{:else}<span class="text-muted-foreground text-xs">{count}</span>{/if}
+	</div>
+	{#each visits.filter((v) => !v.assigneeId) as visit (visit.id)}
 		{@const window = tools.actions.window(visit)}
 		{@const draggable = canDrag && selectable(visit)}
 		<div
@@ -129,6 +155,9 @@
 			{#if draggable && visits.length > 1}{@render grip(visit.title)}{/if}
 			<div class="min-w-0 flex-1">
 				<p class="wrap-anywhere">{visit.title}</p>
+				{#if visit.visitOrigin?.conflict}<p class="text-warning text-xs">
+						{workspace.t('ui.ws.weekplan.blocked')}
+					</p>{/if}
 				<p class="text-muted-foreground text-xs tabular-nums">
 					{visit.durationOnly ? workspace.t('ui.ws.tour.flex') : workspace.i18n.time(visit.start)} · {workspace.t(
 						'ui.ws.tour.minutes',
@@ -158,6 +187,17 @@
 					{#if visit.status === 'done'}<span class="text-muted-foreground text-xs">
 							{workspace.t('ui.ws.appointment.status.done')}
 						</span>{/if}
+					{#if canWrite && client && visit.seriesId && selectable(visit) && !visit.durationOnly}
+						<Button
+							size="icon-sm"
+							variant="ghost"
+							aria-label={workspace.t('ui.ws.weekplan.repeat_for', { title: visit.title })}
+							title={workspace.t('ui.ws.weekplan.repeat_assign')}
+							onclick={() => tools.week(visit, true)}
+						>
+							<Repeat />
+						</Button>
+					{/if}
 					{#if suggest && !visit.durationOnly && visit.status !== 'done' && !visit.billedInvoiceId}
 						<Button
 							size="sm"
@@ -185,4 +225,13 @@
 				</div>
 			</div>
 		</div>{/each}
+	{#if assigned.length < visits.length}
+		{#each assigned as visit (visit.id)}
+			<p class="text-muted-foreground flex items-center gap-1 border-t py-2 text-xs" draggable="false">
+				<CircleCheck class="text-success size-3 shrink-0" />{workspace.i18n.time(visit.start)} · {tools.staff.find(
+					(p) => p.id === visit.assigneeId,
+				)?.name ?? visit.title}
+			</p>
+		{/each}
+	{/if}
 </li>

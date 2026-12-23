@@ -1,7 +1,11 @@
+import { exampleVideo, addExamples } from './media-examples.ts';
 import { affectedMockPlans } from './media-plans.ts';
 import { mediaPermission, mediaProfiles, type MediaScope } from '@clinks/domain/media';
 import { newId } from '@clinks/domain/ids';
 import {
+	newEditorialDraft,
+	identifyEntries,
+	regions,
 	writeEditorial,
 	type EditorialKind,
 	type EditorialDetails,
@@ -66,7 +70,9 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 	) {
 		const allowed: readonly string[] = mediaProfiles[scope].fields;
 		if (
-			Object.keys(d.fields).some((key) => !allowed.includes(key)) ||
+			[d, ...Object.values(d.translations ?? {})].some((text) =>
+				Object.keys(text.fields).some((key) => !allowed.includes(key)),
+			) ||
 			d.categories.some(
 				(cid) => !lib.categories.some((c) => c.id === cid && (!c.archived || previous?.categories.includes(cid))),
 			)
@@ -85,7 +91,7 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 					p.kind === 'video' &&
 					lib.records.some((r) => r.kind === 'video' && r.id === p.ownerId && !r.blocked),
 			);
-		if (d.entries.some((e) => !video(e.mediaVersionId))) invalid();
+		if (d.entries.some((e) => !video(e.mediaVersionId) && !(scope === 'physio' && e.pendingTitle))) invalid();
 		if (d.trailerVersionId) {
 			const trailer = video(d.trailerVersionId);
 			if (
@@ -98,6 +104,17 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 		}
 	}
 	return {
+		examples: () =>
+			db.request(() => {
+				library('physio', 'publish');
+				addExamples(library('physio', 'edit'), ctx);
+			}, ['mediaEditorial']),
+		preview: (scope, id) => {
+			const lib = library(scope, 'read');
+			const source = lib.sources.find((s) => s.id === id);
+			if (!source || lib.records.some((r) => r.id === source.assetId && r.blocked)) invalid();
+			return { url: exampleVideo(id), expires: Infinity, demo: true };
+		},
 		get: (scope, kind, id) =>
 			db.request(() => {
 				const row = library(scope, 'read').records.find((r) => r.id === id && r.kind === kind);
@@ -109,12 +126,39 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 				const { sources, records, published, categories, publicCatalog } = library(scope, 'read');
 				return {
 					sources,
+					activeSubscription: db
+						.table('mediaOffers')
+						.some((o) => o.tenantId === ctx.tenantId() && o.scope === scope && o.versions.at(-1)?.practiceSubscription),
 					categories,
 					publicCatalog,
-					records: records.map(({ draft, ...r }) => ({ ...r, title: draft.title })),
+					regions: regions(
+						records.flatMap(({ draft }) => [
+							draft.fields.bodyRegion,
+							...draft.entries.map((e) => e.regions),
+							...Object.values(draft.translations ?? {}).map((t) => t.fields.bodyRegion),
+						]),
+					),
+					records: records.map(({ draft, ...r }) => ({
+						...r,
+						cover: draft.cover,
+						unpublished:
+							JSON.stringify(draft) !== JSON.stringify(published.find((p) => p.id === r.currentVersionId)?.draft),
+						count: draft.entries.length,
+						publicListing: draft.publicListing,
+						freePlayback: draft.freePlayback,
+						personalEligible: draft.personalEligible,
+						packageEligible: draft.packageEligible,
+						title: draft.title,
+					})),
 					published: published.map(({ draft, ...r }) => ({
 						...r,
 						draft: {
+							cover: draft.cover,
+							inSubscription: draft.inSubscription,
+							sourceVersionId: draft.sourceVersionId,
+							instructions: draft.instructions,
+							translations: draft.translations,
+							fields: draft.fields,
 							title: draft.title,
 							language: draft.language,
 							freePlayback: draft.freePlayback,
@@ -130,7 +174,7 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 				const lib = library(scope, 'edit'),
 					rec = find(lib.records, kind, id, revision);
 				const parsed = writeEditorial.safeParse({ revision, draft });
-				if (!parsed.success) invalid();
+				if (!parsed.success || !identifyEntries(parsed.data.draft, () => newId<string>(), rec?.draft)) invalid();
 				check(lib, scope, kind, id, parsed.data.draft, rec?.draft);
 				if (rec) {
 					rec.draft = parsed.data.draft;
@@ -138,7 +182,8 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 					return rec;
 				}
 				const created = { id, kind, revision: 1, blocked: false, currentVersionId: null, draft: parsed.data.draft };
-				lib.records.push(created);
+				// Match the API's newest-first shelf. Keep a newly saved playlist in its draft card's place.
+				lib.records.unshift(created);
 				return created;
 			}, ['mediaEditorial']),
 		publish: (scope, kind, id, revision) =>
@@ -147,6 +192,47 @@ export function demoMediaEditorial(db: WorkspaceCache, ctx: RequestContext): Med
 					r = find(lib.records, kind, id, revision);
 				if (!r || r.blocked || (kind === 'playlist' && !r.draft.entries.length)) invalid();
 				check(lib, scope, kind, id, r.draft, r.draft);
+				if (
+					r.draft.inSubscription &&
+					(scope !== 'physio' ||
+						kind !== 'playlist' ||
+						!r.draft.packageEligible ||
+						r.draft.entries.some(
+							(e) => !e.pendingTitle && !lib.published.find((v) => v.id === e.mediaVersionId)?.draft.packageEligible,
+						))
+				)
+					invalid();
+				const pending = r.draft.entries.filter((e) => e.pendingTitle);
+				if (pending.length) {
+					library(scope, 'edit');
+					const ready = new Map<string, (typeof lib.sources)[number]>();
+					for (const e of pending) {
+						const source = lib.sources.find((v) => v.id === e.mediaVersionId);
+						if (!source || lib.records.some((row) => row.id === source.assetId)) invalid();
+						ready.set(source.id, source);
+					}
+					for (const source of ready.values()) {
+						const video = {
+							...newEditorialDraft(source.title, source.id, source.language),
+							personalEligible: r.draft.personalEligible,
+							packageEligible: r.draft.packageEligible,
+						};
+						const version = newId<string>();
+						lib.records.push({
+							id: source.assetId,
+							kind: 'video',
+							revision: 2,
+							currentVersionId: version,
+							blocked: false,
+							draft: video,
+						});
+						lib.published.push({ id: version, ownerId: source.assetId, kind: 'video', draft: structuredClone(video) });
+						for (const e of pending.filter((e) => e.mediaVersionId === source.id)) {
+							e.mediaVersionId = version;
+							delete e.pendingTitle;
+						}
+					}
+				}
 				const versionId = newId<string>();
 				lib.published.push({ id: versionId, kind, ownerId: id, draft: structuredClone(r.draft) });
 				r.currentVersionId = versionId;

@@ -137,7 +137,7 @@ export function demoTour(
 					const meta = {
 						updatedAt,
 						revision,
-						generatedRevision: change.single || change.weekOnly ? null : revision,
+						visitOrigin: change.single || change.weekOnly ? (existing?.visitOrigin ?? null) : { date, revision },
 						planWithdrawn: remove && !change.single && !change.weekOnly,
 					};
 					if (existing && remove) Object.assign(existing, meta, { status: 'cancelled' });
@@ -160,8 +160,7 @@ export function demoTour(
 									id: newId(),
 									tenantId,
 									partyId: party.id,
-									originalDay: date,
-									generatedRevision: 1,
+									visitOrigin: { date, revision: 1 },
 									kind: 'spitex',
 									assigneeId: null,
 									seriesId: change.id as SeriesId,

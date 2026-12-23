@@ -14,8 +14,13 @@ test(
 		const catalogUrl = await page.getByRole('link', { name: 'Öffentliche Videothek öffnen' }).getAttribute('href');
 		expect(catalogUrl).toBeTruthy();
 		await page.goto('/#/media/physio');
+		await page.getByRole('button', { name: 'Videos verwalten' }).click();
 		await page.getByRole('combobox', { name: 'Verarbeitetes Video wählen' }).click();
 		await page.getByRole('option', { name: /Beweglichkeit/ }).click();
+		await page.getByRole('button', { name: 'Französisch', exact: true }).click();
+		await page.getByLabel('Titel', { exact: true }).fill('Mobilité');
+		await page.getByLabel('Kurzanleitung', { exact: true }).fill('Lever la main');
+		await page.getByRole('button', { name: 'Deutsch', exact: true }).click();
 		await page.getByRole('switch', { name: 'Im öffentlichen Katalog auffindbar' }).check();
 		await page.getByRole('switch', { name: 'Kostenlose Vollwiedergabe erlauben' }).check();
 		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
@@ -43,6 +48,10 @@ test(
 			return tab;
 		}
 		const guest = await isolatedGuest(new URL('/' + catalogUrl, page.url()).href);
+		const content = guest.getByRole('combobox', { name: 'Textsprache' });
+		await content.selectOption('fr');
+		await expect(guest.getByRole('link', { name: /Mobilité/ })).toBeVisible();
+		await content.selectOption('de');
 		const card = guest.getByRole('link', { name: /Beweglichkeit/ });
 		await expect(card.locator('time')).toHaveAttribute('datetime', 'PT62S');
 		await expect(card.locator('time')).toContainText('01:02');

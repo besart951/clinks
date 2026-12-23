@@ -1,3 +1,4 @@
+import { entryText, type PlaylistEntry, viewerText, type EditorialDetails } from '@clinks/contracts/media-editorial';
 import { sql } from 'kysely';
 import { inScope, type Tx } from '@clinks/db/scope';
 import type { MediaScope } from '@clinks/domain/media';
@@ -50,7 +51,8 @@ function listed(ctx: Context) {
  WHERE l.tenant_id=${ctx.tenantId} AND l.scope=${ctx.scope} AND NOT l.blocked AND pv.public_listing
  )`;
 }
-const projection = sql`id,kind,title,language,duration_seconds::float8 AS duration_seconds,free,poster`;
+type Translated = { texts: EditorialDetails['translations'] | null };
+const projection = sql`details->'translations' as texts,id,kind,title,language,duration_seconds::float8 AS duration_seconds,free,poster,details->>'cover' as cover`;
 export async function publicCatalog(
 	tx: Tx,
 	ctx: Context,
@@ -62,7 +64,11 @@ export async function publicCatalog(
 	const where = sql.join(
 		[
 			sql`true`,
-			...(query.q ? [sql`position(lower(${query.q}) in lower(title))>0`] : []),
+			...(query.q
+				? [
+						sql`(position(lower(${query.q}) in lower(title))>0 or exists(select from jsonb_each(details->'translations') t where position(lower(${query.q}) in lower(t.value->>'title'))>0))`,
+					]
+				: []),
 			...(query.language ? [sql`language=${query.language}`] : []),
 			...(query.category
 				? [
@@ -72,10 +78,11 @@ export async function publicCatalog(
 		],
 		sql` AND `,
 	);
-	const rows =
-		await sql<CatalogItem>`${cte} SELECT ${projection} FROM listed WHERE ${where} ORDER BY lower(title),kind,id LIMIT ${pageSize + 1} OFFSET ${(query.page - 1) * pageSize}`.execute(
-			tx,
-		);
+	const rows = await sql<
+		CatalogItem & Translated
+	>`${cte} SELECT ${projection} FROM listed WHERE ${where} ORDER BY lower(title),kind,id LIMIT ${pageSize + 1} OFFSET ${(query.page - 1) * pageSize}`.execute(
+		tx,
+	);
 	const categories = await sql<{
 		id: string;
 		name: string;
@@ -99,7 +106,7 @@ export async function publicCatalog(
 		bookingUrl: booking ? webLink(origin, publicRoutes.booking(booking.slug ?? booking.publicToken)) : null,
 		categories: categories.rows,
 		languages: languages.rows.map((r) => r.language),
-		items: rows.rows.slice(0, pageSize).map((r) => catalogItem.parse(r)),
+		items: rows.rows.slice(0, pageSize).map((r) => catalogItem.parse({ ...r, translations: viewerText(r.texts) })),
 		nextPage: rows.rows.length > pageSize ? query.page + 1 : null,
 	};
 }
@@ -112,41 +119,72 @@ export async function publicCatalogDetail(
 ): Promise<CatalogDetail> {
 	const cte = listed(ctx);
 	const { rows } = await sql<
-		CatalogItem & { instructions: string; trailerId: string | null }
+		CatalogItem & Translated & { instructions: string; trailerId: string | null }
 	>`${cte} SELECT ${projection},CASE WHEN free THEN details->>'instructions' ELSE '' END AS instructions,details->>'trailerVersionId' AS trailer_id FROM listed WHERE id=${id} AND kind=${kind}`.execute(
 		tx,
 	);
 	const row = rows[0];
 	if (!row) throw absent();
+	const translations = viewerText(row.texts, row.free);
 	const clips: Clip[] = [];
 	let restrictedEntries = 0;
 	if (row.free && kind === 'video')
-		clips.push({ versionId: id, title: row.title, instructions: row.instructions, pauseSeconds: 0, repetitions: 1 });
+		clips.push({
+			versionId: id,
+			translations,
+			cover: row.cover,
+			title: row.title,
+			instructions: row.instructions,
+			pauseSeconds: 0,
+			repetitions: 1,
+		});
 	if (row.free && kind === 'playlist') {
-		const entries = await sql<{
-			versionId: string;
-			title: string;
-			instructions: string;
-			pauseSeconds: number;
-			repetitions: number;
-			allowed: boolean;
-		}>`${cte} SELECT e.media_version_id AS version_id,l.title,l.details->>'instructions' AS instructions,e.pause_seconds,e.repetitions,coalesce(l.free,false) AS allowed
- FROM media_playlist_entries e LEFT JOIN listed l ON l.id=e.media_version_id AND l.kind='video' WHERE e.tenant_id=${ctx.tenantId} AND e.scope=${ctx.scope} AND e.playlist_version_id=${id} ORDER BY e.position`.execute(
+		const entries = await sql<
+			Translated & {
+				versionId: string;
+				title: string;
+				instructions: string;
+				pauseSeconds: number;
+				repetitions: number;
+				cover: string | null;
+				entry: PlaylistEntry;
+				language: string;
+				allowed: boolean;
+			}
+		>`${cte} SELECT pv.details->'entries'->e.position as entry,l.details->>'language' as language,e.media_version_id AS version_id,l.details->'translations' as texts,l.title,l.details->>'cover' AS cover,l.details->>'instructions' AS instructions,e.pause_seconds,e.repetitions,coalesce(l.free,false) AS allowed
+ FROM media_playlist_entries e JOIN media_playlist_versions pv on pv.id=e.playlist_version_id LEFT JOIN listed l ON l.id=e.media_version_id AND l.kind='video' WHERE e.tenant_id=${ctx.tenantId} AND e.scope=${ctx.scope} AND e.playlist_version_id=${id} ORDER BY e.position`.execute(
 			tx,
 		);
-		for (const { allowed, ...clip } of entries.rows) {
-			if (allowed) clips.push(clip);
+		for (const { allowed, cover, texts, language, entry, ...clip } of entries.rows) {
+			if (allowed)
+				clips.push({
+					...clip,
+					...(cover ? { cover } : {}),
+					...entryText({ ...clip, language, translations: texts }, entry),
+				});
 			else restrictedEntries++;
 		}
 	}
 	const trailer = row.trailerId
 		? ((
-				await sql<Clip>`${cte} SELECT id AS version_id,title,details->>'instructions' AS instructions,0 AS pause_seconds,1 AS repetitions FROM listed WHERE id=${row.trailerId} AND kind='video' AND free`.execute(
+				await sql<
+					Clip & Translated
+				>`${cte} SELECT id AS version_id,details->'translations' as texts,title,details->>'instructions' AS instructions,0 AS pause_seconds,1 AS repetitions FROM listed WHERE id=${row.trailerId} AND kind='video' AND free`.execute(
 					tx,
 				)
 			).rows[0] ?? null)
 		: null;
-	return { ...catalogItem.parse(row), instructions: row.instructions, clips, trailer, restrictedEntries };
+	function preview({ texts, ...clip }: Clip & Translated) {
+		return { ...clip, translations: viewerText(texts, true) };
+	}
+	return {
+		...catalogItem.parse(row),
+		translations,
+		instructions: row.instructions,
+		clips,
+		trailer: trailer ? preview(trailer) : null,
+		restrictedEntries,
+	};
 }
 export async function publicPosterPrefix(tx: Tx, ctx: Context, id: string) {
 	const row = await tx

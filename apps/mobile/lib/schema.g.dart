@@ -75,6 +75,7 @@ const workspaceSchema = Schema([
     Column.integer('revision'),
     Column.text('created_at'),
     Column.text('updated_at'),
+    Column.text('visit_origin'),
     Column.text('reserve_state'),
     Column.text('booking_source'),
     Column.text('booking_type_id'),

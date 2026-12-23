@@ -4,7 +4,7 @@
 	import UploadCloud from '@lucide/svelte/icons/cloud-upload';
 
 	/**
-	 * A quiet dashed area for picking one file, by click, keyboard or drop. The real file field lies over the whole
+	 * A quiet dashed area for picking files, by click, keyboard or drop. The real file field lies over the whole
 	 * area (invisible), so it is the focusable control and screen readers announce it by `label`; its `id`, `accept` and
 	 * `disabled` pass through.
 	 */
@@ -19,10 +19,17 @@
 		hint?: string;
 		icon?: Component<{ class?: string }>;
 		onpick: (file: File) => void;
-	} & Pick<HTMLInputAttributes, 'id' | 'accept' | 'disabled'> = $props();
+	} & Pick<HTMLInputAttributes, 'id' | 'accept' | 'disabled' | 'multiple'> = $props();
 	const uid = $props.id();
 	const id = $derived(field.id ?? uid);
 	let over = $state(false);
+	function pick(files?: FileList | null) {
+		if (!files || field.disabled) return;
+		for (const file of Array.from(files)) {
+			onpick(file);
+			if (!field.multiple) break;
+		}
+	}
 </script>
 
 <div
@@ -39,8 +46,7 @@
 	ondrop={(e) => {
 		e.preventDefault();
 		over = false;
-		const file = e.dataTransfer?.files[0];
-		if (file && !field.disabled) onpick(file);
+		pick(e.dataTransfer?.files);
 	}}
 >
 	<span
@@ -57,9 +63,8 @@
 		type="file"
 		class="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
 		onchange={(e) => {
-			const file = e.currentTarget.files?.[0];
+			pick(e.currentTarget.files);
 			e.currentTarget.value = '';
-			if (file) onpick(file);
 		}}
 	/>
 </div>

@@ -359,7 +359,11 @@ export interface Database extends MediaViewerTables {
 		paymentAccount: string | null;
 		checkoutApproved: Defaulted<boolean>;
 	};
-	mediaOffers: MediaRow & { paused: Defaulted<boolean>; currentVersionId: string };
+	mediaOffers: MediaRow & {
+		practiceSubscription: Defaulted<boolean>;
+		paused: Defaulted<boolean>;
+		currentVersionId: string;
+	};
 	mediaOfferVersions: MediaRow & {
 		offerId: string;
 		merchantId: string;
@@ -376,6 +380,14 @@ export interface Database extends MediaViewerTables {
 		mediaVersionId: string | null;
 		playlistVersionId: string | null;
 		title: string;
+	};
+	'auth.mediaTrainings': MediaRow & {
+		viewerId: string;
+		programId: string;
+		kind: 'personal' | 'subscription';
+		snapshot: Json<Record<string, unknown>>;
+		positionIndex: number;
+		positionSeconds: number;
 	};
 	'auth.mediaGrants': MediaGrantRow;
 	'auth.mediaGrantOperations': MediaRow & {
@@ -1072,6 +1084,7 @@ export interface Database extends MediaViewerTables {
 		service: Defaulted<string | null>;
 		durationOnly: Defaulted<boolean>;
 		retired: Defaulted<boolean>;
+		visitRules: Json<NonNullable<VisitNeed['visitRules']> | null, undefined>;
 		partyId: string;
 		title: string;
 		notes: Defaulted<string>;
@@ -1241,9 +1254,8 @@ export interface Database extends MediaViewerTables {
 	appointments: SyncedRow & {
 		preferredTimes: Json<{ start: string; end: string } | null, undefined>;
 		durationOnly: Defaulted<boolean>;
-		originalDay: Defaulted<string | null>;
-		generatedRevision: Defaulted<number | null>;
 		planWithdrawn: Defaulted<boolean>;
+		visitOrigin: Json<{ date: string; revision: number; conflict?: boolean } | null, undefined>;
 		reserveState: Defaulted<import('@clinks/domain/spitex-reserve').ReserveState | null>;
 		bookingTypeId: Defaulted<string | null>;
 		bookingSource: Defaulted<'internal' | 'online'>;

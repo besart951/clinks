@@ -1,3 +1,4 @@
+import { viewerTranslations, mediaCover } from './media-editorial.ts';
 import { z } from 'zod';
 import { viewerContext } from './media-viewer.ts';
 import { mediaScope } from './media.ts';
@@ -21,7 +22,28 @@ export const newPlan = z.strictObject({
 	replaces: z.strictObject({ planId: id, revision: z.int().positive() }).optional(),
 });
 export type NewPlan = z.infer<typeof newPlan>;
+export const playlistUpdates = z.object({
+	items: z.array(
+		z.object({
+			planId: id,
+			recipientId: id,
+			revision: z.int().positive(),
+			title: z.string(),
+			through: z.iso.date(),
+			previous: id,
+		}),
+	),
+	cursor: id.optional(),
+});
+export type PlaylistUpdates = z.infer<typeof playlistUpdates>;
 export const changePlan = z.discriminatedUnion('action', [
+	z.strictObject({
+		operationId: id,
+		action: z.literal('updatePlaylist'),
+		revision: z.int().positive(),
+		previous: id,
+		next: id,
+	}),
 	z.strictObject({ operationId: id, action: z.literal('extend'), revision: z.int().positive(), through: z.iso.date() }),
 	z.strictObject({ operationId: id, action: z.literal('revoke'), revision: z.int().positive() }),
 	z.strictObject({ operationId: id, action: z.literal('resend'), revision: z.int().positive() }),
@@ -29,18 +51,34 @@ export const changePlan = z.discriminatedUnion('action', [
 export type ChangePlan = z.infer<typeof changePlan>;
 export const clip = z.object({
 	versionId: id,
+	cover: mediaCover.nullish(),
+	translations: viewerTranslations,
 	title: z.string(),
 	instructions: z.string(),
 	playlistVersionId: id.nullable(),
+	entryId: z.uuidv7().optional(),
 	pauseSeconds: z.int(),
 	repetitions: z.int(),
 });
+export const openTraining = z.strictObject({
+	resumeId: z.uuidv7().optional(),
+	access: z.enum(['personal', 'subscription']).optional(),
+});
 export const planPosition = z.strictObject({
+	trainingId: z.uuidv7().optional(),
 	index: z.int().nonnegative().max(4799),
 	seconds: z.number().nonnegative().max(86400),
 });
-export const option = target.extend({ title: z.string() });
+export const option = target.extend({
+	cover: mediaCover.nullish(),
+	translations: viewerTranslations,
+	title: z.string(),
+});
 export const planView = z.object({
+	resumeOnly: z.boolean().optional(),
+	resumeClip: clip.optional(),
+	trainingId: z.uuidv7().optional(),
+	access: z.enum(['personal', 'subscription']).optional(),
 	id,
 	revision: z.int().positive(),
 	startsOn: z.iso.date(),

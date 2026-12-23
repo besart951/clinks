@@ -12454,6 +12454,134 @@
         "de-CH": "Angaben von {name} bearbeiten",
         "en-US": "Edit the details of {name}"
       },
+      "ui.ws.weekplan.edit": {
+        "de-CH": "Wochenplan von {name} bearbeiten",
+        "en-US": "Edit weekly plan for {name}"
+      },
+      "ui.ws.weekplan.title": {
+        "de-CH": "Wochenplan",
+        "en-US": "Weekly plan"
+      },
+      "ui.ws.weekplan.count": {
+        "de-CH": "{assigned}/{total} geplant",
+        "en-US": "{assigned}/{total} assigned"
+      },
+      "ui.ws.weekplan.blocked": {
+        "de-CH": "Zuweisung prüfen · Verfügbarkeit fehlt",
+        "en-US": "Check assignment · availability unconfirmed"
+      },
+      "ui.ws.weekplan.repeat_for": {
+        "de-CH": "Zuweisung für «{title}» wiederholen",
+        "en-US": "Repeat assignment for “{title}”"
+      },
+      "ui.ws.weekplan.repeat_assign": {
+        "de-CH": "Zuweisung wiederholen",
+        "en-US": "Repeat assignment"
+      },
+      "ui.ws.weekplan.prev": {
+        "de-CH": "Vorherige Woche",
+        "en-US": "Previous week"
+      },
+      "ui.ws.weekplan.next": {
+        "de-CH": "Nächste Woche",
+        "en-US": "Next week"
+      },
+      "ui.ws.weekplan.current": {
+        "de-CH": "Diese Woche",
+        "en-US": "This week"
+      },
+      "ui.ws.weekplan.add": {
+        "de-CH": "Einsatz hinzufügen · {day}",
+        "en-US": "Add visit · {day}"
+      },
+      "ui.ws.weekplan.assigned": {
+        "de-CH": "Zugewiesen",
+        "en-US": "Assigned"
+      },
+      "ui.ws.weekplan.open": {
+        "de-CH": "Offen",
+        "en-US": "Unassigned"
+      },
+      "ui.ws.weekplan.single": {
+        "de-CH": "Nur dieser Einsatz",
+        "en-US": "This visit only"
+      },
+      "ui.ws.weekplan.modify": {
+        "de-CH": "Wochenplan ändern",
+        "en-US": "Edit weekly plan"
+      },
+      "ui.ws.weekplan.follow": {
+        "de-CH": "Folgetermine planen",
+        "en-US": "Plan follow-up visits"
+      },
+      "ui.ws.weekplan.conflicts": {
+        "de-CH": "Konflikte bei {count} Einsätzen. Bitte Zuweisung und Arbeitsfenster prüfen.",
+        "en-US": "Conflicts for {count} visits. Check assignments and working hours."
+      },
+      "ui.ws.weekplan.saved": {
+        "de-CH": "Regel gespeichert · {count} Einsätze angepasst",
+        "en-US": "Rule saved · {count} visits updated"
+      },
+      "ui.ws.weekplan.preview": {
+        "de-CH": "Vorschau",
+        "en-US": "Preview"
+      },
+      "ui.ws.weekplan.stop_info": {
+        "de-CH": "Die Wiederholung endet. Bisherige Zuweisungen bleiben erhalten.",
+        "en-US": "This ends the repetition. Existing assignments stay in place."
+      },
+      "ui.ws.weekplan.minutes": {
+        "de-CH": "{count} Min.",
+        "en-US": "{count} min"
+      },
+      "ui.ws.weekplan.indefinite": {
+        "de-CH": "bis auf Widerruf",
+        "en-US": "until revoked"
+      },
+      "ui.ws.weekplan.affected": {
+        "de-CH": "{count} von {total} Einsätzen werden berücksichtigt.",
+        "en-US": "{count} of {total} visits selected."
+      },
+      "ui.ws.weekplan.review": {
+        "de-CH": "Zugewiesene und individuell geänderte Einsätze nur bei Bedarf auswählen. Prüfe auch ältere Termine ohne ursprüngliche Plandaten.",
+        "en-US": "Select assigned or edited visits only when needed. Check older visits without original plan data too."
+      },
+      "ui.ws.weekplan.individual": {
+        "de-CH": "Einzeln prüfen",
+        "en-US": "Review individually"
+      },
+      "ui.ws.weekplan.stop": {
+        "de-CH": "Wiederholung beenden",
+        "en-US": "End repetition"
+      },
+      "ui.ws.weekplan.apply": {
+        "de-CH": "Übernehmen",
+        "en-US": "Apply"
+      },
+      "ui.ws.weekplan.back": {
+        "de-CH": "Zurück",
+        "en-US": "Back"
+      },
+      "ui.ws.weekplan.person": {
+        "de-CH": "Person wählen",
+        "en-US": "Choose staff member"
+      },
+      "ui.ws.weekplan.until": {
+        "de-CH": "Enddatum (optional)",
+        "en-US": "End date (optional)"
+      },
+      "ui.ws.weekplan.match": {
+        "de-CH": "Gilt für passende Einsätze dieser Serie. Bei fehlender Verfügbarkeit bleibt der Einsatz offen.",
+        "en-US": "Applies to matching visits in this series. Visits stay open if availability is unconfirmed."
+      },
+      "ui.ws.weekplan.none": {
+        "de-CH": "Keine Angabe",
+        "en-US": "Unspecified"
+      },
+      "ui.ws.weekplan.window": {
+        "de-CH": "Gewünschte Ankunft",
+        "en-US": "Preferred arrival"
+      },
       "ui.ws.spitex.resize_open_row": {
         "de-CH": "Höhe der offenen Einsätze anpassen",
         "en-US": "Resize the open visits row"
@@ -16109,6 +16237,454 @@
       "ui.ws.media.reload": {
         "de-CH": "Aktuellen Stand laden",
         "en-US": "Reload current settings"
+      },
+      "ui.ws.physio_studio.new": {
+        "de-CH": "Neue Playlist",
+        "en-US": "New playlist"
+      },
+      "ui.ws.physio_studio.name": {
+        "de-CH": "Titel der Playlist",
+        "en-US": "Playlist title"
+      },
+      "ui.ws.physio_studio.create": {
+        "de-CH": "Playlist anlegen",
+        "en-US": "Create playlist"
+      },
+      "ui.ws.physio_studio.exercise": {
+        "de-CH": "Titel der Übung",
+        "en-US": "Exercise title"
+      },
+      "ui.ws.physio_studio.list": {
+        "de-CH": "Alle Übungen",
+        "en-US": "All exercises"
+      },
+      "ui.ws.physio_studio.edit": {
+        "de-CH": "Übung bearbeiten",
+        "en-US": "Edit exercise"
+      },
+      "ui.ws.physio_studio.search": {
+        "de-CH": "Playlists durchsuchen …",
+        "en-US": "Search playlists …"
+      },
+      "ui.ws.physio_studio.draft": {
+        "de-CH": "Entwurf",
+        "en-US": "Draft"
+      },
+      "ui.ws.physio_studio.live": {
+        "de-CH": "Veröffentlicht",
+        "en-US": "Published"
+      },
+      "ui.ws.physio_studio.saved": {
+        "de-CH": "Entwurf gespeichert",
+        "en-US": "Draft saved"
+      },
+      "ui.ws.physio_studio.saving": {
+        "de-CH": "Wird gespeichert …",
+        "en-US": "Saving …"
+      },
+      "ui.ws.physio_studio.retry": {
+        "de-CH": "Erneut versuchen",
+        "en-US": "Retry"
+      },
+      "ui.ws.physio_studio.publish": {
+        "de-CH": "Änderungen veröffentlichen",
+        "en-US": "Publish changes"
+      },
+      "ui.ws.physio_studio.conflict": {
+        "de-CH": "Diese Playlist wurde auch an einem anderen Ort geändert.",
+        "en-US": "This playlist was changed elsewhere."
+      },
+      "ui.ws.physio_studio.mine": {
+        "de-CH": "Meine Fassung behalten",
+        "en-US": "Keep my version"
+      },
+      "ui.ws.physio_studio.theirs": {
+        "de-CH": "Serverfassung laden",
+        "en-US": "Load server version"
+      },
+      "ui.ws.physio_studio.pause": {
+        "de-CH": "Pause (Sek.)",
+        "en-US": "Rest (sec)"
+      },
+      "ui.ws.physio_studio.reps": {
+        "de-CH": "Wiederholungen",
+        "en-US": "Repetitions"
+      },
+      "ui.ws.physio_studio.reset": {
+        "de-CH": "Videoanleitung verwenden",
+        "en-US": "Use video instructions"
+      },
+      "ui.ws.physio_studio.options": {
+        "de-CH": "Angaben und Zugriff",
+        "en-US": "Details and access"
+      },
+      "ui.ws.physio_studio.original": {
+        "de-CH": "Original",
+        "en-US": "Original"
+      },
+      "ui.ws.physio_studio.add": {
+        "de-CH": "Übung hinzufügen",
+        "en-US": "Add exercise"
+      },
+      "ui.ws.physio_studio.videos": {
+        "de-CH": "Videos verwalten",
+        "en-US": "Manage videos"
+      },
+      "ui.ws.physio_studio.empty": {
+        "de-CH": "Benenne deine Playlist und füge danach die erste Übung hinzu.",
+        "en-US": "Name your playlist and then add the first exercise."
+      },
+      "ui.ws.physio_studio.remove": {
+        "de-CH": "Übung entfernen",
+        "en-US": "Remove exercise"
+      },
+      "ui.ws.physio_studio.none": {
+        "de-CH": "Keine Playlist gefunden",
+        "en-US": "No matching playlists"
+      },
+      "ui.ws.physio_studio.tags": {
+        "de-CH": "Tags und Regionen",
+        "en-US": "Tags and regions"
+      },
+      "ui.ws.physio_studio.regions": {
+        "de-CH": "Körperregion",
+        "en-US": "Body region"
+      },
+      "ui.ws.physio_studio.instructions": {
+        "de-CH": "Kurzanleitung",
+        "en-US": "Instructions"
+      },
+      "ui.ws.physio_studio.video_text": {
+        "de-CH": "Originalvideo bearbeiten",
+        "en-US": "Edit original video"
+      },
+      "ui.ws.physio_studio.shared": {
+        "de-CH": "Für alle Verwendungen",
+        "en-US": "For all uses"
+      },
+      "ui.ws.physio_studio.upload": {
+        "de-CH": "Übungsvideos hier ablegen oder auswählen",
+        "en-US": "Drop or choose exercise videos here"
+      },
+      "ui.ws.physio_studio.uploadhint": {
+        "de-CH": "MP4, MOV oder WebM · Direkt zur Playlist hinzufügen",
+        "en-US": "MP4, MOV or WebM · Add directly to the playlist"
+      },
+      "ui.ws.physio_studio.uploading": {
+        "de-CH": "Wird hochgeladen",
+        "en-US": "Uploading"
+      },
+      "ui.ws.physio_studio.processing": {
+        "de-CH": "Wird verarbeitet",
+        "en-US": "Processing"
+      },
+      "ui.ws.physio_studio.ready": {
+        "de-CH": "Bereit",
+        "en-US": "Ready"
+      },
+      "ui.ws.physio_studio.failed": {
+        "de-CH": "Fehlgeschlagen",
+        "en-US": "Failed"
+      },
+      "ui.ws.physio_studio.pending": {
+        "de-CH": "Vor der Freigabe alle Uploads abschliessen.",
+        "en-US": "Complete all uploads before publishing."
+      },
+      "ui.ws.physio_studio.source": {
+        "de-CH": "Neue Videofassung wird mit dieser Playlist freigegeben.",
+        "en-US": "New video version will be released with this playlist."
+      },
+      "ui.ws.physio_studio.abo": {
+        "de-CH": "Im Praxis-Abo sichtbar",
+        "en-US": "Visible in practice subscription"
+      },
+      "ui.ws.physio_studio.in_abo": {
+        "de-CH": "Im Abo",
+        "en-US": "Included"
+      },
+      "ui.ws.physio_studio.active": {
+        "de-CH": "Praxis-Abo aktiv",
+        "en-US": "Practice subscription active"
+      },
+      "ui.ws.physio_studio.withdraw": {
+        "de-CH": "Freigabe entfernen",
+        "en-US": "Remove access"
+      },
+      "ui.ws.physio_studio.queue": {
+        "de-CH": "Übungen in dieser Playlist",
+        "en-US": "Exercises in this playlist"
+      },
+      "ui.ws.physio_studio.one": {
+        "de-CH": "1 Übung",
+        "en-US": "1 exercise"
+      },
+      "ui.ws.physio_studio.count": {
+        "de-CH": "{count} Übungen",
+        "en-US": "{count} exercises"
+      },
+      "ui.ws.physio_studio.restart": {
+        "de-CH": "Training neu starten",
+        "en-US": "Restart training"
+      },
+      "ui.ws.physio_studio.subscription": {
+        "de-CH": "Praxis-Abo",
+        "en-US": "Practice subscription"
+      },
+      "ui.ws.physio_studio.personal": {
+        "de-CH": "Mein Plan",
+        "en-US": "My plan"
+      },
+      "ui.ws.physio_studio.map": {
+        "de-CH": "Als Praxis-Abo verwenden",
+        "en-US": "Use as practice subscription"
+      },
+      "ui.ws.physio_studio.impact": {
+        "de-CH": "Aktive Abos erhalten die freigegebenen Playlists beim nächsten Trainingsstart. Bestehende Paketkäufe bleiben erhalten.",
+        "en-US": "Active subscriptions receive shared playlists on their next training start. Previous purchases are preserved."
+      },
+      "ui.ws.physio_studio.apply": {
+        "de-CH": "Auswahl übernehmen",
+        "en-US": "Apply selection"
+      },
+      "ui.ws.physio_studio.updates": {
+        "de-CH": "Persönliche Pläne aktualisieren",
+        "en-US": "Update personal plans"
+      },
+      "ui.ws.physio_studio.updated": {
+        "de-CH": "Aktualisiert",
+        "en-US": "Updated"
+      },
+      "ui.ws.physio_studio.review": {
+        "de-CH": "Bisherige Fassung",
+        "en-US": "Previous version"
+      },
+      "ui.ws.physio_studio.current": {
+        "de-CH": "Neue Fassung",
+        "en-US": "New version"
+      },
+      "ui.ws.physio_studio.compare": {
+        "de-CH": "Änderungen prüfen",
+        "en-US": "Review changes"
+      },
+      "ui.ws.physio_studio.matched": {
+        "de-CH": "Betroffene Abos",
+        "en-US": "Affected subscriptions"
+      },
+      "ui.ws.physio_studio.no_plans": {
+        "de-CH": "Alle persönlichen Pläne sind aktuell.",
+        "en-US": "All personal plans are up to date."
+      },
+      "ui.ws.physio_studio.more": {
+        "de-CH": "Weitere Pläne laden",
+        "en-US": "Load more plans"
+      },
+      "ui.ws.studio.playlists": {
+        "de-CH": "Playlists",
+        "en-US": "Playlists"
+      },
+      "ui.ws.studio.samples": {
+        "de-CH": "Beispiel-Playlists laden",
+        "en-US": "Load sample playlists"
+      },
+      "ui.ws.studio.studio": {
+        "de-CH": "Videothek",
+        "en-US": "Video library"
+      },
+      "ui.ws.studio.view": {
+        "de-CH": "Patientenansicht",
+        "en-US": "Patient view"
+      },
+      "ui.ws.studio.back": {
+        "de-CH": "Zur Bearbeitung",
+        "en-US": "Back to editing"
+      },
+      "ui.ws.studio.preview_note": {
+        "de-CH": "Vorschau des Entwurfs · Es wird nichts freigegeben.",
+        "en-US": "Draft preview · Nothing is shared."
+      },
+      "ui.ws.studio.cover": {
+        "de-CH": "Titelbild",
+        "en-US": "Cover"
+      },
+      "ui.ws.studio.picture": {
+        "de-CH": "Bild wählen",
+        "en-US": "Choose image"
+      },
+      "ui.ws.studio.frame": {
+        "de-CH": "Videobild übernehmen",
+        "en-US": "Use current frame"
+      },
+      "ui.ws.studio.clear": {
+        "de-CH": "Titelbild entfernen",
+        "en-US": "Remove cover"
+      },
+      "ui.ws.studio.invalid": {
+        "de-CH": "Bitte wähle ein JPEG oder PNG bis 10 MB oder warte, bis das Video geladen ist.",
+        "en-US": "Choose a JPEG or PNG up to 10 MB or wait for the video to load."
+      },
+      "ui.ws.studio.cover_hint": {
+        "de-CH": "Das Titelbild erscheint auch bei einem öffentlichen Katalogeintrag. Verwende nur freigegebene Bilder.",
+        "en-US": "Cover art is visible on public listings. Only use approved images."
+      },
+      "ui.ws.studio.personal": {
+        "de-CH": "Persönlich",
+        "en-US": "Personal"
+      },
+      "ui.ws.studio.public": {
+        "de-CH": "Gratis",
+        "en-US": "Free"
+      },
+      "ui.ws.studio.paid": {
+        "de-CH": "Paket",
+        "en-US": "Package"
+      },
+      "ui.ws.studio.listed": {
+        "de-CH": "Katalog",
+        "en-US": "Listed"
+      },
+      "ui.ws.studio.private": {
+        "de-CH": "Intern",
+        "en-US": "Internal"
+      },
+      "ui.ws.studio.assign": {
+        "de-CH": "Person zuweisen",
+        "en-US": "Assign to patient"
+      },
+      "ui.ws.studio.offer": {
+        "de-CH": "Angebot",
+        "en-US": "Offer"
+      },
+      "ui.ws.studio.select": {
+        "de-CH": "Patientin oder Patient",
+        "en-US": "Patient"
+      },
+      "ui.ws.studio.disabled": {
+        "de-CH": "Aktiviere persönliche Zuweisungen in den Einstellungen der Videothek.",
+        "en-US": "Enable personal assignments in the library settings."
+      },
+      "ui.ws.studio.missing": {
+        "de-CH": "Diese Fassung steht dafür nicht zur Verfügung. Prüfe die Freigabe und veröffentliche die passende Fassung.",
+        "en-US": "This version is unavailable. Check the access settings and publish the appropriate version."
+      },
+      "ui.ws.studio.live": {
+        "de-CH": "Für Zuweisungen und Angebote gilt die veröffentlichte Fassung. Bestehende Pläne bleiben unverändert.",
+        "en-US": "Assignments and offers use the published version. Existing plans stay unchanged."
+      },
+      "ui.ws.studio.unsaved": {
+        "de-CH": "Speichere oder verwerfe deine Änderungen vor dem Wechsel.",
+        "en-US": "Save or discard changes before switching."
+      },
+      "ui.ws.studio.first": {
+        "de-CH": "1 · Playlist benennen",
+        "en-US": "1 · Name your playlist"
+      },
+      "ui.ws.studio.playlist_title": {
+        "de-CH": "Titel der Playlist",
+        "en-US": "Playlist title"
+      },
+      "ui.ws.studio.card_title": {
+        "de-CH": "Titel auf der Karte",
+        "en-US": "Title on card"
+      },
+      "ui.ws.studio.first_help": {
+        "de-CH": "Ein Titel genügt. Nach dem Speichern kannst du Videos hinzufügen und die Playlist ergänzen.",
+        "en-US": "A title is enough. Save to add videos and edit the playlist."
+      },
+      "ui.ws.studio.content_language": {
+        "de-CH": "Textsprache",
+        "en-US": "Text language"
+      },
+      "ui.ws.studio.original": {
+        "de-CH": "Original",
+        "en-US": "Original"
+      },
+      "ui.ws.studio.fallback": {
+        "de-CH": "Leere Texte erscheinen auf {language}. Alle Sprachen nutzen dieselben Videos.",
+        "en-US": "Empty fields use {language}. All languages share the same videos."
+      },
+      "ui.ws.studio.second": {
+        "de-CH": "2 · Videos hinzufügen",
+        "en-US": "2 · Add videos"
+      },
+      "ui.ws.studio.add_source": {
+        "de-CH": "Video zur Playlist hinzufügen",
+        "en-US": "Add video to playlist"
+      },
+      "ui.ws.studio.confirm_source": {
+        "de-CH": "«{title}» ist noch nicht in der Playlist. Erstelle zuerst eine private Videofassung.",
+        "en-US": "“{title}” is not in the playlist yet. Create a private video version first."
+      },
+      "ui.ws.studio.publish_source": {
+        "de-CH": "Privat veröffentlichen und hinzufügen",
+        "en-US": "Publish privately and add"
+      },
+      "ui.ws.studio.needs_review": {
+        "de-CH": "Noch nicht hinzugefügt. Dieses Video muss zuerst in der Videoredaktion geprüft und veröffentlicht werden.",
+        "en-US": "Not added yet. This video must be reviewed and published in the video editor first."
+      },
+      "ui.ws.studio.added": {
+        "de-CH": "«{title}» hinzugefügt. Speichere die Playlist, um die Änderung zu übernehmen.",
+        "en-US": "“{title}” added. Save the playlist to keep your change."
+      },
+      "ui.ws.studio.new_region": {
+        "de-CH": "Region eingeben und mit Enter bestätigen",
+        "en-US": "Enter one region and press Enter"
+      },
+      "ui.ws.studio.region_limit": {
+        "de-CH": "Die Körperregionen dürfen zusammen höchstens 240 Zeichen lang sein.",
+        "en-US": "Body regions can have a combined length of up to 240 characters."
+      },
+      "ui.ws.studio.queue_empty": {
+        "de-CH": "Füge dein erstes Video hinzu. Hier siehst du dann die Reihenfolge.",
+        "en-US": "Add your first video to see the playback order here."
+      },
+      "ui.ws.studio.original_required": {
+        "de-CH": "Ergänze zuerst den Titel auf {language}.",
+        "en-US": "Enter the title in {language} first."
+      },
+      "ui.ws.studio.queue": {
+        "de-CH": "Übungen",
+        "en-US": "Exercises"
+      },
+      "ui.ws.studio.video_raise": {
+        "de-CH": "Arme heben",
+        "en-US": "Arm raises"
+      },
+      "ui.ws.studio.video_curl": {
+        "de-CH": "Arme beugen",
+        "en-US": "Arm curls"
+      },
+      "ui.ws.studio.video_relax": {
+        "de-CH": "Schultern lockern",
+        "en-US": "Shoulder rolls"
+      },
+      "ui.ws.studio.video_together": {
+        "de-CH": "Arme zusammenführen",
+        "en-US": "Bring arms together"
+      },
+      "ui.ws.studio.video_alternate": {
+        "de-CH": "Arme im Wechsel",
+        "en-US": "Alternate arms"
+      },
+      "ui.ws.studio.video_forearms": {
+        "de-CH": "Unterarme bewegen",
+        "en-US": "Forearm movements"
+      },
+      "ui.ws.studio.playlist_arms": {
+        "de-CH": "Arme und Schultern",
+        "en-US": "Arms and shoulders"
+      },
+      "ui.ws.studio.playlist_break": {
+        "de-CH": "Bewegungspause",
+        "en-US": "Movement break"
+      },
+      "ui.ws.studio.playlist_strength": {
+        "de-CH": "Kraft im Oberkörper",
+        "en-US": "Upper body strength"
+      },
+      "ui.ws.studio.playlist_desk": {
+        "de-CH": "Locker am Schreibtisch",
+        "en-US": "Desk mobility"
       },
       "ui.ws.editorial.title": {
         "de-CH": "Titel",

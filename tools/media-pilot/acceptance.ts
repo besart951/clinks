@@ -92,7 +92,7 @@ try {
 		for (const warmth of ['cold', 'warm']) {
 			const atOrigin = pilot.reads();
 			await page.reload();
-			if (warmth === 'warm') {
+			if (warmth === 'warm' && scope === 'spitex') {
 				const plans = apiOrigin + '/public/media/' + fixture.tenantId + '/' + scope + '/viewer/plans/';
 				const restart = await ctx.request.put(plans + fixture.planId + '/position', {
 					headers: { 'X-Clinks-Client': 'web' },

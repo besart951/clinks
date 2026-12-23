@@ -95,6 +95,19 @@ test data, correct findings and review the updated images before submitting the 
 
 ## Phases
 
+- [x] Spitex · Wochenplan am Einsatz bearbeiten, Tagesstand pro Person sehen und einzelne Einsätze wiederkehrend zuweisen. [#811](https://github.com/besart951/clinks/issues/811)
+- [x] Physio-Videothek 9/9 · Bestehende Daten und beide Oberflächen prüfen. [#797](https://github.com/besart951/clinks/issues/797)
+- [x] Physio-Videothek 8/9 · Persönliche Übungspläne gezielt aktualisieren. [#796](https://github.com/besart951/clinks/issues/796)
+- [x] Physio-Videothek 7/9 · Praxis-Abo für neue Trainings aktualisieren. [#795](https://github.com/besart951/clinks/issues/795)
+- [x] Physio-Videothek 6/9 · Die Fassung für die ganze Trainingseinheit festhalten. [#794](https://github.com/besart951/clinks/issues/794)
+- [x] Physio-Videothek 5/9 · Eine vollständige Fassung manuell freigeben. [#793](https://github.com/besart951/clinks/issues/793)
+- [x] Physio-Videothek 4/9 · Uploads an die Zielplaylist binden. [#792](https://github.com/besart951/clinks/issues/792)
+- [x] Physio-Videothek 3/9 · Drei Spalten und eine eigene Handyansicht aufbauen. [#791](https://github.com/besart951/clinks/issues/791)
+- [x] Physio-Videothek 2/9 · Entwürfe beim Wechsel erhalten. [#790](https://github.com/besart951/clinks/issues/790)
+- [x] Physio-Videothek 1/9 · Übungen pro Playlist speichern. [#789](https://github.com/besart951/clinks/issues/789)
+- [x] Produktionsaudit · HTML-Parser der Mailverarbeitung mit domutils 4.1.1. [#800](https://github.com/besart951/clinks/issues/800)
+- [x] Videothek · Playlists in zwei Schritten, Entwurf beim Tabwechsel, direkt bearbeitbare Karten, Körperregionen und vier Textsprachen pro Fassung. [#787](https://github.com/besart951/clinks/issues/787)
+- [x] Physio · Videothek mit Playlist-Karten, Titelbildern, geschützter Vorschau, Einstellungen und Zuweisung direkt am Inhalt. [#785](https://github.com/besart951/clinks/issues/785)
 - [x] Kompakte Kontaktdetails mit aufklappbaren Karten, direkter Bearbeitung, Kopieren und rollenabhängiger Versicherung. [#574](https://github.com/besart951/clinks/issues/574)
 - [x] Kontakte, Spitex und Physio · Telefon, Mobilnummer, E-Mail und Versichertennummer einzeln kopieren. Maskierte Werte erst nach dem Einblenden kopieren. [#674](https://github.com/besart951/clinks/issues/674)
 - [x] Kopieren in Kontakt, Physio und Spitex bestätigt nur den letzten Versuch und verwirft verspätete Rückmeldungen. [#742](https://github.com/besart951/clinks/issues/742)
@@ -215,6 +228,7 @@ test data, correct findings and review the updated images before submitting the 
 - [x] Reproduzierbarer HLS-Vergleichsversuch für Physio und Spitex. Die Abnahme auf physischem iPad und die Schweizer Anbieternachweise sind offen (#223).
 - [x] Gemeinsamer Medienkern, unveränderliche Fassungen und getrennte Rechte für Physio und Spitex. [#224](https://github.com/besart951/clinks/issues/224)
 
+- [x] Physio · Patientenwiedergabe ohne Download-Menü, direkte Browsernavigation zu Streamingdateien gesperrt. [#809](https://github.com/besart951/clinks/issues/809)
 - [x] Wiederaufnehmbare private Medienuploads und geprüfte HLS-Fassungen für beide Fachbereiche (#226).
 - [x] Geschützte Wiedergabe mit erneut geprüften HLS-Abrufen, Untertiteln und Positionsübernahme. Geräteabnahme siehe #229.
 - [x] Videothek je Mandant und Fachbereich mit versionierten Einstellungen und archivierbaren Filterkategorien konfigurieren (#225).

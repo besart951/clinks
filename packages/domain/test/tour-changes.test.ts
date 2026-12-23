@@ -16,8 +16,7 @@ function row(day: number): Occurrence {
 		revision: 1,
 		start: date + 'T07:00Z',
 		end: date + 'T07:30Z',
-		originalDay: date,
-		generatedRevision: 1,
+		visitOrigin: { date, revision: 1 },
 		seriesId: old.id,
 		title: 'Alt',
 		service: null,
@@ -44,7 +43,13 @@ it('does not replace a moved visit or duplicate a legacy visit of uncertain orig
 	const moved = { ...row(1), revision: 2, start: '2027-02-06T07:00Z', end: '2027-02-06T07:30Z' };
 	const rows = [row(2), row(3), row(4), row(5)];
 	for (const originalDay of [from, null]) {
-		const delta = planDelta([change], [...rows, { ...moved, originalDay }], from, zone, [old]);
+		const delta = planDelta(
+			[change],
+			[...rows, { ...moved, visitOrigin: originalDay ? { date: originalDay, revision: 1 } : null }],
+			from,
+			zone,
+			[old],
+		);
 		expect(delta?.summary).toMatchObject({ updated: 4, protected: 1, created: 0, removed: 0 });
 	}
 });

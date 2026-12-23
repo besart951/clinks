@@ -66,6 +66,7 @@ export type VisitNeed = TenantOwned<SeriesId> & {
 	intervalDays?: number | null;
 	/** Fixed weekdays repeat weekly when omitted. */
 	intervalWeeks?: number | null;
+	visitRules?: import('./visit-rules.ts').VisitRules | null;
 	startTime: string;
 	durationMinutes: number;
 	arrivalWindow: ArrivalWindow | null;

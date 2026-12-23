@@ -50,6 +50,7 @@ Die erste Spalte nennt den Pfad im Router. Ein Einstieg mit Weiterleitung zeigt 
 | `/settings/storage` | Administration | [#608](https://github.com/besart951/clinks/issues/608) | Speicherwahl | [1440 px](review/635/608-1440.webp) | [390 px](review/635/608-390.webp) |
 | `/settings/tariffs` | Administration | [#607](https://github.com/besart951/clinks/issues/607) | Tarifkatalog | [1440 px](review/635/607Tarife-1440.webp) | [390 px](review/635/607Tarife-390.webp) |
 | `/settings/team` | Administration | [#602](https://github.com/besart951/clinks/issues/602) | Teamliste | [1440 px](review/635/602-1440.webp) | [390 px](review/635/602-390.webp) |
+| `lib/components/spitex/ClientWeek.svelte` | Spitex-Büro | [#811](https://github.com/besart951/clinks/issues/811) | Offene Einsätze → Stift → Wochenplan und Zuweisung | [1440 px](review/811/week-1440.webp) | [390 px](review/811/week-390.webp) |
 | `/spitex` | Spitex-Büro | [#591](https://github.com/besart951/clinks/issues/591) | Weiterleitung zur Tourenplanung | [1440 px](review/635/spitex-1440.webp) | [390 px](review/635/spitex-390.webp) |
 | `/spitex/clients` | Spitex-Büro | [#593](https://github.com/besart951/clinks/issues/593) | Klientenliste | [1440 px](review/635/593-1440.webp) | [390 px](review/635/593-390.webp) |
 | `/spitex/clients/[id]` | Spitex-Büro | [#588](https://github.com/besart951/clinks/issues/588) | Klientenakte | [1440 px](review/635/588-1440.webp) | [390 px](review/635/588-390.webp) |

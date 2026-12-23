@@ -119,7 +119,10 @@ export class PlanningModel {
 	}
 	get groups() {
 		const groups = new Map<string, Appointment[]>();
-		for (const visit of this.open) {
+		for (const visit of [
+			...this.open,
+			...this.day.filter((v) => v.assigneeId).sort((a, b) => a.start.localeCompare(b.start)),
+		]) {
 			const key = visit.partyId ?? visit.id;
 			const group = groups.get(key);
 			if (group) group.push(visit);

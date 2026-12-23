@@ -12,13 +12,14 @@ import { reserveStaff } from './staff-lock.ts';
 
 const changed = () => new ApiError(409, 'error.ws.suggestion_changed');
 
-async function available(
+export async function available(
 	tx: Tx,
 	scope: MemberScope,
 	timeZone: string,
 	current: Awaited<ReturnType<typeof loadVisitReserve>>['current'],
 	ids: string[],
 	now: Date,
+	excludeId?: string,
 ) {
 	const { tenantId } = scope;
 	const { startsAt, endsAt } = current;
@@ -57,6 +58,7 @@ async function available(
 			staff.map((p) => p.userId),
 		)
 		.where('status', '!=', 'cancelled')
+		.$if(!!excludeId, (q) => q.where('id', '!=', excludeId!))
 		.where('endsAt', '>', new Date(period.from))
 		.where('startsAt', '<', new Date(period.to))
 		.execute();

@@ -1,3 +1,5 @@
+import { startTraining, saveTraining, programsWithProgress } from '../services/media/training.ts';
+import { subscriptionPrograms } from '../services/media/subscriptions.ts';
 import { getCookie } from 'hono/cookie';
 import { inScope } from '@clinks/db/scope';
 import { sql } from 'kysely';
@@ -14,6 +16,25 @@ export function registerMediaPlanRoutes(app: Router, me: Router, { services, cal
 		tags = ['personal media assignments'];
 	const staff = '/media/{scope}/recipients/{recipientId}/plans' as const;
 	const portal = '/public/media/{tenantId}/{scope}/viewer/plans' as const;
+	me.openapi(
+		route(
+			{
+				method: 'get',
+				path: '/media/physio/playlists/{playlistId}/updates',
+				tags,
+				request: { params: z.object({ playlistId: z.uuid() }), query: z.object({ cursor: z.uuid().optional() }) },
+				responses: { 200: json(dto.playlistUpdates) },
+			},
+			true,
+		),
+		async (c) => {
+			c.header('Cache-Control', 'private, no-store');
+			return c.json(
+				await desk.updates(c.var.claims, c.req.valid('param').playlistId, c.req.valid('query').cursor),
+				200,
+			);
+		},
+	);
 	me.openapi(
 		route(
 			{ method: 'get', path: staff, tags, request: { params: dto.planOwner }, responses: { 200: json(dto.planDesk) } },
@@ -71,7 +92,8 @@ export function registerMediaPlanRoutes(app: Router, me: Router, { services, cal
 				!(await viewerModes(tx, ctx)).personalAssignments || (ctx.scope === 'physio' && !viewer.linkedPatient)
 					? []
 					: await readPlans(tx, ctx, viewer.viewerId, true, services.now());
-			return work(tx, viewer.viewerId, plans);
+			const subscriptions = await subscriptionPrograms(tx, viewer, services.now());
+			return work(tx, viewer.viewerId, [...plans, ...subscriptions]);
 		});
 	}
 	app.openapi(
@@ -85,9 +107,32 @@ export function registerMediaPlanRoutes(app: Router, me: Router, { services, cal
 		async (c) => {
 			c.header('Cache-Control', 'private, no-store');
 			return c.json(
-				await withPlans(c.req.valid('param'), getCookie(c, mediaViewerCookie), async (_tx, _v, p) => p),
+				await withPlans(c.req.valid('param'), getCookie(c, mediaViewerCookie), async (tx, viewerId, p) =>
+					programsWithProgress(tx, { ...c.req.valid('param'), viewerId }, p),
+				),
 				200,
 			);
+		},
+	);
+	app.openapi(
+		route({
+			method: 'post',
+			path: `${portal}/{planId}/training`,
+			tags,
+			request: { params: dto.portalPlan, ...body(dto.openTraining) },
+			responses: { 200: json(dto.planView) },
+		}),
+		async (c) => {
+			requireClientHeader(c);
+			c.header('Cache-Control', 'private, no-store');
+			const { planId, ...ctx } = c.req.valid('param');
+			const { resumeId, access } = c.req.valid('json');
+			const result = await withPlans(ctx, getCookie(c, mediaViewerCookie), async (tx, viewerId, programs) => {
+				const p = programs.find((row) => row.id === planId && (row.access ?? 'personal') === (access ?? 'personal'));
+				if (!p) throw missingViewer();
+				return startTraining(tx, { ...ctx, viewerId }, p, services.now(), resumeId);
+			});
+			return c.json(result, 200);
 		},
 	);
 	app.openapi(
@@ -102,8 +147,10 @@ export function registerMediaPlanRoutes(app: Router, me: Router, { services, cal
 			requireClientHeader(c);
 			c.header('Cache-Control', 'private, no-store');
 			const { planId, ...ctx } = c.req.valid('param'),
-				{ index, seconds } = c.req.valid('json');
+				{ index, seconds, trainingId } = c.req.valid('json');
 			await withPlans(ctx, getCookie(c, mediaViewerCookie), async (tx, viewerId, plans) => {
+				if (trainingId)
+					return saveTraining(tx, { ...ctx, viewerId }, planId, trainingId, index, seconds, services.now());
 				if (!plans.find((p) => p.id === planId)?.clips[index]) throw missingViewer();
 				await sql`UPDATE auth.media_plans SET position_index=${index},position_seconds=${seconds} WHERE id=${planId} AND viewer_id=${viewerId} AND NOT revoked`.execute(
 					tx,

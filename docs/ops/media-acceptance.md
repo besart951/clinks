@@ -1,5 +1,22 @@
 # Betrieb und Abnahme der Videothek
 
+## Physio-Studio und Praxis-Abo
+
+Die Migrationen 0090 bis 0092 ergänzen Trainingseinheiten, die ausdrückliche Zuordnung eines Angebots zum Praxis-Abo und die Aktualisierung einzelner Planpositionen. Alle bisherigen Angebote bleiben zunächst ohne Zuordnung. Ein Klick auf «Änderungen veröffentlichen» erstellt eine gemeinsame Fassung der Playlist und ihrer neuen Aufnahmen. Dafür braucht die Person sowohl Bearbeitungs- als auch Veröffentlichungsrechte. Für eine Playlist aus bereits freigegebenen Videos bleibt die getrennte Prüfung möglich.
+
+### Abnahme in einer isolierten Testpraxis
+
+1. Mit den Beispielen eine Übung in zwei Playlists aufnehmen. Die zweite Verwendung umbenennen, Werte und französische Anleitung anpassen. Über Angebote zurückkehren. Reihenfolge, Auswahl und Eingaben vergleichen. Bei einem gleichzeitigen Schreibversuch muss die Praxis den Stand prüfen können.
+2. Mit aktivem Monats- oder Jahresangebot und gültiger Testzahlung die Zuordnungsvorschau öffnen. Anzahl der Abos und betroffene Playlists mit den bisherigen Käufen und persönlichen Freigaben vergleichen. Eine Einmalzahlung und eine zweite Praxis als Gegenproben verwenden.
+3. Anna startet im Abo mit zwei Wiederholungen. Eine neue Fassung mit fünf veröffentlichen. «Fortsetzen» bleibt bei zwei, «Neu starten» führt zu fünf. Der persönliche Plan bleibt bei zwei. Nur Annas betroffene Position aktualisieren. Bruno, übrige Positionen, Laufzeiten und persönliche Hinweise müssen unverändert bleiben.
+4. «Im Praxis-Abo sichtbar» ausschalten und veröffentlichen. Für eine laufende Einheit bleibt bei gültigem Abo «Fortsetzen» verfügbar. Ein neuer Start ist ausgeschlossen. Nach Ablauf, Erstattung oder fachlicher Sperre den nächsten Wiedergabeabruf prüfen.
+
+Die Dateiübertragung mit echten WebM-Daten, PostgreSQL, FFmpeg und der gemeinsamen Veröffentlichung lässt sich mit `VIDEO_ENCODER=libopenh264 pnpm --filter @clinks/media-pilot exec node playlist-upload.ts` prüfen. Der Browserpilot weiter unten prüft die geschützte Wiedergabe. Die Ein-Datei-Demo arbeitet mit Beispielvideos und löst keine Zahlungen aus.
+
+### Pilotbetrieb und Rücknahme
+
+Vor Freischaltung Praxis, verantwortliche Person, Zeitpunkt und erwartete Zugänge im internen Freigabeprotokoll festhalten. Zunächst nur das geprüfte Angebot einer Pilotpraxis zuordnen. Ohne Bestätigung der Vergleichswerte bleibt das Angebot unverändert. Bei Abweichungen die betroffenen Playlists aus dem Abo nehmen und veröffentlichen. So werden neue Starts angehalten, während gültige laufende Trainings fortgesetzt werden können. Ein fachlich ungeeignetes Video sofort sperren. Keine Fassungen, gekauften Pakete oder persönlichen Rechte löschen. Die erneute Aufnahme erfolgt nach dem Vergleich der betroffenen Zugänge.
+
 ## Pilotentscheid je Mandant und Fachbereich
 
 Die Fachverantwortlichen und der Plattformbetrieb führen für jeden Mandanten und Fachbereich ein eigenes Freigabeprotokoll. Es enthält Datum, Softwarestand, getestete Geräte, verantwortliche Personen, aktivierte Funktionen und zugehörige Schweizer Anbieternachweise.

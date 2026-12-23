@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ContentLanguage from './ContentLanguage.svelte';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Video from '@lucide/svelte/icons/video';
 	import ListVideo from '@lucide/svelte/icons/list-video';
@@ -20,17 +21,17 @@
 		$props();
 	const lang = useMediaLanguage(),
 		t = lang.t;
-	let detail = $state<CatalogDetail | null>(null),
+	let original = $state<CatalogDetail | null>(null),
 		repo: CatalogRepo,
 		error = $state(false),
 		active = $state<'full' | 'trailer' | null>(null);
 	async function load() {
 		active = null;
-		detail = null;
+		original = null;
 		error = false;
 		try {
 			repo = await publicMediaRepository(tenantId, scope);
-			detail = await repo.detail(kind, id);
+			original = await repo.detail(kind, id);
 		} catch {
 			error = true;
 		}
@@ -44,6 +45,7 @@
 			? fresh.trailer?.versionId === video
 			: fresh.free && fresh.clips.some((c) => c.versionId === video);
 	}
+	const detail = $derived(original && lang.localize(original));
 </script>
 
 <svelte:head>
@@ -51,7 +53,7 @@
 </svelte:head>
 <main
 	lang={lang.locale}
-	class="mx-auto grid min-w-0 max-w-3xl grid-cols-1 gap-4 px-3 py-4 wrap-anywhere sm:px-5 sm:py-6 [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
+	class="mx-auto grid min-w-0 max-w-5xl grid-cols-1 gap-4 px-3 py-4 wrap-anywhere sm:px-5 sm:py-6 [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
 >
 	<header class="flex flex-wrap items-center justify-between gap-2">
 		<a
@@ -63,6 +65,8 @@
 		<MediaLanguage />
 	</header>
 	{#if detail}
+		{#if detail.translations || detail.clips.some((c) => c.translations) || detail.trailer?.translations}<ContentLanguage
+			/>{/if}
 		<article class="grid min-w-0 grid-cols-1 gap-3 rounded-(--detail-radius) border bg-card p-3 sm:p-4">
 			<h1 class="flex min-w-0 items-start gap-2 text-xl font-semibold leading-snug sm:text-2xl">
 				{#if kind === 'playlist'}<ListVideo
@@ -78,6 +82,11 @@
 				{t('ui.ws.editorial.' + kind)} · {detail.language}
 				<MediaDuration seconds={detail.durationSeconds} />
 			</p>
+			{#if detail.cover && !active}<img
+					src={detail.cover}
+					alt=""
+					class="aspect-video w-full max-w-2xl rounded-xl object-cover"
+				/>{/if}
 			{#if detail.instructions && (kind === 'playlist' || active !== 'full')}<p class="whitespace-pre-line break-words">
 					{detail.instructions}
 				</p>{/if}
@@ -119,7 +128,9 @@
 							scope,
 							...(kind === 'playlist' && active === 'full' ? { playlistVersionId: id } : {}),
 						}}
-						clips={active === 'trailer' && detail.trailer ? [detail.trailer] : detail.clips}
+						clips={(active === 'trailer' && detail.trailer ? [detail.trailer] : detail.clips).map((c) =>
+							lang.localize(c),
+						)}
 						{t}
 						canPreviewDemo={allowed}
 						showTitle={kind === 'playlist'}
