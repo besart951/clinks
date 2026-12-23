@@ -816,7 +816,7 @@ export const serverColumns = [
 /** Columns only the server keeps: they are neither uploaded nor part of the client schema. */
 export const serverOnlyColumns: { readonly [table in SyncedTableName]?: readonly string[] } = {
 	// Set by triggers from the week's release; sync streams and row-level security read it.
-	appointments: ['published', 'booking_meta', 'original_day', 'generated_revision', 'plan_withdrawn'],
+	appointments: ['published', 'booking_meta', 'plan_withdrawn'],
 	// Discriminator enforced against `parties.kind` via Composite FK `(tenant_id, party_id, kind)`.
 	party_people: ['kind'],
 	party_organizations: ['kind'],
