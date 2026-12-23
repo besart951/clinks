@@ -321,7 +321,6 @@
 							actions={{
 								showGrid: wide.current,
 								editClient: (client) => clientSheet.show(client),
-								edit: (visit) => sheet.show(visit),
 								reserve: (visit) => sheet.showReserve(visit),
 								suggest: (visit) => (suggestion = visit),
 							}}

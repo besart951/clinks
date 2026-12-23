@@ -3,28 +3,59 @@ import { addContactField, signIn } from './helpers.ts';
 
 test.skip(!!process.env.VITE_API_URL, 'Uses local demo data only.');
 
-// These controls use opaque foregrounds over flat surfaces. Fail explicitly on an unsupported colour.
-async function contrast(node: Locator) {
-	return node.evaluate((element) => {
+// Sample CSS colours (including color-mix) in sRGB. Only opaque, flat surfaces are supported.
+async function contrast(node: Locator, property: 'color' | 'borderTopColor' = 'color') {
+	return node.evaluate((element, property) => {
+		const context = document.createElement('canvas').getContext('2d')!;
 		const luminance = (color: string) => {
-			const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color);
-			if (!rgb) throw new Error('Expected opaque sRGB, got ' + color);
-			const linear = (n: string) => {
-				const v = Number(n) / 255;
+			context.clearRect(0, 0, 1, 1);
+			context.fillStyle = color;
+			context.fillRect(0, 0, 1, 1);
+			const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+			if (a !== 255) throw new Error('Expected opaque colour, got ' + color);
+			const linear = (n: number) => {
+				const v = n / 255;
 				return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 			};
-			return 0.2126 * linear(rgb[1]!) + 0.7152 * linear(rgb[2]!) + 0.0722 * linear(rgb[3]!);
+			return 0.2126 * linear(r!) + 0.7152 * linear(g!) + 0.0722 * linear(b!);
 		};
 		let surface: Element | null = element;
 		while (surface && getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') surface = surface.parentElement;
 		if (!surface) throw new Error('No opaque background');
-		const fg = luminance(getComputedStyle(element).color);
+		const fg = luminance(getComputedStyle(element)[property]);
 		const bg = luminance(getComputedStyle(surface).backgroundColor);
 		return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
-	});
+	}, property);
 }
 
 for (const theme of ['dark', 'light']) {
+	test(
+		`distinguishes visit labels and outlines in the ${theme} calendar`,
+		{ tag: ['@layout', '@calendar', '@spitex'] },
+		async ({ page }, info) => {
+			await signIn(page);
+			await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+			await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+			if (theme === 'dark') await page.getByText('Dunkel', { exact: true }).first().click();
+			await page.goto('/#/spitex?date=2026-11-24');
+			const grid = page.getByRole('grid');
+			const visit = grid.getByRole('button', { name: /09:00–10:00 Laura Marti/ });
+			const open = grid.getByRole('button', { name: /Margrit Fischer/ });
+			await expect(visit).toHaveCSS('border-top-style', 'solid');
+			await expect(open).toHaveCSS('border-top-style', 'dashed');
+			for (const entry of [visit, open]) {
+				await expect(entry).toHaveCSS('border-top-width', '1px');
+				expect(await contrast(entry, 'borderTopColor')).toBeGreaterThanOrEqual(3);
+			}
+			for (const label of ['Laura Marti', '09:00']) {
+				const text = visit.getByText(label, { exact: true });
+				await expect(text).toBeVisible();
+				expect(await contrast(text)).toBeGreaterThanOrEqual(4.5);
+			}
+			await page.screenshot({ path: info.outputPath('team-' + theme + '.png') });
+		},
+	);
+
 	test(
 		`keeps the reminder unit legible beside a disabled input in ${theme}`,
 		{ tag: ['@layout', '@settings', '@mail'] },

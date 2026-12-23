@@ -136,3 +136,48 @@ test(
 		await expect(sheet.getByRole('button', { name: /Einsatz hinzufügen/ })).toHaveCount(7);
 	},
 );
+
+test.describe('single visit on a phone', () => {
+	test.use({ timezoneId: 'Europe/Zurich', hasTouch: true });
+
+	test(
+		'edits just the selected visit above the week and returns after saving or discarding',
+		{ tag: ['@spitex', '@calendar', '@layout'] },
+		async ({ page }, info) => {
+			await signIn(page);
+			await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+			await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+			await page.getByText('Dunkel', { exact: true }).first().click();
+			await page.setViewportSize({ width: 390, height: 844 });
+			await page.goto('/#/spitex?date=2026-11-24');
+			const open = page.getByRole('button', { name: 'Wochenplan von Laura Marti bearbeiten' });
+			await open.tap();
+			const week = page.getByRole('dialog', { name: /Wochenplan/ });
+			const single = week.getByRole('button', { name: 'Nur dieser Einsatz' });
+			const editor = page.getByRole('dialog', { name: 'Termin bearbeiten' });
+			const title = editor.getByLabel('Tätigkeit', { exact: true });
+			await single.tap();
+			await expect(title).toHaveValue('Spaziergang');
+			await expect.poll(() => layoutProblems(page)).toEqual([]);
+			await editor.getByLabel('Von', { exact: true }).fill('09:10');
+			await title.tap();
+			await expect(title).toBeFocused();
+			await title.fill('Begleiteter Spaziergang');
+			await page.screenshot({ path: info.outputPath('edit-visit-390.png') });
+			await editor.getByRole('button', { name: 'Speichern', exact: true }).tap();
+			await expect(editor).toBeHidden();
+			await expect(week.getByRole('button', { name: /09:10–10:10.*Begleiteter Spaziergang/ })).toBeVisible();
+			await expect(week.getByRole('button', { name: /Morgenpflege/ })).toHaveCount(2);
+			await single.tap();
+			await title.fill('Entwurf');
+			await editor.getByRole('button', { name: 'Abbrechen' }).tap();
+			await page.getByRole('button', { name: 'Verwerfen', exact: true }).tap();
+			await expect(editor).toBeHidden();
+			await expect(week).toContainText('Begleiteter Spaziergang');
+			await page.keyboard.press('Escape');
+			await expect(week).toBeHidden();
+			await open.tap();
+			await expect(week).toContainText('Begleiteter Spaziergang');
+		},
+	);
+});

@@ -95,6 +95,7 @@ test data, correct findings and review the updated images before submitting the 
 
 ## Phases
 
+- [x] Spitex · «Nur dieser Einsatz» im Wochenplan bearbeiten und Termine im hellen und dunklen Kalenderraster klar abgrenzen. [#813](https://github.com/besart951/clinks/issues/813)
 - [x] Spitex · Wochenplan am Einsatz bearbeiten, Tagesstand pro Person sehen und einzelne Einsätze wiederkehrend zuweisen. [#811](https://github.com/besart951/clinks/issues/811)
 - [x] Physio-Videothek 9/9 · Bestehende Daten und beide Oberflächen prüfen. [#797](https://github.com/besart951/clinks/issues/797)
 - [x] Physio-Videothek 8/9 · Persönliche Übungspläne gezielt aktualisieren. [#796](https://github.com/besart951/clinks/issues/796)
