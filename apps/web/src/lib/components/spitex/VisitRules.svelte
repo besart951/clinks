@@ -7,6 +7,7 @@
 	import { spitexServices, type Appointment } from '@clinks/domain/appointments';
 	import type { VisitNeed } from '@clinks/domain/care';
 	import { addDays, isoWeekday, minutesBetween } from '@clinks/domain/dates';
+	import { visitClock } from '#lib/features/spitex/visit-plan';
 	import { calendarDatesIn } from '@clinks/domain/spitex-release';
 	import { visitPreview, type RuleAction } from '@clinks/domain/visit-rules';
 	import type { VisitRuleChange } from '@clinks/contracts/visit-rules';
@@ -33,12 +34,7 @@
 	const today = dayOf(new Date().toISOString());
 	const date = visit.visitOrigin?.date ?? dayOf(visit.start);
 	const weekday = isoWeekday(date);
-	const clock = new Intl.DateTimeFormat('en-GB', {
-		hour: '2-digit',
-		minute: '2-digit',
-		hourCycle: 'h23',
-		timeZone: zone,
-	});
+	const clock = visitClock(zone);
 	const heading = $derived(workspace.t(assign ? 'ui.ws.weekplan.repeat_assign' : 'ui.ws.weekplan.modify'));
 	const options = $derived(need.intervalDays ? [1, 2, 3, 4, 5, 6, 7] : need.weekdays);
 	let draft = $state({
@@ -168,6 +164,7 @@
 						row.durationOnly && !row.assigneeId
 							? workspace.i18n.date(dayOf(row.start)) + ' · ' + workspace.t('ui.ws.tour.flex')
 							: workspace.i18n.format(new Date(row.start), {
+									timeZone: zone,
 									weekday: 'short',
 									day: 'numeric',
 									month: 'short',

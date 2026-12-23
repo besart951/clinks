@@ -12450,6 +12450,10 @@
         "de-CH": "«{title}» zuweisen an",
         "en-US": "Assign “{title}” to"
       },
+      "ui.ws.spitex.client_actions": {
+        "de-CH": "Weitere Aktionen für {name}",
+        "en-US": "More actions for {name}"
+      },
       "ui.ws.spitex.edit_client": {
         "de-CH": "Angaben von {name} bearbeiten",
         "en-US": "Edit the details of {name}"

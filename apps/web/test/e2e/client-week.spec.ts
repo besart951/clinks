@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { signIn } from './helpers.ts';
 import type { Snapshot } from '../../src/lib/data/database';
 import { layoutProblems } from './layout-probe.ts';
+test.use({ timezoneId: 'UTC' });
 test.skip(!!process.env.VITE_API_URL, 'Uses a demo client with two visits.');
 test(
 	'assigns two visits independently, repeats mornings and reviews weekday changes',

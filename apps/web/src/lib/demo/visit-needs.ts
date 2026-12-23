@@ -17,11 +17,12 @@ export function generateVisits(
 	plan?: MockPlanNotices,
 ) {
 	const appointments = db.table('appointments');
+	const zone = db.table('tenants').find((t) => t.id === need.tenantId)!.timeZone;
 	for (const day of visitNeedDays(need)) {
 		const row = stamp<Appointment>({
 			id: newId(),
 			tenantId: need.tenantId,
-			...openVisit(need, day, need.id),
+			...openVisit(need, day, need.id, zone),
 			durationOnly: need.durationOnly,
 			service: need.service ?? null,
 			visitOrigin: { date: day, revision: 1 },

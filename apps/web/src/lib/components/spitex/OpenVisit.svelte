@@ -112,7 +112,7 @@
 			{#if workspace.session.can('contacts.write')}
 				<Menu.Root>
 					<Menu.Trigger
-						aria-label={workspace.t('ui.ws.more_actions')}
+						aria-label={workspace.t('ui.ws.spitex.client_actions', { name })}
 						class="hover:bg-muted rounded-md p-1.5 pointer-coarse:p-3"
 					>
 						<More class="size-4" />

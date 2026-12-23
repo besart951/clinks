@@ -5,7 +5,9 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import { minutesBetween, addDays, startOfWeek, toCalendarDate, today } from '@clinks/domain/dates';
+	import { minutesBetween, addDays, startOfWeek } from '@clinks/domain/dates';
+	import { calendarDatesIn } from '@clinks/domain/spitex-release';
+	import { visitClock } from '#lib/features/spitex/visit-plan';
 	import { canPlanNeed, canPlanVisit } from '@clinks/domain/client-status';
 	import type { Appointment } from '@clinks/domain/appointments';
 	import type { SeriesId } from '@clinks/domain/ids';
@@ -29,10 +31,14 @@
 		actions: { close: () => void; edit: (v: Appointment) => void };
 	} = $props();
 	const workspace = useWorkspace();
+	const zone = workspace.session.tenant?.timeZone ?? 'Europe/Zurich';
+	const dayOf = calendarDatesIn(zone);
+	const today = () => dayOf(new Date().toISOString());
+	const clock = visitClock(zone);
 	const partyId = untrack(() => client.id);
 	const status = $derived(clientStatusOf(client));
 	const first = untrack(() => initial.visit);
-	let monday = $state(startOfWeek(toCalendarDate(first.start)));
+	let monday = $state(startOfWeek(dayOf(first.start)));
 	let selected = $state<string | null>(first.id);
 	let creating = $state.raw<{ date: string; seed?: Appointment } | null>(null);
 	let editing = $state.raw<{ series: SeriesId; visit: Appointment; assign: boolean } | null>(
@@ -107,7 +113,7 @@
 							</Button>
 						</div>
 						{#each Array.from({ length: 7 }, (_, i) => addDays(monday, i)) as date (date)}
-							{@const visits = data.visits.filter((v) => v.status !== 'cancelled' && toCalendarDate(v.start) === date)}
+							{@const visits = data.visits.filter((v) => v.status !== 'cancelled' && dayOf(v.start) === date)}
 							{@const day = workspace.i18n.format(date, { weekday: 'long', day: 'numeric', month: 'short' })}
 							<section class="border-t py-2">
 								<div class="flex items-center justify-between gap-2">
@@ -139,7 +145,7 @@
 													{workspace.t('ui.ws.tour.flex')} · {workspace.t('ui.ws.tour.minutes', {
 														count: minutesBetween(visit.start, visit.end),
 													})}
-												{:else}{workspace.i18n.time(visit.start)}–{workspace.i18n.time(visit.end)}{/if}
+												{:else}{clock.format(new Date(visit.start))}–{clock.format(new Date(visit.end))}{/if}
 											</span>
 											<span class="min-w-0 flex-auto [overflow-wrap:anywhere]">{visit.title}</span>
 											<span class="text-muted-foreground text-xs">

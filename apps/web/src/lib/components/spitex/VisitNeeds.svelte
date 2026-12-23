@@ -6,10 +6,10 @@
 	import { addDays, today } from '@clinks/domain/dates';
 	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
-	import { openVisit, visitPeriod, visitPlan } from '#lib/features/spitex/visit-plan';
+	import { openVisit, visitClock, visitPeriod, visitPlan } from '#lib/features/spitex/visit-plan';
 	import { maxVisitInterval, validVisitInterval, visitNeedDays } from '@clinks/domain/visit-needs';
 	import type { Appointment } from '@clinks/domain/appointments';
-	import { timeOfDay, minutesBetween } from '@clinks/domain/dates';
+	import { minutesBetween } from '@clinks/domain/dates';
 	import { untrack } from 'svelte';
 	import type { PartyId } from '@clinks/domain/ids';
 	import type { VisitNeed } from '@clinks/domain/care';
@@ -27,6 +27,7 @@
 		embedded?: { date: string; done: () => void; seed?: Appointment };
 	} = $props();
 	const workspace = useWorkspace();
+	const zone = workspace.session.tenant?.timeZone ?? 'Europe/Zurich';
 	const uid = $props.id();
 	const canPlan = $derived(
 		workspace.session.can('spitex.write') && workspace.session.can('calendar.write') && canPlanVisit(status),
@@ -61,7 +62,7 @@
 			if (seed)
 				Object.assign(initial, {
 					title: seed.title,
-					startTime: timeOfDay(seed.start),
+					startTime: visitClock(zone).format(new Date(seed.start)),
 					notes: seed.notes,
 					durationMinutes: minutesBetween(seed.start, seed.end),
 					repeat: true,
@@ -104,7 +105,7 @@
 		try {
 			const saved = await workspace.run(
 				async () => {
-					if (!repeating) return workspace.api.appointments.create(openVisit(details, startsOn, null));
+					if (!repeating) return workspace.api.appointments.create(openVisit(details, startsOn, null, zone));
 					const fields = { ...details, service: existing?.service ?? null, ...$state.snapshot(period) };
 					return existing
 						? workspace.api.visitNeeds.update(existing.id, existing.revision, fields)

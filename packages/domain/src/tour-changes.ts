@@ -38,7 +38,11 @@ export type Occurrence = {
 	service: string | null;
 	arrivalWindow: VisitNeed['arrivalWindow'];
 };
-export function visitTimes(p: Pattern, date: string, timeZone: string) {
+export function visitTimes(
+	p: Pick<Pattern, 'startTime' | 'durationMinutes' | 'durationOnly'>,
+	date: string,
+	timeZone: string,
+) {
 	const start = zonedDays(timeZone)(date).boundary(timeToMinutes(p.durationOnly ? '12:00' : p.startTime), true);
 	return { start: new Date(start).toISOString(), end: new Date(start + p.durationMinutes * 60000).toISOString() };
 }
