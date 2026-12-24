@@ -31,8 +31,6 @@
 	const name = $derived(handlers.label?.(appointment) ?? appointment.title);
 	const detail = $derived(handlers.detail?.(appointment) ?? null);
 	const marked = $derived(selection.selectedId === appointment.id);
-	/** The edge keeps the person's colour. Mix the time towards the text even for very pale or dark avatars. */
-	const ink = $derived(`color-mix(in oklab, ${color} 40%, var(--foreground))`);
 	const box = $derived(
 		scale.place(
 			live ? live.start - scale.start : item.top,
@@ -83,21 +81,20 @@
 				onclick={(event) => grid.appointmentClick(event, appointment)}
 				onkeydown={(event) => grid.appointmentKey(event, appointment, column)}
 				aria-keyshortcuts={grid.editable ? keys : undefined}
-				class="entry group/appointment absolute z-[3] overflow-hidden rounded-md text-left leading-tight shadow-xs transition-opacity hover:z-[6] hover:shadow-md focus-visible:z-[6] {grid.density ===
+				class="entry group/appointment absolute border border-l-2 z-[3] overflow-hidden rounded-md text-left leading-tight shadow-xs transition-opacity hover:z-[6] hover:shadow-md focus-visible:z-[6] {grid.density ===
 				'comfort'
-					? 'px-2 py-1 text-xs'
-					: 'px-1.5 py-0.5 text-[11px]'} {appointment.assigneeId === null
-					? 'border border-l-[3px] border-dashed'
-					: 'border-l-[3px]'} {appointment.status === 'cancelled' ? 'line-through opacity-50' : ''} {selection.dragging
-					?.id === appointment.id
-					? 'opacity-40'
-					: ''} {live ? 'z-[7] shadow-md ring-2 ring-[var(--ring)]' : ''} {marked ? 'ring-primary z-[6] ring-2' : ''}"
+					? 'px-2 py-[3px] text-xs'
+					: 'px-1.5 py-px text-[11px]'} {appointment.assigneeId === null ? 'border-dashed' : ''} {appointment.status ===
+				'cancelled'
+					? 'line-through opacity-50'
+					: ''} {selection.dragging?.id === appointment.id ? 'opacity-40' : ''} {live
+					? 'z-[7] shadow-md ring-2 ring-[var(--ring)]'
+					: ''} {marked ? 'ring-primary z-[6] ring-2' : ''}"
 				style:top={box.top}
 				style:left={box.left}
 				style:width={box.width}
 				style:height={box.height}
-				style:border-color={color}
-				style:background-color="color-mix(in oklab, {color} 12%, var(--background))"
+				style:--entry-color={color}
 				aria-label="{start}–{workspace.i18n.time(appointment.end)} {name}{detail ? `, ${detail}` : ''}{mark
 					? ` (${mark})`
 					: ''}"
@@ -109,28 +106,32 @@
 					></span>{/if}
 				{#if grid.density === 'compact'}
 					<span class="compact flex min-w-0 items-baseline gap-1 {mark ? 'pe-2.5' : ''}">
-						<span class="shrink-0 font-semibold tabular-nums" style:color={ink}>
+						<span class="shrink-0 font-semibold tabular-nums">
 							{start}
 						</span>
-						<span class="min-w-0 truncate font-medium">{name}</span>
-						{#if short}<span class="ms-auto shrink-0 text-[10px] font-semibold" style:color={ink}>{short}</span>{/if}
+						<span class="text-foreground min-w-0 truncate font-medium">{name}</span>
+						{#if short}<span class="ms-auto shrink-0 text-[10px] font-semibold">
+								{short}
+							</span>{/if}
 					</span>
 				{:else}
 					<span
 						class:extended={start.length > 5}
 						class="timing flex min-w-0 items-baseline justify-between gap-1 {mark ? 'pe-2.5' : ''}"
 					>
-						<span class="min-w-0 truncate font-semibold tabular-nums" style:color={ink}>
+						<span class="min-w-0 truncate font-semibold tabular-nums">
 							{start}
 						</span>
-						{#if short}<span class="truncate text-[10px] font-semibold tracking-wide" style:color={ink}>
+						{#if short}<span class="truncate text-[10px] font-semibold tracking-wide">
 								{short}
 							</span>{/if}
 					</span>
-					<span class="person block truncate font-semibold {mark ? 'pe-2.5' : ''}">{name}</span>
-					{#if !live && detail}<span class="service text-muted-foreground block truncate">{detail}</span>{/if}
+					<span class="person text-foreground block truncate font-semibold {mark ? 'pe-2.5' : ''}">{name}</span>
+					{#if !live && detail}<span class="service block truncate">{detail}</span>{/if}
 				{/if}
-				<span class="initials hidden text-center font-semibold" aria-hidden="true">{personBadge(name).initials}</span>
+				<span class="initials text-foreground hidden text-center font-semibold" aria-hidden="true">
+					{personBadge(name).initials}
+				</span>
 				{#if live}
 					<span class="block truncate font-medium tabular-nums">{clock(live.start)}–{clock(live.end)}</span>
 				{/if}
@@ -169,6 +170,10 @@
 	/* Explicitly sized by the grid. A short block can fit a name but not a second line. */
 	.entry {
 		container: slot / size;
+		/* The grid can be pure black. Tint a raised surface and keep the edges and small text distinct. */
+		color: color-mix(in srgb, var(--entry-color) 22%, var(--foreground));
+		background-color: color-mix(in srgb, var(--entry-color) 20%, var(--muted));
+		border-color: color-mix(in srgb, var(--entry-color) 48%, var(--foreground));
 	}
 	@container slot (height < 1.8rem) {
 		.timing {

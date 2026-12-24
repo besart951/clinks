@@ -17,7 +17,7 @@
 		model: PlanningModel;
 		tour: TourActions;
 		staff: Person[];
-		actions: Record<'edit' | 'reserve' | 'suggest', (v: Appointment) => void> & {
+		actions: Record<'reserve' | 'suggest', (v: Appointment) => void> & {
 			showGrid: boolean;
 			editClient: (client: PartyView) => void;
 		};
@@ -50,6 +50,6 @@
 {#if current && editable}
 	{@const client = model.clientOf(current.visit)}
 	{#if client}
-		<ClientWeek {client} {staff} initial={current} actions={{ edit: actions.edit, close: () => (current = null) }} />
+		<ClientWeek {client} {staff} initial={current} tools={{ tour, close: () => (current = null) }} />
 	{/if}
 {/if}

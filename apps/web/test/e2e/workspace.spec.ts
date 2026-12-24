@@ -1909,10 +1909,18 @@ test(
 		await expect(sheet).toBeVisible();
 		await expect(page.getByRole('dialog', { name: 'Kontakt bearbeiten' })).toHaveCount(0);
 		await expect(sheet.getByRole('button', { name: /Einsatz hinzufügen/ })).toHaveCount(7);
-		await sheet.getByRole('button', { name: 'Nur dieser Einsatz' }).click();
-		await expect(page.locator('#a-contact')).toBeVisible();
+		const single = sheet.getByRole('button', { name: 'Nur dieser Einsatz' });
+		await single.click();
+		const editor = page.getByRole('dialog', { name: 'Termin bearbeiten' });
+		await expect(editor.locator('#a-contact')).toBeVisible();
+		const title = editor.getByLabel('Tätigkeit', { exact: true });
+		await title.click();
+		await expect(title).toBeFocused();
 		await page.keyboard.press('Escape');
-		await expect(sheet).toBeVisible();
+		await expect(editor).toBeHidden();
+		await expect(single).toBeFocused();
+		await single.press('Enter');
+		await expect(editor.locator('#a-date')).toBeFocused();
 	},
 );
 

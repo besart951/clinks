@@ -17,20 +17,24 @@
 	import { Resource } from '#lib/state/resource.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
+	import AppointmentSheet from '#lib/components/calendar/AppointmentSheet.svelte';
+	import type { TourActions } from '#lib/features/spitex/tour-actions.svelte';
 	import VisitNeeds from './VisitNeeds.svelte';
 	import VisitRules from './VisitRules.svelte';
 	let {
 		client,
 		staff,
 		initial,
-		actions,
+		tools,
 	}: {
 		client: PartyView;
 		staff: Person[];
 		initial: { visit: Appointment; repeat: boolean };
-		actions: { close: () => void; edit: (v: Appointment) => void };
+		tools: { close: () => void; tour: TourActions };
 	} = $props();
 	const workspace = useWorkspace();
+	const plan = $derived(tools.tour.model.resource.data);
+	let editor: AppointmentSheet;
 	const zone = workspace.session.tenant?.timeZone ?? 'Europe/Zurich';
 	const dayOf = calendarDatesIn(zone);
 	const today = () => dayOf(new Date().toISOString());
@@ -65,7 +69,7 @@
 <Sheet.Root
 	open={true}
 	onOpenChange={(v) => {
-		if (!v) actions.close();
+		if (!v) tools.close();
 	}}
 >
 	<Sheet.Content closeLabel={workspace.t('ui.ws.close')} class="w-full min-w-0 gap-0 data-[side=right]:sm:max-w-xl">
@@ -158,14 +162,14 @@
 											</span>
 										</button>
 										{#if active}
-											<div class="flex flex-wrap gap-1 px-2 pb-2">
+											<div class="flex flex-wrap gap-1 px-2 pb-2 pointer-coarse:[&>button]:min-h-11">
 												{#if visit.arrivalWindow}<p class="text-muted-foreground w-full text-xs">
 														{workspace.t('ui.ws.spitex.window', {
 															window: visit.arrivalWindow.from + '–' + visit.arrivalWindow.to,
 														})}
 													</p>{/if}
 												{#if visit.status !== 'done' && !visit.billedInvoiceId && (!visit.durationOnly || visit.assigneeId)}
-													<Button size="sm" variant="outline" onclick={() => actions.edit(visit)}>
+													<Button size="sm" variant="outline" onclick={() => editor.show(visit)}>
 														{workspace.t('ui.ws.weekplan.single')}
 													</Button>
 													{#if series && need}
@@ -209,5 +213,13 @@
 				{/snippet}
 			</AsyncView>
 		</div>
+		<!-- The editor must belong to this sheet's dialog stack, above its backdrop. -->
+		<AppointmentSheet
+			bind:this={editor}
+			bind:selectedId={tools.tour.selection.selectedId}
+			contacts={plan?.clients ?? []}
+			people={staff}
+			appointments={plan?.visits ?? []}
+		/>
 	</Sheet.Content>
 </Sheet.Root>
