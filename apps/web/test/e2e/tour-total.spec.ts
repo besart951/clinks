@@ -19,7 +19,9 @@ test(
 		await expect(daniel).toBeVisible();
 		const initial = '15 Einsätze · 12:15 h geplant · davon 2 offen';
 		await expect(total).toHaveText(initial);
-		const visit = daniel.getByRole('button').first();
+		// The first visit is already completed. Only planned work can move back to the open row.
+		await expect(daniel.getByRole('button').first()).toHaveAttribute('draggable', 'false');
+		const visit = daniel.locator('button[data-entry-id][draggable=true]').first();
 		await visit.dblclick();
 		await page.getByRole('dialog', { name: 'Termin bearbeiten' }).getByRole('button', { name: 'Abbrechen' }).click();
 		await expect(page.getByRole('dialog')).toBeHidden();

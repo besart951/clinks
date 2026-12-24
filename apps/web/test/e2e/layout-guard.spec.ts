@@ -252,6 +252,7 @@ const areas: Area[] = [
 				name: '/spitex › assign a visit',
 				async open(tab) {
 					await tab.keyboard.press('Escape');
+					await tab.getByRole('button', { name: 'Verwerfen', exact: true }).click();
 					await tab
 						.getByRole('button', { name: /zuweisen an$/ })
 						.first()

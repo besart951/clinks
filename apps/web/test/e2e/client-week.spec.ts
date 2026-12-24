@@ -124,6 +124,12 @@ test(
 			.click();
 		await assignment.getByRole('button', { name: 'Zuweisen', exact: true }).click();
 		await expect(card).toContainText('2/2 geplant');
+		await expect(card).toContainText('Fatma');
+		await expect(card).toContainText('Daniel');
+		await card.getByRole('button', { name: /Behandlungsplan von/ }).click();
+		const plan = page.getByRole('dialog', { name: /Behandlungsplan/ });
+		await expect(plan.getByRole('button', { name: 'Einsatz hinzufügen', exact: true })).toBeVisible();
+		await plan.getByRole('button', { name: 'Abbrechen' }).click();
 		await expect(card.locator('[draggable=true]')).toHaveCount(0);
 		await card.getByRole('button', { name: /Wochenplan von/ }).click();
 		await sheet.getByRole('button', { name: /Einsatz hinzufügen · Donnerstag/ }).click();

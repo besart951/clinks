@@ -21,6 +21,8 @@
 	import type { TourActions } from '#lib/features/spitex/tour-actions.svelte';
 	import VisitNeeds from './VisitNeeds.svelte';
 	import VisitRules from './VisitRules.svelte';
+	import TourEditor from './TourEditor.svelte';
+	import { selectable } from '@clinks/domain/tour-slots';
 	let {
 		client,
 		staff,
@@ -43,6 +45,7 @@
 	const status = $derived(clientStatusOf(client));
 	const first = untrack(() => initial.visit);
 	let monday = $state(startOfWeek(dayOf(first.start)));
+	let flexible = $state.raw<Appointment | null>(null);
 	let selected = $state<string | null>(first.id);
 	let creating = $state.raw<{ date: string; seed?: Appointment } | null>(null);
 	let editing = $state.raw<{ series: SeriesId; visit: Appointment; assign: boolean } | null>(
@@ -81,6 +84,20 @@
 			<AsyncView {resource}>
 				{#snippet children(data)}
 					{@const ruleNeed = data.needs.find((n) => n.id === editing?.series)}
+					{#if flexible}
+						<TourEditor
+							{partyId}
+							from={dayOf(flexible.start)}
+							source={{
+								today: today(),
+								name: client.name,
+								needs: data.needs,
+								visits: data.visits.filter((v) => v.status !== 'cancelled'),
+								focusId: flexible.id,
+							}}
+							close={() => (flexible = null)}
+						/>
+					{/if}
 					{#if creating}
 						<VisitNeeds {partyId} {status} needs={[]} embedded={{ ...creating, done: () => (creating = null) }} />
 					{:else if editing && ruleNeed}
@@ -99,17 +116,24 @@
 							<Button
 								variant="outline"
 								size="icon-sm"
+								class="pointer-coarse:size-11"
 								aria-label={workspace.t('ui.ws.weekplan.prev')}
 								onclick={() => move(-7)}
 							>
 								<ChevronLeft />
 							</Button>
-							<Button variant="ghost" size="sm" onclick={() => (monday = startOfWeek(today()))}>
+							<Button
+								variant="ghost"
+								size="sm"
+								class="pointer-coarse:min-h-11"
+								onclick={() => (monday = startOfWeek(today()))}
+							>
 								{workspace.t('ui.ws.weekplan.current')}
 							</Button>
 							<Button
 								variant="outline"
 								size="icon-sm"
+								class="pointer-coarse:size-11"
 								aria-label={workspace.t('ui.ws.weekplan.next')}
 								onclick={() => move(7)}
 							>
@@ -140,7 +164,7 @@
 									<div class="mt-1 overflow-hidden rounded-lg border {active ? 'border-primary/60 bg-primary/5' : ''}">
 										<button
 											type="button"
-											class="hover:bg-muted flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 p-2 text-start focus-visible:outline-2 focus-visible:-outline-offset-2"
+											class="hover:bg-muted flex w-full pointer-coarse:min-h-11 flex-wrap items-baseline gap-x-3 gap-y-1 p-2 text-start focus-visible:outline-2 focus-visible:-outline-offset-2"
 											aria-expanded={active}
 											onclick={() => (selected = active ? null : visit.id)}
 										>
@@ -162,13 +186,19 @@
 											</span>
 										</button>
 										{#if active}
-											<div class="flex flex-wrap gap-1 px-2 pb-2 pointer-coarse:[&>button]:min-h-11">
+											<div class="flex flex-wrap gap-1 px-2 pb-2 empty:hidden pointer-coarse:[&>button]:min-h-11">
 												{#if visit.arrivalWindow}<p class="text-muted-foreground w-full text-xs">
 														{workspace.t('ui.ws.spitex.window', {
 															window: visit.arrivalWindow.from + '–' + visit.arrivalWindow.to,
 														})}
 													</p>{/if}
-												{#if visit.status !== 'done' && !visit.billedInvoiceId && (!visit.durationOnly || visit.assigneeId)}
+												{#if visit.durationOnly && !visit.assigneeId}
+													{#if selectable(visit) && date >= today()}
+														<Button size="sm" variant="outline" onclick={() => (flexible = visit)}>
+															{workspace.t('ui.ws.tour.plan')}
+														</Button>
+													{/if}
+												{:else if visit.status !== 'done' && !visit.billedInvoiceId}
 													<Button size="sm" variant="outline" onclick={() => editor.show(visit)}>
 														{workspace.t('ui.ws.weekplan.single')}
 													</Button>

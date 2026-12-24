@@ -95,6 +95,7 @@ test data, correct findings and review the updated images before submitting the 
 
 ## Phases
 
+- [x] Spitex · Einsatzvorschau beim Ziehen, zuverlässige Zuweisung bei Verbindungsfehlern, Wochenplan für flexible Einsätze und lesbare Tagesplanung auf Desktop und Handy. [#815](https://github.com/besart951/clinks/issues/815)
 - [x] Spitex · «Nur dieser Einsatz» im Wochenplan bearbeiten und Termine im hellen und dunklen Kalenderraster klar abgrenzen. [#813](https://github.com/besart951/clinks/issues/813)
 - [x] Spitex · Wochenplan am Einsatz bearbeiten, Tagesstand pro Person sehen und einzelne Einsätze wiederkehrend zuweisen. [#811](https://github.com/besart951/clinks/issues/811)
 - [x] Physio-Videothek 9/9 · Bestehende Daten und beide Oberflächen prüfen. [#797](https://github.com/besart951/clinks/issues/797)

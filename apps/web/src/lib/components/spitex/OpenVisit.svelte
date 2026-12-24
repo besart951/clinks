@@ -37,7 +37,7 @@
 	const canWrite = $derived(workspace.session.can('spitex.write') && workspace.session.can('calendar.write'));
 	const suggest = $derived(canWrite && capacityAccess((p) => workspace.session.can(p)).write);
 	const selection = $derived(tools.actions.selection);
-	const available = $derived(visits.filter(selectable));
+	const available = $derived(visits.filter((v) => selectable(v) && !tools.actions.pending.has(v.id)));
 	const assigned = $derived(visits.filter((v) => v.assigneeId));
 	const count = $derived(workspace.t('ui.ws.weekplan.count', { assigned: assigned.length, total: visits.length }));
 	const client = $derived(model.clientOf(visits[0]));
@@ -97,7 +97,7 @@
 			/>{/if}
 		<p class="min-w-0 flex-1 font-medium wrap-anywhere">{name}</p>
 		{#if client}
-			{#if canWrite && visits.some((v) => !v.assigneeId && v.status !== 'done')}
+			{#if canWrite && visits.some((v) => v.status !== 'done' && !v.billedInvoiceId)}
 				<Button
 					size="icon-sm"
 					variant="ghost"
@@ -113,7 +113,7 @@
 				<Menu.Root>
 					<Menu.Trigger
 						aria-label={workspace.t('ui.ws.spitex.client_actions', { name })}
-						class="hover:bg-muted rounded-md p-1.5 pointer-coarse:p-3"
+						class="hover:bg-muted rounded-md p-1.5 pointer-coarse:p-3.5"
 					>
 						<More class="size-4" />
 					</Menu.Trigger>
@@ -143,7 +143,11 @@
 	</div>
 	{#each visits.filter((v) => !v.assigneeId) as visit (visit.id)}
 		{@const window = tools.actions.window(visit)}
-		{@const draggable = canDrag && selectable(visit)}
+		{@const draggable = canDrag && available.includes(visit)}
+		{@const timing =
+			(visit.durationOnly ? workspace.t('ui.ws.tour.flex') : workspace.i18n.time(visit.start)) +
+			' · ' +
+			workspace.t('ui.ws.tour.minutes', { count: minutesBetween(visit.start, visit.end) })}
 		<div
 			role="group"
 			class="mt-1 flex gap-1 border-t pt-2 {draggable ? 'hover:bg-muted/50' : 'cursor-auto'}"
@@ -159,12 +163,7 @@
 						{workspace.t('ui.ws.weekplan.blocked')}
 					</p>{/if}
 				<p class="text-muted-foreground text-xs tabular-nums">
-					{visit.durationOnly ? workspace.t('ui.ws.tour.flex') : workspace.i18n.time(visit.start)} · {workspace.t(
-						'ui.ws.tour.minutes',
-						{
-							count: minutesBetween(visit.start, visit.end),
-						},
-					)}
+					{timing}
 					{#if visit.service}
 						· {workspace.t(`ui.ws.spitex.service.${visit.service}`)}{/if}
 				</p>
@@ -178,7 +177,8 @@
 							variant="outline"
 							class="pointer-coarse:min-h-11"
 							aria-haspopup="dialog"
-							aria-label={workspace.t('ui.ws.spitex.assign_to', { title: model.label(visit) })}
+							disabled={tools.actions.pending.has(visit.id)}
+							aria-label={workspace.t('ui.ws.spitex.assign_to', { title: model.label(visit) + ' · ' + timing })}
 							onclick={() => (tools.actions.assignment = { visitId: visit.id })}
 						>
 							{workspace.t('ui.ws.spitex.assign')}
@@ -191,6 +191,7 @@
 						<Button
 							size="icon-sm"
 							variant="ghost"
+							class="pointer-coarse:size-11"
 							aria-label={workspace.t('ui.ws.weekplan.repeat_for', { title: visit.title })}
 							title={workspace.t('ui.ws.weekplan.repeat_assign')}
 							onclick={() => tools.week(visit, true)}
@@ -214,7 +215,7 @@
 					{#if canWrite && (visit.reserveState || (!visit.durationOnly && visit.status !== 'done'))}<Button
 							variant="ghost"
 							size="sm"
-							class="mt-2 max-w-full"
+							class="max-w-full pointer-coarse:min-h-11"
 							onclick={() => tools.reserve(visit)}
 						>
 							{workspace.t(visit.reserveState ? 'ui.ws.reserve.open' : 'ui.ws.reserve.title')}
@@ -225,13 +226,11 @@
 				</div>
 			</div>
 		</div>{/each}
-	{#if assigned.length < visits.length}
-		{#each assigned as visit (visit.id)}
-			<p class="text-muted-foreground flex items-center gap-1 border-t py-2 text-xs" draggable="false">
-				<CircleCheck class="text-success size-3 shrink-0" />{workspace.i18n.time(visit.start)} · {tools.staff.find(
-					(p) => p.id === visit.assigneeId,
-				)?.name ?? visit.title}
-			</p>
-		{/each}
-	{/if}
+	{#each assigned as visit (visit.id)}
+		<p class="text-muted-foreground flex items-center gap-1 border-t py-2 text-xs" draggable="false">
+			<CircleCheck class="text-success size-3 shrink-0" />{workspace.i18n.time(visit.start)} · {tools.staff.find(
+				(p) => p.id === visit.assigneeId,
+			)?.name ?? visit.title}
+		</p>
+	{/each}
 </li>

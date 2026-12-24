@@ -75,7 +75,7 @@
 </script>
 
 <div
-	data-grid-column
+	data-grid-column={column.key}
 	bind:clientWidth={width}
 	class="relative {horizontal ? 'border-t' : 'border-l'} {grid.editable ? 'cursor-copy' : ''}"
 	style:height={horizontal ? `${column.size ?? 64}px` : `${scale.length}px`}
@@ -148,33 +148,55 @@
 		{/if}
 	{/if}
 	{#if preview}
-		{@const tint =
-			grid.suggested && !grid.suggested.placement
-				? 'border-destructive tint-destructive'
-				: grid.outside
-					? 'border-warning tint-warning'
-					: grid.suggested?.appointment.arrivalWindow
-						? 'border-success tint-success'
-						: 'border-primary bg-primary/10'}
+		{@const unavailable = grid.suggested?.kind === 'place' && !grid.suggested.placement}
+		{@const tint = unavailable
+			? 'border-destructive tint-destructive'
+			: grid.outside
+				? 'border-warning tint-warning'
+				: grid.suggested?.appointment.arrivalWindow
+					? 'border-success tint-success'
+					: 'border-primary bg-primary/10'}
 		{#if grid.suggested}
+			<!-- The sticky row headings cover the beginning of the track. Keep the proposed visit by the pointer. -->
 			<div
-				class="pointer-events-none sticky start-1 top-1 z-[6] w-fit max-w-56 rounded-md border bg-background px-2 py-1 text-xs font-medium shadow-md {tint}"
 				data-tour-preview
+				class="bg-popover text-popover-foreground pointer-events-none fixed z-30 w-80 max-w-[calc(100vw-1rem)] rounded-lg border-2 px-3 py-2 text-sm shadow-lg {unavailable
+					? 'border-destructive'
+					: grid.outside
+						? 'border-warning'
+						: 'border-primary'}"
+				style:left="clamp(0.5rem, calc({grid.pointer.clientX}px - 10rem), calc(100vw - 20.5rem))"
+				style:bottom={grid.pointer.clientY > 144 ? 'calc(100% - ' + grid.pointer.clientY + 'px + 1.75rem)' : undefined}
+				style:top={grid.pointer.clientY <= 144 ? grid.pointer.clientY + 28 + 'px' : undefined}
 			>
-				{grid.suggested.label}
+				<p class="truncate font-semibold">{grid.suggested.label}</p>
+				<p class="truncate">{column.label}</p>
+				<p class="font-medium tabular-nums">{grid.suggested.timing}</p>
 			</div>
 		{/if}
-		<div
-			data-drop-preview
-			class="pointer-events-none absolute z-[4] overflow-hidden rounded-md border-2 border-dashed px-1 text-[11px] leading-tight {tint}"
-			style:top={preview.box.top}
-			style:left={preview.box.left}
-			style:width={preview.box.width}
-			style:height={preview.box.height}
-		>
-			{clock(preview.minutes)}
-			{#if grid.outside}<span class="block font-medium">{workspace.t('ui.ws.spitex.drop_outside')}</span>{/if}
-		</div>
+		{#if grid.suggested?.kind === 'release'}
+			<div
+				data-drop-preview
+				class="pointer-events-none absolute inset-0 z-[4] border-primary bg-primary/10 border-2 border-dashed"
+			></div>
+		{:else}
+			<!-- Only the part up to midnight belongs on the track. The floating label shows the full interval. -->
+			<div
+				data-drop-preview
+				class="@container/marker pointer-events-none absolute z-[4] overflow-hidden rounded-md border-2 border-dashed text-[11px] leading-tight {tint}"
+				style:top={preview.box.top}
+				style:left={preview.box.left}
+				style:width={preview.box.width}
+				style:height={preview.box.height}
+				style:max-width={horizontal ? 'calc(100% - ' + preview.box.left + ')' : undefined}
+				style:max-height={horizontal ? undefined : 'calc(100% - ' + preview.box.top + ')'}
+			>
+				<span class="px-1 @max-[2.25rem]/marker:sr-only">{clock(preview.minutes)}</span>
+				{#if grid.outside && !grid.suggested}<span class="block px-1 font-medium">
+						{workspace.t('ui.ws.spitex.drop_outside')}
+					</span>{/if}
+			</div>
+		{/if}
 	{/if}
 	{#snippet cell(group: (typeof groups)[number])}
 		<div role="gridcell" class="contents">

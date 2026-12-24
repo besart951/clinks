@@ -3,6 +3,8 @@ import { dayEndMinutes, dayStartMinutes } from './calendar.svelte';
 import type { TimeAxis } from './grid-types';
 import type { TimeZoom } from './zoom.svelte';
 
+type PointerPosition = Pick<MouseEvent, 'clientX' | 'clientY'>;
+
 /** Moves, drops and resizes snap to this many minutes. */
 export const gridStep = 15;
 
@@ -135,18 +137,18 @@ export class GridScale {
 	}
 
 	/** Distance of the pointer from the start of a track, along the time axis. */
-	#along(event: MouseEvent, track: HTMLElement) {
+	#along(event: PointerPosition, track: HTMLElement) {
 		const rect = track.getBoundingClientRect();
 		return this.horizontal ? event.clientX - rect.left : event.clientY - rect.top;
 	}
 
 	/** The minute of the day under the pointer, snapped to the step (unbounded, for resizing). */
-	snapped(event: MouseEvent, track: HTMLElement, step = this.step) {
+	snapped(event: PointerPosition, track: HTMLElement, step = this.step) {
 		return this.start + Math.round(this.#along(event, track) / this.pixelsPerMinute / step) * step;
 	}
 
 	/** The start under the pointer for a new or dropped appointment, kept inside the day. */
-	minutesAt(event: MouseEvent, track: HTMLElement, step = this.step) {
+	minutesAt(event: PointerPosition, track: HTMLElement, step = this.step) {
 		return Math.max(this.start, Math.min(this.end - step, this.snapped(event, track, step)));
 	}
 

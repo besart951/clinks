@@ -73,14 +73,13 @@
 				aria-describedby={grid.peek === appointment.id ? `peek-${appointment.id}` : undefined}
 				aria-current={marked ? true : undefined}
 				type="button"
-				draggable={grid.editable && !live}
+				draggable={grid.canMove(appointment) && !live}
 				ondragstart={(event) => grid.dragStart(event, appointment)}
-				ondragend={() => grid.dragEnd()}
 				onmouseenter={() => (grid.pointed = appointment)}
 				onmouseleave={() => (grid.pointed = null)}
 				onclick={(event) => grid.appointmentClick(event, appointment)}
 				onkeydown={(event) => grid.appointmentKey(event, appointment, column)}
-				aria-keyshortcuts={grid.editable ? keys : undefined}
+				aria-keyshortcuts={grid.canMove(appointment) ? keys : undefined}
 				class="entry group/appointment absolute border border-l-2 z-[3] overflow-hidden rounded-md text-left leading-tight shadow-xs transition-opacity hover:z-[6] hover:shadow-md focus-visible:z-[6] {grid.density ===
 				'comfort'
 					? 'px-2 py-[3px] text-xs'
@@ -135,7 +134,7 @@
 				{#if live}
 					<span class="block truncate font-medium tabular-nums">{clock(live.start)}–{clock(live.end)}</span>
 				{/if}
-				{#if grid.editable && appointment.status !== 'cancelled'}
+				{#if grid.canMove(appointment) && appointment.status !== 'cancelled'}
 					{#each ['start', 'end'] as const as edge (edge)}
 						<span
 							aria-hidden="true"

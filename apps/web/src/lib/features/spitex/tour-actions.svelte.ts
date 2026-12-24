@@ -9,11 +9,17 @@ import type { Workspace } from '../../workspace.svelte';
 import type { GridPreview } from '../calendar/grid-types';
 import type { GridSelection } from '../calendar/time-grid.svelte';
 import { toast } from 'svelte-sonner';
+import { SvelteSet } from 'svelte/reactivity';
 
 export class TourActions {
 	editing = $state.raw<Appointment[] | null>(null);
 	assignment = $state.raw<{ visitId: Appointment['id'] } | null>(null);
-	busy = $state(false);
+	readonly pending = new SvelteSet<Appointment['id']>();
+	get busy() {
+		return !!this.assignment && this.pending.has(this.assignment.visitId);
+	}
+	canMove = (v: Appointment) =>
+		v.status !== 'done' && v.status !== 'cancelled' && !v.billedInvoiceId && !this.pending.has(v.id);
 	constructor(
 		readonly workspace: Workspace,
 		readonly model: PlanningModel,
@@ -35,8 +41,28 @@ export class TourActions {
 			minutesToTime(minutesOfDay(new Date(day.boundary(timeToMinutes(value), true)).toISOString()));
 		return { from: display(window.from), to: display(window.to) };
 	};
-	preview = (source: Appointment, pointer: number, userId: UserId): GridPreview | null => {
-		if (source.assigneeId || source.reserveState) return null;
+	preview = (source: Appointment, pointer: number, userId: UserId | null): GridPreview | null => {
+		if (source.reserveState) return null;
+		if (source.assigneeId) {
+			const { start, end, outside } = this.model.moveTimes(source, userId, userId ? pointer : null);
+			const time =
+				source.durationOnly && !userId
+					? this.workspace.t('ui.ws.tour.flex')
+					: this.workspace.i18n.time(start) + '–' + this.workspace.i18n.time(end);
+			return {
+				kind: userId ? 'move' : 'release',
+				appointment: source,
+				minutes: minutesOfDay(start),
+				label: this.model.label(source),
+				outside,
+				timing:
+					time +
+					' · ' +
+					this.workspace.t('ui.ws.tour.minutes', { count: minutesBetween(start, end) }) +
+					(outside ? ' · ' + this.workspace.t('ui.ws.spitex.drop_outside') : ''),
+			};
+		}
+		if (!userId) return null;
 		const day = this.model.slots;
 		const instant = atTime(this.model.date, minutesToTime(pointer));
 		const target = timeToMinutes(this.officeClock.format(new Date(instant)));
@@ -46,12 +72,20 @@ export class TourActions {
 			day && calendarDateIn(instant, day.timeZone) === day.date && selectable(appointment)
 				? findPlacement([appointment], target, userId, day)
 				: null;
-		const label = [
-			this.model.label(appointment),
-			this.describe(placement),
+		const label = this.model.label(appointment);
+		const timing = [
+			placement ? this.describe(placement) : minutesToTime(pointer) + ' · ' + this.describe(null),
 			this.workspace.t('ui.ws.tour.minutes', { count: minutesBetween(appointment.start, appointment.end) }),
 		].join(' · ');
-		return { appointment, target, minutes: placement ? minutesOfDay(placement.start) : pointer, placement, label };
+		return {
+			kind: 'place',
+			appointment,
+			target,
+			minutes: placement ? minutesOfDay(placement.start) : pointer,
+			placement,
+			label,
+			timing,
+		};
 	};
 	describe(slot: Placement | null, office = false) {
 		const { i18n } = this.workspace;
@@ -61,7 +95,7 @@ export class TourActions {
 		return format(slot.start) + '–' + format(slot.end) + (slot.outside ? ' · ' + t('ui.ws.spitex.drop_outside') : '');
 	}
 	drop(preview?: GridPreview | null) {
-		if (!preview?.placement) {
+		if (preview?.kind !== 'place' || !preview.placement) {
 			toast.error(this.describe(null));
 			void this.model.resource.reload(true);
 			return;
@@ -69,21 +103,33 @@ export class TourActions {
 		const { placement, appointment, target } = preview;
 		void this.save(appointment, target, placement);
 	}
-	async save(visit: Appointment, target: number, expected: Placement) {
-		if (this.busy) return;
-		this.busy = true;
+	// A second visit can be placed immediately, even while the first request is still in flight.
+	async #whileSaving(visit: Appointment, save: () => Promise<void>) {
+		if (!this.canMove(visit)) return;
+		this.pending.add(visit.id);
 		try {
+			await save();
+		} finally {
+			this.pending.delete(visit.id);
+		}
+	}
+	move(visit: Appointment, assigneeId: UserId | null, minutes: number) {
+		return this.#whileSaving(visit, () => this.model.assign(visit, assigneeId, assigneeId ? minutes : null));
+	}
+	save(visit: Appointment, target: number, expected: Placement, onError?: (message: string) => void) {
+		return this.#whileSaving(visit, async () => {
 			const date = this.model.date;
 			const result = await this.workspace.run(() => this.workspace.capacity.place({ date, target, expected }), {
 				success: expected.outside ? 'ui.ws.spitex.assigned_outside' : 'ui.ws.spitex.assigned',
 				successParams: { title: this.model.label(visit) },
+				onError,
 			});
-			this.assignment = null;
-			if (result)
+			if (result) {
+				if (this.assignment?.visitId === visit.id) this.assignment = null;
 				this.model.resource.patch((data) => ({
 					...data,
 					visits: data.visits.map((v) =>
-						v.id === result.visitId
+						v.id === result.visitId && v.revision <= result.revision
 							? {
 									...v,
 									assigneeId: result.userId as UserId,
@@ -95,9 +141,8 @@ export class TourActions {
 							: v,
 					),
 				}));
+			}
 			await this.model.resource.reload(true);
-		} finally {
-			this.busy = false;
-		}
+		});
 	}
 }
