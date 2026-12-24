@@ -1,8 +1,29 @@
-import { tourQuery, availability, placement, dropCommand, planCommand, planResult } from '@clinks/contracts/tour';
-import { tourSlots, assignTour, revisePlan } from '../services/tour.ts';
+import {
+	ensuredWeek,
+	tourQuery,
+	availability,
+	placement,
+	dropCommand,
+	planCommand,
+	planResult,
+} from '@clinks/contracts/tour';
+import { ensureTourWeek, tourSlots, assignTour, revisePlan } from '../services/tour.ts';
 import { route, body, json, type RouteDeps, type Router } from './helpers.ts';
 export function registerTourRoutes(me: Router, { services, caller }: RouteDeps) {
 	const tags = ['spitex'];
+	me.openapi(
+		route(
+			{
+				method: 'post',
+				path: '/spitex/tour/week',
+				tags,
+				request: body(tourQuery),
+				responses: { 200: json(ensuredWeek) },
+			},
+			true,
+		),
+		async (c) => c.json(await ensureTourWeek(services, c.var.claims, c.req.valid('json').date), 200),
+	);
 	me.openapi(
 		route(
 			{

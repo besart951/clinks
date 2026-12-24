@@ -3,7 +3,9 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import { canPlanNeed, canPlanVisit, defaultClientStatus, type ClientStatus } from '@clinks/domain/client-status';
-	import { addDays, today } from '@clinks/domain/dates';
+	import { addDays } from '@clinks/domain/dates';
+	import { calendarDateIn } from '@clinks/domain/spitex-release';
+	import { activeWeekdays } from '@clinks/domain/visit-needs';
 	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
 	import {
@@ -36,6 +38,7 @@
 	const workspace = useWorkspace();
 	const zone = workspace.session.tenant?.timeZone ?? 'Europe/Zurich';
 	const uid = $props.id();
+	const today = () => calendarDateIn(new Date().toISOString(), zone);
 	const canPlan = $derived(
 		workspace.session.can('spitex.write') && workspace.session.can('calendar.write') && canPlanVisit(status),
 	);
@@ -47,7 +50,12 @@
 	function rhythm(need: VisitNeed) {
 		if (need.intervalDays) return visitFrequency(workspace, 'days', need.intervalDays);
 		const frequency = visitFrequency(workspace, 'weeks', need.intervalWeeks ?? 1);
-		return [frequency, need.weekdays.map((day) => dayLabel(day)).join(', ')].join(' · ');
+		return [
+			frequency,
+			activeWeekdays(need, today())
+				.map((day) => dayLabel(day))
+				.join(', '),
+		].join(' · ');
 	}
 
 	import TourEditor from './TourEditor.svelte';
@@ -128,7 +136,7 @@
 <section class="bg-card min-w-0 space-y-3 rounded-xl border p-3" aria-labelledby="visit-needs-title">
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<h2 id="visit-needs-title" class="font-heading font-medium">{workspace.t('ui.ws.spitex.planning')}</h2>
-		{#if canRepeat && !editing && needs.some((n) => n.endsOn >= today())}
+		{#if canRepeat && !editing}
 			<Button size="sm" variant="outline" onclick={() => (tour = true)}>{workspace.t('ui.ws.tour.plan')}</Button>
 		{/if}
 		{#if canPlan && !editing}<Button size="sm" variant="outline" onclick={() => start(null)}>
@@ -148,12 +156,14 @@
 				<b>{need.title}</b>
 				<p class="text-muted-foreground text-sm">
 					{rhythm(need)} · {need.durationOnly ? workspace.t('ui.ws.tour.flex') : need.startTime}
-					· {need.durationMinutes} min · {workspace.t('ui.ws.spitex.through', {
-						date: workspace.i18n.date(need.endsOn),
-					})}
+					· {need.durationMinutes} min · {need.weeklyPlan && !need.weeklyPlan.until
+						? workspace.t('ui.ws.weekplan.indefinite')
+						: workspace.t('ui.ws.spitex.through', {
+								date: workspace.i18n.date(need.weeklyPlan?.until ?? need.endsOn),
+							})}
 				</p>
 			</div>
-			{#if canRepeat && !editing}<Button size="sm" variant="ghost" onclick={() => start(need)}>
+			{#if canRepeat && !editing && !need.weeklyPlan}<Button size="sm" variant="ghost" onclick={() => start(need)}>
 					{workspace.t('ui.ws.spitex.continue_need')}
 				</Button>{/if}
 		</div>

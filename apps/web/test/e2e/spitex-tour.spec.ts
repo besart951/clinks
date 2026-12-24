@@ -25,6 +25,7 @@ test(
 		await dialog.getByText('Einsatz hinzufügen').click();
 		const fields = dialog.getByRole('article').last();
 		await fields.getByLabel('Tätigkeit').fill('Abendpflege neu');
+		await fields.getByLabel('Enddatum (optional)').fill('2026-12-20');
 		await fields.getByLabel('Wunschbeginn').fill('17:30');
 		await fields.getByRole('button', { name: 'So', exact: true }).click();
 		await fields.getByRole('switch').click();
@@ -73,6 +74,14 @@ test(
 		await expect(edit).toBeVisible();
 		await edit.click();
 		await expect(dialog.getByText('Wunschzeit 17:30–18:10')).toBeVisible();
+		const protectedSeries = dialog.getByRole('article').last();
+		await protectedSeries.getByRole('button', { name: 'Entfernen', exact: true }).click();
+		await dialog.getByText('Änderungen prüfen').click();
+		await dialog.getByText(/Diese Einsätze bleiben bestehen/).click();
+		await expect(dialog.locator('details')).toContainText('Daniel Moser');
+		await expect(dialog.locator('details')).toContainText('Abendpflege neu');
+		await dialog.getByText('Weiter bearbeiten').click();
+		await protectedSeries.getByRole('button', { name: 'Rückgängig' }).click();
 		await dialog.getByRole('button', { name: 'Abbrechen' }).click();
 		const assigned = row.getByRole('button', { name: /Abendpflege neu/ });
 		const open = page.getByRole('grid', { name: /Offene Einsätze/ });
@@ -474,3 +483,81 @@ test(
 		await expect(person.getByRole('button', { name: /23:50–00:35 Margrit Fischer/ })).toBeVisible();
 	},
 );
+
+test(
+	'saves multiple weekly treatments together, extends them and stops one weekday',
+	{ tag: ['@spitex', '@calendar'] },
+	async ({ page }) => {
+		await tour(page);
+		const edit = page.getByRole('button', { name: /Behandlungsplan von Simon Lüthi/ });
+		const sheet = page.getByRole('dialog', { name: /Behandlungsplan/ });
+		await edit.click();
+		const add = sheet.getByRole('button', { name: 'Einsatz hinzufügen' });
+		await add.click();
+		const last = sheet.getByRole('article').last();
+		await last.getByLabel('Tätigkeit').fill('Abendrunde');
+		await last.getByLabel('Wunschbeginn').fill('21:00');
+		await last.getByRole('button', { name: 'Di', exact: true }).click();
+		await sheet.getByRole('button', { name: /Dienstag/ }).click();
+		await expect(sheet.getByLabel('Tätigkeit').first()).toHaveValue('Abendrunde');
+		await add.click();
+		await sheet.getByLabel('Tätigkeit').and(page.locator('input:focus')).fill('Zusatzbesuch');
+		await sheet.getByRole('button', { name: /Montag/ }).click();
+		await expect(last.getByLabel('Tätigkeit')).toHaveValue('Abendrunde');
+		const preview = sheet.getByText('Änderungen prüfen', { exact: true });
+		const save = sheet.getByText('Änderungen speichern', { exact: true });
+		await preview.click();
+		await expect(sheet.locator('dl')).toContainText('Neue Einsätze 42');
+		await expect(sheet.getByText(/bis auf Widerruf/)).toHaveCount(2);
+		await save.click();
+		await expect(sheet).toBeHidden();
+		await page.goto('/#/spitex?date=2027-03-01');
+		const card = page.locator('[data-client-visits]').filter({ hasText: 'Simon Lüthi' });
+		await expect(card).toContainText('Abendrunde');
+		await edit.click();
+		const series = sheet.getByRole('article').first();
+		await series.getByRole('button', { name: 'Entfernen', exact: true }).click();
+		await expect(series.getByRole('button', { name: 'Diesen Wochentag ab Datum' })).toHaveAttribute(
+			'aria-pressed',
+			'true',
+		);
+		await preview.click();
+		await expect(sheet.locator('dl')).toContainText('Entfernte Einsätze 1');
+		await save.click();
+		await expect(sheet).toBeHidden();
+		await expect(card).toHaveCount(0);
+		await page.goto('/#/spitex?date=2027-03-09');
+		await expect(card).toContainText('Abendrunde');
+		await expect(card).toContainText('Zusatzbesuch');
+	},
+);
+
+test.describe('Past visits', () => {
+	test.use({ hasTouch: true });
+	test(
+		'offers the next matching weekday from a protected past visit on touch',
+		{ tag: ['@spitex', '@layout'] },
+		async ({ page }) => {
+			await tour(page);
+			await page.setViewportSize({ width: 390, height: 844 });
+			await page.clock.setFixedTime(new Date('2026-11-24T09:00:00Z'));
+			await page.getByRole('button', { name: /Behandlungsplan von Simon Lüthi/ }).tap();
+			const plan = page.getByRole('dialog', { name: /Behandlungsplan/ });
+			await expect(plan.getByText(/Dieser Tag ist vorbei/)).toContainText('30.11.2026');
+			await expect(plan.getByText(/Geschützt/).first()).toBeVisible();
+			await plan.getByRole('button', { name: 'Einsatz hinzufügen' }).tap();
+			const fields = plan.getByRole('article').last();
+			await expect(fields.getByLabel('Planen ab')).toHaveValue('2026-11-30');
+			await fields.getByLabel('Tätigkeit').fill('Zusätzliche Pflege');
+			await expect.poll(() => layoutProblems(page)).toEqual([]);
+			await plan.getByRole('button', { name: 'Änderungen prüfen' }).tap();
+			await expect(plan.locator('dl')).toContainText('Neue Einsätze 14');
+			await plan.getByRole('button', { name: 'Änderungen speichern' }).tap();
+			await expect(plan).toBeHidden();
+			await page.goto('/#/spitex?date=2026-11-30');
+			await expect(page.locator('[data-client-visits]').filter({ hasText: 'Simon Lüthi' })).toContainText(
+				'Zusätzliche Pflege',
+			);
+		},
+	);
+});

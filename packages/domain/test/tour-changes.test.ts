@@ -66,3 +66,50 @@ it('preserves occurrence identity and rejects a simultaneous edit to its series'
 	expect(planDelta([one, change], [row(1)], from, zone)).toBeNull();
 	expect(planDelta([one], [{ ...row(1), assigneeId: 'u' }], from, zone)).toBeNull();
 });
+
+import { missingWeeklyDates, projectedEnd, scheduledOn } from '../src/visit-needs.ts';
+it('keeps the weekly calendar rhythm across a year and daylight saving, including the final day', () => {
+	const startsOn = '2026-12-21',
+		until = '2027-03-29';
+	const need = {
+		startsOn,
+		endsOn: projectedEnd(startsOn, until),
+		weekdays: [1],
+		intervalWeeks: 2,
+		weeklyPlan: { until },
+	};
+	expect(need.endsOn).toBe('2027-03-23');
+	expect(scheduledOn(need, '2027-03-29')).toBe(true);
+	expect(scheduledOn(need, '2027-04-12')).toBe(false);
+	expect(missingWeeklyDates(need, '2027-03-01', '2027-04-15', new Set(['2027-03-15']))).toEqual([
+		'2027-03-01',
+		'2027-03-29',
+	]);
+	expect(missingWeeklyDates({ ...need, weeklyPlan: null }, '2027-03-01', '2027-04-15', new Set())).toEqual([]);
+});
+it('withdraws one weekday and changes another without touching assigned visits or earlier dates', () => {
+	const values = {
+		...change.values,
+		weekdays: [1, 2],
+		endsOn: '2027-02-09',
+		weeklyPlan: {
+			until: null,
+			overrides: [
+				{ weekday: 1, from: '2027-02-08', values: null },
+				{ weekday: 2, from: '2027-02-02', values: { ...change.values, service: null, title: 'Abend' } },
+			],
+		},
+	};
+	const delta = planDelta(
+		[{ ...change, values, effectiveFrom: '2027-02-02' }],
+		[row(1), row(2), { ...row(8), assigneeId: 'staff' }, row(9)],
+		from,
+		zone,
+	)!;
+	expect(delta.summary.protectedVisits).toEqual([{ id: '8', start: row(8).start, assigneeId: 'staff', title: 'Alt' }]);
+	expect(delta.mutations.map((m) => [m.date, m.change.values?.title])).toEqual([
+		['2027-02-02', 'Abend'],
+		['2027-02-09', 'Abend'],
+	]);
+	expect(missingWeeklyDates(values, '2027-06-07', '2027-06-13', new Set())).toEqual(['2027-06-08']);
+});

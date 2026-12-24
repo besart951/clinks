@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { canPlanNeed } from '@clinks/domain/client-status';
+	import { clientStatusOf } from '#lib/features/contacts/contact-roles';
 	import { capacityAccess } from '@clinks/domain/spitex-capacity';
 	import Grip from '@lucide/svelte/icons/grip-vertical';
 	import Repeat from '@lucide/svelte/icons/repeat';
@@ -97,7 +99,7 @@
 			/>{/if}
 		<p class="min-w-0 flex-1 font-medium wrap-anywhere">{name}</p>
 		{#if client}
-			{#if canWrite && visits.some((v) => v.status !== 'done' && !v.billedInvoiceId)}
+			{#if canWrite && (canPlanNeed(clientStatusOf(client)) || available.length > 0)}
 				<Button
 					size="icon-sm"
 					variant="ghost"

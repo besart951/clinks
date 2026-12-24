@@ -814,6 +814,7 @@ export const spitex_visit_needs = new Table(
 		weekdays: column.text,
 		interval_days: column.integer,
 		interval_weeks: column.integer,
+		weekly_plan: column.text,
 		visit_rules: column.text,
 		start_time: column.text,
 		duration_minutes: column.integer,

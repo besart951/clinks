@@ -6,7 +6,7 @@ import { planDelta, visitTimes } from '@clinks/domain/tour-changes';
 import { calendarDateIn, visitWeek } from '@clinks/domain/spitex-release';
 import { canPlanNeed, canPlanVisit } from '@clinks/domain/client-status';
 import { shiftDate } from '@clinks/domain/swiss-holidays';
-import { startOfWeek } from '@clinks/domain/dates';
+import { addDays, startOfWeek } from '@clinks/domain/dates';
 import { zonedDays } from '@clinks/domain/zoned-day';
 import type { AppointmentId } from '@clinks/domain/ids';
 import { uuid } from '../crypto.ts';
@@ -17,6 +17,7 @@ import type { Caller, Services } from './context.ts';
 import { requirePermission, withPermission, type MemberScope } from './permissions.ts';
 import { eligibleTeam } from './spitex-reserve.ts';
 import { capacityStaff, projectWeek } from './spitex-capacity.ts';
+import { fillWeeklyPlans } from './weekly-treatments.ts';
 import { reserveStaff } from './staff-lock.ts';
 import { changeWindow, recordPlanNotices } from './plan-notices.ts';
 
@@ -166,6 +167,16 @@ export function assignTour(services: Services, claims: AccessClaims, cmd: DropCo
 	});
 }
 
+export function ensureTourWeek(services: Services, claims: AccessClaims, date: string) {
+	return planning(services, claims, async (tx, scope, zone) => {
+		const today = calendarDateIn(services.now().toISOString(), zone);
+		const start = startOfWeek(date);
+		const end = addDays(start, 6);
+		if (end < today) return { created: 0 };
+		return { created: await fillWeeklyPlans(tx, services, scope, zone, start < today ? today : start, end) };
+	});
+}
+
 export function revisePlan(services: Services, claims: AccessClaims, cmd: PlanCommand, caller: Caller) {
 	return planning(services, claims, async (tx, scope, zone) => {
 		const { tenantId } = scope;
@@ -188,7 +199,11 @@ export function revisePlan(services: Services, claims: AccessClaims, cmd: PlanCo
 			.execute();
 		for (const c of changes.filter((c) => !c.single)) {
 			const stored = needs.find((r) => r.id === c.id);
-			if ((stored?.revision ?? 0) !== c.revision || (stored && (stored.partyId !== partyId || stored.retired)))
+			if (
+				(stored?.weeklyPlan && !c.weekOnly && c.values && c.values.weeklyPlan === undefined) ||
+				(stored?.revision ?? 0) !== c.revision ||
+				(stored && (stored.partyId !== partyId || stored.retired))
+			)
 				throw conflict();
 		}
 		const visits = await tx
@@ -211,10 +226,15 @@ export function revisePlan(services: Services, claims: AccessClaims, cmd: PlanCo
 		if (!delta || (cmd.token !== null && cmd.token !== delta.summary.token)) throw conflict();
 		if (cmd.token === null) return delta.summary;
 		await sql`select set_config('clinks.tour_edit','on',true)`.execute(tx);
-		for (const { id, revision, values, single, weekOnly } of changes) {
+		for (const { id, revision, values, single, weekOnly, effectiveFrom } of changes) {
 			if (!single && !weekOnly) {
 				if (values) {
-					const fields = { ...values, durationOnly: !!values.durationOnly, weekdays: JSON.stringify(values.weekdays) };
+					const fields = {
+						...values,
+						weeklyPlan: values.weeklyPlan ? JSON.stringify(values.weeklyPlan) : null,
+						durationOnly: !!values.durationOnly,
+						weekdays: JSON.stringify(values.weekdays),
+					};
 					if (revision)
 						await tx
 							.updateTable('spitex_visit_needs')
@@ -240,10 +260,17 @@ export function revisePlan(services: Services, claims: AccessClaims, cmd: PlanCo
 					actorId: scope.userId,
 					target: id,
 					action: single ? 'appointment.updated' : 'plan.updated',
-					meta: { from, revision },
+					meta: { from: effectiveFrom ?? from, revision },
 				},
 				caller,
 			);
+		}
+		if (changes.some((c) => c.values?.weeklyPlan)) {
+			await tx
+				.insertInto('auth.weeklyPlanQueue')
+				.values({ tenantId, checkAfter: now })
+				.onConflict((oc) => oc.column('tenantId').doNothing())
+				.execute();
 		}
 		const inserts = [];
 		for (const { existing, change, date, remove } of delta.mutations) {

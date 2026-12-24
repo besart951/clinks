@@ -60,19 +60,41 @@ export class PlanningModel {
 				void this.resource.reload(true);
 			},
 		});
+		let ensured: string | undefined;
 		this.resource = new Resource(
 			workspace.db,
 			['appointments', ...partyTableNames, 'weekReleases', 'visitNeeds', 'workDays', 'workWindows'],
 			async () => {
 				const from = startOfWeek(this.date);
 				const to = addDays(from, 6);
-				const [visits, parties, releases, needs, slots] = await Promise.all([
+				const needs = await workspace.api.visitNeeds.list((row) => !row.retired);
+				if (
+					workspace.session.can('calendar.write') &&
+					workspace.session.can('spitex.write') &&
+					needs.some((n) => n.weeklyPlan && n.startsOn <= to && (!n.weeklyPlan.until || n.weeklyPlan.until >= from))
+				) {
+					const key =
+						from +
+						':' +
+						needs
+							.filter((n) => n.weeklyPlan)
+							.map((n) => n.id + '.' + n.revision)
+							.join(',');
+					if (ensured !== key) {
+						ensured = key;
+						// The local cache remains usable offline. Retry on the next refresh.
+						await workspace.capacity.ensureWeek(from).catch(() => {
+							ensured = undefined;
+						});
+					}
+				}
+				const [visits, parties, releases, slots] = await Promise.all([
 					workspace.api.appointments.list(
 						(row) => row.kind === 'spitex' && toCalendarDate(row.start) >= from && toCalendarDate(row.start) <= to,
 					),
 					loadPartyViews(workspace),
 					workspace.api.weekReleases.list((row) => row.weekStart === from),
-					workspace.api.visitNeeds.list((row) => !row.retired),
+
 					workspace.session.can('calendar.write') && workspace.session.can('spitex.write')
 						? workspace.capacity.slots(this.date).catch(() => null)
 						: null,

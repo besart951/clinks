@@ -1,11 +1,12 @@
 import type { VisitNeed } from './care.ts';
-import { visitNeedDays } from './visit-needs.ts';
+import { scheduledOn, weekdayOverride, visitNeedDays } from './visit-needs.ts';
 import { zonedDays } from './zoned-day.ts';
 import { timeToMinutes, startOfWeek } from './dates.ts';
 import { calendarDatesIn } from './spitex-release.ts';
 
 type Pattern = Pick<
 	VisitNeed,
+	| 'weeklyPlan'
 	| 'title'
 	| 'notes'
 	| 'startTime'
@@ -19,7 +20,14 @@ type Pattern = Pick<
 	| 'intervalWeeks'
 	| 'service'
 >;
-export type Change = { id: string; revision: number; single: boolean; weekOnly?: boolean; values: Pattern | null };
+export type Change = {
+	id: string;
+	revision: number;
+	single: boolean;
+	weekOnly?: boolean;
+	effectiveFrom?: string;
+	values: Pattern | null;
+};
 export type Occurrence = {
 	id: string;
 	revision: number;
@@ -54,17 +62,23 @@ type PreviousPeriod = Pick<VisitNeed, 'startsOn' | 'endsOn' | 'weekdays' | 'inte
 export function planDelta(
 	changes: Change[],
 	rows: Occurrence[],
-	from: string,
+	earliest: string,
 	zone: string,
 	previous: PreviousPeriod[] = [],
 ) {
 	const localDate = calendarDatesIn(zone);
 	const mutations: { change: Change; date: string; existing?: Occurrence; remove: boolean }[] = [];
-	const summary = { created: 0, updated: 0, removed: 0, protected: 0, token: '' };
+	const protectedVisits: Pick<Occurrence, 'id' | 'start' | 'title' | 'assigneeId'>[] = [];
+	const summary = { protectedVisits, created: 0, updated: 0, removed: 0, protected: 0, token: '' };
 	const versions: string[] = [];
 	for (const change of changes) {
+		const from = change.effectiveFrom ?? earliest;
 		const p = change.values;
-		const wanted = new Set(p && !change.weekOnly ? visitNeedDays(p) : []);
+		const forDate = (date: string) => {
+			const details = p && weekdayOverride(p, date)?.values;
+			return p && details ? { ...change, values: { ...p, ...details } } : change;
+		};
+		const wanted = new Set(p && !change.weekOnly ? visitNeedDays(p).filter((d) => d >= from && scheduledOn(p, d)) : []);
 		const current = rows.filter((r) => (change.single ? r.id === change.id : r.seriesId === change.id));
 		if (change.single && (!current.length || current[0].revision !== change.revision)) return null;
 		// A shifted legacy row may have no record of its former day. Avoid recreating an
@@ -95,7 +109,7 @@ export function planDelta(
 			}
 			versions.push(row.id + '.' + row.revision);
 			const next = change.single && p ? p.startsOn : date;
-			const include = change.weekOnly ? !!p : wanted.delete(next);
+			const include = change.weekOnly ? !!p : wanted.delete(next) || (!!p?.weeklyPlan && scheduledOn(p, next));
 			if (!change.single && row.planWithdrawn && movedTo.has(next)) continue;
 			if (
 				row.assigneeId ||
@@ -108,6 +122,9 @@ export function planDelta(
 				// A manually shifted visit also occupies its new day.
 				wanted.delete(actual);
 				summary.protected++;
+				if (row.status !== 'cancelled') {
+					protectedVisits.push({ id: row.id, start: row.start, title: row.title, assigneeId: row.assigneeId });
+				}
 				continue;
 			}
 			if (!include) {
@@ -117,26 +134,28 @@ export function planDelta(
 				continue;
 			}
 			if (!p) continue;
-			const { start, end } = visitTimes(p, next, zone);
+			const matched = forDate(next);
+			const treatment = matched.values!;
+			const { start, end } = visitTimes(treatment, next, zone);
 			if (
 				!row.planWithdrawn &&
 				Date.parse(row.start) === Date.parse(start) &&
 				Date.parse(row.end) === Date.parse(end) &&
-				!!row.durationOnly === !!p.durationOnly &&
-				row.title === p.title &&
-				row.notes === p.notes &&
-				row.service === (p.service ?? null) &&
-				row.arrivalWindow?.from === p.arrivalWindow?.from &&
-				row.arrivalWindow?.to === p.arrivalWindow?.to
+				!!row.durationOnly === !!treatment.durationOnly &&
+				row.title === treatment.title &&
+				row.notes === treatment.notes &&
+				row.service === (treatment.service ?? null) &&
+				row.arrivalWindow?.from === treatment.arrivalWindow?.from &&
+				row.arrivalWindow?.to === treatment.arrivalWindow?.to
 			)
 				continue;
-			mutations.push({ change, date: next, existing: row, remove: false });
+			mutations.push({ change: matched, date: next, existing: row, remove: false });
 			if (row.planWithdrawn) summary.created++;
 			else summary.updated++;
 		}
 		for (const date of uncertain) wanted.delete(date);
 		for (const date of wanted) {
-			mutations.push({ change, date, remove: false });
+			mutations.push({ change: forDate(date), date, remove: false });
 			summary.created++;
 		}
 	}

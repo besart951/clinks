@@ -19,14 +19,14 @@ import type { AccessClaims } from '../tokens.ts';
 import { appointmentChanged, mailedFromFields } from './appointment-mail.ts';
 import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
-import { activeRole, type MemberScope } from './permissions.ts';
+import { activeRole, type PlanningScope } from './permissions.ts';
 import { PlanWrites } from './plan-writes.ts';
 import { eligibleTeam, reserveFailure } from './spitex-reserve.ts';
 import { available } from './spitex-suggestions.ts';
 import { reserveStaff } from './staff-lock.ts';
 
 type Row = Selectable<Database['appointments']>;
-type Context = MemberScope & { plan: PlanWrites; services: Services; timeZone: string };
+type Context = PlanningScope & { plan?: PlanWrites; services: Services; timeZone: string };
 const conflict = () => new ApiError(409, 'error.conflict');
 
 function fields(row: Row) {
@@ -84,7 +84,7 @@ async function applyOccurrence(tx: Tx, ctx: Context, row: Row, date: string, edi
 		.returningAll()
 		.executeTakeFirst();
 	if (!saved) throw conflict();
-	await plan.changing(tx, 'appointments', row.id, fields(row), fields(saved));
+	await plan?.changing(tx, 'appointments', row.id, fields(row), fields(saved));
 	return { saved, blocked };
 }
 
