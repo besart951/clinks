@@ -176,7 +176,7 @@
 												{:else}{clock.format(new Date(visit.start))}–{clock.format(new Date(visit.end))}{/if}
 											</span>
 											<span class="min-w-0 flex-auto [overflow-wrap:anywhere]">{visit.title}</span>
-											<span class="text-muted-foreground text-xs">
+											<span class="text-muted-foreground min-w-0 text-xs wrap-anywhere">
 												{visit.status === 'done'
 													? workspace.t('ui.ws.appointment.status.done')
 													: (person?.name ??

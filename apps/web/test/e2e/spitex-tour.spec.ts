@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import type { Snapshot } from '../../src/lib/data/database';
 import { layoutProblems } from './layout-probe.ts';
 import { signIn } from './helpers.ts';
 import { suggestionFixture } from './suggestion-fixture.ts';
@@ -197,6 +198,60 @@ test(
 
 test.describe('touch planning', () => {
 	test.use({ hasTouch: true });
+	test(
+		'keeps long staff names clear of the assignment time in portrait and landscape',
+		{ tag: ['@spitex', '@layout'] },
+		async ({ page }) => {
+			await tour(page);
+			const surname = 'Musterfrauen-Rothenbühler von Niederhasli';
+			await page.evaluate((name) => {
+				const key = 'clinks.workspace.database.v2';
+				const data: Snapshot = JSON.parse(localStorage.getItem(key)!);
+				data.users.find((user) => user.firstName === 'Besi')!.lastName = name;
+				localStorage.setItem(key, JSON.stringify(data));
+			}, surname);
+			await page.goto('about:blank');
+			await page.setViewportSize({ width: 320, height: 640 });
+			await page.goto('/#/spitex?date=2026-11-24');
+			const card = page.locator('[data-client-visits]').filter({ hasText: 'Margrit Fischer' });
+			await card.getByRole('button', { name: /zuweisen an$/ }).tap();
+			const dialog = page.getByRole('dialog', { name: 'Zuweisen' });
+			const person = dialog.getByRole('combobox');
+			const time = dialog.getByLabel('Einsatzbeginn');
+			await person.tap();
+			const option = page.getByRole('option', { name: 'Besi ' + surname });
+			await expect(option).toBeInViewport({ ratio: 1 });
+			await option.tap();
+			await expect(person).toContainText(surname);
+			for (const viewport of [
+				{ width: 320, height: 640 },
+				{ width: 844, height: 390 },
+			]) {
+				await page.setViewportSize(viewport);
+				await expect
+					.poll(async () => {
+						const field = (await person.boundingBox())!;
+						const input = (await time.boundingBox())!;
+						const panel = (await dialog.boundingBox())!;
+						const right = field.x + field.width;
+						return right <= panel.x + panel.width && (right <= input.x || field.y + field.height <= input.y);
+					})
+					.toBe(true);
+				await expect
+					.poll(() =>
+						person.evaluate((button) =>
+							[button, button.querySelector('span')!].every(
+								(el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1,
+							),
+						),
+					)
+					.toBe(true);
+				await expect(dialog.getByRole('button', { name: 'Zuweisen', exact: true })).toBeInViewport({ ratio: 1 });
+			}
+			await time.fill('10:25');
+			await expect(dialog.getByRole('status')).toContainText('10:25–11:10');
+		},
+	);
 	test(
 		'keeps the selected employee and time for a retry after lost connectivity',
 		{ tag: ['@spitex', '@calendar'] },

@@ -227,7 +227,7 @@
 			</div>
 		</div>{/each}
 	{#each assigned as visit (visit.id)}
-		<p class="text-muted-foreground flex items-center gap-1 border-t py-2 text-xs" draggable="false">
+		<p class="text-muted-foreground flex items-center gap-1 border-t py-2 text-xs wrap-anywhere" draggable="false">
 			<CircleCheck class="text-success size-3 shrink-0" />{workspace.i18n.time(visit.start)} · {tools.staff.find(
 				(p) => p.id === visit.assigneeId,
 			)?.name ?? visit.title}

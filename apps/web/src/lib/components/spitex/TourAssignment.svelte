@@ -5,7 +5,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
-	import Choice from '../common/Choice.svelte';
+	import VisitAssignee from './VisitAssignee.svelte';
 	import type { TourActions } from '#lib/features/spitex/tour-actions.svelte';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -33,7 +33,6 @@
 	);
 	const target = $derived(timeToMinutes(time));
 	const slot = $derived(visit && day && person && time ? findPlacement([visit], target, person, day) : null);
-	const uid = $props.id();
 	function close() {
 		if (!actions.busy) actions.assignment = null;
 	}
@@ -71,16 +70,13 @@
 			class="grid gap-4 overflow-y-auto px-4 text-sm [@media(max-height:480px)]:grid-cols-2 [@media(max-height:480px)]:gap-2"
 		>
 			{#if !visit}<p role="alert">{workspace.t('ui.ws.suggest.stale')}</p>{:else}
-				<div class="grid min-w-0 gap-1">
-					<label for={uid}>{workspace.t('ui.ws.time.col_person')}</label>
-					<Choice
-						id={uid}
-						bind:value={person}
-						placeholder={workspace.t('ui.ws.employment.choose_person')}
-						options={staff.map((p) => ({ value: p.id, label: p.name }))}
-					/>
-				</div>
-				<label class="grid gap-1">
+				<VisitAssignee
+					{staff}
+					label={workspace.t('ui.ws.time.col_person')}
+					bind:value={person}
+					placeholder={workspace.t('ui.ws.employment.choose_person')}
+				/>
+				<label class="grid min-w-0 grid-cols-1 content-start gap-1">
 					{workspace.t('ui.ws.tour.target')}<Input
 						type="time"
 						required

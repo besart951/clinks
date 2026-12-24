@@ -1,4 +1,5 @@
 <script lang="ts">
+	import VisitAssignee from './VisitAssignee.svelte';
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -196,7 +197,7 @@
 	</div>
 {:else}
 	<form class="grid min-w-0 gap-3" aria-labelledby={uid} onsubmit={submit}>
-		<h3 id={uid} class="font-semibold">{heading} · {visit.title}</h3>
+		<h3 id={uid} class="font-semibold wrap-anywhere">{heading} · {visit.title}</h3>
 		<label class="grid min-w-0 gap-1">
 			{workspace.t('ui.ws.spitex.starts_on')}<Input required type="date" min={today} bind:value={draft.from} />
 		</label>
@@ -220,15 +221,12 @@
 					</Button>
 				</div>
 			{/each}
-			<div class="grid min-w-0 gap-1">
-				<label for={uid + '-person'}>{workspace.t('ui.ws.spitex.assign')}</label>
-				<Choice
-					id={uid + '-person'}
-					bind:value={draft.user}
-					placeholder={workspace.t('ui.ws.weekplan.person')}
-					options={staff.map((p) => ({ label: p.name, value: p.id }))}
-				/>
-			</div>
+			<VisitAssignee
+				{staff}
+				label={workspace.t('ui.ws.spitex.assign')}
+				bind:value={draft.user}
+				placeholder={workspace.t('ui.ws.weekplan.person')}
+			/>
 			<div class="grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-end gap-2">
 				<label class="grid min-w-0 gap-1">
 					{workspace.t('ui.ws.spitex.interval')}<Input
