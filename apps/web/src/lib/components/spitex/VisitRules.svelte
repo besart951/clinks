@@ -8,7 +8,8 @@
 	import { spitexServices, type Appointment } from '@clinks/domain/appointments';
 	import type { VisitNeed } from '@clinks/domain/care';
 	import { addDays, isoWeekday, minutesBetween } from '@clinks/domain/dates';
-	import { visitClock } from '#lib/features/spitex/visit-plan';
+	import { visitClock, visitFrequency, visitIntervalUnits } from '#lib/features/spitex/visit-plan';
+	import { visitCount } from '#lib/features/spitex/load';
 	import { calendarDatesIn } from '@clinks/domain/spitex-release';
 	import { visitPreview, type RuleAction } from '@clinks/domain/visit-rules';
 	import type { VisitRuleChange } from '@clinks/contracts/visit-rules';
@@ -109,8 +110,9 @@
 		const result = await workspace.run(() => workspace.capacity.saveRule(need.id, change));
 		busy = false;
 		if (!result) return;
-		if (result.conflicts) toast.warning(workspace.t('ui.ws.weekplan.conflicts', { count: result.conflicts }));
-		else toast.success(workspace.t('ui.ws.weekplan.saved', { count: result.changed }));
+		if (result.conflicts)
+			toast.warning(workspace.t('ui.ws.weekplan.conflicts', { visits: visitCount(workspace, result.conflicts) }));
+		else toast.success(workspace.t('ui.ws.weekplan.saved', { visits: visitCount(workspace, result.changed) }));
 		close();
 	}
 </script>
@@ -140,9 +142,7 @@
 						{action.startTime} · {workspace.t('ui.ws.weekplan.minutes', { count: action.durationMinutes })}
 					</span>
 				{:else}<span>
-						{workspace.t(action.unit === 'days' ? 'ui.ws.spitex.every_days' : 'ui.ws.spitex.every_weeks', {
-							count: action.interval,
-						})}
+						{visitFrequency(workspace, action.unit, action.interval)}
 					</span>{/if}
 				<span>
 					{workspace.i18n.date(action.from)} – {action.kind === 'assign' && action.until
@@ -205,16 +205,16 @@
 			{#each need.visitRules?.assignments ?? [] as rule (rule.id)}
 				<div class="bg-muted flex flex-wrap items-center justify-between gap-1 rounded-lg p-2">
 					<span class="min-w-0 [overflow-wrap:anywhere]">
-						{person(rule.userId)} · {workspace.t(
-							rule.unit === 'days' ? 'ui.ws.spitex.every_days' : 'ui.ws.spitex.every_weeks',
-							{ count: rule.interval },
-						)}<br />{workspace.i18n.format(rule.from, {
-							weekday: 'short',
+						{person(rule.userId)} · {visitFrequency(workspace, rule.unit, rule.interval)}<br />{workspace.i18n.format(
+							rule.from,
+							{
+								weekday: 'short',
 
-							day: 'numeric',
-							month: 'long',
-							year: 'numeric',
-						})} – {rule.until ? workspace.i18n.date(rule.until) : workspace.t('ui.ws.weekplan.indefinite')}
+								day: 'numeric',
+								month: 'long',
+								year: 'numeric',
+							},
+						)} – {rule.until ? workspace.i18n.date(rule.until) : workspace.t('ui.ws.weekplan.indefinite')}
 					</span>
 					<Button type="button" variant="outline" size="sm" onclick={() => show({ kind: 'revoke', ruleId: rule.id })}>
 						{workspace.t('ui.ws.weekplan.stop')}
@@ -240,16 +240,20 @@
 				<Choice
 					bind:value={draft.unit}
 					label={workspace.t('ui.ws.spitex.unit')}
-					options={[
-						{ value: 'days', label: workspace.t('ui.ws.spitex.unit_days') },
-						{ value: 'weeks', label: workspace.t('ui.ws.spitex.unit_weeks') },
-					]}
+					options={visitIntervalUnits(workspace, draft.interval)}
 				/>
 			</div>
-			{#if draft.from && draft.unit === 'weeks'}<p class="text-muted-foreground text-xs">
-					{workspace.i18n.format(draft.from, { weekday: 'long' })} · {workspace.t('ui.ws.spitex.every_weeks', {
-						count: draft.interval,
-					})}
+			{#if draft.from && Number.isInteger(draft.interval) && draft.interval > 0}
+				<p class="text-muted-foreground text-xs">
+					{#if draft.unit === 'weeks'}
+						{workspace.i18n.format(draft.from, { weekday: 'long' })} · {visitFrequency(
+							workspace,
+							'weeks',
+							draft.interval,
+						)}
+					{:else}
+						{visitFrequency(workspace, 'days', draft.interval)}
+					{/if}
 				</p>{/if}
 			<label class="grid min-w-0 gap-1">
 				{workspace.t('ui.ws.weekplan.until')}<Input type="date" min={draft.from} bind:value={draft.until} />

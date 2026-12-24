@@ -12519,12 +12519,12 @@
         "en-US": "Plan follow-up visits"
       },
       "ui.ws.weekplan.conflicts": {
-        "de-CH": "Konflikte bei {count} Einsätzen. Bitte Zuweisung und Arbeitsfenster prüfen.",
-        "en-US": "Conflicts for {count} visits. Check assignments and working hours."
+        "de-CH": "Planungskonflikt. Prüfe Zuweisung und Arbeitsfenster für {visits}.",
+        "en-US": "Scheduling conflict. Check assignments and working hours for {visits}."
       },
       "ui.ws.weekplan.saved": {
-        "de-CH": "Regel gespeichert · {count} Einsätze angepasst",
-        "en-US": "Rule saved · {count} visits updated"
+        "de-CH": "Regel gespeichert · {visits} angepasst",
+        "en-US": "Rule saved · {visits} updated"
       },
       "ui.ws.weekplan.preview": {
         "de-CH": "Vorschau",
@@ -12543,8 +12543,8 @@
         "en-US": "until revoked"
       },
       "ui.ws.weekplan.affected": {
-        "de-CH": "{count} von {total} Einsätzen werden berücksichtigt.",
-        "en-US": "{count} of {total} visits selected."
+        "de-CH": "{count} von {total} ausgewählt",
+        "en-US": "{count} of {total} selected"
       },
       "ui.ws.weekplan.review": {
         "de-CH": "Zugewiesene und individuell geänderte Einsätze nur bei Bedarf auswählen. Prüfe auch ältere Termine ohne ursprüngliche Plandaten.",
