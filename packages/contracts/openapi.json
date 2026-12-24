@@ -17724,6 +17724,165 @@
 				}
 			}
 		},
+		"/spitex/tour/week": {
+			"post": {
+				"tags": [
+					"spitex"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"date": {
+										"type": "string",
+										"format": "date"
+									}
+								},
+								"required": [
+									"date"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"created": {
+											"type": "number"
+										}
+									},
+									"required": [
+										"created"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/spitex/tour/slots": {
 			"get": {
 				"tags": [
@@ -18201,6 +18360,10 @@
 												"weekOnly": {
 													"type": "boolean"
 												},
+												"effectiveFrom": {
+													"type": "string",
+													"format": "date"
+												},
 												"values": {
 													"type": [
 														"object",
@@ -18228,6 +18391,38 @@
 																"housekeeping",
 																"support",
 																null
+															]
+														},
+														"startTime": {
+															"type": "string",
+															"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+														},
+														"durationOnly": {
+															"type": "boolean"
+														},
+														"durationMinutes": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 1440
+														},
+														"arrivalWindow": {
+															"type": [
+																"object",
+																"null"
+															],
+															"properties": {
+																"from": {
+																	"type": "string",
+																	"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+																},
+																"to": {
+																	"type": "string",
+																	"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+																}
+															},
+															"required": [
+																"from",
+																"to"
 															]
 														},
 														"startsOn": {
@@ -18263,36 +18458,115 @@
 															"exclusiveMinimum": 0,
 															"maximum": 32767
 														},
-														"startTime": {
-															"type": "string",
-															"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-														},
-														"durationOnly": {
-															"type": "boolean"
-														},
-														"durationMinutes": {
-															"type": "integer",
-															"minimum": 1,
-															"maximum": 1440
-														},
-														"arrivalWindow": {
+														"weeklyPlan": {
 															"type": [
 																"object",
 																"null"
 															],
 															"properties": {
-																"from": {
-																	"type": "string",
-																	"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+																"until": {
+																	"type": [
+																		"string",
+																		"null"
+																	],
+																	"format": "date"
 																},
-																"to": {
-																	"type": "string",
-																	"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+																"overrides": {
+																	"type": "array",
+																	"items": {
+																		"type": "object",
+																		"properties": {
+																			"weekday": {
+																				"type": "integer",
+																				"minimum": 1,
+																				"maximum": 7
+																			},
+																			"from": {
+																				"type": "string",
+																				"format": "date"
+																			},
+																			"values": {
+																				"type": [
+																					"object",
+																					"null"
+																				],
+																				"properties": {
+																					"title": {
+																						"type": "string",
+																						"minLength": 1,
+																						"maxLength": 200
+																					},
+																					"notes": {
+																						"type": "string",
+																						"maxLength": 4000
+																					},
+																					"service": {
+																						"type": [
+																							"string",
+																							"null"
+																						],
+																						"enum": [
+																							"assessment",
+																							"treatment_care",
+																							"basic_care",
+																							"housekeeping",
+																							"support",
+																							null
+																						]
+																					},
+																					"startTime": {
+																						"type": "string",
+																						"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+																					},
+																					"durationOnly": {
+																						"type": "boolean"
+																					},
+																					"durationMinutes": {
+																						"type": "integer",
+																						"minimum": 1,
+																						"maximum": 1440
+																					},
+																					"arrivalWindow": {
+																						"type": [
+																							"object",
+																							"null"
+																						],
+																						"properties": {
+																							"from": {
+																								"type": "string",
+																								"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+																							},
+																							"to": {
+																								"type": "string",
+																								"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+																							}
+																						},
+																						"required": [
+																							"from",
+																							"to"
+																						]
+																					}
+																				},
+																				"required": [
+																					"title",
+																					"notes",
+																					"service",
+																					"startTime",
+																					"durationMinutes",
+																					"arrivalWindow"
+																				]
+																			}
+																		},
+																		"required": [
+																			"weekday",
+																			"from",
+																			"values"
+																		]
+																	}
 																}
 															},
 															"required": [
-																"from",
-																"to"
+																"until"
 															]
 														}
 													},
@@ -18300,14 +18574,14 @@
 														"title",
 														"notes",
 														"service",
+														"startTime",
+														"durationMinutes",
+														"arrivalWindow",
 														"startsOn",
 														"endsOn",
 														"weekdays",
 														"intervalDays",
-														"intervalWeeks",
-														"startTime",
-														"durationMinutes",
-														"arrivalWindow"
+														"intervalWeeks"
 													]
 												}
 											},
@@ -18358,6 +18632,37 @@
 										"protected": {
 											"type": "number"
 										},
+										"protectedVisits": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"start": {
+														"type": "string"
+													},
+													"title": {
+														"type": "string"
+													},
+													"assigneeId": {
+														"type": [
+															"string",
+															"null"
+														],
+														"format": "uuid"
+													}
+												},
+												"required": [
+													"id",
+													"start",
+													"title",
+													"assigneeId"
+												]
+											}
+										},
 										"token": {
 											"type": "string"
 										}
@@ -18367,6 +18672,7 @@
 										"updated",
 										"removed",
 										"protected",
+										"protectedVisits",
 										"token"
 									]
 								}

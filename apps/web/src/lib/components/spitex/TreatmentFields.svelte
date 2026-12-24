@@ -2,6 +2,8 @@
 	import type { Treatment } from '@clinks/contracts/tour';
 	import { spitexServices } from '@clinks/domain/appointments';
 	import { addDays, isoWeekday, minutesToTime, timeToMinutes } from '@clinks/domain/dates';
+	import { visitFrequency, visitIntervalUnits } from '#lib/features/spitex/visit-plan';
+	import { normalized } from '#lib/features/spitex/treatment';
 	import { visitNeedDays } from '@clinks/domain/visit-needs';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -31,7 +33,11 @@
 		const duration = timeToMinutes(value) - timeToMinutes(v.startTime);
 		v.durationMinutes = duration > 0 ? duration : 1440 + duration;
 	}
-	const dates = $derived(visitNeedDays(v));
+	const dates = $derived(visitNeedDays(normalized(v)));
+	function changeEnd(end: string) {
+		if (v.intervalDays === null) v.weeklyPlan = { ...v.weeklyPlan, until: end || null };
+		else v.endsOn = end;
+	}
 	function toggle(day: number) {
 		v.weekdays = v.weekdays.includes(day) ? v.weekdays.filter((d) => d !== day) : [...v.weekdays, day].sort();
 	}
@@ -39,7 +45,12 @@
 		const daily = value === 'days';
 		v.intervalDays = daily ? 1 : null;
 		v.intervalWeeks = daily ? null : 1;
-		v.weekdays = daily ? [] : [isoWeekday(v.startsOn)];
+		v.weekdays = daily ? [] : [isoWeekday(v.startsOn || from)];
+		if (!daily) v.weeklyPlan = { until: null };
+		if (daily && v.weeklyPlan) {
+			v.endsOn = v.weeklyPlan.until ?? addDays(v.startsOn || from, 27);
+			v.weeklyPlan = null;
+		}
 	}
 </script>
 
@@ -76,12 +87,14 @@
 			{workspace.t('ui.ws.spitex.starts_on')}<Input type="date" min={from} required bind:value={v.startsOn} />
 		</label>
 		<label class="grid min-w-0 gap-1">
-			{workspace.t('ui.ws.spitex.ends_on')}<Input
+			{workspace.t(v.intervalDays === null ? 'ui.ws.weekplan.until' : 'ui.ws.spitex.ends_on')}
+			<Input
 				type="date"
 				min={v.startsOn}
-				max={v.startsOn ? addDays(v.startsOn, 92) : undefined}
-				required
-				bind:value={v.endsOn}
+				max={v.intervalDays && v.startsOn ? addDays(v.startsOn, 92) : undefined}
+				required={!!v.intervalDays}
+				value={v.weeklyPlan ? (v.weeklyPlan.until ?? '') : v.endsOn}
+				oninput={(event) => changeEnd(event.currentTarget.value)}
 			/>
 		</label>
 		<label class="grid gap-1">
@@ -98,16 +111,13 @@
 			<label for="{uid}-unit">{workspace.t('ui.ws.spitex.unit')}</label><Choice
 				id="{uid}-unit"
 				value={v.intervalDays !== null ? 'days' : 'weeks'}
-				options={[
-					{ value: 'weeks', label: workspace.t('ui.ws.spitex.unit_weeks') },
-					{ value: 'days', label: workspace.t('ui.ws.spitex.unit_days') },
-				]}
+				options={visitIntervalUnits(workspace, v.intervalDays ?? v.intervalWeeks ?? 1)}
 				onchange={unit}
 			/>
 		</div>
 		{#if v.intervalDays === null}
 			<fieldset class="col-span-full">
-				<legend class="mb-1">{workspace.t('ui.ws.spitex.days')}</legend>
+				<legend class="mb-1">{workspace.t('ui.ws.tour.transfer')}</legend>
 				<div class="grid grid-cols-7 gap-1">
 					{#each [1, 2, 3, 4, 5, 6, 7] as day (day)}
 						<Button
@@ -126,7 +136,14 @@
 		<p class="col-span-full text-xs {dates.length ? 'text-muted-foreground' : 'text-destructive'}">
 			{dates.length
 				? workspace.t('ui.ws.spitex.plan_count', { count: dates.length })
-				: workspace.t('ui.ws.spitex.no_dates')} · {workspace.t('ui.ws.spitex.period_limit')}
+				: workspace.t('ui.ws.spitex.no_dates')} · {#if v.weeklyPlan}{visitFrequency(
+					workspace,
+					'weeks',
+					v.intervalWeeks ?? 1,
+				)} · {v.weeklyPlan.until ? workspace.i18n.date(v.weeklyPlan.until) : workspace.t('ui.ws.weekplan.indefinite')} · {workspace.t(
+					'ui.ws.tour.horizon',
+					{ date: v.startsOn ? workspace.i18n.date(normalized(v).endsOn) : '' },
+				)}{:else}{workspace.t('ui.ws.spitex.period_limit')}{/if}
 		</p>
 	{/if}
 	<label class="grid min-w-0 content-end gap-1">

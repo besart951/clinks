@@ -160,3 +160,42 @@ it('keeps duration-only needs open, saves one and week overrides, then protects 
 	expect(rows[0].id).toBe(first.id);
 	expect(rows.map((v) => (v.endsAt.getTime() - v.startsAt.getTime()) / 60000)).toEqual([45, 60, 60, 90, 90, 90]);
 });
+
+it('extends weekly treatments once across a timezone change and preserves protected visits on withdrawal', async () => {
+	const id = uuid();
+	const rule = {
+		...need,
+		id,
+		values: { ...need.values, weekdays: [1], endsOn: '2030-04-09', weeklyPlan: { until: null } },
+	};
+	const list = () =>
+		api.owner.selectFrom('appointments').selectAll().where('seriesId', '=', id).orderBy('startsAt').execute();
+	const preview = planResult.parse((await plan([rule])).body);
+	expect(preview.created).toBe(14);
+	expect((await plan([rule], preview.token)).status).toBe(200);
+	expect(await list()).toHaveLength(14);
+	expect((await call('week', { date: '2030-06-03' }, worker)).status).toBe(403);
+	const other = await api.administrator('other-weekly@example.ch', 'Other');
+	expect((await call('week', { date: '2030-06-03' }, other.token)).body).toEqual({ created: 0 });
+	const next = await Promise.all([call('week', { date: '2030-06-03' }), call('week', { date: '2030-06-03' })]);
+	expect(next.map((r) => r.body.created).sort()).toEqual([0, 1]);
+	const visits = await list();
+	expect(visits[0].startsAt.toISOString()).toContain('T07:00');
+	expect(visits.at(-1)!.startsAt.toISOString()).toContain('T06:00');
+	const now = new Date('2030-02-05T02:00:00Z');
+	expect(await api.checkWeeklyPlans(now)).toBeGreaterThan(0);
+	expect(await api.checkWeeklyPlans(now)).toBe(0);
+	const stop = { id, revision: 1, single: false, values: null };
+	const before = planResult.parse((await plan([stop])).body);
+	await api.owner
+		.updateTable('appointments')
+		.set({ assigneeId: userId, revision: 2 })
+		.where('id', '=', visits[0].id)
+		.execute();
+	expect((await plan([stop], before.token)).status).toBe(409);
+	const after = planResult.parse((await plan([stop])).body);
+	expect(after.protectedVisits).toMatchObject([{ id: visits[0].id, assigneeId: userId }]);
+	expect((await plan([stop], after.token)).status).toBe(200);
+	expect((await list()).filter((v) => v.status !== 'cancelled')).toHaveLength(1);
+	expect((await call('week', { date: '2030-07-01' })).body).toEqual({ created: 0 });
+});

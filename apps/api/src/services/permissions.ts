@@ -41,6 +41,7 @@ export async function requirePermission(tx: Tx, tenantId: string, userId: string
 }
 
 /** The tenant and user a signed-in request acts for. */
+export type PlanningScope = { tenantId: string; userId: string | null };
 export type MemberScope = { tenantId: string; userId: string };
 
 /** Runs `work` in the caller's workspace once its active role grants `permission`. */

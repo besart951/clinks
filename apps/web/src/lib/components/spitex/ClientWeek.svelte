@@ -89,6 +89,8 @@
 							{partyId}
 							from={dayOf(flexible.start)}
 							source={{
+								canRepeat: canPlanNeed(status),
+								staff,
 								today: today(),
 								name: client.name,
 								needs: data.needs,

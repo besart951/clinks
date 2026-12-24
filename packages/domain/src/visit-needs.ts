@@ -52,3 +52,51 @@ export function visitNeedDays(need: Period): CalendarDate[] {
 	}
 	return days;
 }
+
+type Recurrence = Period & Pick<VisitNeed, 'weeklyPlan'>;
+
+/** Calendar weeks, never elapsed hours. A null override stops only the chosen weekday. */
+export function weekdayOverride(need: Pick<VisitNeed, 'weeklyPlan'>, date: CalendarDate) {
+	const day = isoWeekday(date);
+	return need.weeklyPlan?.overrides?.findLast((o) => o.weekday === day && o.from <= date);
+}
+
+export function activeWeekdays(need: Pick<VisitNeed, 'weeklyPlan' | 'weekdays'>, date: CalendarDate) {
+	return need.weekdays.filter(
+		(day) => need.weeklyPlan?.overrides?.findLast((o) => o.weekday === day && o.from <= date)?.values !== null,
+	);
+}
+
+export function scheduledOn(need: Recurrence, date: CalendarDate) {
+	const end = need.weeklyPlan ? need.weeklyPlan.until : need.endsOn;
+	if (date < need.startsOn || (end && date > end)) return false;
+	if (need.intervalDays) return daysBetween(need.startsOn, date) % need.intervalDays === 0;
+	return (
+		need.weekdays.includes(isoWeekday(date)) &&
+		daysBetween(firstWeek(need), startOfWeek(date)) % (7 * (need.intervalWeeks ?? 1)) === 0 &&
+		weekdayOverride(need, date)?.values !== null
+	);
+}
+
+export function projectedEnd(from: CalendarDate, until: string | null) {
+	const end = addDays(from, 92);
+	return until && until < end ? until : end;
+}
+
+/** Only append missing original dates. Cancellations, moves and exceptions own their date forever. */
+export function missingWeeklyDates(
+	need: Recurrence,
+	from: CalendarDate,
+	through: CalendarDate,
+	occupied: ReadonlySet<string>,
+) {
+	if (!need.weeklyPlan) return [];
+	const result: string[] = [];
+	const bound = projectedEnd(from, through);
+	for (let offset = 0; offset <= 92; offset++) {
+		const date = addDays(from, offset);
+		if (date > bound) break;
+		if (!occupied.has(date) && scheduledOn(need, date)) result.push(date);
+	}
+	return result;
+}

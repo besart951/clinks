@@ -768,6 +768,7 @@ export interface Database extends MediaViewerTables {
 		queuedAt: Defaulted<Date>;
 		lockedUntil: Date | null;
 	};
+	'auth.weeklyPlanQueue': { tenantId: string; checkAfter: Timestamp };
 	'auth.orderReviewQueue': { tenantId: string; checkAfter: Timestamp };
 	'auth.orderNotices': SyncedRow & {
 		userId: string;
@@ -1081,6 +1082,7 @@ export interface Database extends MediaViewerTables {
 		photoDocumentId: string | null;
 	};
 	spitex_visit_needs: SyncedRow & {
+		weeklyPlan: Json<NonNullable<VisitNeed['weeklyPlan']> | null, undefined>;
 		service: Defaulted<string | null>;
 		durationOnly: Defaulted<boolean>;
 		retired: Defaulted<boolean>;

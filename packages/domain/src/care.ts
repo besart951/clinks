@@ -52,7 +52,27 @@ export interface CareContact {
 }
 
 /** A bounded planning period for a recurring client activity. Visits retain their own snapshot. */
-export type VisitNeed = TenantOwned<SeriesId> & {
+export type WeeklyVisitPlan = {
+	until: CalendarDate | null;
+	overrides?: {
+		weekday: number;
+		from: CalendarDate;
+		values:
+			| (Pick<
+					VisitNeedFields,
+					'title' | 'notes' | 'durationOnly' | 'startTime' | 'durationMinutes' | 'arrivalWindow'
+			  > & { service: import('./appointments.ts').SpitexService | null })
+			| null;
+	}[];
+};
+
+export type VisitNeed = TenantOwned<SeriesId> &
+	VisitNeedFields & {
+		/** Calendar rule beyond the first materialized period. Absent for legacy fixed periods. */
+		weeklyPlan?: WeeklyVisitPlan | null;
+	};
+
+type VisitNeedFields = {
 	service?: import('./appointments.ts').SpitexService | null;
 	durationOnly?: boolean;
 	retired?: boolean;

@@ -12294,13 +12294,37 @@
         "de-CH": "Breite der offenen Einsätze anpassen",
         "en-US": "Resize unassigned visits"
       },
+      "ui.ws.tour.transfer": {
+        "de-CH": "Wochentage · auf weitere Tage übertragen",
+        "en-US": "Weekdays · apply to more days"
+      },
+      "ui.ws.tour.keep_details": {
+        "de-CH": "Diese Einsätze bleiben bestehen ({count})",
+        "en-US": "Visits that will be kept ({count})"
+      },
+      "ui.ws.tour.horizon": {
+        "de-CH": "Vorschau bis {date}",
+        "en-US": "Preview through {date}"
+      },
+      "ui.ws.tour.historical": {
+        "de-CH": "Dieser Tag ist vorbei. Neue und geänderte Serien gelten ab {date}.",
+        "en-US": "This day is in the past. New and updated series start on {date}."
+      },
+      "ui.ws.tour.preview_period": {
+        "de-CH": "Neue Einsätze werden für bis zu 93 Tage im Voraus erstellt. Laufende Serien werden automatisch ergänzt.",
+        "en-US": "New visits are created up to 93 days ahead. Ongoing series are extended automatically."
+      },
+      "ui.ws.tour.scope_weekday": {
+        "de-CH": "Diesen Wochentag ab Datum",
+        "en-US": "This weekday from this date"
+      },
+      "ui.ws.tour.scope_conflict": {
+        "de-CH": "Wähle für die Änderungen derselben Serie jeweils «Diesen Wochentag ab Datum» oder bearbeite die Serie nur einmal.",
+        "en-US": "For changes to the same series, select “This weekday from this date” each time or edit the series only once."
+      },
       "ui.ws.tour.week": {
         "de-CH": "Einsätze pro Tag",
         "en-US": "Visits per day"
-      },
-      "ui.ws.tour.day_draft": {
-        "de-CH": "Änderungen vor dem Tageswechsel speichern oder zurücknehmen.",
-        "en-US": "Save or undo changes before switching days."
       },
       "ui.ws.tour.locked": {
         "de-CH": "Geschützt",

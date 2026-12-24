@@ -771,6 +771,7 @@ export const syncedTables = {
 			{ column: 'weekdays', field: 'weekdays', type: 'json' },
 			{ column: 'interval_days', field: 'intervalDays', type: 'integer', nullable: true },
 			{ column: 'interval_weeks', field: 'intervalWeeks', type: 'integer', nullable: true },
+			{ column: 'weekly_plan', field: 'weeklyPlan', type: 'json', optional: true, nullable: true, serverSet: true },
 			{ column: 'visit_rules', field: 'visitRules', type: 'json', optional: true, nullable: true, serverSet: true },
 			text('start_time', 'startTime'),
 			{ column: 'duration_minutes', field: 'durationMinutes', type: 'integer' },

@@ -5,7 +5,7 @@ import { matchesSuggestion, suggestStaff, visitPeriod, visitWeeks } from '@clink
 import { ApiError, forbidden } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';
 import type { Caller, Services } from './context.ts';
-import type { MemberScope } from './permissions.ts';
+import type { MemberScope, PlanningScope } from './permissions.ts';
 import { capacityContext, capacityStaff, projectWeek } from './spitex-capacity.ts';
 import { loadVisitReserve, applyReserve, reserveFailure } from './spitex-reserve.ts';
 import { reserveStaff } from './staff-lock.ts';
@@ -14,7 +14,7 @@ const changed = () => new ApiError(409, 'error.ws.suggestion_changed');
 
 export async function available(
 	tx: Tx,
-	scope: MemberScope,
+	scope: PlanningScope,
 	timeZone: string,
 	current: Awaited<ReturnType<typeof loadVisitReserve>>['current'],
 	ids: string[],
