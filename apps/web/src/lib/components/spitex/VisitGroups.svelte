@@ -27,7 +27,9 @@
 	let current = $state.raw<{ visit: Appointment; repeat: boolean } | null>(null);
 </script>
 
-<ul class="space-y-2">
+<ul
+	class="max-h-[clamp(15rem,55dvh,32rem)] space-y-2 overflow-y-auto p-1 md:max-h-[clamp(12rem,32dvh,22rem)] @xl/board:max-h-[max(16rem,calc(100dvh-17rem))] @xl/board:overscroll-contain"
+>
 	{#if !model.open.length}<li class="text-muted-foreground flex items-center gap-2 text-sm">
 			<CircleCheck class="text-success size-4" />{workspace.t('ui.ws.spitex.none_open')}
 		</li>{/if}

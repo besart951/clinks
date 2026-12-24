@@ -1537,8 +1537,15 @@ test('uses the drop time for an open visit even outside its arrival window', { t
 	await expect(band.first()).toBeVisible();
 	const preview = person.locator('[data-drop-preview]');
 	await page.mouse.move(row.x + row.width * 0.65, row.y + row.height / 2 + 1);
-	await expect(preview).toContainText('ausserhalb');
-	await expect(person.locator('[data-tour-preview]')).toContainText(title);
+	const feedback = person.locator('[data-tour-preview]');
+	await expect(feedback).toContainText(title);
+	await expect(feedback).toContainText('Besi Morina');
+	await expect(feedback).toContainText('ausserhalb');
+	await expect(feedback).toBeInViewport({ ratio: 1 });
+	// A sticky label can cover an otherwise visible, in-viewport preview.
+	const bubble = (await feedback.boundingBox())!;
+	expect(bubble.x + bubble.width).toBeGreaterThan(row.x + row.width * 0.65);
+	expect(bubble.y + bubble.height).toBeLessThan(row.y + row.height / 2);
 	const [time] = /\d\d:\d\d/.exec((await preview.textContent())!)!;
 	const window = await page.locator('[data-arrival-label]').first().textContent();
 	expect(window).not.toContain('–' + time);

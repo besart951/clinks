@@ -202,7 +202,7 @@ export class PlanningModel {
 		this.period.setAnchor(date);
 	}
 
-	async assign(visit: Appointment, assigneeId: UserId | null, minutes: number | null) {
+	moveTimes(visit: Appointment, assigneeId: UserId | null, minutes: number | null) {
 		// Return a released visit to its requested interval, even after moving it on the staff track.
 		const requested =
 			!assigneeId && visit.preferredTimes && toCalendarDate(visit.preferredTimes.start) === this.date
@@ -215,10 +215,22 @@ export class PlanningModel {
 				new Date(start).getTime() + (new Date(visit.end).getTime() - new Date(visit.start).getTime()),
 			).toISOString();
 		const outside = assigneeId !== null && !withinArrivalWindow(start, visit.arrivalWindow);
-		this.resource.patch((data) => ({
-			...data,
-			visits: data.visits.map((row) => (row.id === visit.id ? { ...row, assigneeId, start, end } : row)),
-		}));
+		return { start, end, outside };
+	}
+
+	async assign(visit: Appointment, assigneeId: UserId | null, minutes: number | null) {
+		const { start, end, outside } = this.moveTimes(visit, assigneeId, minutes);
+		if (visit.assigneeId === assigneeId && visit.start === start && visit.end === end) return;
+		// Roll back our optimistic move even when a network error prevents a refresh.
+		// A newer revision received during the request always wins.
+		const patch = (values: Pick<Appointment, 'assigneeId' | 'start' | 'end'>) =>
+			this.resource.patch((data) => ({
+				...data,
+				visits: data.visits.map((row) =>
+					row.id === visit.id && row.revision === visit.revision ? { ...row, ...values } : row,
+				),
+			}));
+		patch({ assigneeId, start, end });
 		const saved = await this.#workspace.run(
 			() => this.#workspace.api.appointments.update(visit.id, visit.revision, { assigneeId, start, end }),
 			{
@@ -231,7 +243,11 @@ export class PlanningModel {
 				successParams: { title: this.label(visit) },
 			},
 		);
-		if (saved === null) void this.resource.reload(true);
+		if (saved) patch(saved);
+		else {
+			patch({ assigneeId: visit.assigneeId, start: visit.start, end: visit.end });
+			void this.resource.reload(true);
+		}
 	}
 
 	/** «Anna Meier · Morgenpflege»: how toasts name a visit. */

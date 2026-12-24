@@ -6,7 +6,14 @@
 	import { addDays, today } from '@clinks/domain/dates';
 	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
-	import { openVisit, visitClock, visitPeriod, visitPlan } from '#lib/features/spitex/visit-plan';
+	import {
+		openVisit,
+		visitClock,
+		visitFrequency,
+		visitIntervalUnits,
+		visitPeriod,
+		visitPlan,
+	} from '#lib/features/spitex/visit-plan';
 	import { maxVisitInterval, validVisitInterval, visitNeedDays } from '@clinks/domain/visit-needs';
 	import type { Appointment } from '@clinks/domain/appointments';
 	import { minutesBetween } from '@clinks/domain/dates';
@@ -38,14 +45,8 @@
 		return workspace.i18n.format(new Date(2024, 0, day, 12), { weekday });
 	}
 	function rhythm(need: VisitNeed) {
-		if (need.intervalDays)
-			return need.intervalDays === 1
-				? workspace.t('ui.ws.spitex.daily')
-				: workspace.t('ui.ws.spitex.every_days', { count: need.intervalDays });
-		const frequency =
-			need.intervalWeeks && need.intervalWeeks > 1
-				? workspace.t('ui.ws.spitex.every_weeks', { count: need.intervalWeeks })
-				: workspace.t('ui.ws.spitex.weekly');
+		if (need.intervalDays) return visitFrequency(workspace, 'days', need.intervalDays);
+		const frequency = visitFrequency(workspace, 'weeks', need.intervalWeeks ?? 1);
 		return [frequency, need.weekdays.map((day) => dayLabel(day)).join(', ')].join(' · ');
 	}
 
@@ -218,18 +219,7 @@
 										label: workspace.t('ui.ws.spitex.unit'),
 										quiet: true,
 										look: 'segmented',
-										options: [
-											{
-												value: 'days',
-												label: workspace.t(draft.interval === 1 ? 'ui.ws.calendar.view_day' : 'ui.ws.spitex.unit_days'),
-											},
-											{
-												value: 'weeks',
-												label: workspace.t(
-													draft.interval === 1 ? 'ui.ws.calendar.view_week' : 'ui.ws.spitex.unit_weeks',
-												),
-											},
-										],
+										options: visitIntervalUnits(workspace, draft.interval),
 									}}
 									value={draft.weekly ? 'weeks' : 'days'}
 									onchange={(value) => (draft.weekly = value === 'weeks')}

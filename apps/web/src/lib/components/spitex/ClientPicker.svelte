@@ -40,7 +40,7 @@
 				{...props}
 				variant="ghost"
 				size="icon-sm"
-				class="opacity-0 transition-opacity group-focus-within/open:opacity-100 group-hover/open:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100"
+				class="pointer-coarse:size-11 opacity-0 transition-opacity group-focus-within/open:opacity-100 group-hover/open:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100"
 				aria-label={workspace.t('ui.ws.spitex.plan_for_client')}
 				title={workspace.t('ui.ws.spitex.plan_for_client')}
 			>

@@ -56,6 +56,7 @@
 </script>
 
 <svelte:window
+	ondragend={() => grid.dragEnd()}
 	onpointermove={(event) => grid.moveResize(event)}
 	onpointerup={(event) => grid.endResize(event)}
 	onpointercancel={(event) => grid.endResize(event, true)}
@@ -99,6 +100,7 @@
 	{@attach (frame) => scale.observe(frame)}
 	{@attach (frame) => scale.gestures(frame)}
 	{@attach (frame) => grid.press.watch(frame)}
+	{@attach (frame) => grid.watchDragScroll(frame)}
 	data-reserve="64"
 	data-zoom={scale.zoom.of(scale.axis)}
 	class:snap-x={week}

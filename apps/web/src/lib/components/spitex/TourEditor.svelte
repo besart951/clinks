@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { untrack, tick } from 'svelte';
+	import ConfirmDialog, { confirmDiscard, type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import type { Appointment } from '@clinks/domain/appointments';
 	import type { VisitNeed } from '@clinks/domain/care';
 	import { planCommand, type PlanChange, type PlanResult } from '@clinks/contracts/tour';
+	import { actionBar } from '@clinks/ui/kit/action-bar';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -19,7 +21,7 @@
 	}: {
 		partyId: string;
 		from: string;
-		source: { today?: string; needs: VisitNeed[]; visits?: Appointment[]; name?: string };
+		source: { today?: string; needs: VisitNeed[]; visits?: Appointment[]; name?: string; focusId?: string };
 		close: () => void;
 	} = $props();
 	const workspace = useWorkspace();
@@ -50,6 +52,21 @@
 	let busy = $state(false);
 	let review = $state.raw<PlanResult | null>(null);
 	let body: HTMLDivElement;
+	let confirmation = $state.raw<ConfirmRequest | null>(null);
+	let error = $state('');
+	function requestClose() {
+		if (busy) return;
+		if (changes.length) confirmation = confirmDiscard(workspace, close);
+		else close();
+	}
+	function focusVisit(event: Event) {
+		if (!source.focusId) return;
+		const field = body?.querySelector<HTMLInputElement>('[data-visit-id="' + source.focusId + '"] input');
+		if (field) {
+			event.preventDefault();
+			field.focus();
+		}
+	}
 	const changes = $derived<PlanChange[]>(
 		draft.rows
 			.filter((r) => r.removed || JSON.stringify(r.values) !== draft.original.get(r.id))
@@ -77,14 +94,19 @@
 		event.preventDefault();
 		if (busy || !cmd.success) return;
 		busy = true;
+		error = '';
 		const command = cmd.data;
 		try {
-			const result = await workspace.run(
-				() => workspace.capacity.revise(command),
-				review ? { success: 'ui.ws.calendar.saved' } : {},
-			);
+			const result = await workspace.run(() => workspace.capacity.revise(command), {
+				success: review ? 'ui.ws.calendar.saved' : undefined,
+				onError: (message) => (error = message),
+			});
 			if (result && review) close();
-			else review = result;
+			else {
+				review = result;
+				await tick();
+				body.scrollTop = 0;
+			}
 		} finally {
 			busy = false;
 		}
@@ -92,18 +114,25 @@
 </script>
 
 <Sheet.Root
-	open
-	onOpenChange={(open) => {
-		if (!open && !busy) close();
-	}}
+	bind:open={
+		() => true,
+		(open) => {
+			if (!open) requestClose();
+		}
+	}
 >
-	<Sheet.Content class="w-full gap-0 data-[side=right]:sm:max-w-xl" closeLabel={workspace.t('ui.ws.close')}>
-		<Sheet.Header class="border-b">
-			<Sheet.Title>
+	<Sheet.Content
+		onOpenAutoFocus={focusVisit}
+		class="w-full gap-0 data-[side=right]:sm:max-w-xl"
+		closeLabel={workspace.t('ui.ws.close')}
+	>
+		<Sheet.Header class="border-b pe-12 [@media(max-height:480px)]:py-2">
+			<Sheet.Title class="wrap-anywhere">
 				{[workspace.t('ui.ws.tour.plan'), source.name].filter(Boolean).join(' · ')}
 			</Sheet.Title>
 			<Sheet.Description>
-				{workspace.t('ui.ws.tour.from', { date: workspace.i18n.date(from) })} · {workspace.session.tenant?.timeZone}
+				{workspace.t('ui.ws.tour.from', { date: workspace.i18n.date(from) })}
+				<span class="whitespace-nowrap">({zone})</span>
 			</Sheet.Description>
 		</Sheet.Header>
 		<form class="flex min-h-0 flex-1 flex-col" onsubmit={submit}>
@@ -182,17 +211,32 @@
 					{/if}
 					{#if !past}
 						{#each draft.rows as row, i (row.id)}
-							<article class="grid gap-3 rounded-lg border p-3">
+							<article
+								data-visit-id={row.occurrence?.id ?? row.id}
+								class="@container/treatment grid min-w-0 gap-3 rounded-lg border p-3"
+							>
 								<div class="flex flex-wrap items-center gap-2">
 									<h3 class="me-auto font-medium wrap-anywhere">
 										{row.removed
 											? row.values.title
 											: workspace.t(row.single ? 'ui.ws.tour.single' : 'ui.ws.tour.series', { count: i + 1 })}
 									</h3>
-									{#if !row.removed}<Button type="button" variant="outline" size="sm" onclick={() => add(row)}>
+									{#if !row.removed}<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											class="pointer-coarse:min-h-11"
+											onclick={() => add(row)}
+										>
 											{workspace.t('ui.ws.tour.copy')}
 										</Button>{/if}
-									<Button type="button" variant="ghost" size="sm" onclick={() => remove(row)}>
+									<Button
+										type="button"
+										variant="ghost"
+										size="sm"
+										class="pointer-coarse:min-h-11"
+										onclick={() => remove(row)}
+									>
 										{workspace.t(row.removed ? 'ui.ws.undo' : 'ui.ws.tour.remove')}
 									</Button>
 								</div>
@@ -227,17 +271,28 @@
 					{/if}
 				{/if}
 			</div>
-			<Sheet.Footer class="border-t">
-				{#if changes.length && !cmd.success}<p role="alert" class="text-destructive text-sm">
-						{workspace.t('ui.ws.tour.invalid')}
-					</p>{/if}
-				<Button type="submit" disabled={busy || !cmd.success}>
+			<Sheet.Footer
+				{@attach actionBar}
+				class="border-t [@media(max-height:480px)]:flex-row [@media(max-height:480px)]:justify-end [@media(max-height:480px)]:py-2"
+			>
+				{#if error}<p role="alert" class="text-destructive text-sm">{error}</p>
+				{:else if changes.length && !cmd.success && changes.every((c) => !c.values || c.values.title.trim())}
+					<p role="alert" class="text-destructive text-sm">{workspace.t('ui.ws.tour.invalid')}</p>
+				{/if}
+				<Button class="pointer-coarse:min-h-11" type="submit" disabled={busy || !cmd.success}>
 					{workspace.t(review ? 'ui.ws.tour.apply' : 'ui.ws.tour.preview')}
 				</Button>
-				<Button type="button" variant="outline" disabled={busy} onclick={() => (review ? (review = null) : close())}>
+				<Button
+					class="pointer-coarse:min-h-11"
+					type="button"
+					variant="outline"
+					disabled={busy}
+					onclick={() => (review ? (review = null) : requestClose())}
+				>
 					{workspace.t(review ? 'ui.ws.tour.back' : 'ui.ws.cancel')}
 				</Button>
 			</Sheet.Footer>
 		</form>
+		<ConfirmDialog bind:request={confirmation} />
 	</Sheet.Content>
 </Sheet.Root>

@@ -32,7 +32,9 @@
 		{#snippet child({ props })}
 			<div
 				{...props}
-				class="flex min-w-0 items-center gap-2.5 text-start {detail === 'avatar' ? 'justify-center' : ''}"
+				class="@container/staff flex w-full min-w-0 items-center gap-2.5 text-start {detail === 'avatar'
+					? 'justify-center'
+					: ''}"
 			>
 				{#if detail === 'avatar'}
 					<!-- Only the avatar: it is the link, with the load as its ring's fill. -->
@@ -47,7 +49,7 @@
 					</a>
 				{:else}
 					<span
-						class="grid size-8 shrink-0 place-items-center rounded-full border-2 text-[11px] font-semibold max-sm:hidden"
+						class="hidden size-8 shrink-0 place-items-center rounded-full border-2 text-[11px] font-semibold @min-[7.25rem]/staff:grid"
 						style:border-color={color}
 						style:background-color="color-mix(in oklab, {color} 12%, var(--background))"
 						aria-hidden="true"

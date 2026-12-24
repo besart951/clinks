@@ -40,6 +40,7 @@ describe('Spitex plan layout', () => {
 	it('shows less of a person as the column narrows, down to the avatar', () => {
 		assert.equal(PlanLayout.detail(232), 'full');
 		assert.equal(PlanLayout.detail(160), 'short');
+		assert.equal(PlanLayout.detail(128), 'short');
 		assert.equal(PlanLayout.detail(56), 'avatar');
 	});
 });

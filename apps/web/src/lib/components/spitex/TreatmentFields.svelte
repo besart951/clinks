@@ -12,6 +12,8 @@
 	let { v = $bindable(), single, from }: { v: Treatment; single: boolean; from: string } = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
+	let titleTouched = $state(false);
+	const missingTitle = $derived(titleTouched && !v.title.trim());
 	const endTime = $derived(
 		v.durationOnly || !v.startTime || !v.durationMinutes
 			? ''
@@ -41,10 +43,22 @@
 	}
 </script>
 
-<div class="grid min-w-0 grid-cols-2 gap-3 text-sm">
+<div class="grid min-w-0 grid-cols-1 gap-3 text-sm @min-[19rem]/treatment:grid-cols-2">
 	<label class="col-span-full grid gap-1">
-		{workspace.t('ui.ws.spitex.activity')}<Input required maxlength={200} bind:value={v.title} />
+		{workspace.t('ui.ws.spitex.activity')}<Input
+			required
+			maxlength={200}
+			bind:value={v.title}
+			onblur={() => (titleTouched = true)}
+			aria-invalid={missingTitle}
+			aria-describedby={missingTitle ? uid + '-title' : undefined}
+		/>
 	</label>
+	{#if missingTitle}
+		<p id="{uid}-title" role="alert" class="text-destructive col-span-full text-sm">
+			{workspace.t('ui.ws.validation.required')}
+		</p>
+	{/if}
 	<div class="col-span-full grid gap-1">
 		<label for={uid}>{workspace.t('ui.ws.calendar.service')}</label>
 		<Choice

@@ -4,6 +4,19 @@ import { nextVisitNeedStart } from '@clinks/domain/visit-needs';
 import type { Appointment } from '@clinks/domain/appointments';
 import type { VisitNeed } from '@clinks/domain/care';
 import type { CalendarDate } from '@clinks/domain/records';
+import type { Workspace } from '../../workspace.svelte';
+
+export function visitFrequency(workspace: Pick<Workspace, 't'>, unit: 'days' | 'weeks', count: number) {
+	if (count === 1) return workspace.t(unit === 'days' ? 'ui.ws.spitex.daily' : 'ui.ws.spitex.weekly');
+	return workspace.t(unit === 'days' ? 'ui.ws.spitex.every_days' : 'ui.ws.spitex.every_weeks', { count });
+}
+
+export function visitIntervalUnits(workspace: Pick<Workspace, 't'>, count: number) {
+	return [
+		{ value: 'days', label: workspace.t(count === 1 ? 'ui.ws.calendar.view_day' : 'ui.ws.spitex.unit_days') },
+		{ value: 'weeks', label: workspace.t(count === 1 ? 'ui.ws.calendar.view_week' : 'ui.ws.spitex.unit_weeks') },
+	];
+}
 
 export function visitPlan(need: VisitNeed | null, today: CalendarDate) {
 	const startsOn = need ? nextVisitNeedStart(need, today) : today;

@@ -14,7 +14,7 @@ export const openRowLimits: SizeLimits = { min: 40, max: 240, initial: 64 };
 /** Below this the staff column shows less and the rest on hover. */
 export const fullLabelWidth = 200;
 /** Below this only the avatar (or the open count) is left. */
-export const avatarOnlyWidth = 140;
+export const avatarOnlyWidth = 120;
 
 const clamp = (value: number, limits: SizeLimits) =>
 	Math.round(Math.min(limits.max, Math.max(limits.min, Number.isFinite(value) ? value : limits.initial)));
