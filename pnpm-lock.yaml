@@ -243,10 +243,10 @@ importers:
         version: link:../../packages/sync-schema
       '@hono/node-server':
         specifier: 2.1.12
-        version: 2.1.12(hono@4.13.23)
+        version: 2.1.12(hono@5.0.5)
       '@hono/zod-openapi':
         specifier: 1.6.4
-        version: 1.6.4(hono@4.13.23)(zod@4.6.7)
+        version: 1.6.4(hono@5.0.5)(zod@4.6.7)
       '@node-rs/argon2':
         specifier: 2.2.2
         version: 2.2.2
@@ -257,8 +257,8 @@ importers:
         specifier: 1.1.0
         version: 1.1.0
       hono:
-        specifier: 4.13.23
-        version: 4.13.23
+        specifier: 5.0.5
+        version: 5.0.5
       imapflow:
         specifier: 2.15.0
         version: 2.15.0
@@ -2306,9 +2306,9 @@ packages:
   hls.js@1.7.5:
     resolution: {integrity: sha512-QeE7+eC4fQ5LoeUbfg86tf6M5Nr9LMPMtRCRN42SsKM7AAKGjNULFFlWfKlNZDtBbFBmwQ8VM/pKIcx7TvNE5g==}
 
-  hono@4.13.23:
-    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.5:
+    resolution: {integrity: sha512-mvf36xYOsOlniL5LK7y1wyFKoF3YjoMDn82/IXNgTsYy9XXkpgr3/sfasrgo+ezNMwFjdS9uTOIjiHvtSztumw==}
+    engines: {node: '>=22.12.0'}
 
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
@@ -3570,21 +3570,21 @@ snapshots:
     transitivePeerDependencies:
       - srvx
 
-  '@hono/node-server@2.1.12(hono@4.13.23)':
+  '@hono/node-server@2.1.12(hono@5.0.5)':
     dependencies:
-      hono: 4.13.23
+      hono: 5.0.5
 
-  '@hono/zod-openapi@1.6.4(hono@4.13.23)(zod@4.6.7)':
+  '@hono/zod-openapi@1.6.4(hono@5.0.5)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.1.0(zod@4.6.7)
-      '@hono/zod-validator': 0.9.1(hono@4.13.23)(zod@4.6.7)
-      hono: 4.13.23
+      '@hono/zod-validator': 0.9.1(hono@5.0.5)(zod@4.6.7)
+      hono: 5.0.5
       openapi3-ts: 4.6.2
       zod: 4.6.7
 
-  '@hono/zod-validator@0.9.1(hono@4.13.23)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.1(hono@5.0.5)(zod@4.6.7)':
     dependencies:
-      hono: 4.13.23
+      hono: 5.0.5
       zod: 4.6.7
 
   '@humanfs/core@0.19.2':
@@ -4787,7 +4787,7 @@ snapshots:
 
   hls.js@1.7.5: {}
 
-  hono@4.13.23: {}
+  hono@5.0.5: {}
 
   hookified@1.15.1: {}
 
