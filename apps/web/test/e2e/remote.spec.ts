@@ -5,6 +5,7 @@ import { employmentEntryFlow } from './employment-entries.ts';
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { contractTextDocument } from '@clinks/domain/contracts';
+import { clearRateLimits } from '@clinks/db/testing';
 import { newId } from '@clinks/domain/ids';
 import { expect, test as base, type BrowserContext, type Page } from '@playwright/test';
 import { selectNewsletterAddress, addContactField } from './helpers.ts';
@@ -29,6 +30,7 @@ const test = base.extend<{ openDevice: (email?: string) => Promise<Page> }>({
 });
 
 failOnCspViolations();
+test.beforeEach(clearRateLimits);
 
 const mailpit = process.env.MAILPIT_URL ?? 'http://localhost:8025';
 const password = 'correct-horse-battery';

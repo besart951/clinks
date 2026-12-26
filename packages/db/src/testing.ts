@@ -11,6 +11,20 @@ function withDatabase(url: string, database: string): string {
 	return parsed.toString();
 }
 
+/**
+ * Empties the attempt counters of the dev database. The browser tests come from one address and together sign up and
+ * in more often than one person may; the limits themselves are covered by the API's own tests.
+ */
+export async function clearRateLimits() {
+	const owner = new pg.Client({ connectionString: ownerUrl });
+	await owner.connect();
+	try {
+		await owner.query('DELETE FROM auth.rate_limits');
+	} finally {
+		await owner.end();
+	}
+}
+
 export interface TestDatabase {
 	/** Superuser connection: seeds data past row-level security. */
 	ownerUrl: string;
