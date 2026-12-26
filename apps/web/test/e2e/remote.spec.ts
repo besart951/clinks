@@ -159,9 +159,9 @@ test(
 		await second.goto('/#/time?view=vacations');
 		await page.goto('/#/time?view=vacations');
 		const dialog = page.getByRole('dialog');
-		const add = page.getByRole('button', { name: 'Ferien eintragen' });
-		await expect(add).toBeEnabled({ timeout: 30000 });
-		await add.click();
+		// The practice also has its provisioner as a member, so open the person instead of taking the first one.
+		await page.getByRole('row').getByRole('button', { name: 'Fritz Finanz' }).click({ timeout: 30000 });
+		await dialog.getByRole('button', { name: 'Ferien eintragen' }).click();
 		await dialog.getByLabel('Von', { exact: true }).fill('2027-03-01');
 		await dialog.getByLabel('Bis', { exact: true }).fill('2027-03-02');
 		await dialog.getByRole('button', { name: 'Ferien eintragen' }).click();
