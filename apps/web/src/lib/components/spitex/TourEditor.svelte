@@ -39,6 +39,8 @@
 			name?: string;
 			focusId?: string;
 			staff?: Person[];
+			/** Loads the saved plan before the sheet closes, so opening it again starts from it. */
+			reload?: () => Promise<void>;
 		};
 		close: () => void;
 	} = $props();
@@ -139,8 +141,10 @@
 				success: review ? 'ui.ws.calendar.saved' : undefined,
 				onError: (message) => (error = message),
 			});
-			if (result && review) close();
-			else {
+			if (result && review) {
+				await source.reload?.();
+				close();
+			} else {
 				review = result;
 				await tick();
 				body.scrollTop = 0;
