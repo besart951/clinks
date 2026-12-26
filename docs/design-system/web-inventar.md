@@ -50,6 +50,7 @@ Die erste Spalte nennt den Pfad im Router. Ein Einstieg mit Weiterleitung zeigt 
 | `/settings/storage` | Administration | [#608](https://github.com/besart951/clinks/issues/608) | Speicherwahl | [1440 px](review/635/608-1440.webp) | [390 px](review/635/608-390.webp) |
 | `/settings/tariffs` | Administration | [#607](https://github.com/besart951/clinks/issues/607) | Tarifkatalog | [1440 px](review/635/607Tarife-1440.webp) | [390 px](review/635/607Tarife-390.webp) |
 | `/settings/team` | Administration | [#602](https://github.com/besart951/clinks/issues/602) | Teamliste | [1440 px](review/635/602-1440.webp) | [390 px](review/635/602-390.webp) |
+| `lib/components/spitex/ClientWeek.svelte` | Spitex-Büro | [#811](https://github.com/besart951/clinks/issues/811) | Offene Einsätze → Stift → Wochenplan und Zuweisung | [1440 px](review/811/week-1440.webp) | [390 px](review/811/week-390.webp) |
 | `/spitex` | Spitex-Büro | [#591](https://github.com/besart951/clinks/issues/591) | Weiterleitung zur Tourenplanung | [1440 px](review/635/spitex-1440.webp) | [390 px](review/635/spitex-390.webp) |
 | `/spitex/clients` | Spitex-Büro | [#593](https://github.com/besart951/clinks/issues/593) | Klientenliste | [1440 px](review/635/593-1440.webp) | [390 px](review/635/593-390.webp) |
 | `/spitex/clients/[id]` | Spitex-Büro | [#588](https://github.com/besart951/clinks/issues/588) | Klientenakte | [1440 px](review/635/588-1440.webp) | [390 px](review/635/588-390.webp) |
@@ -148,6 +149,8 @@ Die Pfade sind relativ zu `apps/web/src`. Jede Datei zählt einmal. Der letzte S
 | `lib/components/shell/DevPanel.svelte` | [#620](https://github.com/besart951/clinks/issues/620) | Demoeinstellungen | [1440 px](review/635/entwicklergross-1440.webp) | [390 px](review/635/entwickler-offen-390.webp) |
 | `lib/components/shell/QuickCreateSheets.svelte` | [#620](https://github.com/besart951/clinks/issues/620) | Schnellerfassung | [1440 px](review/635/schnell-1440.webp) | [390 px](review/635/schnell-390.webp) |
 | `lib/components/shell/ShortcutsDialog.svelte` | [#620](https://github.com/besart951/clinks/issues/620) | Tastaturkürzel | [1440 px](review/635/kurzbefehle-1440.webp) | [390 px](review/635/kurzbefehle-390.webp) |
+| `lib/components/spitex/TourEditor.svelte` | [#780](https://github.com/besart951/clinks/issues/780) | Behandlungsplan mit Wochentagen und Ankunftsfenster | [1440 px](review/780/edit-1440.webp) | [390 px](review/780/edit-390.webp) |
+| `lib/components/spitex/TourAssignment.svelte` | [#780](https://github.com/besart951/clinks/issues/780) | Einsatz zuweisen mit Zeitvorschau | [1440 px](review/780/assign-1440.webp) | [390 px](review/780/assign-390.webp) |
 | `lib/components/spitex/PlanList.svelte` | [#591](https://github.com/besart951/clinks/issues/591) | Tourenplan und Personendetails | [1440 px](review/635/spitex-1440.webp) | [390 px](review/635/spitex-offen-390.webp) |
 | `lib/components/spitex/ReportDialog.svelte` | [#594](https://github.com/besart951/clinks/issues/594) | Bericht drucken | [1440 px](review/635/druck-1440.webp) | [390 px](review/635/druck-390.webp) |
 | `lib/components/spitex/ReserveDialog.svelte` | [#591](https://github.com/besart951/clinks/issues/591) | Springer aufrufen | [1440 px](review/635/springer-1440.webp) | [390 px](review/635/springer-390.webp) |

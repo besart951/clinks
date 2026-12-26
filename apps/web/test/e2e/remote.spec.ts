@@ -1285,10 +1285,10 @@ test(
 		const token = await physiotherapyTenant(email, 'Videoredaktion');
 		await signInOnDevice(page, email);
 		await page.getByRole('link', { name: 'Medien', exact: true }).first().click();
-		await page.getByRole('button', { name: 'Playlist erstellen' }).click();
-		await page.getByLabel('Titel', { exact: true }).fill('Synthetische Testfolge');
-		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-		await expect(page.getByText('Fassung gespeichert')).toBeVisible();
+		await page.getByRole('button', { name: 'Neue Playlist' }).click();
+		await page.locator('#playlist-title').fill('Synthetische Testfolge');
+		await page.getByRole('button', { name: 'Playlist anlegen' }).click();
+		await expect(page.getByText('Entwurf gespeichert').first()).toBeVisible();
 		const { records } = await api<{ records: { title: string; currentVersionId: string | null }[] }>(
 			'GET',
 			'/media/physio/editorial',

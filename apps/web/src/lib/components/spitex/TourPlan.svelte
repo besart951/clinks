@@ -11,7 +11,7 @@
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import * as Card from '@clinks/ui/components/ui/card';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
-	import CircleCheck from '@lucide/svelte/icons/circle-check';
+
 	import VisitBoard from '#lib/components/spitex/VisitBoard.svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
@@ -22,7 +22,9 @@
 	import ClientPicker from './ClientPicker.svelte';
 	import type { Appointment } from '@clinks/domain/appointments';
 	import VisitSuggestionDialog from './VisitSuggestionDialog.svelte';
-	import OpenVisit from './OpenVisit.svelte';
+	import { TourActions } from '#lib/features/spitex/tour-actions.svelte';
+	import TourDialogs from './TourDialogs.svelte';
+	import VisitGroups from './VisitGroups.svelte';
 	import StaffRowHead from './StaffRowHead.svelte';
 	import StaffMenu from './StaffMenu.svelte';
 	import { tourDayName } from '#lib/features/spitex/tour-days';
@@ -97,6 +99,7 @@
 	let sheet: AppointmentSheet;
 	/** The marked visit, the one dragged from the list or inside the plan, and the open one pointed at in the list. */
 	const selection = new GridSelection();
+	const actions = new TourActions(workspace, model, selection);
 
 	onMount(() => model.resource.connect());
 
@@ -125,10 +128,14 @@
 		detail: (visit) => headingOf(workspace, visit, model.clientOf(visit)?.name).detail,
 		open: (appointment) => sheet.show(appointment),
 		create: () => canWrite && createVisit(),
-		drop: (appointment, _date, minutes, assigneeId) => {
+		arrival: actions.window,
+		preview: actions.preview,
+		canMove: actions.canMove,
+		drop: (appointment, _date, minutes, assigneeId, preview) => {
+			if (!appointment.reserveState && !appointment.assigneeId && assigneeId) return actions.drop(preview);
 			if (appointment.reserveState && appointment.assigneeId !== (assigneeId ?? null))
 				return sheet.showReserve(appointment);
-			return model.assign(appointment, assigneeId ?? null, assigneeId === null ? null : minutes);
+			return actions.move(appointment, assigneeId ?? null, minutes);
 		},
 		resize: (appointment, times) => model.retime(appointment, times),
 		color: (appointment) => people.get(appointment.assigneeId)?.avatarColor ?? '#a1a1aa',
@@ -151,7 +158,7 @@
 			sublabel: visitCount(workspace, model.open.length),
 			date: model.date,
 			assigneeId: null,
-			appointments: model.open,
+			appointments: model.open.filter((v) => !v.durationOnly),
 			now: model.date === today(),
 			size: layout.openHeight,
 		},
@@ -167,8 +174,8 @@
 		})),
 	]);
 
-	// The first column already contains all open visits, even when the side list is collapsed.
-	const total = $derived(tourTotal(columns.flatMap((column) => column.appointments)));
+	// Visits without a preferred start count too, even though they have no block on the time axis.
+	const total = $derived(tourTotal([...model.open, ...columns.slice(1).flatMap((c) => c.appointments)]));
 
 	/** «4:45 h geplant»: read out with each row, so the day's load is heard where the visits are. */
 	function dayLoadText(userId: UserId) {
@@ -207,7 +214,9 @@
 	{#if column.assigneeId === null}
 		<div class="flex min-w-0 flex-col gap-1.5 text-start {detail === 'avatar' ? 'items-center' : ''}">
 			<p class="flex items-center gap-1.5 text-xs font-semibold">
-				<span class="truncate {detail === 'avatar' ? 'sr-only' : ''}">{column.label}</span>
+				<span class="truncate {detail === 'avatar' ? 'sr-only' : ''}">
+					{width < 140 ? workspace.t('ui.ws.weekplan.open') : column.label}
+				</span>
 				<span
 					class="tint-warning text-warning rounded px-1.5 tabular-nums"
 					title={visitCount(workspace, model.open.length)}
@@ -308,25 +317,17 @@
 						</Card.Action>
 					</Card.Header>
 					<Card.Content>
-						<ul class="space-y-2">
-							{#each model.open as visit (visit.id)}
-								<OpenVisit
-									{visit}
-									{model}
-									{selection}
-									tools={{
-										staff,
-										editClient: (client) => clientSheet.show(client),
-										reserve: (open) => sheet.showReserve(open),
-										suggest: (open) => (suggestion = open),
-									}}
-								/>
-							{:else}
-								<li class="text-muted-foreground flex items-center gap-2 text-sm">
-									<CircleCheck class="text-success size-4" />{workspace.t('ui.ws.spitex.none_open')}
-								</li>
-							{/each}
-						</ul>
+						<VisitGroups
+							{model}
+							tour={actions}
+							{staff}
+							actions={{
+								showGrid: wide.current,
+								editClient: (client) => clientSheet.show(client),
+								reserve: (visit) => sheet.showReserve(visit),
+								suggest: (visit) => (suggestion = visit),
+							}}
+						/>
 					</Card.Content>
 				</Card.Root>
 			{/snippet}
@@ -351,6 +352,7 @@
 								{selection}
 								view={{
 									axis: axis.value,
+									fullDay: true,
 									editable: canWrite,
 									zoom,
 									corner,
@@ -380,9 +382,10 @@
 		bind:selectedId={selection.selectedId}
 		contacts={model.resource.data?.clients ?? []}
 		people={people.people}
-		appointments={model.day}
+		appointments={model.resource.data?.visits ?? []}
 	/>
 </div>
 <ContactFormSheet bind:this={clientSheet} onSaved={(client, created) => created && planFirstVisit(client)} />
 
+<TourDialogs {actions} {staff} />
 <ReportDialog bind:open={reporting} period={model.period} audience={{ staff, hidden: model.hiddenPeople }} />

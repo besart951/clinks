@@ -8,7 +8,6 @@
 	import { weekGroups } from '#lib/features/calendar/week-groups';
 	import WeekGroup from './WeekGroup.svelte';
 	import GridBlock from './GridBlock.svelte';
-	import { dayEndMinutes, dayStartMinutes } from '#lib/features/calendar/calendar.svelte';
 	import { clock } from '#lib/features/calendar/grid-scale.svelte';
 	import type { GridColumn } from '#lib/features/calendar/grid-types';
 	import type { TimeGridModel } from '#lib/features/calendar/time-grid.svelte';
@@ -19,7 +18,7 @@
 	const scale = $derived(grid.scale);
 	const horizontal = $derived(scale.horizontal);
 	let width = $state(0);
-	const slots = $derived(layoutDay(column.appointments, dayStartMinutes, dayEndMinutes));
+	const slots = $derived(layoutDay(column.appointments, scale.start, scale.end));
 	const groups = $derived(weekGroups(slots, column.day && !horizontal && scale.width < 640 ? width : 0));
 	let focused = $state<string>();
 	const activeId = $derived(
@@ -57,13 +56,13 @@
 	}
 	const arrival = $derived(grid.arrival?.date === column.date ? grid.arrival : null);
 	const arrivalBand = $derived(arrival && scale.span(arrival.from, arrival.to));
-	const dragging = $derived(grid.selection.dragging);
+	const dragging = $derived(grid.suggested?.appointment ?? grid.selection.dragging);
 	const preview = $derived(
 		grid.hover?.key === column.key && dragging
 			? {
-					minutes: grid.hover.minutes,
+					minutes: grid.suggested?.minutes ?? grid.hover.minutes,
 					box: scale.place(
-						grid.hover.minutes - dayStartMinutes,
+						(grid.suggested?.minutes ?? grid.hover.minutes) - scale.start,
 						(new Date(dragging.end).getTime() - new Date(dragging.start).getTime()) / 60000,
 					),
 				}
@@ -76,7 +75,7 @@
 </script>
 
 <div
-	data-grid-column
+	data-grid-column={column.key}
 	bind:clientWidth={width}
 	class="relative {horizontal ? 'border-t' : 'border-l'} {grid.editable ? 'cursor-copy' : ''}"
 	style:height={horizontal ? `${column.size ?? 64}px` : `${scale.length}px`}
@@ -93,7 +92,9 @@
 	}}
 	onkeydown={navigate}
 	ondragover={(event) => grid.dragOver(event, column)}
-	ondragleave={() => (grid.hover = null)}
+	ondragleave={(e) => {
+		if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) grid.hover = null;
+	}}
 	ondrop={(event) => grid.drop(event, column)}
 >
 	{#each column.bands ?? [] as band ([band.from, band.to, band.closed, band.label].join('/'))}
@@ -123,7 +124,7 @@
 	{/if}
 	{#if arrival && arrivalBand}
 		{@const at = along(arrivalBand)}
-		<!-- The client's arrival window: a band to aim for; a drop outside it lands where it is let go. -->
+		<!-- Show the client's arrival window alongside the proposed start. -->
 		<div
 			data-arrival-window
 			class="arrival-window pointer-events-none absolute z-[2] border-emerald-500/70 {horizontal
@@ -147,20 +148,55 @@
 		{/if}
 	{/if}
 	{#if preview}
-		<!-- Outside the arrival window the preview turns amber and says so in a second line: the drop still lands there. -->
-		<div
-			data-drop-preview
-			class="pointer-events-none absolute z-[4] overflow-hidden rounded-md border-2 border-dashed px-1 text-[11px] leading-tight {grid.outside
+		{@const unavailable = grid.suggested?.kind === 'place' && !grid.suggested.placement}
+		{@const tint = unavailable
+			? 'border-destructive tint-destructive'
+			: grid.outside
 				? 'border-warning tint-warning'
-				: 'border-primary bg-primary/10'}"
-			style:top={preview.box.top}
-			style:left={preview.box.left}
-			style:width={preview.box.width}
-			style:height={preview.box.height}
-		>
-			{clock(preview.minutes)}
-			{#if grid.outside}<span class="block font-medium">{workspace.t('ui.ws.spitex.drop_outside')}</span>{/if}
-		</div>
+				: grid.suggested?.appointment.arrivalWindow
+					? 'border-success tint-success'
+					: 'border-primary bg-primary/10'}
+		{#if grid.suggested}
+			<!-- The sticky row headings cover the beginning of the track. Keep the proposed visit by the pointer. -->
+			<div
+				data-tour-preview
+				class="bg-popover text-popover-foreground pointer-events-none fixed z-30 w-80 max-w-[calc(100vw-1rem)] rounded-lg border-2 px-3 py-2 text-sm shadow-lg {unavailable
+					? 'border-destructive'
+					: grid.outside
+						? 'border-warning'
+						: 'border-primary'}"
+				style:left="clamp(0.5rem, calc({grid.pointer.clientX}px - 10rem), calc(100vw - 20.5rem))"
+				style:bottom={grid.pointer.clientY > 144 ? 'calc(100% - ' + grid.pointer.clientY + 'px + 1.75rem)' : undefined}
+				style:top={grid.pointer.clientY <= 144 ? grid.pointer.clientY + 28 + 'px' : undefined}
+			>
+				<p class="truncate font-semibold">{grid.suggested.label}</p>
+				<p class="truncate">{column.label}</p>
+				<p class="font-medium tabular-nums">{grid.suggested.timing}</p>
+			</div>
+		{/if}
+		{#if grid.suggested?.kind === 'release'}
+			<div
+				data-drop-preview
+				class="pointer-events-none absolute inset-0 z-[4] border-primary bg-primary/10 border-2 border-dashed"
+			></div>
+		{:else}
+			<!-- Only the part up to midnight belongs on the track. The floating label shows the full interval. -->
+			<div
+				data-drop-preview
+				class="@container/marker pointer-events-none absolute z-[4] overflow-hidden rounded-md border-2 border-dashed text-[11px] leading-tight {tint}"
+				style:top={preview.box.top}
+				style:left={preview.box.left}
+				style:width={preview.box.width}
+				style:height={preview.box.height}
+				style:max-width={horizontal ? 'calc(100% - ' + preview.box.left + ')' : undefined}
+				style:max-height={horizontal ? undefined : 'calc(100% - ' + preview.box.top + ')'}
+			>
+				<span class="px-1 @max-[2.25rem]/marker:sr-only">{clock(preview.minutes)}</span>
+				{#if grid.outside && !grid.suggested}<span class="block px-1 font-medium">
+						{workspace.t('ui.ws.spitex.drop_outside')}
+					</span>{/if}
+			</div>
+		{/if}
 	{/if}
 	{#snippet cell(group: (typeof groups)[number])}
 		<div role="gridcell" class="contents">

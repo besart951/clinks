@@ -59,7 +59,7 @@ export async function weekAssignees(tx: Tx, tenantId: string, weekStart: string)
 export async function recordPlanNotices(
 	tx: Tx,
 	services: Services,
-	scope: { tenantId: string; userId: string },
+	scope: { tenantId: string; userId: string | null },
 	notices: readonly PlanNotice[],
 ): Promise<void> {
 	const wanted = notices.filter((notice) => notice.userId !== scope.userId);

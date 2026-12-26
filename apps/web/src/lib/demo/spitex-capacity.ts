@@ -1,3 +1,6 @@
+import { demoTour } from './tour.ts';
+import { demoWeek } from './duty-week.ts';
+import { demoSaveRule } from './visit-rules.ts';
 import type { DemoBookingStore } from './booking-state.ts';
 import {
 	assignSuggestionInput,
@@ -6,7 +9,7 @@ import {
 } from '@clinks/contracts/spitex-suggestions';
 import { matchesSuggestion, suggestStaff, visitPeriod, visitWeeks } from '@clinks/domain/spitex-suggestions';
 import { saveWindowsInput, type WindowChange } from '@clinks/contracts/spitex-capacity';
-import { capacityAccess, byWindow, dutyDays, type CapacityPlan } from '@clinks/domain/spitex-capacity';
+import { capacityAccess, byWindow, type CapacityPlan } from '@clinks/domain/spitex-capacity';
 import { newId } from '@clinks/domain/ids';
 import type { WorkspaceCache } from '../data/database.ts';
 import { appendAudit, type RequestContext } from '../data/repository.ts';
@@ -15,11 +18,11 @@ import { allowedCaller, mockError } from './repository.ts';
 import { eligibleTeam, reserveRecord, reserveTables } from './spitex-reserve.ts';
 
 export function demoCapacity(db: WorkspaceCache, ctx: RequestContext, bookings: DemoBookingStore): CapacityRepository {
-	function week(weekStart: string, change?: WindowChange): CapacityPlan {
+	function week(weekStart: string, change?: WindowChange, project = false): CapacityPlan {
 		const { tenantId, actorId } = allowedCaller(ctx, 'spitex.read');
 		const access = capacityAccess((p) => ctx.can(p));
 		const tenant = db.table('tenants').find((t) => t.id === tenantId);
-		if (!tenant || !ctx.booked('spitex') || !access.read || (change && !access.write))
+		if (!tenant || !ctx.booked('spitex') || (!project && !access.read) || (change && !access.write))
 			throw mockError(ctx, 'forbidden', 'error.forbidden');
 		const facet = (userId: string) =>
 			db.table('employeeFacets').find((f) => f.tenantId === tenantId && f.userId === userId);
@@ -47,18 +50,7 @@ export function demoCapacity(db: WorkspaceCache, ctx: RequestContext, bookings: 
 				target: { kind: 'plan', id, label: weekStart },
 			});
 		}
-		const people = team.map((userId) => {
-			const match = (row: { tenantId: string; userId: string }) => row.tenantId === tenantId && row.userId === userId;
-			const stored = entry(userId);
-			const days = dutyDays(weekStart, {
-				targets: db.table('targetTimes').filter(match),
-				fallback: facet(userId)?.weeklyTargetMinutes ?? null,
-				accounts: db.table('workAccounts').filter(match),
-				days: db.table('workDays').filter(match),
-			});
-			return { userId, revision: stored?.revision ?? 0, windows: stored?.windows ?? [], days };
-		});
-		return { people, timeZone: tenant.timeZone, weekStart };
+		return demoWeek(db, tenantId, weekStart);
 	}
 	function suggestions(id: string) {
 		const { tenantId } = allowedCaller(ctx, 'spitex.read');
@@ -94,6 +86,12 @@ export function demoCapacity(db: WorkspaceCache, ctx: RequestContext, bookings: 
 		return { revision };
 	}
 	return {
+		...demoTour(db, ctx, bookings, (start) => week(start, undefined, true)),
+		saveRule: (id, input) =>
+			db.request(
+				() => demoSaveRule(db, ctx, bookings, id, input),
+				['visitNeeds', 'appointments', 'notifications', 'audit'],
+			),
 		get: (start) => db.request(() => week(start)),
 		save: (change) => db.request(() => week(change.weekStart, change), ['workWindows', 'audit']),
 		suggestions: (id) => db.request(() => suggestions(id).list),
