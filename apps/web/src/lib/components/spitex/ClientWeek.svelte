@@ -96,6 +96,7 @@
 								needs: data.needs,
 								visits: data.visits.filter((v) => v.status !== 'cancelled'),
 								focusId: flexible.id,
+								reload: () => resource.reload(true),
 							}}
 							close={() => (flexible = null)}
 						/>

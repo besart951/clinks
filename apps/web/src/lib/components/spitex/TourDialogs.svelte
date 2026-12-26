@@ -24,6 +24,7 @@
 				model.resource.data?.visits.filter((v) => v.partyId === partyId && v.status !== 'cancelled') ?? actions.editing,
 			needs: model.resource.data?.needs.filter((n) => n.partyId === partyId) ?? [],
 			name: client?.name,
+			reload: () => model.resource.reload(true),
 		}}
 		close={() => (actions.editing = null)}
 	/>
