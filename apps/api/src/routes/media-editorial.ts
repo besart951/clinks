@@ -1,3 +1,4 @@
+import { playbackFile } from '@clinks/contracts/media-playback';
 import { z } from 'zod';
 import {
 	editorialIndex,
@@ -11,6 +12,7 @@ import { mediaScopeParam } from '@clinks/contracts/media-settings';
 import { route, body, json, type RouteDeps, type Router } from './helpers.ts';
 import { changeEditorial } from '../services/media/editorial.ts';
 import {
+	previewSource,
 	readEditorialIndex,
 	editorialScope,
 	withdrawalImpact,
@@ -22,6 +24,31 @@ export function registerMediaEditorial(me: Router, { services, caller }: RouteDe
 	const item = root + '/{kind}/{id}';
 	const tags = ['media'];
 	const params = mediaScopeParam.extend({ kind: editorialKind, id: z.uuidv7() });
+	me.openapi(
+		route(
+			{
+				method: 'get',
+				path: root + '/preview/{id}/{file}',
+				tags,
+				request: {
+					params: mediaScopeParam.extend({
+						id: z.uuidv7(),
+						file: playbackFile.refine((f) => f.endsWith('.ts') || f.endsWith('.m3u8')),
+					}),
+				},
+				responses: { 200: { description: 'Editorial HLS preview' } },
+			},
+			true,
+		),
+		async (c) => {
+			const { scope, id, file } = c.req.valid('param');
+			const bytes = await previewSource(services, c.var.claims, scope, id, file);
+			return c.body(bytes, 200, {
+				'Cache-Control': 'private, no-store',
+				'Content-Type': file.endsWith('.ts') ? 'video/mp2t' : 'application/vnd.apple.mpegurl',
+			});
+		},
+	);
 	const responses = { 200: json(editorialRecord) };
 	me.openapi(route({ method: 'get', path: item, tags, request: { params }, responses }, true), async (c) => {
 		const { scope, kind, id } = c.req.valid('param');

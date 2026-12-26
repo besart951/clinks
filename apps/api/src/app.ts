@@ -9,6 +9,7 @@ import { registerMediaRoutes } from './routes/media.ts';
 import { registerMediaEditorial } from './routes/media-editorial.ts';
 import { registerMediaSettingsRoutes } from './routes/media-settings.ts';
 import { registerOrderNoticeRoutes } from './routes/order-notices.ts';
+import { registerTourRoutes } from './routes/tour.ts';
 import { registerSuggestionRoutes } from './routes/spitex-suggestions.ts';
 import { registerCapacityRoutes } from './routes/spitex-capacity.ts';
 import { registerReserveRoutes } from './routes/spitex-reserve.ts';
@@ -182,6 +183,7 @@ export function createApp({ services, config }: AppOptions) {
 	registerOrderNoticeRoutes(me, deps);
 	registerCapacityRoutes(me, deps);
 	registerSuggestionRoutes(me, deps);
+	registerTourRoutes(me, deps);
 	registerMediaRoutes(me, deps);
 	registerMediaOfferRoutes(app, me, deps);
 	registerMediaOrders(app, deps);

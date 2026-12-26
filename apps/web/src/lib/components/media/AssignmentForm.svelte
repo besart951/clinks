@@ -19,7 +19,7 @@
 		onclose,
 		onsaved,
 	}: {
-		desk: PlanDesk;
+		desk: PlanDesk & { version?: string };
 		recipient: string;
 		recipientName: string;
 		scope: MediaScope;
@@ -35,7 +35,11 @@
 		showNote = $state(untrack(() => !!replaces?.instruction));
 	let note = $state<HTMLTextAreaElement | null>(null);
 	let targets = $state<PlanDesk['options']>(
-		untrack(() => replaces?.targets.filter((t) => desk.options.some((o) => o.id === t.id)) ?? []),
+		untrack(
+			() =>
+				replaces?.targets.filter((t) => desk.options.some((o) => o.id === t.id)) ??
+				desk.options.filter((o) => o.id === desk.version),
+		),
 	);
 	let busy = $state(false),
 		error = $state(''),
@@ -106,104 +110,111 @@
 	}
 </script>
 
-<Dialog.Root
-	open
-	onOpenChange={(open) => {
-		if (!open && !busy) onclose();
-	}}
->
-	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="grid-rows-[auto_minmax(0,1fr)] gap-0 p-0 sm:max-w-lg">
-		<Dialog.Header class="ps-4 pt-4 pe-12 pb-2">
-			<Dialog.Title>{t(replaces ? 'replace' : 'assign')}</Dialog.Title><Dialog.Description>
-				{recipientName}
-			</Dialog.Description>
-		</Dialog.Header>
-		<form
-			class="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto]"
-			onsubmit={(e) => {
-				e.preventDefault();
-				void submit();
-			}}
+{#snippet fields()}<form
+		aria-label={t(replaces ? 'replace' : 'assign')}
+		class="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto]"
+		onsubmit={(e) => {
+			e.preventDefault();
+			void submit();
+		}}
+	>
+		<div class="grid min-w-0 content-start gap-4 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
+			<SearchPicker
+				value=""
+				options={candidates}
+				label={t('pick')}
+				placeholder={t('pick')}
+				onchange={(id) => {
+					const o = desk.options.find((o) => o.id === id);
+					if (o && !targets.some((t) => t.id === id)) targets = [...targets, o];
+				}}
+			/>
+			{#if targets.length}<ol class="grid gap-2">
+					{#each targets as item, i (item.id)}<li class="grid min-w-0 gap-1 rounded-md border p-2">
+							<span class="break-words">{i + 1}. {item.title}</span>
+							<div class="flex flex-wrap gap-1">
+								<Button type="button" size="sm" variant="ghost" disabled={!i} onclick={() => shift(i, -1)}>
+									{t('up')}
+								</Button><Button
+									type="button"
+									size="sm"
+									variant="ghost"
+									disabled={i === targets.length - 1}
+									onclick={() => shift(i, 1)}
+								>
+									{t('down')}
+								</Button><Button
+									type="button"
+									size="sm"
+									variant="ghost"
+									onclick={() => (targets = targets.filter((t) => t.id !== item.id))}
+								>
+									{t('remove')}
+								</Button>
+							</div>
+						</li>{/each}
+				</ol>
+				<div class="grid min-w-0 gap-3 sm:grid-cols-2">
+					<label>{t('start')}<Input type="date" required min={desk.today} bind:value={starts} /></label><label>
+						{t('through')}<Input
+							type="date"
+							required
+							min={starts ? addDays(starts, desk.minDays - 1) : undefined}
+							max={starts ? addDays(starts, desk.maxDays - 1) : undefined}
+							bind:value={through}
+						/>
+					</label>
+				</div>
+				{#if showNote}<label>
+						{t('instruction')}<Textarea
+							bind:ref={note}
+							class="max-h-[min(12rem,25vh)] scroll-my-3"
+							{@attach keepNoteVisible}
+							rows={3}
+							maxlength={4000}
+							bind:value={instruction}
+						/>
+					</label>{:else}<Button type="button" variant="outline" onclick={addInstruction}>
+						{t('add_instruction')}
+					</Button>{/if}
+				<p class="text-muted-foreground text-sm" aria-live="polite">
+					{workspace.t(targets.length === 1 ? 'ui.ws.media_plan.preview_one' : 'ui.ws.media_plan.preview', {
+						name: recipientName,
+						count: targets.length,
+						until: workspace.i18n.date(through),
+					})}
+				</p>
+			{/if}
+			{#if error}<p role="alert" {@attach (message) => message.scrollIntoView({ block: 'nearest' })}>{error}</p>{/if}
+		</div>
+		<div class="flex flex-wrap justify-end gap-2 border-t p-4">
+			<Button type="button" variant="outline" disabled={busy} onclick={onclose}>
+				{workspace.t('ui.ws.cancel')}
+			</Button><Button
+				type="submit"
+				disabled={busy || !targets.length || duration < desk.minDays || duration > desk.maxDays}
+			>
+				{t('confirm')}
+			</Button>
+		</div>
+	</form>{/snippet}
+{#if desk.version}<h3 class="text-sm font-semibold wrap-anywhere">{recipientName}</h3>
+	{@render fields()}{:else}<Dialog.Root
+		open
+		onOpenChange={(open) => {
+			if (!open && !busy) onclose();
+		}}
+	>
+		<Dialog.Content
+			closeLabel={workspace.t('ui.ws.close')}
+			class="grid-rows-[auto_minmax(0,1fr)] gap-0 p-0 sm:max-w-lg"
 		>
-			<div class="grid min-w-0 content-start gap-4 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
-				<SearchPicker
-					value=""
-					options={candidates}
-					label={t('pick')}
-					placeholder={t('pick')}
-					onchange={(id) => {
-						const o = desk.options.find((o) => o.id === id);
-						if (o && !targets.some((t) => t.id === id)) targets = [...targets, o];
-					}}
-				/>
-				{#if targets.length}<ol class="grid gap-2">
-						{#each targets as item, i (item.id)}<li class="grid min-w-0 gap-1 rounded-md border p-2">
-								<span class="break-words">{i + 1}. {item.title}</span>
-								<div class="flex flex-wrap gap-1">
-									<Button type="button" size="sm" variant="ghost" disabled={!i} onclick={() => shift(i, -1)}>
-										{t('up')}
-									</Button><Button
-										type="button"
-										size="sm"
-										variant="ghost"
-										disabled={i === targets.length - 1}
-										onclick={() => shift(i, 1)}
-									>
-										{t('down')}
-									</Button><Button
-										type="button"
-										size="sm"
-										variant="ghost"
-										onclick={() => (targets = targets.filter((t) => t.id !== item.id))}
-									>
-										{t('remove')}
-									</Button>
-								</div>
-							</li>{/each}
-					</ol>
-					<div class="grid min-w-0 gap-3 sm:grid-cols-2">
-						<label>{t('start')}<Input type="date" required min={desk.today} bind:value={starts} /></label><label>
-							{t('through')}<Input
-								type="date"
-								required
-								min={starts ? addDays(starts, desk.minDays - 1) : undefined}
-								max={starts ? addDays(starts, desk.maxDays - 1) : undefined}
-								bind:value={through}
-							/>
-						</label>
-					</div>
-					{#if showNote}<label>
-							{t('instruction')}<Textarea
-								bind:ref={note}
-								class="max-h-[min(12rem,25vh)] scroll-my-3"
-								{@attach keepNoteVisible}
-								rows={3}
-								maxlength={4000}
-								bind:value={instruction}
-							/>
-						</label>{:else}<Button type="button" variant="outline" onclick={addInstruction}>
-							{t('add_instruction')}
-						</Button>{/if}
-					<p class="text-muted-foreground text-sm" aria-live="polite">
-						{workspace.t(targets.length === 1 ? 'ui.ws.media_plan.preview_one' : 'ui.ws.media_plan.preview', {
-							name: recipientName,
-							count: targets.length,
-							until: workspace.i18n.date(through),
-						})}
-					</p>
-				{/if}
-				{#if error}<p role="alert" {@attach (message) => message.scrollIntoView({ block: 'nearest' })}>{error}</p>{/if}
-			</div>
-			<Dialog.Footer class="mx-0 mb-0">
-				<Button type="button" variant="outline" disabled={busy} onclick={onclose}>
-					{workspace.t('ui.ws.cancel')}
-				</Button><Button
-					type="submit"
-					disabled={busy || !targets.length || duration < desk.minDays || duration > desk.maxDays}
-				>
-					{t('confirm')}
-				</Button>
-			</Dialog.Footer>
-		</form>
-	</Dialog.Content>
-</Dialog.Root>
+			<Dialog.Header class="ps-4 pt-4 pe-12 pb-2">
+				<Dialog.Title>{t(replaces ? 'replace' : 'assign')}</Dialog.Title><Dialog.Description>
+					{recipientName}
+				</Dialog.Description>
+			</Dialog.Header>
+			{@render fields()}
+		</Dialog.Content>
+	</Dialog.Root>
+{/if}

@@ -193,6 +193,10 @@ export async function startApi(
 		dns,
 		/** What signs the links in mails, for a test that needs a link without sending the mail. */
 		services: { secrets: services.secrets },
+		checkWeeklyPlans: async (now: Date) => {
+			const { checkWeeklyPlans } = await import('../../src/services/weekly-treatments.ts');
+			return checkWeeklyPlans({ ...services, now: () => now });
+		},
 		processMediaPayments: async () => {
 			const { processMediaPayments } = await import('../../src/services/media/payment-reconcile.ts');
 			await processMediaPayments(services);

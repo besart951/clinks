@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { viewerContext } from './media-viewer.ts';
-export const playbackClip = z.object({ versionId: z.uuid(), playlistVersionId: z.uuid().optional() });
+export const playbackClip = z.object({
+	trainingId: z.uuidv7().optional(),
+	versionId: z.uuid(),
+	playlistVersionId: z.uuid().optional(),
+});
 export const playbackFile = z
 	.string()
 	.regex(/^(?:index\.m3u8|(?:low|high)(?:\.m3u8|-\d{5}\.ts)|poster\.jpg|captions\.vtt)$/u);

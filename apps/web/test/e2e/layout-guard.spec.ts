@@ -216,11 +216,51 @@ const areas: Area[] = [
 			missingService,
 			workWindows,
 			{
+				name: '/spitex › client week',
+				async open(tab) {
+					await goto(tab, '/spitex');
+					await tab
+						.getByRole('button', { name: /^Wochenplan von .+ bearbeiten$/ })
+						.first()
+						.click();
+					const sheet = tab.getByRole('dialog', { name: /Wochenplan/ });
+					await expect(sheet.getByRole('button', { name: /Einsatz hinzufügen/ })).toHaveCount(7);
+				},
+			},
+			{
 				name: '/spitex › suggested staff for an open visit',
 				async open(tab) {
 					const { dialog } = await suggestionFixture(tab);
 					await expect(dialog.getByRole('radio')).toHaveCount(2);
 					await dialog.getByRole('radio').last().check();
+				},
+			},
+			{
+				name: '/spitex › edit a treatment schedule',
+				async open(tab) {
+					await tab.keyboard.press('Escape');
+					await tab
+						.getByRole('button', { name: /Behandlungsplan von/ })
+						.first()
+						.click();
+					const sheet = tab.getByRole('dialog', { name: /Behandlungsplan/ });
+					await sheet.getByText('Als Serie kopieren').first().click();
+					await expect(sheet.getByRole('button', { name: 'So', exact: true }).last()).toBeVisible();
+				},
+			},
+			{
+				name: '/spitex › assign a visit',
+				async open(tab) {
+					await tab.keyboard.press('Escape');
+					await tab.getByRole('button', { name: 'Verwerfen', exact: true }).click();
+					await tab
+						.getByRole('button', { name: /zuweisen an$/ })
+						.first()
+						.click();
+					const sheet = tab.getByRole('dialog', { name: 'Zuweisen' });
+					await sheet.getByRole('combobox').click();
+					await tab.getByRole('option', { name: /Fatma/ }).click();
+					await expect(sheet.getByRole('status')).toBeVisible();
 				},
 			},
 		],

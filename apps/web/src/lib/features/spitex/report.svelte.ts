@@ -121,8 +121,8 @@ export class SpitexReportBuilder {
 			return [
 				{ date: toCalendarDate(visit.start) },
 				this.#workspace.i18n.format(toCalendarDate(visit.start), { weekday: 'short' }),
-				{ time: this.#time(visit.start) },
-				{ time: this.#time(visit.end) },
+				visit.durationOnly && !visit.assigneeId ? '' : { time: this.#time(visit.start) },
+				visit.durationOnly && !visit.assigneeId ? '' : { time: this.#time(visit.end) },
 				minutesBetween(visit.start, visit.end),
 				label(visit.assigneeId),
 				client ? client.displayName : '',
@@ -232,7 +232,7 @@ export class SpitexReportBuilder {
 						.filter((visit) => visit.assigneeId === row.id && toCalendarDate(visit.start) === day)
 						.map((visit) => {
 							const client = this.#clientOf(visit, data);
-							return `${this.#time(visit.start)} ${client ? client.displayName : visit.title}`;
+							return `${visit.durationOnly && !visit.assigneeId ? t('ui.ws.tour.flex') : this.#time(visit.start)} ${client ? client.displayName : visit.title}`;
 						})
 						.join('\n'),
 				),
@@ -261,7 +261,9 @@ export class SpitexReportBuilder {
 					// Clients wait for the arrival window, not for the minute the visit is planned.
 					visit.arrivalWindow
 						? t('ui.ws.spitex.report.between', { from: visit.arrivalWindow.from, to: visit.arrivalWindow.to })
-						: this.#time(visit.start),
+						: visit.durationOnly && !visit.assigneeId
+							? t('ui.ws.tour.flex')
+							: this.#time(visit.start),
 					// The first name is enough for the client; an open visit says it is not assigned yet.
 					visit.assigneeId ? (this.#personName(visit, data).split(' ')[0] ?? '') : t('ui.ws.spitex.report.open'),
 					this.#service(visit),

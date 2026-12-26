@@ -436,3 +436,108 @@ it('generates open visits once per period in tenant time and preserves a moved v
 	const staff = await member('need-staff@example.ch', ['spitex.own.read']);
 	assert.equal((await write(staff.token, [put])).status, 403);
 });
+
+it('applies an approved weekday change and recurring assignment only to matching visits and periods', async () => {
+	const id = uuid(),
+		partyId = uuid(),
+		tenantId = admin.tenantId;
+	await api.owner
+		.insertInto('parties')
+		.values({ id: partyId, tenantId, kind: 'person', displayName: 'Wochenplan' })
+		.execute();
+	const base = {
+		party_id: partyId,
+		title: 'Pflege',
+		notes: '',
+		starts_on: '2032-01-05',
+		ends_on: '2032-01-16',
+		weekdays: [1, 2],
+		start_time: '08:00',
+		duration_minutes: 30,
+	};
+	const upload = (op: string, data: object) => write(admin.token, [{ op, id, table: 'spitex_visit_needs', data }]);
+	assert.equal((await upload('PUT', base)).status, 200);
+	const load = () =>
+		api.owner.selectFrom('appointments').selectAll().where('seriesId', '=', id).orderBy('startsAt').execute();
+	const initial = await load();
+	assert.equal(initial.length, 4);
+	assert.equal(initial[1].visitOrigin?.date, '2032-01-06');
+	const edit = {
+		kind: 'edit',
+		from: '2032-01-06',
+		days: [2],
+		title: 'Morgenpflege',
+		startTime: '09:15',
+		durationMinutes: 45,
+		arrivalWindow: { from: '08:00', to: '10:00' },
+		service: 'basic_care',
+	};
+	const post = (body: object, token = admin.token) =>
+		api.client().call('POST', '/spitex/needs/' + id + '/rules', { body, token });
+	const choices = (rows: typeof initial) => rows.map((v) => ({ id: v.id, revision: v.revision, include: true }));
+	const change = { action: edit, revision: 1, visits: choices([initial[1], initial[3]]) };
+	const noRights = await member('week-read@example.ch', ['spitex.read', 'calendar.read', 'calendar.write']);
+	assert.equal((await post(change, noRights.token)).status, 403);
+	const foreign = await api.administrator('other-week@example.ch', 'Andere Praxis');
+	assert.equal((await post(change, foreign.token)).status, 404);
+	await api.owner
+		.updateTable('appointments')
+		.set({ revision: 2, title: 'Ausnahme' })
+		.where('id', '=', initial[3].id)
+		.execute();
+	assert.equal((await post(change)).status, 409);
+	change.visits[1].revision = 2;
+	change.visits[1].include = false;
+	const edited = await post(change);
+	assert.equal(edited.status, 200, JSON.stringify(edited.body));
+	assert.deepEqual(edited.body, { changed: 1, conflicts: 0 });
+	const visits = await load();
+	assert.deepEqual(
+		visits.map((v) => v.title),
+		['Pflege', 'Morgenpflege', 'Pflege', 'Ausnahme'],
+	);
+	assert.equal(visits[1].startsAt.toISOString(), '2032-01-06T08:15:00.000Z');
+	assert.equal(visits[1].service, 'basic_care');
+	const worker = await member('repeat-worker@example.ch', ['spitex.own.read']);
+	for (const weekStart of ['2032-01-05', '2032-01-19', '2032-02-16']) {
+		const shift = await api.client().call('PUT', '/spitex/capacity', {
+			token: admin.token,
+			body: {
+				userId: worker.id,
+				weekStart,
+				revision: 0,
+				windows: [{ weekday: 2, startMinute: 420, endMinute: 720 }],
+			},
+		});
+		assert.equal(shift.status, 200, JSON.stringify(shift.body));
+	}
+	const schedule = { kind: 'assign', unit: 'weeks', interval: 2, from: '2032-01-06', until: null, userId: worker.id };
+	const assign = { revision: 2, action: schedule, visits: choices([visits[1]]) };
+	assert.equal((await post({ ...assign, action: { ...schedule, userId: uuid() } })).status, 403);
+	const result = await post(assign);
+	assert.equal(result.status, 200, JSON.stringify(result.body));
+	assert.deepEqual(result.body, { changed: 1, conflicts: 0 });
+	const extend = await upload('PATCH', { starts_on: '2032-01-19', ends_on: '2032-02-03' });
+	assert.equal(extend.status, 200, JSON.stringify(extend.body));
+	const extended = await load();
+	assert.deepEqual(
+		extended.filter((v) => v.assigneeId === worker.id).map((v) => v.visitOrigin?.date),
+		['2032-01-06', '2032-01-20'],
+	);
+	assert.equal(extended.at(-1)?.visitOrigin?.conflict, true);
+	assert.equal(extended.at(-1)?.assigneeId, null);
+	assert.equal(extended.at(-1)?.title, 'Morgenpflege');
+	const need = await api.owner
+		.selectFrom('spitex_visit_needs')
+		.selectAll()
+		.where('id', '=', id)
+		.executeTakeFirstOrThrow();
+	const stop = await post({
+		revision: need.revision,
+		action: { kind: 'revoke', ruleId: need.visitRules?.assignments[0].id },
+		visits: [],
+	});
+	assert.equal(stop.status, 200, JSON.stringify(stop.body));
+	assert.equal((await upload('PATCH', { starts_on: '2032-02-16', ends_on: '2032-02-17' })).status, 200);
+	assert.equal((await load()).at(-1)?.assigneeId, null);
+}, 30000);
