@@ -58,8 +58,8 @@
 	}
 </script>
 
-<form class="grid gap-4" onsubmit={submit}>
-	<div class="grid grid-cols-1 items-end gap-3 min-[420px]:grid-cols-2">
+<form class="@container grid gap-4" onsubmit={submit}>
+	<div class="grid grid-cols-1 items-end gap-3 @min-[16rem]:grid-cols-2">
 		<FormField id="{uid}-entry" label={workspace.t('ui.ws.vacation.entry')}>
 			<Input id="{uid}-entry" type="date" bind:value={employment.from} />
 		</FormField>
@@ -74,7 +74,7 @@
 		</FormField>
 		{#if transfer}<button
 				type="button"
-				class="text-primary min-[420px]:col-span-2 text-start text-sm hover:underline"
+				class="text-primary @min-[16rem]:col-span-2 text-start text-sm hover:underline"
 				onclick={() => (carryDays = String(transfer?.days ?? 0))}
 			>
 				{workspace.t('ui.ws.vacation.transfer', { year: transfer.year, days: workspace.i18n.number(transfer.days) })}
@@ -85,7 +85,7 @@
 		<FormField id="{uid}-start" label={workspace.t('ui.ws.time.acc_form_start')}>
 			<Input id="{uid}-start" type="date" aria-describedby="{uid}-start-hint" bind:value={startsOn} />
 		</FormField>
-		<p id="{uid}-start-hint" class="text-muted-foreground min-[420px]:col-start-2 -mt-1.5 text-xs">
+		<p id="{uid}-start-hint" class="text-muted-foreground @min-[16rem]:col-start-2 -mt-1.5 text-xs">
 			{workspace.t('ui.ws.time.acc_form_start_hint')}
 		</p>
 	</div>
