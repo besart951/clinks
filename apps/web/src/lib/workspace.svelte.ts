@@ -30,6 +30,8 @@ export interface RunOptions {
 	success?: string;
 	successParams?: TranslationParams;
 	undo?: () => Promise<unknown>;
+	/** A sheet can show the localized failure beside its controls instead of covering them with a toast. */
+	onError?: (message: string) => void;
 }
 
 /** Starts the workspace on the backend this build talks to. */
@@ -187,7 +189,8 @@ export class Workspace {
 			}
 			return result;
 		} catch (error) {
-			toast.error(this.message(error));
+			if (options.onError) options.onError(this.message(error));
+			else toast.error(this.message(error));
 			return null;
 		}
 	}

@@ -286,6 +286,7 @@ export const syncedTables = {
 		write: 'calendar.write',
 		audit: 'appointment',
 		columns: [
+			{ column: 'visit_origin', field: 'visitOrigin', type: 'json', optional: true, nullable: true, serverSet: true },
 			{ column: 'reserve_state', field: 'reserveState', type: 'text', nullable: true, optional: true, serverSet: true },
 			{ column: 'booking_source', field: 'bookingSource', type: 'text', serverSet: true },
 			{
@@ -315,6 +316,15 @@ export const syncedTables = {
 			text('notes', 'notes'),
 			{ column: 'series_id', field: 'seriesId', type: 'uuid', nullable: true },
 			text('service', 'service', true),
+			{
+				column: 'preferred_times',
+				field: 'preferredTimes',
+				type: 'json',
+				nullable: true,
+				optional: true,
+				serverSet: true,
+			},
+			{ column: 'duration_only', field: 'durationOnly', type: 'boolean', optional: true, serverSet: true },
 			{ column: 'arrival_window', field: 'arrivalWindow', type: 'json', nullable: true },
 			{ column: 'billed_invoice_id', field: 'billedInvoiceId', type: 'uuid', nullable: true, references: 'invoices' },
 			{ column: 'reminded_at', field: 'remindedAt', type: 'timestamp', nullable: true, serverSet: true },
@@ -752,6 +762,8 @@ export const syncedTables = {
 		audit: 'plan',
 		columns: [
 			{ column: 'party_id', field: 'partyId', type: 'uuid', references: 'parties' },
+			{ column: 'service', field: 'service', type: 'text', optional: true, nullable: true },
+			{ column: 'retired', field: 'retired', type: 'boolean', optional: true, serverSet: true },
 			text('title', 'title'),
 			text('notes', 'notes'),
 			{ column: 'starts_on', field: 'startsOn', type: 'date' },
@@ -759,8 +771,11 @@ export const syncedTables = {
 			{ column: 'weekdays', field: 'weekdays', type: 'json' },
 			{ column: 'interval_days', field: 'intervalDays', type: 'integer', nullable: true },
 			{ column: 'interval_weeks', field: 'intervalWeeks', type: 'integer', nullable: true },
+			{ column: 'weekly_plan', field: 'weeklyPlan', type: 'json', optional: true, nullable: true, serverSet: true },
+			{ column: 'visit_rules', field: 'visitRules', type: 'json', optional: true, nullable: true, serverSet: true },
 			text('start_time', 'startTime'),
 			{ column: 'duration_minutes', field: 'durationMinutes', type: 'integer' },
+			{ column: 'duration_only', field: 'durationOnly', type: 'boolean', optional: true, serverSet: true },
 			{ column: 'arrival_window', field: 'arrivalWindow', type: 'json', nullable: true },
 		],
 	},
@@ -802,7 +817,7 @@ export const serverColumns = [
 /** Columns only the server keeps: they are neither uploaded nor part of the client schema. */
 export const serverOnlyColumns: { readonly [table in SyncedTableName]?: readonly string[] } = {
 	// Set by triggers from the week's release; sync streams and row-level security read it.
-	appointments: ['published', 'booking_meta'],
+	appointments: ['published', 'booking_meta', 'plan_withdrawn'],
 	// Discriminator enforced against `parties.kind` via Composite FK `(tenant_id, party_id, kind)`.
 	party_people: ['kind'],
 	party_organizations: ['kind'],

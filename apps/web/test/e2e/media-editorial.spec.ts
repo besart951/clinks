@@ -28,6 +28,7 @@ test(
 				.first()
 				.click();
 		}
+		await page.getByRole('button', { name: 'Videos verwalten' }).click();
 		await pick('Verarbeitetes Video wählen', 'Beweglichkeit');
 		// In a low window the action bar sticks to the bottom edge, where the toasts appear. They (here the category
 		// confirmations, if they still show) rise above it instead of covering «Speichern».
@@ -83,18 +84,24 @@ test(
 		await title.fill('Zweite Anleitung');
 		await save();
 		await publish();
-		await page.getByRole('button', { name: 'Playlist erstellen' }).click();
-		await title.fill('Übungsfolge');
+		await page.getByRole('button', { name: 'Playlists', exact: false }).first().click();
+		await page.getByRole('button', { name: 'Neue Playlist' }).click();
+		const playlist = page.locator('#playlist-title');
+		await expect(playlist).toBeFocused();
+		await playlist.fill('Übungsfolge');
+		await page.getByRole('button', { name: 'Playlist anlegen' }).click();
+		await page.locator('summary', { hasText: 'Angaben und Zugriff' }).click();
 		await pick('Kategorien', 'Bewegungsprogramm 08');
 		await expect(page.getByRole('button', { name: /Bewegungsprogramm 08.* entfernen/ })).toBeVisible();
 		await page.getByRole('button', { name: 'Körperregion ergänzen' }).click();
 		await page.getByLabel('Körperregion', { exact: true }).fill('Schulter');
 		await page.keyboard.press('Enter');
 		await expect(page.getByRole('button', { name: 'Körperregion ändern: Schulter' })).toBeVisible();
-		await page.getByRole('button', { name: 'Videofassung hinzufügen' }).click();
-		await pick('Videofassung hinzufügen', longTitle);
-		await pick('Videofassung hinzufügen', 'Zweite Anleitung');
-		const list = page.locator('form ol').first(),
+		await page.locator('summary', { hasText: 'Angaben und Zugriff' }).click();
+		await pick('Video zur Playlist hinzufügen', longTitle);
+		await page.getByRole('button', { name: 'Übung hinzufügen', exact: true }).click();
+		await pick('Video zur Playlist hinzufügen', 'Zweite Anleitung');
+		const list = page.locator('ol').first(),
 			rows = list.getByRole('listitem');
 		const grip = (row: number) => rows.nth(row).getByRole('button', { name: / verschieben$/ });
 		await grip(0).focus();
@@ -111,10 +118,11 @@ test(
 			[844, 390],
 		]) {
 			await page.setViewportSize({ width, height });
-			await expect(title).toBeVisible();
+			await expect(playlist).toBeVisible();
 			expect(
 				await page
 					.locator('form')
+					.first()
 					.evaluate((e) => e.getBoundingClientRect().right <= innerWidth + 1 && e.scrollWidth <= e.clientWidth + 1),
 			).toBe(true);
 			await page.screenshot({ path: test.info().outputPath('playlist-' + width + '.png') });
@@ -129,13 +137,15 @@ test(
 		await page.mouse.move(from.x + from.width / 2, target.y + target.height - 4, { steps: 8 });
 		await page.mouse.up();
 		await expect(rows.first()).toContainText(longTitle);
-		await rows.first().getByLabel('Pause danach (Sekunden)').fill('15');
-		await save();
-		await publish();
+		await rows.first().locator('button[aria-current]').click();
+		await page.locator('#exercise-pauseSeconds').fill('15');
+		await page.locator('#exercise-pauseSeconds').blur();
+		await page.getByRole('button', { name: 'Änderungen veröffentlichen' }).click();
+		await expect(page.getByRole('status').filter({ hasText: 'Veröffentlicht' }).first()).toBeVisible();
 		await page.reload();
-		await page.getByRole('button', { name: /Übungsfolge/ }).click();
 		await expect(rows.first()).toContainText(longTitle);
-		await expect(rows.first().getByLabel('Pause danach (Sekunden)')).toHaveValue('15');
+		await expect(rows.first()).toContainText('15s');
+		await page.locator('summary', { hasText: 'Angaben und Zugriff' }).click();
 		const block = page.getByRole('button', { name: 'Fachlich sperren' });
 		const dialog = page.getByRole('dialog', { name: 'Alle Fassungen sperren' });
 		const confirm = dialog.getByRole('button', { name: 'Alle Fassungen sperren' });
@@ -154,7 +164,7 @@ test(
 		await block.press('Enter');
 		await expect(confirm).toBeEnabled();
 		await confirm.tap();
-		await expect(page.getByText('Fachlich gesperrt', { exact: true })).toBeVisible();
+		await expect(page.getByText('Fachlich gesperrt', { exact: true }).first()).toBeVisible();
 	},
 );
 
@@ -173,6 +183,6 @@ test(
 		await expect(page).toHaveURL(/#\/media\/physio\/offers$/);
 		await page.getByRole('link', { name: 'Inhalte', exact: true }).click();
 		await expect(page).toHaveURL(/#\/media\/physio$/);
-		await expect(page.getByText('Wähle ein Video oder eine Playlist', { exact: false })).toBeVisible();
+		await expect(page.getByText('Benenne deine Playlist', { exact: false })).toBeVisible();
 	},
 );

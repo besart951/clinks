@@ -7,7 +7,7 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { addDays } from '@clinks/domain/dates';
 	import { newId } from '@clinks/domain/ids';
-	import type { ChangePlan, PlanDesk, PlanView } from '@clinks/contracts/media-assignments';
+	import type { PlanDesk, PlanView } from '@clinks/contracts/media-assignments';
 	import type { MediaScope } from '@clinks/domain/media';
 	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
 	import { href, routeQuery } from '#lib/navigation';
@@ -16,7 +16,8 @@
 	import AssignmentForm from './AssignmentForm.svelte';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
-	let { scope, recipient, name }: { scope: MediaScope; recipient: string; name: string } = $props();
+	let { scope, recipient, name, version }: { version?: string; scope: MediaScope; recipient: string; name: string } =
+		$props();
 	const workspace = useWorkspace(),
 		t = (k: string) => workspace.t('ui.ws.media_plan.' + k);
 	let desk = $state<PlanDesk | null>(null),
@@ -43,6 +44,8 @@
 	}
 	async function refresh() {
 		desk = await workspace.mediaAssignments.desk(scope, recipient);
+		if (version && !desk.enabled) error = workspace.t('ui.ws.studio.disabled');
+		else if (version && !desk.options.some((o) => o.id === version)) error = workspace.t('ui.ws.studio.missing');
 		email = desk.addresses[0] ?? '';
 	}
 	async function act(work: () => Promise<void>) {
@@ -68,7 +71,7 @@
 		replaces = plan;
 		form = true;
 	}
-	async function perform(p: PlanView, action: ChangePlan['action'], through?: string) {
+	async function perform(p: PlanView, action: 'extend' | 'revoke' | 'resend', through?: string) {
 		await act(async () => {
 			const base = { action, revision: p.revision, through },
 				operationId = commandId([p.id, base]);
@@ -99,7 +102,7 @@
 			</h2>
 			{#if desk?.verified && desk.enabled}<Button
 					size="sm"
-					disabled={busy || !desk.options.length}
+					disabled={busy || !desk.options.length || (!!version && !desk.options.some((o) => o.id === version))}
 					onclick={() => start()}
 				>
 					{t('assign')}
@@ -192,7 +195,7 @@
 						{/if}{/if}
 				</article>{/each}
 			{#if form}<AssignmentForm
-					{desk}
+					desk={{ ...desk, version }}
 					{recipient}
 					recipientName={name}
 					{scope}
