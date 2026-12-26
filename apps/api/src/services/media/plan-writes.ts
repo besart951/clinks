@@ -128,6 +128,62 @@ async function change(
 		tx,
 	);
 }
+async function replacePlaylist(
+	tx: Tx,
+	a: GrantActor,
+	viewerId: string,
+	planId: string,
+	input: Extract<ChangePlan, { action: 'updatePlaylist' }>,
+	now: Date,
+) {
+	if (a.scope !== 'physio' || !(await readLibrarySettings(tx, a.tenantId, a.scope)).personalAssignments)
+		throw forbidden();
+	const {
+		rows: [item],
+	} = await sql<{ id: string; grantId: string; revision: number; startsAt: Date; endsAt: Date }>`
+ SELECT i.id,g.id grant_id,g.revision,g.starts_at,g.ends_at
+ FROM auth.media_plan_items i JOIN auth.media_plans p ON p.id=i.plan_id
+ JOIN auth.media_grants g ON g.id=i.grant_id
+ JOIN media_playlist_versions old ON old.id=g.playlist_version_id
+ JOIN media_playlists l ON l.id=old.playlist_id
+ JOIN media_playlist_versions current ON current.id=l.current_version_id
+ WHERE p.tenant_id=${a.tenantId} AND p.scope=${a.scope} AND p.id=${planId} AND p.viewer_id=${viewerId}
+ AND p.revision=${input.revision} AND NOT p.revoked AND g.source='personal' AND g.source_id=p.id
+ AND g.viewer_id=p.viewer_id AND g.revoked_at IS NULL AND g.ends_at>${now} AND g.playlist_version_id=${input.previous}
+ AND NOT l.blocked AND current.id=${input.next} AND current.personal_eligible AND current.id<>old.id
+ AND NOT EXISTS(SELECT FROM auth.media_plan_items other JOIN auth.media_grants x ON x.id=other.grant_id WHERE other.plan_id=p.id AND x.playlist_version_id=current.id)
+ FOR UPDATE OF p,i,g,l`.execute(tx);
+	if (!item) throw conflict();
+	const actor = { ...a, actorId: null };
+	const grantId = uuid();
+	await changeMediaGrant(
+		tx,
+		actor,
+		{
+			action: 'issue',
+			operationId: uuid(),
+			grantId,
+			source: 'personal',
+			sourceId: planId,
+			viewerId,
+			target: { kind: 'playlist', id: input.next },
+			startsAt: item.startsAt.toISOString(),
+			endsAt: item.endsAt.toISOString(),
+		},
+		now,
+	);
+	await changeMediaGrant(
+		tx,
+		actor,
+		{ action: 'revoke', operationId: uuid(), grantId: item.grantId, revision: item.revision },
+		now,
+	);
+	await sql`UPDATE auth.media_plan_items SET grant_id=${grantId} WHERE id=${item.id} AND plan_id=${planId}`.execute(tx);
+	// A running workout owns its own stable positions. A legacy numeric index is ambiguous after reordering.
+	await sql`UPDATE auth.media_plans SET revision=revision+1,position_index=NULL,position_seconds=NULL WHERE id=${planId} AND viewer_id=${viewerId}`.execute(
+		tx,
+	);
+}
 export function planAdministration(s: Services) {
 	function scoped<T>(
 		claims: AccessClaims,
@@ -153,6 +209,32 @@ export function planAdministration(s: Services) {
 		});
 	}
 	return {
+		updates: (claims: AccessClaims, playlistId: string, cursor?: string) =>
+			withPermission(s.db, claims, 'physio.media.assign', async (tx, m) => {
+				await requirePermission(tx, m.tenantId, m.userId, 'physio.read');
+				return asTenantSystem(tx, m, async (db) => {
+					const { rows } = await sql<{
+						planId: string;
+						recipientId: string;
+						revision: number;
+						title: string;
+						through: string;
+						previous: string;
+						itemId: string;
+					}>`SELECT i.id item_id,p.id plan_id,v.party_id recipient_id,p.revision,p.through,old.id previous,old.details->>'title' title
+ FROM auth.media_plan_items i JOIN auth.media_plans p ON p.id=i.plan_id JOIN auth.media_viewers v ON v.id=p.viewer_id
+ JOIN auth.media_grants g ON g.id=i.grant_id JOIN media_playlist_versions old ON old.id=g.playlist_version_id
+ JOIN media_playlists l ON l.id=old.playlist_id JOIN parties party ON party.id=v.party_id
+ WHERE p.tenant_id=${m.tenantId} AND p.scope='physio' AND NOT p.revoked AND NOT l.blocked AND NOT party.archived AND g.revoked_at IS NULL
+ AND EXISTS(SELECT FROM party_roles r WHERE r.party_id=party.id AND r.role='patient')
+ AND l.id=${playlistId} AND old.id<>l.current_version_id AND g.ends_at>${s.now()}
+ AND (${cursor ?? null}::uuid IS NULL OR i.id>${cursor ?? null}::uuid) ORDER BY i.id LIMIT 51`.execute(db);
+					return {
+						items: rows.slice(0, 50).map(({ itemId: _, ...row }) => row),
+						cursor: rows.length > 50 ? rows[49]?.itemId : undefined,
+					};
+				});
+			}),
 		desk: (claims: AccessClaims, scope: MediaScope, id: string) =>
 			scoped(claims, scope, id, false, async (tx, a, r) => {
 				const {
@@ -226,7 +308,8 @@ export function planAdministration(s: Services) {
 							tx,
 						);
 					}
-				} else if (input.action === 'resend') {
+				} else if (input.action === 'updatePlaylist') await replacePlaylist(tx, a, r.viewerId, planId, input, now);
+				else if (input.action === 'resend') {
 					const { rows } =
 						await sql`SELECT id FROM auth.media_plans WHERE id=${planId} AND scope=${scope} AND viewer_id=${r.viewerId} AND revision=${input.revision} AND NOT revoked FOR UPDATE`.execute(
 							tx,
@@ -242,7 +325,8 @@ export function planAdministration(s: Services) {
 						now,
 						input.action === 'extend' ? input.through : undefined,
 					);
-				if (!('action' in input) || input.action !== 'revoke') await notify(tx, s, a, r.email);
+				if (!('action' in input) || (input.action !== 'revoke' && input.action !== 'updatePlaylist'))
+					await notify(tx, s, a, r.email);
 				await audit(
 					tx,
 					{

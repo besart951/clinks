@@ -62,6 +62,13 @@ it('keeps public catalog, free playback and listed previews independent of draft
 			publicListing: list,
 			freePlayback: free,
 			instructions: 'Inhalt ' + title,
+			translations: {
+				fr: {
+					title: list ? 'Exercice' : 'Privé',
+					instructions: 'Contenu ' + title,
+					fields: { bodyRegion: 'Confidentiel' },
+				},
+			},
 			categories: [list ? category : privateCategory],
 			trailerVersionId,
 		};
@@ -89,6 +96,8 @@ it('keeps public catalog, free playback and listed previews independent of draft
 	expect(result.body.categories).toEqual([{ id: category, name: 'Sichtbar' }]);
 	expect(result.body.languages).toEqual(['de-CH']);
 	expect(JSON.stringify(result.body)).not.toContain('Inhalt');
+	expect(JSON.stringify(result.body)).not.toMatch(/Contenu|Confidentiel|Privé/);
+	expect((await get(root + '?q=exercice')).body.items).toHaveLength(2);
 	expect(JSON.stringify(result.body)).not.toContain(internal.id);
 	expect(
 		(await get(root + '?q=Sitz&language=de-CH&category=' + category)).body.items.map((i: { id: string }) => i.id),
@@ -103,6 +112,8 @@ it('keeps public catalog, free playback and listed previews independent of draft
 	expect(storage.renditionBytes).toHaveBeenCalledWith('synthetic/' + paid.source + '/poster.jpg');
 	expect(protectedDetail.clips).toEqual([]);
 	expect(protectedDetail.instructions).toBe('');
+	expect(protectedDetail.translations.fr).toEqual({ title: 'Exercice', instructions: '' });
+	expect(protectedDetail.trailer.translations.fr.instructions).toBe('Contenu Übung Sitz');
 	expect(protectedDetail.trailer.versionId).toBe(free.id);
 	expect((await get(root + '/video/' + internal.id)).status).toBe(404);
 	expect((await get(root.replace(tenantId, other.tenantId))).status).toBe(404);
@@ -111,7 +122,15 @@ it('keeps public catalog, free playback and listed previews independent of draft
 	expect(detail.restrictedEntries).toBe(2);
 	expect(detail.durationSeconds).toBe(81);
 	expect(detail.clips).toEqual([
-		{ versionId: free.id, title: 'Übung Sitz', instructions: 'Inhalt Übung Sitz', repetitions: 2, pauseSeconds: 3 },
+		{
+			entryId: expect.any(String),
+			versionId: free.id,
+			title: 'Übung Sitz',
+			translations: { fr: { title: 'Exercice', instructions: 'Contenu Übung Sitz' } },
+			instructions: 'Inhalt Übung Sitz',
+			repetitions: 2,
+			pauseSeconds: 3,
+		},
 	]);
 	const allow = await guest.call('POST', base + '/play', { body: { versionId: free.id } });
 	expect(allow.status).toBe(200);

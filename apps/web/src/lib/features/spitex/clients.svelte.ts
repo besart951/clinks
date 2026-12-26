@@ -219,7 +219,7 @@ export class ClientFileModel {
 					loadPartyView(workspace, id),
 					workspace.api.appointments.list((row) => row.partyId === id),
 					workspace.api.spitexNotes.list((row) => row.partyId === id && row.kind === 'spitex'),
-					workspace.api.visitNeeds.list((row) => row.partyId === id),
+					workspace.api.visitNeeds.list((row) => row.partyId === id && !row.retired),
 				]);
 				return {
 					client,

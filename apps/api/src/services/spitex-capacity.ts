@@ -8,7 +8,7 @@ import { uuid } from '../crypto.ts';
 import type { AccessClaims } from '../tokens.ts';
 import { audit } from './audit.ts';
 import type { Caller, Services } from './context.ts';
-import { activeRole, type MemberScope } from './permissions.ts';
+import { activeRole, type MemberScope, type PlanningScope } from './permissions.ts';
 import { reserveStaff } from './staff-lock.ts';
 import { eligibleTeam } from './spitex-reserve.ts';
 
@@ -27,7 +27,7 @@ export async function capacityContext(tx: Tx, scope: MemberScope) {
 	return { timeZone: tenant.timeZone, write: access.write };
 }
 
-export async function capacityStaff(tx: Tx, scope: MemberScope, ids: string[]) {
+export async function capacityStaff(tx: Tx, scope: PlanningScope, ids: string[]) {
 	if (!ids.length) return [];
 	// A planning lead may have no access to personnel files. Only read the workload and active flag.
 	const facets = await asTenantSystem(tx, scope, (tx) =>
@@ -47,7 +47,7 @@ export async function capacityStaff(tx: Tx, scope: MemberScope, ids: string[]) {
 /** Just the projected week for active, assignable members. Never expose a leave reason or actual hours. */
 export async function projectWeek(
 	tx: Tx,
-	scope: MemberScope,
+	scope: PlanningScope,
 	weekStart: string,
 	members: Awaited<ReturnType<typeof capacityStaff>>,
 ) {

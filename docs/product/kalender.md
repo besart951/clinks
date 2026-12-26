@@ -13,9 +13,23 @@ Vorhaben: [#443](https://github.com/besart951/clinks/issues/443).
   Aufgaben-Board ohne Zeitraum).
 - **Filter als Chips**: Termine · Aufgaben, Nur meine, Terminarten, Personen, auf dem Board «Abgesagte». Auf dem
   Board wählen die Typ-Chips einen Typ.
-- **Ankunftsfenster als Orientierung**: Beim Ziehen eines Einsatzes zeigt das Raster das Ankunftsfenster der
-  Klientin. Der Einsatz landet dort, wo er losgelassen wird; liegt er ausserhalb, sagen das die Vorschau (amber, mit
-  «ausserhalb») und danach die Meldung. «Zuweisen» und «Automatisch einteilen» schlagen zuerst Zeiten im Fenster vor.
+- **Wochenplanung** im Tourenplan. Der Stift auf der Klientenkarte zeigt Montag bis Sonntag mit der Anzahl Einsätze je Tag.
+  Im gewählten Tag lassen sich mehrere Einsätze mit Tätigkeit, Leistung, Notizen und Dauer erfassen. Wunschbeginn und
+  Wunschende sind freiwillig. Eine Änderung gilt wahlweise für einen Einsatz, für die restliche Woche bis Sonntag oder
+  ab dem gewählten Tag für die Serie. Die Vorschau zählt auch geschützte Termine. Zugewiesene, einzeln geänderte,
+  abgerechnete und erledigte Einsätze bleiben bei Serienänderungen bestehen. Kontaktdaten sind über «Weitere Aktionen» erreichbar.
+- Über die Anzahl geplanter Einsätze auf der Karte öffnet sich die Wochenübersicht mit Terminauswahl und wiederkehrenden Zuweisungen.
+  Für eine wiederkehrende Zuweisung braucht der Einsatz eine Uhrzeit. Einsätze ohne Wunschzeit bleiben frei zuteilbar.
+- **Zuweisen** durch Ziehen am Namen oder an der freien Kartenfläche wählt den zeitlich nächsten offenen Einsatz
+  nach Wunschzeit oder Ankunftsfenster. Haben alle Einsätze nur eine Dauer, gilt die Reihenfolge auf der Karte.
+  Eine einzelne Einsatzzeile oder ein Block unter «Offene Einsätze» wählt gezielt diesen Besuch. Einsätze ohne Wunschzeit
+  bleiben bis zur Zuteilung auf der Karte und zählen bei der Freigabe mit.
+  Die Vorschau zeigt den Einsatz mit Beginn, Ende und Dauer. Der ganze Tag ist in Fünf-Minuten-Schritten erreichbar.
+  Eine Ablage ausserhalb des Wunschfensters gilt sofort. Bei der Rückgabe bleibt die ursprüngliche Wunschzeit erhalten. Bei fehlendem Platz bleibt der Einsatz offen.
+  Auf dem Handy und per Tastatur lässt sich über «Zuweisen» eine Person und ein freier Beginn wählen.
+- **Verfügbarkeit** berücksichtigt hinterlegte Arbeitsfenster, Abwesenheiten, bestehende Termine und reservierte
+  Buchungszeiten. Ohne bestätigten Wochenplan ist eine manuelle Zuteilung ganztags möglich. Für Vorschau,
+  Zuteilung und Serienänderungen braucht es eine Verbindung zum Server. Er prüft die Verfügbarkeit beim Speichern erneut.
 - **Eine Primäraktion** je Ansicht (Neuer Termin, im Tourenplan Neuer Einsatz, auf dem Aufgaben-Board Neue Aufgabe);
   Online-Buchungen, die andere Art «Neu» und der Druck der eigenen Einsätze liegen im «⋯» daneben.
 

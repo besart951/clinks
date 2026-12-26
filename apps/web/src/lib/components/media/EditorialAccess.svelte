@@ -15,8 +15,10 @@
 	let {
 		draft = $bindable(),
 		trailers,
+		changed,
 	}: {
 		draft: EditorialDetails;
+		changed?: () => void;
 		/** Published free videos that can serve as this entry's trailer. */
 		trailers: { value: string; label: string; detail: string }[];
 	} = $props();
@@ -40,12 +42,24 @@
 	<div class="grid min-w-0 divide-y rounded-xl border">
 		<div class="px-3 py-1">
 			<SwitchRow
-				bind:checked={draft.publicListing}
+				bind:checked={
+					() => draft.publicListing,
+					(v) => {
+						draft.publicListing = v;
+						changed?.();
+					}
+				}
 				label={workspace.t('ui.ws.editorial.public_listing')}
 				help={workspace.t('ui.ws.editorial.public_listing_hint')}
 			>
 				<SwitchRow
-					bind:checked={draft.freePlayback}
+					bind:checked={
+						() => draft.freePlayback,
+						(v) => {
+							draft.freePlayback = v;
+							changed?.();
+						}
+					}
 					label={workspace.t('ui.ws.editorial.free_playback')}
 					help={workspace.t('ui.ws.editorial.free_playback_hint')}
 				/>
@@ -56,7 +70,10 @@
 								placeholder={workspace.t('ui.ws.editorial.trailer')}
 								value={draft.trailerVersionId ?? ''}
 								options={trailers}
-								onchange={(version) => (draft.trailerVersionId = version)}
+								onchange={(version) => {
+									draft.trailerVersionId = version;
+									changed?.();
+								}}
 							/>
 						</div>
 						{#if draft.trailerVersionId}<Button
@@ -64,7 +81,10 @@
 								variant="ghost"
 								size="icon"
 								aria-label={workspace.t('ui.ws.editorial.remove_trailer')}
-								onclick={() => (draft.trailerVersionId = null)}
+								onclick={() => {
+									draft.trailerVersionId = null;
+									changed?.();
+								}}
 							>
 								<X />
 							</Button>{/if}
@@ -73,14 +93,26 @@
 		</div>
 		<div class="px-3 py-1">
 			<SwitchRow
-				bind:checked={draft.personalEligible}
+				bind:checked={
+					() => draft.personalEligible,
+					(v) => {
+						draft.personalEligible = v;
+						changed?.();
+					}
+				}
 				label={workspace.t('ui.ws.editorial.personal_eligible')}
 				help={workspace.t('ui.ws.editorial.personal_eligible_hint')}
 			/>
 		</div>
 		<div class="px-3 py-1">
 			<SwitchRow
-				bind:checked={draft.packageEligible}
+				bind:checked={
+					() => draft.packageEligible,
+					(v) => {
+						draft.packageEligible = v;
+						changed?.();
+					}
+				}
 				label={workspace.t('ui.ws.editorial.package_eligible')}
 				help={workspace.t('ui.ws.editorial.package_eligible_hint')}
 			/>

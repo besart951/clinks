@@ -30,7 +30,7 @@ async function readOffers(
  AND (v.starts_at IS NULL OR v.starts_at<=${now}) AND (v.ends_at IS NULL OR v.ends_at>${now}) AND content.eligible`
 		: sql``;
 	const result = await sql<Omit<OfferView, 'startsAt' | 'endsAt'> & { startsAt: Date | null; endsAt: Date | null }>`
- SELECT o.id,o.revision,o.paused,v.id AS version_id,v.merchant_id,v.title,v.terms,v.amount_rappen,v.unit,v.units,v.starts_at,v.ends_at,
+ SELECT o.id,o.revision,o.paused,o.practice_subscription,v.id AS version_id,v.merchant_id,v.title,v.terms,v.amount_rappen,v.unit,v.units,v.starts_at,v.ends_at,
  m.seller, content.items,(m.checkout_approved AND ${gatewayReady}::boolean AND content.eligible) AS checkout_ready
  FROM media_offers o JOIN media_offer_versions v ON v.id=o.current_version_id JOIN auth.media_merchants m ON m.id=v.merchant_id
  LEFT JOIN media_library_settings settings ON (settings.tenant_id,settings.scope)=(o.tenant_id,o.scope)
@@ -159,6 +159,36 @@ export async function saveOffer(tx: Tx, ctx: MediaContext, input: OfferWrite, no
 	if (!version) throw conflict();
 	await tx.insertInto('mediaOfferItems').values(items).execute();
 	return true;
+}
+export async function setSubscription(
+	tx: Tx,
+	{ tenantId, scope }: MediaContext,
+	input: { id: string; revision: number; enabled: boolean },
+	now: Date,
+) {
+	if (scope !== 'physio') throw invalid();
+	const updated = await tx
+		.updateTable('mediaOffers')
+		.set({ practiceSubscription: input.enabled, revision: input.revision + 1, updatedAt: now })
+		.where('id', '=', input.id)
+		.where('tenantId', '=', tenantId)
+		.where('scope', '=', scope)
+		.where('revision', '=', input.revision)
+		.$if(input.enabled, (q) =>
+			q.where(
+				'currentVersionId',
+				'in',
+				tx
+					.selectFrom('mediaOfferVersions')
+					.select('id')
+					.where('unit', 'in', ['month', 'year'])
+					.where('tenantId', '=', tenantId)
+					.where('scope', '=', scope),
+			),
+		)
+		.returning('id')
+		.executeTakeFirst();
+	if (!updated) throw conflict();
 }
 export async function pauseOffer(tx: Tx, { tenantId, scope }: MediaContext, input: OfferPause, now: Date) {
 	const saved = await tx
