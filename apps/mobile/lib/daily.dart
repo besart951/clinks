@@ -446,7 +446,7 @@ extension _Daily on _HomeState {
         panel([
           title(t('accounts')),
           Text(
-            '${t("vacation")}   ${(account["vacation_tenths"] + account["carryover_vacation_tenths"]) / 10}',
+            '${t("vacation")}   ${(vacationGrant(today.year, account["vacation_tenths"], account["employed_from"], account["employed_until"]) + account["carryover_vacation_tenths"]) / 10}',
           ),
           Text(
             '${t("overtime")}   ${durationText(account["carryover_minutes"])}',

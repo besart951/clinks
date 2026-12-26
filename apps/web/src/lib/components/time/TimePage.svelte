@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { routeQuery, setQuery } from '#lib/navigation';
+	import VacationPlan from './VacationPlan.svelte';
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 
@@ -20,8 +23,8 @@
 	const model = new TimeTracking(workspace);
 	const accounts = new Accounts(model, workspace);
 	const targets = new TargetTimes(workspace);
-	const tabs = ['mine', 'accounts', 'team'] as const;
-	let tab = $state<(typeof tabs)[number]>('mine');
+	const tabs = ['mine', 'accounts', 'vacations', 'team'] as const;
+	const tab = $derived(tabs.find((t) => t === routeQuery(page.url).get('view')) ?? 'mine');
 	const wide = new MediaQuery('min-width: 64rem');
 	const pending = $derived(model.team.filter((row) => row.week?.status === 'submitted').length);
 	const status = $derived(
@@ -59,7 +62,7 @@
 				{status}
 			</span>
 		{/if}
-		<div class="ms-auto">
+		<div class="ms-auto min-w-0 max-w-full">
 			<ToggleChoice
 				choice={{
 					id: 'time-tab',
@@ -69,6 +72,7 @@
 					options: [
 						{ value: 'mine', label: workspace.t('ui.ws.time.tab_mine') },
 						{ value: 'accounts', label: workspace.t('ui.ws.time.tab_accounts') },
+						{ value: 'vacations', label: workspace.t('ui.ws.vacation.title') },
 						...(model.canApprove
 							? [
 									{
@@ -82,14 +86,18 @@
 					],
 				}}
 				value={tab}
-				onchange={(value) => (tab = tabs.find((t) => t === value) ?? 'mine')}
+				onchange={(value) => setQuery(page.url, { view: value === 'mine' ? null : value })}
 			/>
 		</div>
 	</header>
 
 	<AsyncView resource={model.resource}>
 		{#if tab === 'team' && model.canApprove}<TimeTeam {model} {accounts} {targets} />
-		{:else if tab === 'accounts'}<TimeAccounts {model} {accounts} {targets} />
+		{:else if tab === 'vacations'}<VacationPlan {model} {accounts} />{:else if tab === 'accounts'}<TimeAccounts
+				{model}
+				{accounts}
+				{targets}
+			/>
 		{:else}
 			<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
 				<div class="grid min-w-0 grid-cols-1 gap-5 lg:sticky lg:top-4">

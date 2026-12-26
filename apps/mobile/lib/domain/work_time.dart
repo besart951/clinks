@@ -23,3 +23,19 @@ int dailyTarget(
   return (((active ?? earliest)?.weekly ?? defaultWeeklyTargetMinutes) / 5)
       .round();
 }
+
+/// Inclusive calendar-day entitlement, in tenths. Full years retain legacy precision.
+int vacationGrant(int year, int annual, String? from, String? until) {
+  final jan = DateTime.utc(year);
+  final next = DateTime.utc(year + 1);
+  DateTime utc(String day) => DateTime.parse('${day}T00:00:00Z');
+  final first = from == null ? jan : utc(from);
+  final end = until == null ? next : utc(until).add(const Duration(days: 1));
+  final days = next.difference(jan).inDays;
+  final employed = (end.isBefore(next) ? end : next)
+      .difference(first.isAfter(jan) ? first : jan)
+      .inDays;
+  if (employed <= 0) return 0;
+  if (employed == days) return annual;
+  return 5 * (annual * employed / (days * 5)).round();
+}

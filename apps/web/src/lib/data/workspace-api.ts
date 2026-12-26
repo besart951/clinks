@@ -79,6 +79,7 @@ export class WorkspaceApi {
 	readonly workDays;
 	readonly workWeeks;
 	readonly workAccounts;
+	readonly vacationRequests;
 	readonly targetTimes;
 	readonly careOrders;
 	readonly visitServices;
@@ -137,6 +138,7 @@ export class WorkspaceApi {
 		this.workBlocks = repository('work_time_blocks', ownOrTeam);
 		this.workDays = repository('work_time_days', ownOrTeam);
 		this.workWeeks = repository('work_time_weeks', ownOrTeam);
+		this.vacationRequests = repository('vacation_requests', ownOrTeam);
 		this.workAccounts = repository('work_time_accounts', ownOrTeam);
 		// One's own target time, and everyone's for who reads the contacts, approves time or manages the team.
 		this.targetTimes = repository(

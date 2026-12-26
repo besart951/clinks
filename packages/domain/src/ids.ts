@@ -38,6 +38,7 @@ export type PrescriptionId = Id<'Prescription'>;
 export type NoteId = Id<'Note'>;
 export type TimeEntryId = Id<'TimeEntry'>;
 export type WorkBlockId = Id<'WorkBlock'>;
+export type VacationRequestId = Id<'VacationRequest'>;
 export type WorkDayId = Id<'WorkDay'>;
 export type WorkWeekId = Id<'WorkWeek'>;
 export type WorkAccountId = Id<'WorkAccount'>;

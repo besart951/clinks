@@ -11,6 +11,7 @@ import { registerMediaSettingsRoutes } from './routes/media-settings.ts';
 import { registerOrderNoticeRoutes } from './routes/order-notices.ts';
 import { registerTourRoutes } from './routes/tour.ts';
 import { registerSuggestionRoutes } from './routes/spitex-suggestions.ts';
+import { registerVacations } from './routes/vacations.ts';
 import { registerCapacityRoutes } from './routes/spitex-capacity.ts';
 import { registerReserveRoutes } from './routes/spitex-reserve.ts';
 import { registerContractRoutes } from './routes/contracts.ts';
@@ -181,6 +182,7 @@ export function createApp({ services, config }: AppOptions) {
 	registerPartyRoutes(me, deps);
 	registerReserveRoutes(me, deps);
 	registerOrderNoticeRoutes(me, deps);
+	registerVacations(me, deps);
 	registerCapacityRoutes(me, deps);
 	registerSuggestionRoutes(me, deps);
 	registerTourRoutes(me, deps);

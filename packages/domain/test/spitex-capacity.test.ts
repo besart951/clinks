@@ -109,3 +109,21 @@ it('requires explicit team rights even for people with a writable calendar', () 
 	expect(access(...base, 'spitex.release')).toEqual({ read: true, write: true });
 	expect(access('team.manage', 'calendar.read')).toEqual({ read: false, write: false });
 });
+
+it('keeps the known free half and closes intervening weekend shifts', () => {
+	const days = dutyDays(monday, {
+		targets: [],
+		fallback: 1800,
+		days: [],
+		accounts: [],
+		vacations: [
+			{ startsOn: monday, endsOn: monday, startsPm: false, endsAm: true },
+			{ startsOn: '2026-11-27', endsOn: '2026-11-30', startsPm: true, endsAm: false },
+		],
+	});
+	const result = week([early, { ...early, weekday: 5 }, { ...early, weekday: 6 }], [], days);
+	expect(result[0].free.map((s) => (s.end - s.start) / 60000)).toEqual([120]);
+	expect(result[4].free.map((s) => (s.end - s.start) / 60000)).toEqual([240]);
+	expect(result[5].absence).toBe('full');
+	expect(result[5].free).toEqual([]);
+});

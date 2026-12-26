@@ -1,3 +1,4 @@
+import { vacationBusy } from '@clinks/domain/vacations';
 import { webLink, publicRoutes } from '@clinks/contracts/public-links';
 import { sql } from 'kysely';
 import { inScope, type Tx } from '@clinks/db/scope';
@@ -137,6 +138,16 @@ export async function releaseExpired(tx: Tx, now: Date) {
 		.where('expiresAt', '<=', now)
 		.execute();
 }
+export async function vacationSlots(tx: Tx, floor: Date, horizon: Date) {
+	const rows = await tx
+		.selectFrom('vacation_requests')
+		.select(['userId', 'startsOn', 'endsOn', 'startsPm', 'endsAm', 'status'])
+		.where('status', '=', 'approved')
+		.where('endsOn', '>=', floor.toISOString().slice(0, 10))
+		.where('startsOn', '<=', horizon.toISOString().slice(0, 10))
+		.execute();
+	return vacationBusy(rows);
+}
 export async function availability(
 	tx: Tx,
 	config: Awaited<ReturnType<typeof settings>>,
@@ -192,6 +203,7 @@ export async function availability(
 		rules,
 		overrides: changes,
 		busy: [
+			...(await vacationSlots(tx, floor, horizon)),
 			...appointments
 				.filter((a) => a.id !== exclude)
 				.map((a) => ({ assigneeId: a.assigneeId, startsAt: a.startsAt.toISOString(), endsAt: a.endsAt.toISOString() })),

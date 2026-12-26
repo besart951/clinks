@@ -32,6 +32,7 @@ export const capacityPlan = z.object({
 						date: z.iso.date(),
 						target: z.int().nonnegative().nullable(),
 						absence: z.enum(['none', 'half', 'full']),
+						blockedHalf: z.enum(['am', 'pm']).optional(),
 					}),
 				)
 				.length(7),

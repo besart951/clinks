@@ -1,3 +1,4 @@
+import type { VacationRequest } from '@clinks/domain/vacations';
 import { addDays, atTime, isoWeek, startOfWeek, today, toCalendarDate } from '@clinks/domain/dates';
 import { newId, type UserId } from '@clinks/domain/ids';
 import type { CalendarDate } from '@clinks/domain/records';
@@ -31,6 +32,8 @@ export type TimeData = {
 	days: WorkDay[];
 	weeks: WorkWeek[];
 	accounts: WorkAccount[];
+	requests: VacationRequest[];
+	departments: Map<string, string>;
 	people: Person[];
 	targetsLoaded: boolean;
 	/** Target times per person, where the caller may see them. */
@@ -69,19 +72,43 @@ export class TimeTracking {
 		const { api, session } = workspace;
 		this.resource = new Resource(
 			workspace.db,
-			['workBlocks', 'workDays', 'workWeeks', 'workAccounts', 'targetTimes', 'users', 'memberships'],
+			[
+				'workBlocks',
+				'workDays',
+				'workWeeks',
+				'workAccounts',
+				'vacationRequests',
+				'employeeFacets',
+				'targetTimes',
+				'users',
+				'memberships',
+			],
 			async () => {
-				const [blocks, days, weeks, accounts, people, entries] = await Promise.all([
+				const [blocks, days, weeks, accounts, people, entries, requests, facets] = await Promise.all([
 					api.workBlocks.list(),
 					api.workDays.list(),
 					api.workWeeks.list(),
 					api.workAccounts.list(),
 					session.can('time.approve') ? api.people() : Promise.resolve([]),
 					api.targetTimes.list().catch(() => null),
+					api.vacationRequests.list(),
+					session.can('time.approve') && session.can('contacts.read')
+						? api.employeeFacets.list().catch(() => [])
+						: Promise.resolve([]),
 				]);
 				const targets = new Map<UserId, TargetTimeEntry[]>();
 				for (const entry of entries ?? []) targets.set(entry.userId, [...(targets.get(entry.userId) ?? []), entry]);
-				return { blocks, days, weeks, accounts, people, targets, targetsLoaded: entries !== null };
+				return {
+					blocks,
+					days,
+					weeks,
+					accounts,
+					people,
+					targets,
+					requests,
+					departments: new Map(facets.filter((f) => f.userId && f.department).map((f) => [f.userId!, f.department])),
+					targetsLoaded: entries !== null,
+				};
 			},
 		);
 	}

@@ -828,6 +828,22 @@ streams:
             AND 'team.manage' IN read_permissions
         )
 
+  vacation_requests:
+    auto_subscribe: true
+    queries:
+      - |
+        SELECT * FROM vacation_requests WHERE user_id = auth.user_id() AND tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'time.track' IN read_permissions
+        )
+      - |
+        SELECT * FROM vacation_requests WHERE tenant_id IN (
+          SELECT tenant_id FROM sync_access
+          WHERE user_id = auth.user_id() AND tenant_id = auth.parameter('tenant_id')
+            AND 'time.approve' IN read_permissions
+        )
+
   work_time_accounts:
     auto_subscribe: true
     queries:

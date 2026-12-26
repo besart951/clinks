@@ -1,3 +1,4 @@
+import type { VacationRequest } from '@clinks/domain/vacations';
 import type { ShiftWindow } from '@clinks/domain/spitex-capacity';
 import type { TargetTimeEntry, WorkAccount, WorkBlock, WorkDay, WorkWeek } from '@clinks/domain/work-time';
 import type { CareMonth, CareOrder, VisitService } from '@clinks/domain/care-services';
@@ -142,6 +143,7 @@ export interface Tables {
 	workDays: WorkDay;
 	workWeeks: WorkWeek;
 	workAccounts: WorkAccount;
+	vacationRequests: VacationRequest;
 	targetTimes: TargetTimeEntry;
 	careOrders: CareOrder;
 	visitServices: VisitService;
@@ -217,6 +219,7 @@ export const tableNames: readonly TableName[] = [
 	'workDays',
 	'workWeeks',
 	'workAccounts',
+	'vacationRequests',
 	'targetTimes',
 	'careOrders',
 	'visitServices',

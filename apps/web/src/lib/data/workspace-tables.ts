@@ -24,6 +24,7 @@ const sharedTableNames = {
 	work_time_blocks: 'workBlocks',
 	work_time_days: 'workDays',
 	work_time_weeks: 'workWeeks',
+	vacation_requests: 'vacationRequests',
 	work_time_accounts: 'workAccounts',
 	employee_target_times: 'targetTimes',
 	care_orders: 'careOrders',

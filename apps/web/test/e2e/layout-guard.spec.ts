@@ -170,7 +170,11 @@ const areas: Area[] = [
 			page('/insights?detail=team'),
 		],
 	},
-	{ tag: 'time', account: 'admin', steps: [page('/time')] },
+	{
+		tag: 'time',
+		account: 'admin',
+		steps: [page('/time'), page('/time?view=vacations'), dialog('/time?view=vacations', 'Ferien eintragen')],
+	},
 	{ tag: 'physio', account: 'admin', steps: [page('/physio'), record('/physio', '/physio/')] },
 	{ tag: 'media', account: 'admin', steps: [page('/media/physio'), page('/media/physio/offers')] },
 	{

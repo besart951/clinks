@@ -34,6 +34,7 @@ export type AuditTargetKind =
 	| 'prescription'
 	| 'plan'
 	| 'work_week'
+	| 'vacation_request'
 	| 'work_account'
 	| 'target_time'
 	| 'care_order'

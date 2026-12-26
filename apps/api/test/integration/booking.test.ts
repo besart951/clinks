@@ -97,6 +97,39 @@ describe('online booking', () => {
 		const user = await api.member(admin, 'ordinary@example.ch', ['calendar.read']);
 		expect((await call('GET', '/booking/settings', undefined, user.token)).status).toBe(403);
 	});
+	it('rechecks an existing hold against approved leave and frees cancelled days', async () => {
+		const date = Array.from({ length: 7 }, (_, i) => day(21 + i)).find((d) => new Date(d).getUTCDay() === 3)!;
+		const slots = await available(date);
+		const email = 'vacation-hold@example.ch';
+		const held = await hold(slots[0], email);
+		expect(held.status).toBe(201);
+		const input = { userId: staffId, startsOn: date, endsOn: date, startsPm: false, endsAm: false, note: '' };
+		expect(
+			(await call('POST', '/time/vacations', { action: 'direct', input, confirm: false }, admin.token)).body.saved,
+		).toBe(true);
+		expect(await available(date)).toHaveLength(0);
+		expect((await confirm(held.body.holdId, email)).status).toBe(409);
+		const row = await inScope(api.db, { tenantId: admin.tenantId, userId: staffId }, (tx) =>
+			tx
+				.selectFrom('vacation_requests')
+				.select(['id', 'revision'])
+				.where('startsOn', '=', date)
+				.executeTakeFirstOrThrow(),
+		);
+		expect(
+			(await call('POST', '/time/vacations', { ...row, action: 'cancel', reason: 'Moved' }, admin.token)).body.saved,
+		).toBe(true);
+		const remaining = await available(date);
+		expect(remaining.length).toBeGreaterThan(0);
+		const second = 'vacation-confirmed@example.ch';
+		const booking = await hold(remaining.at(-1)!, second);
+		expect((await confirm(booking.body.holdId, second)).status).toBe(200);
+		const command = { action: 'direct', input, confirm: false };
+		expect((await call('POST', '/time/vacations', command, admin.token)).body).toEqual({ conflicts: 1, saved: false });
+		expect((await available(date)).length).toBeGreaterThan(0);
+		expect((await call('POST', '/time/vacations', { ...command, confirm: true }, admin.token)).body.saved).toBe(true);
+		expect(await available(date)).toHaveLength(0);
+	});
 	it('reserves buffered slots atomically, caps OTP guesses and releases the slot', async () => {
 		const slots = await available(day(4));
 		const results = await Promise.all([hold(slots[0], 'race-a@example.ch'), hold(slots[3], 'race-b@example.ch')]);

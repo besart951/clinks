@@ -1,5 +1,13 @@
 import type { CalendarDate, TenantOwned, Timestamp } from './records.ts';
-import type { TargetTimeId, UserId, WorkAccountId, WorkBlockId, WorkDayId, WorkWeekId } from './ids.ts';
+import type {
+	TargetTimeId,
+	UserId,
+	VacationRequestId,
+	WorkAccountId,
+	WorkBlockId,
+	WorkDayId,
+	WorkWeekId,
+} from './ids.ts';
 import { addDays, isoWeekday, minutesBetween, startOfWeek } from './dates.ts';
 import { swissPublicHolidays, type SwissCanton } from './swiss-holidays.ts';
 import { unreachable } from './unreachable.ts';
@@ -35,6 +43,7 @@ export type WorkDay = TenantOwned<WorkDayId> & {
 	userId: UserId;
 	date: CalendarDate;
 	kind: WorkDayKind;
+	vacationRequestId?: VacationRequestId;
 	half: boolean;
 	note: string;
 	extras: WorkExtra[];
@@ -55,6 +64,8 @@ export type WorkAccount = TenantOwned<WorkAccountId> & {
 	year: number;
 	/** Days in tenths: 25 days = 250. */
 	vacationTenths: number;
+	employedFrom?: CalendarDate | null;
+	employedUntil?: CalendarDate | null;
 	carryoverVacationTenths: number;
 	carryoverMinutes: number;
 	/** The first day the balance counts; null: the first recorded day of the year. */
@@ -326,6 +337,21 @@ export function yearLedger(input: {
 	return { weeks: [...weeks.values()].reverse(), months, balance, compensated };
 }
 
+/** Only an explicitly shortened employment year is prorated. Existing annual grants keep their precision. */
+export function vacationGrant(
+	year: number,
+	annualTenths: number,
+	from?: CalendarDate | null,
+	until?: CalendarDate | null,
+) {
+	const jan = Date.UTC(year, 0, 1),
+		next = Date.UTC(year + 1, 0, 1);
+	const first = from ? Math.max(jan, Date.parse(from)) : jan;
+	const end = until ? Math.min(next, Date.parse(until) + 86400000) : next;
+	if (first === jan && end === next) return annualTenths;
+	return 5 * Math.round((annualTenths * Math.max(0, end - first)) / (5 * (next - jan)));
+}
+
 export type VacationAccount = { entitlement: number; carryover: number; taken: number; planned: number; left: number };
 
 /**
@@ -334,7 +360,8 @@ export type VacationAccount = { entitlement: number; carryover: number; taken: n
  */
 export function vacationAccount(
 	days: readonly Pick<WorkDay, 'date' | 'kind' | 'half'>[],
-	account: Pick<WorkAccount, 'vacationTenths' | 'carryoverVacationTenths'> | undefined,
+	account:
+		Pick<WorkAccount, 'vacationTenths' | 'carryoverVacationTenths' | 'employedFrom' | 'employedUntil'> | undefined,
 	year: number,
 	today: CalendarDate,
 ): VacationAccount {
@@ -346,7 +373,12 @@ export function vacationAccount(
 		if (day.date < today) taken += amount;
 		else planned += amount;
 	}
-	const entitlement = account?.vacationTenths ?? defaultVacationTenths;
+	const entitlement = vacationGrant(
+		year,
+		account?.vacationTenths ?? defaultVacationTenths,
+		account?.employedFrom,
+		account?.employedUntil,
+	);
 	const carryover = account?.carryoverVacationTenths ?? 0;
 	return {
 		entitlement: entitlement / 10,

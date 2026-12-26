@@ -95,7 +95,7 @@ export function demoPublicBooking(lang: PublicLanguage): PublicBookingRepository
 			assigneeIds: type.assigneeIds.length ? type.assigneeIds : Object.keys(s.rules),
 			rules: Object.entries(s.rules).flatMap(([userId, rows]) => rows.map((r) => ({ ...r, userId }))),
 			overrides: s.overrides,
-			busy: [...active, ...visits],
+			busy: [...active, ...visits, ...store.vacations(tenant)],
 		};
 	}
 	function select(i: AvailabilityInput, target: Pick<PublicTimeSlot, 'startsAt' | 'assigneeId'>) {
@@ -202,6 +202,19 @@ export function demoPublicBooking(lang: PublicLanguage): PublicBookingRepository
 				reject(h.attempts >= 5 ? 410 : 422, h.attempts >= 5 ? 'ui.ws.booking.hold_expired' : 'ui.ws.booking.bad_code');
 			}
 			const { s } = practice(key);
+			if (
+				h.slots.some((slot) =>
+					store
+						.vacations(h.tenant)
+						.some(
+							(v) =>
+								v.assigneeId === slot.assigneeId &&
+								Date.parse(v.startsAt) < Date.parse(slot.endsAt) &&
+								Date.parse(v.endsAt) > Date.parse(slot.startsAt),
+						),
+				)
+			)
+				reject(409, 'error.booking.slot_unavailable');
 			const token = newId<string>(),
 				visits = h.slots.map((slot) => ({
 					appointmentId: newId<string>(),

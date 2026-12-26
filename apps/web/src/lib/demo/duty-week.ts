@@ -17,6 +17,7 @@ export function demoWeek(db: WorkspaceCache, tenantId: TenantId, weekStart: stri
 			targets: db.table('targetTimes').filter(match),
 			fallback: facet(userId)?.weeklyTargetMinutes ?? null,
 			accounts: db.table('workAccounts').filter(match),
+			vacations: db.table('vacationRequests').filter((r) => match(r) && r.status === 'approved'),
 			days: db.table('workDays').filter(match),
 		});
 		return { userId, revision: stored?.revision ?? 0, windows: stored?.windows ?? [], days };

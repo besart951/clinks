@@ -92,8 +92,10 @@
 				class="w-40"
 				label={workspace.t('ui.ws.time.day_kind')}
 				value={kind}
-				disabled={locked}
-				options={workDayKinds.map((k) => ({ value: k, label: workspace.t(workDayKindLabels[k]) }))}
+				disabled={locked || kind === 'vacation'}
+				options={workDayKinds
+					.filter((k) => k !== 'vacation' || kind === 'vacation')
+					.map((k) => ({ value: k, label: workspace.t(workDayKindLabels[k]) }))}
 				onchange={(value) => {
 					if (isWorkDayKind(value)) void model.setKind(value);
 				}}
@@ -142,7 +144,7 @@
 					id="{uid}-half"
 					aria-describedby="{uid}-half-hint"
 					checked={day?.half ?? false}
-					disabled={locked}
+					disabled={locked || kind === 'vacation'}
 					onCheckedChange={(half) => model.setHalf(half)}
 				/>
 			</div>
