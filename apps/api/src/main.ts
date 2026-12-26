@@ -1,6 +1,7 @@
 import { startReportTasks } from './services/report-tasks.ts';
 import { startPush } from './services/push.ts';
 import Stripe from 'stripe';
+import { startWeeklyPlans } from './services/weekly-treatments.ts';
 import { startOrderReviews } from './services/order-notices.ts';
 import { loadMediaPayments } from './services/media/stripe-sandbox.ts';
 import { processMediaPayments } from './services/media/payment-reconcile.ts';
@@ -133,6 +134,7 @@ const server = serve({ fetch: app.fetch, port: config.PORT }, (info) =>
 	console.log(`CLinks API on http://localhost:${info.port}`),
 );
 
+const weeklyPlans = startWeeklyPlans(services);
 const orderReviews = startOrderReviews(services);
 const pruneTimer = setInterval(() => {
 	// Unconfirmed sign-ups first: deleting them by their expired link needs the link still there.
@@ -155,6 +157,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 		if (closing) return;
 		closing = true;
 		clearInterval(pruneTimer);
+		clearInterval(weeklyPlans);
 		clearInterval(orderReviews);
 		clearInterval(pushTimer);
 		clearInterval(reportTimer);

@@ -359,7 +359,11 @@ export interface Database extends MediaViewerTables {
 		paymentAccount: string | null;
 		checkoutApproved: Defaulted<boolean>;
 	};
-	mediaOffers: MediaRow & { paused: Defaulted<boolean>; currentVersionId: string };
+	mediaOffers: MediaRow & {
+		practiceSubscription: Defaulted<boolean>;
+		paused: Defaulted<boolean>;
+		currentVersionId: string;
+	};
 	mediaOfferVersions: MediaRow & {
 		offerId: string;
 		merchantId: string;
@@ -376,6 +380,14 @@ export interface Database extends MediaViewerTables {
 		mediaVersionId: string | null;
 		playlistVersionId: string | null;
 		title: string;
+	};
+	'auth.mediaTrainings': MediaRow & {
+		viewerId: string;
+		programId: string;
+		kind: 'personal' | 'subscription';
+		snapshot: Json<Record<string, unknown>>;
+		positionIndex: number;
+		positionSeconds: number;
 	};
 	'auth.mediaGrants': MediaGrantRow;
 	'auth.mediaGrantOperations': MediaRow & {
@@ -756,6 +768,7 @@ export interface Database extends MediaViewerTables {
 		queuedAt: Defaulted<Date>;
 		lockedUntil: Date | null;
 	};
+	'auth.weeklyPlanQueue': { tenantId: string; checkAfter: Timestamp };
 	'auth.orderReviewQueue': { tenantId: string; checkAfter: Timestamp };
 	'auth.orderNotices': SyncedRow & {
 		userId: string;
@@ -1084,6 +1097,11 @@ export interface Database extends MediaViewerTables {
 		photoDocumentId: string | null;
 	};
 	spitex_visit_needs: SyncedRow & {
+		weeklyPlan: Json<NonNullable<VisitNeed['weeklyPlan']> | null, undefined>;
+		service: Defaulted<string | null>;
+		durationOnly: Defaulted<boolean>;
+		retired: Defaulted<boolean>;
+		visitRules: Json<NonNullable<VisitNeed['visitRules']> | null, undefined>;
 		partyId: string;
 		title: string;
 		notes: Defaulted<string>;
@@ -1251,6 +1269,10 @@ export interface Database extends MediaViewerTables {
 		status: Defaulted<import('@clinks/domain/spitex-reserve').ReserveCandidate['status']>;
 	};
 	appointments: SyncedRow & {
+		preferredTimes: Json<{ start: string; end: string } | null, undefined>;
+		durationOnly: Defaulted<boolean>;
+		planWithdrawn: Defaulted<boolean>;
+		visitOrigin: Json<{ date: string; revision: number; conflict?: boolean } | null, undefined>;
 		reserveState: Defaulted<import('@clinks/domain/spitex-reserve').ReserveState | null>;
 		bookingTypeId: Defaulted<string | null>;
 		bookingSource: Defaulted<'internal' | 'online'>;

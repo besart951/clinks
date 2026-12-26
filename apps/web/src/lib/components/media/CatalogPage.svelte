@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ContentLanguage from './ContentLanguage.svelte';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import Tag from '@lucide/svelte/icons/tag';
@@ -135,6 +136,7 @@
 					</select>
 				</label>{/if}
 		</div>
+		{#if catalog.items.some((item) => item.translations)}<ContentLanguage />{/if}
 		{#if catalog.items.length}
 			<ul class="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy={busy}>
 				{#each catalog.items as item (item.kind + '/' + item.id)}<li class="min-w-0">
@@ -142,8 +144,8 @@
 							class="grid h-full min-w-0 grid-cols-1 content-start gap-2 rounded-(--detail-radius) border bg-card p-3 hover:border-muted-foreground focus-visible:outline-2 focus-visible:outline-ring sm:p-4"
 							href={routeHash(publicRoutes.mediaCatalogItem(tenantId, scope, item.kind, item.id))}
 						>
-							{#if item.poster}<img
-									src={catalogPoster(tenantId, scope, item.id)}
+							{#if item.cover || item.poster}<img
+									src={item.cover ?? catalogPoster(tenantId, scope, item.id)}
 									alt=""
 									width="320"
 									height="180"
@@ -159,7 +161,7 @@
 									/>{:else}<Video class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{/if}<span
 									class="min-w-0"
 								>
-									{item.title}
+									{lang.localize(item).title}
 								</span>
 							</span>
 							<span class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">

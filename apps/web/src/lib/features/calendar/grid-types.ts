@@ -30,11 +30,31 @@ export interface GridColumn {
 	day?: { weekday: string; number: number };
 }
 
-/** What the page does with the grid's appointments, and how it names and colours them. */
+/** A new assignment checks capacity. A manual move or release previews the actual resulting time. */
+export type GridPreview = {
+	appointment: Appointment;
+	minutes: number;
+	label: string;
+	timing: string;
+} & (
+	| { kind: 'place'; target: number; placement: import('@clinks/domain/tour-slots').Placement | null }
+	| { kind: 'move' | 'release'; outside: boolean }
+);
+
+/** What a page does with the grid's appointments, and how it names and colours them. */
 export interface GridHandlers {
+	canMove?(appointment: Appointment): boolean;
+	arrival?(appointment: Appointment): Appointment['arrivalWindow'];
+	preview?(appointment: Appointment, minutes: number, userId: UserId | null): GridPreview | null;
 	open(appointment: Appointment): void;
 	create(date: CalendarDate, minutes: number, assigneeId: UserId | null | undefined): void;
-	drop(appointment: Appointment, date: CalendarDate, minutes: number, assigneeId: UserId | null | undefined): void;
+	drop(
+		appointment: Appointment,
+		date: CalendarDate,
+		minutes: number,
+		assigneeId: UserId | null | undefined,
+		preview?: GridPreview | null,
+	): void;
 	/** New start and end after dragging the top or bottom edge of an appointment. */
 	resize(appointment: Appointment, times: { start: string; end: string }): void;
 	label?(appointment: Appointment): string;
@@ -51,6 +71,7 @@ export interface GridHandlers {
 
 /** How a page lays out and dresses the grid, and what it allows; everything optional. */
 export interface GridView {
+	fullDay?: boolean;
 	/** Vertical by default. */
 	axis?: TimeAxis;
 	/** Appointments can be created, moved and resized here. */

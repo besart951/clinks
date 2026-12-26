@@ -111,7 +111,7 @@ export async function suggestionFixture(
 			return { assigneeId: visit.assigneeId, start: visit.start, end: visit.end, revision: visit.revision };
 		}, info.visit);
 	if (mode === 'restricted') {
-		await expect(page.getByRole('combobox', { name: 'Zuweisen' })).toBeVisible();
+		await expect(page.getByRole('button', { name: /zuweisen an$/ })).toBeVisible();
 		await expect(trigger).toHaveCount(0);
 	} else {
 		await trigger.click();

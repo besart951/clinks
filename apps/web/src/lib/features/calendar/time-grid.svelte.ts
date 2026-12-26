@@ -1,7 +1,7 @@
 import { atTime, minutesToTime, timeToMinutes, toCalendarDate } from '@clinks/domain/dates';
 import type { Appointment } from '@clinks/domain/appointments';
-import { dayEndMinutes, dayStartMinutes } from './calendar.svelte';
-import { GridScale, gridStep } from './grid-scale.svelte';
+
+import { GridScale } from './grid-scale.svelte';
 import { appointmentPress, GridPress, slotPress } from './press';
 import type { GridColumn, GridHandlers, GridView } from './grid-types';
 import { TimeZoom } from './zoom.svelte';
@@ -14,6 +14,7 @@ import type { Preferences } from '../../platform/types.ts';
  */
 export class GridSelection {
 	selectedId = $state<string | null>(null);
+	group = $state.raw<Appointment[] | null>(null);
 	dragging = $state<Appointment | null>(null);
 	focus = $state<Appointment | null>(null);
 }
@@ -41,6 +42,7 @@ export class TimeGridModel {
 	readonly scale: GridScale;
 	/** Where a drop would land: the column under the pointer and the start there. */
 	hover = $state<{ key: string; minutes: number } | null>(null);
+	pointer = $state.raw({ clientX: 0, clientY: 0 });
 	/** The appointment under the pointer in the grid, for its arrival window. */
 	pointed = $state<Appointment | null>(null);
 	/** The appointment whose info card is open; none while dragging or resizing. */
@@ -67,7 +69,12 @@ export class TimeGridModel {
 		const ownZoom = new TimeZoom(preferences);
 		this.scale = new GridScale(() => {
 			const { view } = this.#input();
-			return { axis: view.axis ?? 'vertical', zoom: view.zoom ?? ownZoom, labelWidth: view.labelWidth };
+			return {
+				fullDay: view.fullDay,
+				axis: view.axis ?? 'vertical',
+				zoom: view.zoom ?? ownZoom,
+				labelWidth: view.labelWidth,
+			};
 		});
 	}
 
@@ -90,11 +97,17 @@ export class TimeGridModel {
 		return this.view.density ?? 'standard';
 	}
 
+	readonly suggested = $derived.by(() => {
+		const { dragging } = this.selection;
+		if (!dragging || !this.hover || !this.handlers.preview) return null;
+		const userId = this.columns.find((c) => c.key === this.hover?.key)?.assigneeId;
+		return userId !== undefined ? this.handlers.preview(dragging, this.hover.minutes, userId) : null;
+	});
 	/** Whose arrival window shows: the one being dragged, else the one pointed at here or in a list. */
 	readonly arrival = $derived.by(() => {
-		const windowed = this.selection.dragging ?? this.selection.focus ?? this.pointed;
+		const windowed = this.suggested?.appointment ?? this.selection.dragging ?? this.selection.focus ?? this.pointed;
 		if (!windowed?.arrivalWindow) return null;
-		const { from, to } = windowed.arrivalWindow;
+		const { from, to } = this.handlers.arrival?.(windowed) ?? windowed.arrivalWindow;
 		return {
 			date: toCalendarDate(windowed.start),
 			from: timeToMinutes(from),
@@ -108,11 +121,10 @@ export class TimeGridModel {
 		if (!arrival) return null;
 		return this.hover?.key ?? this.columns.find((column) => column.date === arrival.date)?.key ?? null;
 	});
-	/**
-	 * Whether a drop would start the dragged visit outside its arrival window. The window guides and does not bind: the
-	 * visit still lands where it is let go, and the preview says it is outside.
-	 */
+	/** New assignments use the suggested start. Manual moves keep the pointer time. */
 	readonly outside = $derived.by(() => {
+		if (this.suggested)
+			return this.suggested.kind === 'place' ? !!this.suggested.placement?.outside : this.suggested.outside;
 		const { arrival, hover } = this;
 		return (
 			!!this.selection.dragging && !!arrival && !!hover && (hover.minutes < arrival.from || hover.minutes > arrival.to)
@@ -152,39 +164,80 @@ export class TimeGridModel {
 		if (appointment) this.handlers.open(appointment);
 	}
 
+	canMove(appointment: Appointment) {
+		return this.editable && (this.handlers.canMove?.(appointment) ?? true);
+	}
+
 	dragStart(event: DragEvent, appointment: Appointment) {
+		if (!this.canMove(appointment)) return event.preventDefault();
 		this.peek = null;
 		this.pointed = null;
+		this.selection.group = null;
 		this.selection.dragging = appointment;
 		event.dataTransfer?.setData('text/plain', appointment.id);
 	}
 
 	dragEnd() {
+		this.selection.group = null;
 		this.selection.dragging = null;
 		this.hover = null;
 	}
 
 	dragOver(event: DragEvent, column: GridColumn) {
 		if (!this.selection.dragging) return;
-		event.preventDefault();
-		this.hover = { key: column.key, minutes: this.scale.minutesAt(event, event.currentTarget as HTMLElement) };
+		this.pointer = { clientX: event.clientX, clientY: event.clientY };
+		this.#position(event.currentTarget as HTMLElement, column);
+		if (this.hover) event.preventDefault();
+	}
+
+	/** Native edge scrolling can move the time axis under a stationary pointer without a new dragover. */
+	watchDragScroll(frame: HTMLElement) {
+		if (!this.selection.dragging) return;
+		const refresh = () => {
+			if (!this.hover) return;
+			const { clientX, clientY } = this.pointer;
+			const track = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>('[data-grid-column]');
+			const column = track && frame.contains(track) && this.columns.find((c) => c.key === track.dataset.gridColumn);
+			if (track && column) this.#position(track, column);
+			else this.hover = null;
+		};
+		window.addEventListener('scroll', refresh, true);
+		return () => window.removeEventListener('scroll', refresh, true);
+	}
+
+	#position(track: HTMLElement, column: GridColumn) {
+		const { dragging } = this.selection;
+		if (!dragging || !this.canMove(dragging) || (this.handlers.preview && !dragging.assigneeId && !column.assigneeId)) {
+			this.hover = null;
+			return;
+		}
+		const minutes = this.scale.minutesAt(
+			this.pointer,
+			track,
+			this.handlers.preview && !dragging.assigneeId ? 5 : undefined,
+		);
+		// Moving within one time step only moves the label, without recalculating the visit and capacity.
+		if (this.hover?.key !== column.key || this.hover.minutes !== minutes) this.hover = { key: column.key, minutes };
 	}
 
 	drop(event: DragEvent, column: GridColumn) {
 		event.preventDefault();
 		const dragging = this.selection.dragging;
-		if (dragging)
-			this.handlers.drop(
-				dragging,
-				column.date,
-				this.scale.minutesAt(event, event.currentTarget as HTMLElement),
-				column.assigneeId,
-			);
+		this.dragOver(event, column);
+		if (dragging && this.hover?.key === column.key) {
+			this.handlers.drop(dragging, column.date, this.hover.minutes, column.assigneeId, this.suggested);
+		}
 		this.dragEnd();
 	}
 
+	private endMinute(appointment: Appointment) {
+		return this.scale.end === 1440 && toCalendarDate(appointment.end) > toCalendarDate(appointment.start)
+			? 1440
+			: minutesOf(appointment.end);
+	}
+
 	startResize(event: PointerEvent, appointment: Appointment, column: GridColumn, edge: Edge) {
-		if (!this.editable || event.button !== 0) return;
+		if (!this.canMove(appointment) || event.button !== 0) return;
 		// Stops the native drag of the appointment and the click that would open it.
 		event.preventDefault();
 		event.stopPropagation();
@@ -194,7 +247,7 @@ export class TimeGridModel {
 		handle.setPointerCapture(event.pointerId);
 		this.peek = null;
 		this.#resize = { appointment, column, edge, track, pointerId: event.pointerId };
-		this.resizing = { id: appointment.id, start: minutesOf(appointment.start), end: minutesOf(appointment.end) };
+		this.resizing = { id: appointment.id, start: minutesOf(appointment.start), end: this.endMinute(appointment) };
 	}
 
 	moveResize(event: PointerEvent) {
@@ -204,8 +257,8 @@ export class TimeGridModel {
 		const minutes = this.scale.snapped(event, resize.track);
 		this.resizing =
 			resize.edge === 'start'
-				? { ...resizing, start: Math.max(dayStartMinutes, Math.min(minutes, resizing.end - gridStep)) }
-				: { ...resizing, end: Math.min(dayEndMinutes, Math.max(minutes, resizing.start + gridStep)) };
+				? { ...resizing, start: Math.max(this.scale.start, Math.min(minutes, resizing.end - this.scale.step)) }
+				: { ...resizing, end: Math.min(this.scale.end, Math.max(minutes, resizing.start + this.scale.step)) };
 	}
 
 	endResize(event: PointerEvent | null, cancel = false) {
@@ -229,13 +282,13 @@ export class TimeGridModel {
 	appointmentKey(event: KeyboardEvent, appointment: Appointment, column: GridColumn) {
 		const { earlierKey, laterKey } = this.scale;
 		if (event.key === 'Escape' && this.selection.selectedId === appointment.id) this.selection.selectedId = null;
-		if (!this.editable || !event.altKey || (event.key !== earlierKey && event.key !== laterKey)) return;
+		if (!this.canMove(appointment) || !event.altKey || (event.key !== earlierKey && event.key !== laterKey)) return;
 		event.preventDefault();
-		const delta = event.key === earlierKey ? -gridStep : gridStep;
+		const delta = event.key === earlierKey ? -this.scale.step : this.scale.step;
 		let start = minutesOf(appointment.start);
-		let end = minutesOf(appointment.end);
-		if (event.shiftKey) end = Math.min(dayEndMinutes, Math.max(start + gridStep, end + delta));
-		else start = Math.max(dayStartMinutes, Math.min(end - gridStep, start + delta));
+		let end = this.endMinute(appointment);
+		if (event.shiftKey) end = Math.min(this.scale.end, Math.max(start + this.scale.step, end + delta));
+		else start = Math.max(this.scale.start, Math.min(end - this.scale.step, start + delta));
 		this.#retime(appointment, column, { start, end });
 	}
 

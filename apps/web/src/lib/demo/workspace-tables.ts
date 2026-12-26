@@ -133,6 +133,7 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 		db: WorkspaceCache,
 		context: RequestContext,
 		private readonly contractArchive: DemoContractArchive | null = null,
+		bookings?: import('./booking-state.ts').DemoBookingStore,
 	) {
 		this.#db = db;
 		this.#context = context;
@@ -424,9 +425,9 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 					if (periodChanged && !canPlanNeed(statusOf(after.partyId)))
 						throw new ApiError('validation', context.localize('error.ws.client_need_inactive'));
 				},
-				touches: ['appointments'],
+				touches: ['appointments', 'notifications'],
 				after: (before, after) => {
-					if (after && (!before || after.startsOn > before.endsOn)) generateVisits(db, after);
+					if (after && (!before || after.startsOn > before.endsOn)) generateVisits(db, after, bookings, plan);
 				},
 			},
 			work_time_blocks: workTime.entry,
@@ -445,6 +446,7 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 					)
 						throw mockError(context, 'forbidden', 'error.forbidden');
 					if (
+						before?.date !== after.date &&
 						db
 							.table('workDays')
 							.some(

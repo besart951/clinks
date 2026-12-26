@@ -59,9 +59,13 @@
 		<Select.Trigger {id} class={className} {size} aria-label={label} aria-invalid={invalid || undefined}>
 			<span data-slot="select-value" class:text-muted-foreground={!value}>{selected}</span>
 		</Select.Trigger>
-		<Select.Content>
+		<Select.Content class="max-w-[calc(100vw-1rem)]">
 			{#each options as option (option.value)}
-				<Select.Item value={option.value} label={option.label} />
+				<Select.Item
+					value={option.value}
+					label={option.label}
+					class="[&>span:last-child]:whitespace-normal [&>span:last-child]:wrap-anywhere"
+				/>
 			{/each}
 		</Select.Content>
 	</Select.Root>

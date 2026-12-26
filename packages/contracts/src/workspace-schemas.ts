@@ -1,4 +1,5 @@
 import { vacationRow } from './vacations.ts';
+import { spitexServices } from '@clinks/domain/appointments';
 import { klvCategories } from '@clinks/domain/care-services';
 import { careGoalStatuses, medicationHandlings, vitalFields } from '@clinks/domain/care-record';
 import { swissCantons } from '@clinks/domain/swiss-holidays';
@@ -330,6 +331,9 @@ export const workspaceSchemas = {
 	}),
 	spitex_visit_needs: z
 		.object({
+			service: z.enum(spitexServices).nullish(),
+			durationOnly: z.boolean().optional(),
+			retired: z.boolean().optional(),
 			partyId: id,
 			title: text.trim().min(1).max(200),
 			notes: text.max(4000),

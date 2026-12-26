@@ -281,4 +281,23 @@ describe('vacation approval', () => {
 			200,
 		);
 	});
+	it('takes one entry per day and keeps days recorded twice before that editable', async () => {
+		const date = '2027-06-02';
+		const [first, second] = [uuid(), uuid()];
+		const day = (id: string) => ({
+			op: 'PUT',
+			table: 'work_time_days',
+			id,
+			data: { user_id: staff.id, date, kind: 'work', half: false, note: '', extras: [] },
+		});
+		assert.equal((await write([day(first)], staff.token)).status, 200);
+		assert.equal((await write([day(second)], staff.token)).status, 409);
+		await api.owner
+			.insertInto('work_time_days')
+			.values({ id: second, tenantId: admin.tenantId, userId: staff.id, date, kind: 'work', half: false, extras: '[]' })
+			.execute();
+		const note = { op: 'PATCH', table: 'work_time_days', id: second, data: { note: 'Tour Nord' } };
+		assert.equal((await write([note], staff.token)).status, 200);
+		assert.equal((await write([{ op: 'DELETE', table: 'work_time_days', id: second }], staff.token)).status, 200);
+	});
 });

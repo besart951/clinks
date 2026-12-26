@@ -62,7 +62,7 @@
 						aria-current={current ? 'page' : undefined}
 						onclick={(e) => {
 							e.preventDefault();
-							setQuery(page.url, { tab });
+							void setQuery(page.url, { tab });
 						}}
 					>
 						{workspace.t('ui.ws.contract.' + tab)}
