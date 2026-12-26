@@ -153,7 +153,8 @@ test(
 	async ({ page, openDevice }) => {
 		test.slow();
 		const email = 'vacation-' + newId<string>() + '@example.ch';
-		await signUpAndOnboard(page, email, 'Ferienplanung');
+		await physiotherapyTenant(email, 'Ferienplanung');
+		await signInOnDevice(page, email);
 		const second = await openDevice(email);
 		await second.goto('/#/time?view=vacations');
 		await page.goto('/#/time?view=vacations');
@@ -175,16 +176,16 @@ test(
 			for (let i = 0; i < Math.abs(delta); i++)
 				await device.getByRole('button', { name: delta > 0 ? 'Weiter' : 'Zurück', exact: true }).click();
 		}
-		const row = second.getByRole('row').filter({ hasText: 'Erika Ende' });
+		const row = second.getByRole('row').filter({ hasText: 'Fritz Finanz' });
 		await expect(row.getByRole('cell', { name: '23', exact: true })).toBeVisible({ timeout: 30000 });
-		await row.getByRole('button', { name: 'Erika Ende' }).click();
+		await row.getByRole('button', { name: 'Fritz Finanz' }).click();
 		const sheet = second.getByRole('dialog');
 		await sheet.getByRole('button', { name: 'Ferien stornieren' }).click();
 		await sheet.getByLabel('Begründung').fill('Verschoben');
 		await sheet.getByRole('button', { name: 'Ferien stornieren' }).click();
 		await expect(sheet).toBeHidden();
 		await expect(
-			page.getByRole('row').filter({ hasText: 'Erika Ende' }).getByRole('cell', { name: '23', exact: true }),
+			page.getByRole('row').filter({ hasText: 'Fritz Finanz' }).getByRole('cell', { name: '23', exact: true }),
 		).toHaveCount(0, { timeout: 30000 });
 	},
 );
