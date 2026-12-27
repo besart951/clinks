@@ -7,6 +7,7 @@ import {
 	PutObjectLockConfigurationCommand,
 } from '@aws-sdk/client-s3';
 import { z } from 'zod';
+import { hasDefaultRetention } from './object-lock.ts';
 import { ObjectStore } from './object-store.ts';
 
 const env = z
@@ -27,15 +28,20 @@ try {
 	if ((error as { $metadata?: { httpStatusCode: number } }).$metadata?.httpStatusCode !== 404) throw error;
 	await client.send(new CreateBucketCommand({ Bucket: bucket, ObjectLockEnabledForBucket: true }));
 }
+const retention = { Mode: env.S3_LOCK_MODE, Days: env.S3_RETENTION_DAYS };
 await client.send(
 	new PutObjectLockConfigurationCommand({
 		Bucket: bucket,
 		ObjectLockConfiguration: {
 			ObjectLockEnabled: 'Enabled',
-			Rule: { DefaultRetention: { Mode: env.S3_LOCK_MODE, Days: env.S3_RETENTION_DAYS } },
+			Rule: { DefaultRetention: retention },
 		},
 	}),
 );
+const applied = await client.send(new GetObjectLockConfigurationCommand({ Bucket: bucket }));
+if (!hasDefaultRetention(applied.ObjectLockConfiguration, retention)) {
+	throw new Error('Der Speicher bestätigt den angeforderten Object-Lock-Modus und die Aufbewahrungsdauer nicht.');
+}
 await client.send(
 	new PutBucketCorsCommand({
 		Bucket: bucket,
@@ -74,4 +80,4 @@ if (env.S3_NONCURRENT_DAYS) {
 		}),
 	);
 }
-console.log((await client.send(new GetObjectLockConfigurationCommand({ Bucket: bucket }))).ObjectLockConfiguration);
+console.log('Object Lock bestätigt', retention);

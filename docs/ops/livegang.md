@@ -14,7 +14,7 @@ der Freigabe für echte Daten und Zahlungen. Zuerst das Zielprofil in [#824](htt
 
 Ab Block 6 die privaten Konfigurationsdateien zuerst mit `pnpm ops:check -- --config-dir "$CONFIG_DIR" --offline`
 prüfen. Für die Online-Prüfung ohne Änderungen am Dokumentenspeicher `--offline` durch `--read-only` ersetzen.
-Dabei werden unter anderem Datenbankrollen, Versionierung, CORS, Object Lock, SMTP-Anmeldung und Preise geprüft.
+Dabei werden unter anderem Datenbankrollen, Versionierung, CORS, Object Lock mit Standardaufbewahrung, SMTP-Anmeldung und Preise geprüft.
 Der Check versendet keine Mail. Die ausdrücklich ausgelassene Schreibprobe ist separat nachzuholen.
 
 Vor der technischen Freigabe den Check in der vorgesehenen Umgebung ohne beide Schalter ausführen.
@@ -30,7 +30,7 @@ Für die Freigabe von Zahlungen gilt Block 7.
 | 1   | Konten und Entscheidungen          | Infomaniak-, Stripe-Konto, Domain | Projekt, Rechenzentrum, Aufbewahrungsfrist |
 | 2   | Server und Netzwerk                | OpenTofu, SSH-Schlüssel           | Edge-Server mit öffentlicher IP            |
 | 3   | Datenbank                          | Antwort des Infomaniak-Supports   | Postgres 18 mit logischer Replikation      |
-| 4   | Dokumenten-Speicher                | OpenStack-Zugang                  | Bucket mit Versionierung und Object Lock   |
+| 4   | Dokumenten-Speicher                | Ceph-Zugang                       | Bucket mit Versionierung und Object Lock   |
 | 5   | DNS und E-Mail                     | Domain-Verwaltung, Mail-Konto     | vier Hostnamen, Absenderadresse            |
 | 6   | Konfiguration und Deployment       | dieses Repo auf dem Server        | laufende App unter https://                |
 | 7   | Stripe                             | Stripe-Konto, Bankverbindung      | buchbare Abos in CHF                       |
@@ -41,8 +41,8 @@ Für die Freigabe von Zahlungen gilt Block 7.
 
 - [ ] **Infomaniak Public Cloud** bestellen (manager.infomaniak.com → Public Cloud → Projekt anlegen). Das Projekt
       liefert OpenStack-Zugangsdaten (`openrc`-Datei herunterladen).
-- [ ] **Rechenzentrum wählen**: `dc3-a` (Endpoint `s3.pub1.infomaniak.cloud`) oder `dc4-a` (`s3.pub2…`). Beide in
-      der Schweiz; alles im gleichen Rechenzentrum anlegen.
+- [ ] **Standort wählen** und die Region pro Dienst bestätigen. Für [Ceph Object Storage](https://docs.infomaniak.cloud/s3aas/)
+      dokumentiert Infomaniak die Genfer Regionen `gva1` und `gva2`. Endpunkt und Region aus dem gewählten Projekt übernehmen.
 - [ ] **Support-Anfrage zur verwalteten Datenbank** (Database Service) stellen – die Antwort entscheidet Block 3.
       Vorschlag:
 
@@ -50,9 +50,9 @@ Für die Freigabe von Zahlungen gilt Block 7.
       > und logische Replikationsslots für PowerSync, (2) ein Login mit `REPLICATION` und `BYPASSRLS` für die
       > Replikation, (3) Point-in-Time-Recovery mit mindestens 14 Tagen. Ist das möglich, und in welchem Tarif?
 
-- [ ] **Aufbewahrungsfrist für Dokumente** festlegen (Object Lock). Für den Pilot reicht `GOVERNANCE` mit z. B. 30
-      Tagen. `COMPLIANCE` verhindert Löschen auch für dich selbst – erst wählen, wenn die Fristen pro Dokumenttyp
-      juristisch geklärt sind.
+- [ ] **Aufbewahrung für Dokumente** vor der Einrichtung festlegen. Modus (`GOVERNANCE` oder `COMPLIANCE`),
+      Dauer und Löschregeln mit den Verantwortlichen abstimmen. Bei `COMPLIANCE` können auch Administratoren
+      die geschützte Version während der Frist nicht löschen. [Funktionsweise von Object Lock](https://docs.infomaniak.cloud/s3aas/object_lock/)
 - [ ] **Domain**: vier Hostnamen unter derselben Domain vorsehen, z. B. `app.clinks.ch`, `api.clinks.ch`,
       `sync.clinks.ch`, `live.clinks.ch`.
 
@@ -107,21 +107,31 @@ Replikations-Login diese Rolle erbt und keinen Zugriff auf `auth` hat. Keine pau
 
 ## 4 · Dokumenten-Speicher
 
+Für einen neuen Infomaniak-Bucket Ceph Object Storage wählen. Beim älteren Swift-S3-Dienst fehlt
+[laut Anbieter](https://docs.infomaniak.cloud/object_storage/comparison_table/) Object Lock.
+Eine bestehende Installation behält ihren Endpunkt. Ein Wechsel erfordert eine eigene Migration mit Prüfung
+der referenzierten Objektversionen. Das Ändern der Adresse kopiert keine Daten.
+
+Im Projekt zwei getrennte [S3-Zugänge](https://docs.infomaniak.cloud/s3aas/) einrichten. Für die Einrichtung
+die privaten Variablen `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`,
+`WEB_ORIGIN`, `S3_LOCK_MODE` und `S3_RETENTION_DAYS` in einer geschützten Umgebung setzen. Endpunkt und Region
+müssen zusammenpassen, zum Beispiel `https://s3.gva1.infomaniak.cloud` mit `gva1`.
+
+Bei [Infomaniak Ceph](https://docs.infomaniak.cloud/s3aas/object_lock/) lässt sich Object Lock nach dem
+Einschalten nicht mehr deaktivieren. Der folgende Befehl erstellt den Bucket bei Bedarf und ändert seine
+Standardaufbewahrung und CORS-Regeln.
+Er liest den gesetzten Modus und die Tageszahl zur Kontrolle zurück. Bei gesetztem `S3_NONCURRENT_DAYS`
+ersetzt er auch die Lifecycle-Regeln. Vorher das Ziel und die genehmigten Werte prüfen.
+
 ```sh
-openstack ec2 credentials create     # zweimal: einmal zum Einrichten, einmal für die laufende API
+node apps/api/src/init-bucket.ts
 ```
 
-Den Bucket mit dem Einrichtungs-Zugang anlegen (setzt Versionierung, Object Lock und CORS für die Web-App):
-
-```sh
-cd apps/api
-S3_ENDPOINT=https://s3.pub1.infomaniak.cloud S3_BUCKET=clinks-dokumente S3_REGION=dc3-a \
-AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=… WEB_ORIGIN=https://app.clinks.ch \
-S3_LOCK_MODE=GOVERNANCE S3_RETENTION_DAYS=30 node src/init-bucket.ts
-```
-
-- [ ] Der zweite Zugang (für `api.env`) darf nur diesen Bucket lesen und schreiben.
-- [ ] `ops:check` meldet unter «Dokumenten-Bucket» ✓ für Erreichbarkeit, Versionierung, CORS und Object Lock.
+- [ ] Der zweite Zugang für `api.env` ist auf den Dokumenten-Bucket beschränkt. Für die Vorprüfung muss er die
+      Versionierung, die CORS-Regeln und die Object-Lock-Konfiguration lesen können.
+- [ ] `ops:check` bestätigt Versionierung, CORS und eine Standardaufbewahrung für neue Versionen. Ein aktiver
+      Schalter allein reicht nicht. Die Regel braucht einen gültigen Modus und eine positive Dauer in Tagen oder
+      Jahren. Die genehmigte Dauer, den Schutz älterer Versionen und die Löschregeln separat nachweisen.
 
 Mandanten können später in den Einstellungen ihren eigenen Bucket verbinden (Infomaniak, Cloudflare R2, S3); dafür
 ist nichts weiter einzurichten.
