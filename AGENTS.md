@@ -333,6 +333,7 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 - [x] **4 · All modules on sync** — server-issued invoice numbers, append-only clinical notes and all eight workspace modules. The standalone demo keeps its seed and isolated mock.
 - [x] **5 · Files and collaboration** — versioned objects, offline uploads, restore, planning-board presence and shared notes.
 - [ ] **6 · Production, billing, pilot** — deployment, backups, restore drills, monitoring probes and Stripe integration implemented. Internal security review done ([docs/security-review.md](docs/security-review.md)). Provider setup ([docs/ops/livegang.md](docs/ops/livegang.md)), commercial configuration, alert delivery, external penetration test and real pilot remain open.
+  - [x] SMTP und Relay auf TLS prüfen, den Dokumentenspeicher wahlweise ohne Schreibprobe kontrollieren und fehlende Nachweise ausweisen. [#836](https://github.com/besart951/clinks/issues/836)
   - [x] Vor dem Livegang die sechs Stripe-Sitzpreise, den Modus und die Produktzuordnung prüfen. [#822](https://github.com/besart951/clinks/issues/822)
   - [ ] Betreiberfreigaben und Pilot im [Meilenstein Livegang](https://github.com/besart951/clinks/milestone/26) nachweisen. [#821](https://github.com/besart951/clinks/issues/821)
   - [x] Operational role checks, repeatable backup snapshots and release probes, and PowerSync publication aligned with the streams ([#127](https://github.com/besart951/clinks/issues/127)).

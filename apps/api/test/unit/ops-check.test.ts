@@ -55,7 +55,7 @@ describe('ops:check configuration', () => {
 	it('passes a complete production configuration', async () => {
 		const checks = configChecks(await valid());
 		expect(checks.filter((check) => check.status !== 'ok')).toEqual([]);
-		expect(report(checks)).toMatch(/^Bereit\. 0 Hinweis/m);
+		expect(report(checks)).toMatch(/^Technische Prüfung bestanden\. 0 Hinweis/m);
 	});
 
 	it('names what is missing or does not match', async () => {

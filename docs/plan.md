@@ -286,6 +286,7 @@ A phase ends only when its gate passes; the weeks are my estimate for one full-t
 
 ### Phase 6 · Production, billing and pilot
 
+- [x] Check SMTP transport and bucket settings without writes on demand. Report omitted checks and failed probe cleanup. [#836](https://github.com/besart951/clinks/issues/836)
 - [x] Check all six configured Stripe prices, mode, currency, seat amounts, intervals and product mapping before release. [#822](https://github.com/besart951/clinks/issues/822)
 - [ ] Confirm the Swiss pilot environment and responsibilities. The existing release to debi and a new Infomaniak installation have separate runbooks. [#824](https://github.com/besart951/clinks/issues/824)
 - [ ] Verify TLS, mail, PowerSync replication, PostgreSQL recovery and object storage with versioning, retention and lifecycle rules on the target profile. [#825](https://github.com/besart951/clinks/issues/825)

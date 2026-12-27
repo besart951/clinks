@@ -47,9 +47,9 @@ export class ObjectStore {
 
 	/**
 	 * Checks what documents need from a bucket: reachable with these keys, versioning on, an object can be
-	 * written and read back, and the browser origin may upload (CORS). The probe object is overwritten each time.
+	 * written and read back, and the browser origin may upload (CORS). Read-only checks skip the object probe.
 	 */
-	async check(webOrigin: string): Promise<StorageProblem[]> {
+	async check(webOrigin: string, { readOnly = false } = {}): Promise<StorageProblem[]> {
 		const status = (error: unknown) => (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
 		try {
 			await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }));
@@ -62,22 +62,12 @@ export class ObjectStore {
 			.send(new GetBucketVersioningCommand({ Bucket: this.bucket }))
 			.catch(() => null);
 		if (versioning?.Status !== 'Enabled') problems.push('versioning');
-		try {
-			const body = Buffer.from(`CLinks ${new Date().toISOString()}`);
-			await this.client.send(
-				new PutObjectCommand({
-					Bucket: this.bucket,
-					Key: probeKey,
-					Body: body,
-					ContentType: 'text/plain',
-					ContentMD5: createHash('md5').update(body).digest('base64'),
-				}),
-			);
-			await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: probeKey }));
-			// Without a version id this only adds a delete marker, which object lock allows.
-			await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: probeKey })).catch(() => undefined);
-		} catch {
-			problems.push('write');
+		if (!readOnly) {
+			try {
+				await this.#probeWrite();
+			} catch {
+				problems.push('write');
+			}
 		}
 		const cors = await this.client.send(new GetBucketCorsCommand({ Bucket: this.bucket })).catch(() => null);
 		const uploads = cors?.CORSRules?.some(
@@ -87,6 +77,24 @@ export class ObjectStore {
 		);
 		if (!uploads) problems.push('cors');
 		return problems;
+	}
+	async #probeWrite() {
+		const target = { Bucket: this.bucket, Key: probeKey };
+		const body = Buffer.from(`CLinks ${new Date().toISOString()}`);
+		await this.client.send(
+			new PutObjectCommand({
+				...target,
+				Body: body,
+				ContentType: 'text/plain',
+				ContentMD5: createHash('md5').update(body).digest('base64'),
+			}),
+		);
+		try {
+			await this.client.send(new HeadObjectCommand(target));
+		} finally {
+			// A delete marker works with Object Lock. A failed cleanup must fail the probe.
+			await this.client.send(new DeleteObjectCommand(target));
+		}
 	}
 	async put(key: string, bytes: Buffer, mime: string) {
 		const result = await this.client.send(

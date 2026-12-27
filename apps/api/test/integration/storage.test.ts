@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
-import { CreateBucketCommand, PutBucketCorsCommand, PutBucketVersioningCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+	CreateBucketCommand,
+	ListObjectVersionsCommand,
+	PutBucketCorsCommand,
+	PutBucketVersioningCommand,
+	S3Client,
+} from '@aws-sdk/client-s3';
 import { afterAll, beforeAll, describe, it } from 'vitest';
+import { ObjectStore } from '../../src/object-store.ts';
 import { startApi, type Api } from './harness.ts';
 
 const infomaniak = {
@@ -147,9 +154,19 @@ describe.runIf(process.env.S3_TEST_ENDPOINT)('tenant storage on a real bucket', 
 				CORSConfiguration: { CORSRules: [{ AllowedOrigins: ['http://web.test'], AllowedMethods: ['GET', 'PUT'] }] },
 			}),
 		);
+		const versions = async () => {
+			const result = await s3.send(new ListObjectVersionsCommand({ Bucket: bucket }));
+			return { versions: result.Versions?.length ?? 0, markers: result.DeleteMarkers?.length ?? 0 };
+		};
+		const before = await versions();
+		const store = new ObjectStore({ bucket, endpoint, region: settings.region, credentials });
+		assert.deepEqual(await store.check('http://web.test', { readOnly: true }), []);
+		assert.deepEqual(await versions(), before);
+		store.client.destroy();
 		const second = (await call('POST', '/tenant/storage/test')).body;
 		assert.deepEqual(second.problems, []);
 		assert.equal(second.ok, true);
+		assert.deepEqual(await versions(), { versions: before.versions + 1, markers: before.markers + 1 });
 		assert.equal((await call('GET', '/tenant/storage')).body.lastCheck.ok, true);
 		const wrong = await call('POST', '/tenant/storage', {
 			...settings,

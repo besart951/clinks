@@ -2,7 +2,7 @@
  * Preflight before go-live: checks the private environment files of a deployment, then (unless --offline) the
  * services they point to. Messages are German, for the operator. Exit status 1 when anything must be fixed.
  *
- *   pnpm ops:check -- --config-dir /etc/clinks [--offline]
+ *   pnpm ops:check -- --config-dir /etc/clinks [--offline | --read-only]
  */
 import { GetObjectLockConfigurationCommand } from '@aws-sdk/client-s3';
 import { createDb } from '@clinks/db/client';
@@ -55,6 +55,25 @@ const isHttps = (value: string | undefined) => {
 		return false;
 	}
 };
+
+/** Nodemailer derives implicit TLS from the protocol. A query parameter cannot override smtp:. */
+function smtpTls(address: string | undefined): boolean {
+	const url = URL.parse(address ?? '');
+	if (!url?.hostname || (url.protocol !== 'smtps:' && url.protocol !== 'smtp:')) return false;
+	const params = url.searchParams;
+	const implicit = url.protocol === 'smtps:';
+	const matches = (name: string, expected: boolean) => {
+		const values = params.getAll(name);
+		return values.length === 0 || (values.length === 1 && values[0] === String(expected));
+	};
+	return (
+		matches('secure', implicit) &&
+		matches('ignoreTLS', false) &&
+		matches('opportunisticTLS', false) &&
+		matches('tls.rejectUnauthorized', true) &&
+		(implicit || (params.has('requireTLS') && matches('requireTLS', true)))
+	);
+}
 
 /** Checks that need no network: presence, formats and that the three files agree. */
 export function configChecks({ api, collab, powersync }: EnvFiles): Check[] {
@@ -120,12 +139,9 @@ export function configChecks({ api, collab, powersync }: EnvFiles): Check[] {
 		'API verbindet sich als clinks_api, nicht als Eigentümer',
 		'DATABASE_URL auf das Login clinks_api stellen (ohne Superuser, ohne BYPASSRLS).',
 	);
-	add(
-		g,
-		api.SMTP_URL?.startsWith('smtps://') || api.SMTP_URL?.includes('secure=true') ? true : 'warn',
-		'SMTP mit TLS',
-		'smtps://…:465 verwenden, damit Codes und Links verschlüsselt verschickt werden.',
-	);
+	const mailHint = 'smtps://…:465 oder smtp://…:587?requireTLS=true mit Zertifikatsprüfung verwenden.';
+	add(g, smtpTls(api.SMTP_URL), 'SMTP mit TLS', mailHint);
+	if (api.SMTP_RELAY_URL) add(g, smtpTls(api.SMTP_RELAY_URL), 'SMTP-Relay mit TLS', mailHint);
 
 	const billing = billingConfig(api);
 	if (billing.kind === 'disabled')
@@ -205,18 +221,14 @@ async function attempt(
 				? { group, status: 'ok', text }
 				: { group, status: 'fail', text, hint: typeof result === 'string' ? result : hint },
 		);
-	} catch (error) {
-		checks.push({
-			group,
-			status: 'fail',
-			text,
-			hint: `${hint} (${error instanceof Error ? error.message : String(error)})`,
-		});
+	} catch {
+		// Transport errors can include entire connection strings or replies containing credentials.
+		checks.push({ group, status: 'fail', text, hint });
 	}
 }
 
 /** Talks to the database, bucket, mail server, Stripe and — once deployed — the public endpoints. */
-export async function connectionChecks({ api, powersync }: EnvFiles): Promise<Check[]> {
+export async function connectionChecks({ api, powersync }: EnvFiles, { readOnly = false } = {}): Promise<Check[]> {
 	const checks: Check[] = [];
 	const d = 'Datenbank';
 	if (api.DATABASE_URL) {
@@ -304,9 +316,11 @@ export async function connectionChecks({ api, powersync }: EnvFiles): Promise<Ch
 		await attempt(
 			checks,
 			s,
-			'Erreichbar, versioniert, beschreibbar, CORS für WEB_ORIGIN',
+			readOnly
+				? 'Erreichbar, versioniert, CORS für WEB_ORIGIN'
+				: 'Erreichbar, versioniert, beschreibbar, CORS für WEB_ORIGIN',
 			async () => {
-				const problems = await store.check(api.WEB_ORIGIN ?? '');
+				const problems = await store.check(api.WEB_ORIGIN ?? '', { readOnly });
 				return (
 					problems.length === 0 ||
 					problems.map((problem) => problemText[problem] ?? problem).join('; ') +
@@ -315,6 +329,13 @@ export async function connectionChecks({ api, powersync }: EnvFiles): Promise<Ch
 			},
 			'S3_ENDPOINT und Zugangsdaten prüfen.',
 		);
+		if (readOnly)
+			checks.push({
+				group: s,
+				status: 'warn',
+				text: 'Schreibprobe ausgelassen.',
+				hint: 'Zum Prüfen von Schreiben, Lesen und Löschen den Check einmal ohne --read-only ausführen.',
+			});
 		await attempt(
 			checks,
 			s,
@@ -323,23 +344,23 @@ export async function connectionChecks({ api, powersync }: EnvFiles): Promise<Ch
 				const lock = await store.client.send(new GetObjectLockConfigurationCommand({ Bucket: store.bucket }));
 				return (
 					lock.ObjectLockConfiguration?.ObjectLockEnabled === 'Enabled' ||
-					'Bucket mit Object Lock neu anlegen (lässt sich nachträglich nicht einschalten).'
+					'Object Lock sowie Aufbewahrungsregel beim Anbieter prüfen.'
 				);
 			},
-			'Bucket mit Object Lock anlegen (`init-bucket.ts`).',
+			'Leserechte und Unterstützung für Object Lock beim Anbieter prüfen.',
 		);
 	}
 
-	if (api.SMTP_URL)
+	if (smtpTls(api.SMTP_URL))
 		await attempt(
 			checks,
 			'E-Mail',
 			'SMTP-Server nimmt die Anmeldung an',
 			async () => (await nodemailer.createTransport(api.SMTP_URL!).verify()) === true,
-			'SMTP_URL (Benutzer, Passwort, Port 465) prüfen.',
+			'SMTP_URL (Benutzer, Passwort, Port und TLS-Modus) prüfen.',
 		);
 
-	if (api.SMTP_RELAY_URL) {
+	if (smtpTls(api.SMTP_RELAY_URL)) {
 		const include = api.MAIL_SPF_INCLUDE ?? '_spf.clinks.ch';
 		await attempt(
 			checks,
@@ -351,7 +372,7 @@ export async function connectionChecks({ api, powersync }: EnvFiles): Promise<Ch
 		await attempt(
 			checks,
 			'E-Mail',
-			`SPF-Sammeleintrag ${include} ist veröffentlicht`,
+			'SPF-Sammeleintrag für den Relay-Versand ist veröffentlicht',
 			async () => (await resolveTxt(include)).some((parts) => parts.join('').startsWith('v=spf1')),
 			'TXT-Eintrag mit «v=spf1 include:<SPF des Versanddienstes> ~all» anlegen; Kundendomains verweisen darauf.',
 		);
@@ -420,15 +441,21 @@ export function report(checks: Check[]): string {
 	const warned = checks.filter((check) => check.status === 'warn').length;
 	lines.push(
 		'',
-		failed ? `${failed} Punkt(e) müssen behoben werden, ${warned} Hinweis(e).` : `Bereit. ${warned} Hinweis(e).`,
+		failed
+			? `${failed} Punkt(e) müssen behoben werden, ${warned} Hinweis(e).`
+			: `Technische Prüfung bestanden. ${warned} Hinweis(e).`,
 	);
+	lines.push('Die Freigaben für den Pilot und für Zahlungen erfolgen separat.');
 	return lines.join('\n');
 }
 
 if (import.meta.main) {
 	// `pnpm ops:check -- …` hands the `--` through.
 	const args = process.argv.slice(2).filter((arg) => arg !== '--');
-	const { values } = parseArgs({ args, options: { 'config-dir': { type: 'string' }, offline: { type: 'boolean' } } });
+	const { values } = parseArgs({
+		args,
+		options: { 'config-dir': { type: 'string' }, offline: { type: 'boolean' }, 'read-only': { type: 'boolean' } },
+	});
 	const given = values['config-dir'] ?? process.env.CONFIG_DIR;
 	if (!given) {
 		console.error('Bitte den Ordner mit api.env, collab.env und powersync.env angeben: --config-dir /pfad');
@@ -444,7 +471,13 @@ if (import.meta.main) {
 		hint: `Vorlage: infra/production/env/${name}.example`,
 	}));
 	checks.push(...configChecks(env));
-	if (!values.offline) checks.push(...(await connectionChecks(env)));
+	if (values.offline)
+		checks.push({
+			group: 'Prüfumfang',
+			status: 'warn',
+			text: 'Offline geprüft. Die Verbindungen zu den Diensten sind ungeprüft.',
+		});
+	else checks.push(...(await connectionChecks(env, { readOnly: values['read-only'] })));
 	console.log(report(checks));
 	process.exit(checks.some((check) => check.status === 'fail') ? 1 : 0);
 }
