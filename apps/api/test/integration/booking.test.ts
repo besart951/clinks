@@ -98,6 +98,7 @@ describe('online booking', () => {
 		expect((await call('GET', '/booking/settings', undefined, user.token)).status).toBe(403);
 	});
 	it('rechecks an existing hold against approved leave and frees cancelled days', async () => {
+		// Reserve days 21–27 for leave. The Wednesday changes with the day the suite runs.
 		const date = Array.from({ length: 7 }, (_, i) => day(21 + i)).find((d) => new Date(d).getUTCDay() === 3)!;
 		const slots = await available(date);
 		const email = 'vacation-hold@example.ch';
@@ -467,7 +468,7 @@ describe('online booking', () => {
 		}
 	});
 	it('protects an active hold against overlapping staff calendar writes', async () => {
-		const slots = await available(day(22)),
+		const slots = await available(day(18)),
 			slot = slots[0],
 			record = await hold(slot, 'collision@example.ch');
 		expect(record.status).toBe(201);
@@ -505,7 +506,7 @@ describe('online booking', () => {
 			admin.token,
 		);
 		expect(created.status, JSON.stringify(created.body)).toBe(200);
-		const [slot] = await available(day(24)),
+		const [slot] = await available(day(19)),
 			r = await hold(slot, email),
 			confirmed = await confirm(r.body.holdId, email);
 		expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(200);
