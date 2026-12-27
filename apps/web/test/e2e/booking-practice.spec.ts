@@ -13,12 +13,24 @@ for (const [width, height] of [
 		await signIn(page);
 		await page.goto('/#/settings/booking');
 		const btn = (name: string) => page.getByRole('button', { name, exact: true });
+		// A stack can stay expanded under the pointer. Close each message like a keyboard user.
+		const dismissMessages = async () => {
+			const messages = page.locator('[data-sonner-toast]');
+			const close = page
+				.locator('[data-sonner-toast][data-removed="false"]')
+				.getByRole('button', { name: 'Schliessen', exact: true });
+			await expect(async () => {
+				if (await close.count()) await close.first().press('Enter', { timeout: 1000 });
+				await expect(messages).toHaveCount(0, { timeout: 500 });
+			}).toPass({ timeout: 8000 });
+		};
 		await expect(page.getByLabel('Öffentlicher Kurzname')).toBeVisible();
 		await page.getByLabel('Öffentlicher Kurzname').fill('praxis-test');
 		await btn('Speichern').click();
 		await expect(page.getByText('Gültiger Kurzname.')).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Vorschau öffnen' })).toHaveAttribute('href', /book\/praxis-test$/);
 		await expect(page.getByText(/Patient:innen können Termine ab/)).toBeVisible();
+		await dismissMessages();
 		const sharing = page.locator('summary', { hasText: 'Teilen' });
 		const embed = btn('Auf Website einbetten');
 		await expect(embed).toHaveCount(0);
@@ -87,23 +99,19 @@ for (const [width, height] of [
 		await test.info().attach('review-' + width, { path, contentType: 'image/png' });
 		await warning.getByRole('button', { name: 'Trotz Terminen speichern' }).click();
 		await expect(warning).toBeHidden();
-		// A stack can stay expanded under the pointer. Close each message like a keyboard user.
-		const dismissMessages = async () => {
-			const messages = page.locator('[data-sonner-toast]');
-			const close = page
-				.locator('[data-sonner-toast][data-removed="false"]')
-				.getByRole('button', { name: 'Schliessen', exact: true });
-			await expect(async () => {
-				if (await close.count()) await close.first().press('Enter', { timeout: 1000 });
-				await expect(messages).toHaveCount(0, { timeout: 500 });
-			}).toPass({ timeout: 8000 });
-		};
 		await dismissMessages();
 		await page.getByText('Kantonsfeiertage', { exact: true }).click();
 		await btn('Feiertage anzeigen').click();
 		await dismissMessages();
+		// The preview also contains New Year. Only a saved exception can be removed.
+		const newYear = page
+			.getByRole('listitem')
+			.filter({ has: btn('Entfernen') })
+			.getByText('Neujahr', { exact: true });
+		await expect(newYear).toHaveCount(0);
 		await btn('Kantonsfeiertage importieren').click();
-		await expect(page.getByText(/Neujahr/).first()).toBeVisible();
+		await expect(newYear).toBeVisible();
+		await dismissMessages();
 		await page.getByRole('tab', { name: /Freigabe-Inbox/ }).click();
 		await expect(btn('Bestätigen')).toBeVisible();
 		await btn('Bestätigen').click();

@@ -97,6 +97,7 @@ test data, correct findings and review the updated images before submitting the 
 
 - [x] Überwachung meldet ausgefallene oder umgeleitete Dienste sowie fehlende, veraltete und zukünftige Sicherungszeitpunkte. [#837](https://github.com/besart951/clinks/issues/837)
 - [x] Online-Buchung · Ferien, Kalenderkonflikt und Erinnerung im Integrationstest auf getrennten Tagen prüfen. [#831](https://github.com/besart951/clinks/issues/831)
+- [x] Online-Buchung · Im Browsertest den gespeicherten Feiertag von der Vorschau unterscheiden und die Speichermeldung vor der Freigabe schliessen. [#855](https://github.com/besart951/clinks/issues/855)
 - [x] Zeiterfassung · Ferienplan mit anteiligem Anspruch, Anträgen, Bewilligung, Teamkalender und Excel-Export. [#778](https://github.com/besart951/clinks/issues/778)
 - [x] Spitex · Wöchentliche Behandlungstermine gemeinsam ab einem Datum planen, mit optionalem Ende, Vorschau und Schutz zugewiesener Einsätze. [#817](https://github.com/besart951/clinks/issues/817)
 - [x] Spitex · Einsatzvorschau beim Ziehen, zuverlässige Zuweisung bei Verbindungsfehlern, Wochenplan für flexible Einsätze und lesbare Tagesplanung auf Desktop und Handy. [#815](https://github.com/besart951/clinks/issues/815)
