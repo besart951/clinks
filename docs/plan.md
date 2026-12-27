@@ -4,6 +4,7 @@ Source of truth for the phases. Agents tick a box in the same PR that finishes t
 checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (22.11.2026, not maintained):
 [CLinks – Startplan](https://claude.ai/artifact/KW3EbQXgVVeDmgv4ghtyeH).
 
+- [x] Überwachung meldet ausgefallene oder umgeleitete Dienste sowie fehlende, veraltete und zukünftige Sicherungszeitpunkte. [#837](https://github.com/besart951/clinks/issues/837)
 - [x] Online-Buchung · Ferien, Kalenderkonflikt und Erinnerung im Integrationstest auf getrennten Tagen prüfen. [#831](https://github.com/besart951/clinks/issues/831)
 - [x] Zeiterfassung · Ferienplan mit anteiligem Anspruch, Anträgen, Bewilligung, Teamkalender und Excel-Export. [#778](https://github.com/besart951/clinks/issues/778)
 - [x] Spitex · Wöchentliche Behandlungstermine gemeinsam ab einem Datum planen, mit optionalem Ende, Vorschau und Schutz zugewiesener Einsätze. [#817](https://github.com/besart951/clinks/issues/817)

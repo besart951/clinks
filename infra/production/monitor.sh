@@ -2,8 +2,16 @@
 # Run from the private monitoring host. Exit status integrates with the operator's alert transport.
 set -euo pipefail
 : "${API_HEALTH_URL:?}" "${SYNC_HEALTH_URL:?}" "${PGDATABASE:?}" "${BACKUP_STAMP:?}"
-curl --fail --silent --max-time 10 "$API_HEALTH_URL" >/dev/null
-curl --fail --silent --max-time 10 "$SYNC_HEALTH_URL" >/dev/null
+check_endpoint() {
+  local service=$1 url=$2 status
+  if ! status=$(curl --disable --silent --max-time 10 --output /dev/null --write-out '%{http_code}' --url "$url") ||
+     [[ ! $status =~ ^2[0-9][0-9]$ ]]; then
+    echo "$service health check failed" >&2
+    return 1
+  fi
+}
+check_endpoint API "$API_HEALTH_URL"
+check_endpoint PowerSync "$SYNC_HEALTH_URL"
 psql -Xq --set ON_ERROR_STOP=1 --file="$(dirname -- "$0")/require-cross-tenant-role.sql" --file=- <<'SQL'
 DO $$ BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_replication_slots WHERE database=current_database() AND slot_type='logical')
@@ -20,8 +28,13 @@ DO $$ BEGIN
  THEN RAISE EXCEPTION 'mail queue stalled: no MAIL_WORKER is sending'; END IF;
 END $$;
 SQL
-if ! test -f "$BACKUP_STAMP" || ! find "$BACKUP_STAMP" -mmin -1560 -print -quit | grep -q .; then
-  echo 'No successful backup in the last 26 hours' >&2
+if [[ ! -f $BACKUP_STAMP ]] || ! modified=$(stat -Lc %Y -- "$BACKUP_STAMP" 2>/dev/null); then
+  echo 'Missing or unreadable backup timestamp' >&2
+  exit 1
+fi
+age=$(( $(date +%s) - modified ))
+if (( age < 0 || age >= 26 * 3600 )); then
+  echo 'Backup timestamp is in the future or at least 26 hours old' >&2
   exit 1
 fi
 if [[ -n "${COMPOSE_FILE:-}" ]]; then
