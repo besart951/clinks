@@ -9490,6 +9490,10 @@
         "de-CH": "Eine neue Version von CLinks ist bereit.",
         "en-US": "A new version of CLinks is ready."
       },
+      "ui.ws.update.failed": {
+        "de-CH": "Update fehlgeschlagen.",
+        "en-US": "Update failed."
+      },
       "ui.ws.update.reload": {
         "de-CH": "Neu laden",
         "en-US": "Reload"

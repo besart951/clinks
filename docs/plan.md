@@ -4,6 +4,7 @@ Source of truth for the phases. Agents tick a box in the same PR that finishes t
 checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (22.11.2026, not maintained):
 [CLinks – Startplan](https://claude.ai/artifact/KW3EbQXgVVeDmgv4ghtyeH).
 
+- [x] Web-App · «Neu laden» erst nach dem Download der Offline-Version anbieten. Bei einem Fehler bleibt die Seite mit einer Wiederholungsmöglichkeit offen. [#859](https://github.com/besart951/clinks/issues/859)
 - [x] Überwachung meldet ausgefallene oder umgeleitete Dienste sowie fehlende, veraltete und zukünftige Sicherungszeitpunkte. [#837](https://github.com/besart951/clinks/issues/837)
 - [x] Online-Buchung · Ferien, Kalenderkonflikt und Erinnerung im Integrationstest auf getrennten Tagen prüfen. [#831](https://github.com/besart951/clinks/issues/831)
 - [x] Online-Buchung · Im Browsertest den gespeicherten Feiertag von der Vorschau unterscheiden und die Speichermeldung vor der Freigabe schliessen. [#855](https://github.com/besart951/clinks/issues/855)
