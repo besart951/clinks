@@ -68,16 +68,22 @@
 			>
 				{#if section.icon}{@const Icon = section.icon}<Icon class="size-4 shrink-0" />{/if}
 				<ChevronDown
-					class="text-muted-foreground size-4 {section.icon
+					class="text-muted-foreground size-4 shrink-0 {section.icon
 						? 'order-last'
 						: ''} transition-transform duration-300 ease-[var(--ease-out)] {open ? '' : '-rotate-90'}"
 				/>
-				<span class="min-w-0 [overflow-wrap:anywhere]">{section.title}</span>
-				{#if section.count !== undefined && section.count !== ''}<span
-						class="text-muted-foreground font-normal tabular-nums"
-					>
-						{section.count}
-					</span>{/if}
+				<span class="flex min-w-0 flex-wrap items-baseline wrap-anywhere [column-gap:inherit]">
+					<span>{section.title}</span>
+					{#if section.count !== undefined && section.count !== ''}
+						<span
+							class="text-muted-foreground font-normal tabular-nums {typeof section.count === 'string'
+								? 'text-balance max-md:text-sm'
+								: ''}"
+						>
+							{section.count}
+						</span>
+					{/if}
+				</span>
 			</button>
 		</svelte:element>
 		{#if tools}<span class="reveal ms-auto flex max-w-full flex-wrap items-center gap-1">{@render tools()}</span>{/if}

@@ -42,6 +42,8 @@ Use `mobile-page` for a guest page, `mobile-panel` for its sections and `mobile-
   menu. Check that the navigation drawer opens from the menu and that closing it returns focus.
 - Keep the name and record type beside the initials in `DetailHeader`. Place the primary action below
   them. In a card, show one field per row, label above value, with the edit control on the right.
+- In Physio and Spitex, check the insurance section with a long insurer name at 320 px and 125% text.
+  The name can move below the title. Keep both readable and the toggle visible and operable.
 - Use `--mobile-nav-height` to position a sticky action bar. Check the bottom buttons with larger
   type, translated labels and the keyboard open. The navigation can grow when labels wrap.
   Change the bottom safe area without resizing the viewport. The controls must stay above the

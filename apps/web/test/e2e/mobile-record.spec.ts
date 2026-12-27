@@ -104,3 +104,51 @@ test(
 		await expect(header.getByRole('button', { name: 'Weitere Aktionen' })).toHaveCount(0);
 	},
 );
+
+for (const role of ['patient', 'client'] as const) {
+	test(
+		'keeps the insurance title and toggle readable with a long insurer name in a ' + role + ' record',
+		{ tag: ['@layout', role === 'patient' ? '@physio' : '@spitex'] },
+		async ({ page }) => {
+			await signIn(page);
+			if (role === 'client') {
+				await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+				await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+				await expect(page.getByText('Stille Spitex Seeland').first()).toBeVisible();
+			}
+			const name = 'Krankenkassenversicherungsgesellschaft für die ganze Familie';
+			const id = await page.evaluate(
+				({ role, name }) => {
+					const key = 'clinks.workspace.database.v2';
+					const db: Snapshot = JSON.parse(localStorage.getItem(key)!);
+					const { tenantId } = JSON.parse(localStorage.getItem('clinks.workspace.session')!);
+					const link = db.partyLinks.find((l) => l.tenantId === tenantId && l.kind === 'insurer' && l.role === role)!;
+					db.parties.find((p) => p.id === link.linkedPartyId)!.displayName = name;
+					db.partyOrganizations.find((p) => p.partyId === link.linkedPartyId)!.name = name;
+					localStorage.setItem(key, JSON.stringify(db));
+					return link.partyId;
+				},
+				{ role, name },
+			);
+			await page.goto('about:blank');
+			await page.setViewportSize({ width: 320, height: 844 });
+			await page.goto('/#/' + (role === 'patient' ? 'physio' : 'spitex/clients') + '/' + id);
+			await page.addStyleTag({ content: ':root {font-size: 125%}' });
+			const button = page.getByRole('button', { name: 'Versicherung ' + name, exact: true });
+			await expect(button).toBeVisible();
+			await button.scrollIntoViewIfNeeded();
+			await page.evaluate(async () => {
+				await document.fonts.ready;
+			});
+			expect(await button.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+			const title = button.getByText('Versicherung', { exact: true });
+			expect(
+				await title.evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),
+			).toBeLessThan(1.5);
+			expect(await layoutProblems(page)).toEqual([]);
+			const wasOpen = await button.getAttribute('aria-expanded');
+			await button.tap();
+			await expect(button).toHaveAttribute('aria-expanded', wasOpen === 'true' ? 'false' : 'true');
+		},
+	);
+}
