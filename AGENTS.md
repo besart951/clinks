@@ -348,6 +348,7 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
   - [x] Neue Bestellungen gegen die angezeigte Teamgrösse prüfen und das Kundenportal für bestehende Abos offen halten. [#847](https://github.com/besart951/clinks/issues/847)
   - [x] Operational role checks, repeatable backup snapshots and release probes, and PowerSync publication aligned with the streams ([#127](https://github.com/besart951/clinks/issues/127)).
 - [x] **7 · Native clients** — Tauri desktop shell and Flutter contact directory. Native signing, iOS validation and distribution remain release steps.
+  - [x] Lokale Desktop-Demo unter Linux ohne Ladeschleife öffnen. Anmeldung und erneutes Öffnen ohne Netz im Desktop-Paket und in der einzelnen HTML-Datei geprüft. [#853](https://github.com/besart951/clinks/issues/853)
 
 - [x] Responsive Bedienung und zugängliche Navigation in Pflege, Büro, Einstellungen und öffentlicher Web-App geprüft.
 - [x] Kompakte Spitex-Einsatzplanung: Personen als Zeilen mit Tages- und Wochenlast, offene Einsätze als erste Zeile (Höhe verstellbar) und als einblendbare, verstellbare Liste zum Ziehen, Mitarbeitenden-Spalte verstellbar bis zum Avatar mit Details beim Hover, Woche, Zoom und Freigabe in einer Werkzeugleiste, Wochenauslastung als Seitenpanel.

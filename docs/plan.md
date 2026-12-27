@@ -309,7 +309,8 @@ A phase ends only when its gate passes; the weeks are my estimate for one full-t
 
 ### Phase 7 · Later
 
-- [x] Tauri 2.12 shell around the same build (PowerSync Tauri plugin once out of alpha)
+- [x] Tauri 2.12 shell around the web workspace (PowerSync Tauri plugin once out of alpha)
+- [x] Start the [Linux desktop demo](../apps/desktop/README.md) at an explicit file path and keep both the packaged demo and the HTML prototype usable offline. Preserve web updates for hosted builds. [#853](https://github.com/besart951/clinks/issues/853)
 - [x] Flutter app with the PowerSync Dart SDK, models generated from the OpenAPI file
 
 The production templates and operator procedures are in [infra/production](../infra/production/README.md); the German step-by-step go-live guide is [ops/livegang.md](ops/livegang.md), checked by `pnpm ops:check`. The Swiss provider project, managed replication approval, offsite restore, live payment setup, external security review and real pilot remain open. Local acceptance used versioned RustFS, two independent browsers, encrypted restic backup/restore and PostgreSQL WAL replay. Billing tests use a signed event and test transport. Plan entitlements are bundled. Independently priced add-ons need commercial rates.
