@@ -233,8 +233,11 @@ Für debi gelten die dortigen Wartungstimer. Der folgende Ablauf beschreibt die 
 
 - [ ] **Swiss Backup** bestellen und ein restic-Repository einrichten; das restic-Passwort getrennt aufbewahren
       (ohne es ist das Backup wertlos).
-- [ ] `backup.sh` nächtlich per cron/systemd-Timer (Variablen im README), Ergebnis in eine Stempeldatei.
-- [ ] **Wöchentlich** einen Snapshot zurückspielen und `restore-drill.sh` gegen einen separaten Test-Cluster
+- [ ] `backup.sh` nach der [Betriebsanleitung](../../infra/production/README.md#backup-restore-and-alerting) einrichten.
+      Neben beiden Skripten muss `migration-list.sql` liegen. Vor der nächtlichen Sicherung die drei Konfigurationsdateien
+      als reguläre Dateien bereitstellen. Nur einen erfolgreichen Lauf als Wiederherstellungspunkt verwenden.
+- [ ] **Wöchentlich** Konfiguration, `clinks.dump` und `clinks.dump.migrations` aus demselben Snapshot
+      zurückspielen. Konfiguration vergleichen und `restore-drill.sh` gegen einen separaten Test-Cluster
       laufen lassen. Einmal vor dem Pilot zusätzlich `pitr-drill.sh` mit dem echten Archiv: notiere, wie lange die
       Wiederherstellung dauert und wie viele Minuten Daten maximal verloren gehen.
 - [ ] `monitor.sh` alle 5 Minuten aus dem privaten Netz ausführen. API und PowerSync müssen direkt mit
