@@ -13,9 +13,15 @@ der Freigabe für echte Daten und Zahlungen. Zuerst das Zielprofil in [#824](htt
   beschreiben die benötigten Dienste und Zugriffsrechte.
 
 Ab Block 6 die privaten Konfigurationsdateien zuerst mit `pnpm ops:check -- --config-dir "$CONFIG_DIR" --offline`
-prüfen. Ohne `--offline` erreicht der Check auch die Dienste und prüft unter anderem Schreibzugriffe auf den
-Dokumenten-Bucket. Nur in der vorgesehenen Umgebung ausführen. Hinweise zum Testmodus oder zu fehlendem
-Billing lassen einen technischen Pilot ohne Verkauf zu. Für die Freigabe von Zahlungen gilt Block 7.
+prüfen. Für die Online-Prüfung ohne Änderungen am Dokumentenspeicher `--offline` durch `--read-only` ersetzen.
+Dabei werden unter anderem Datenbankrollen, Versionierung, CORS, Object Lock, SMTP-Anmeldung und Preise geprüft.
+Der Check versendet keine Mail. Die ausdrücklich ausgelassene Schreibprobe ist separat nachzuholen.
+
+Vor der technischen Freigabe den Check in der vorgesehenen Umgebung ohne beide Schalter ausführen.
+Die vollständige Probe schreibt `_clinks/connection-check`, liest dessen Metadaten und setzt eine
+Löschmarkierung. Die Version unterliegt der Aufbewahrung des Buckets.
+Ein erfolgreicher Check ersetzt weder einen Zustelltest noch die Betreiberfreigabe.
+Für die Freigabe von Zahlungen gilt Block 7.
 
 ## Übersicht
 
@@ -126,6 +132,9 @@ ist nichts weiter einzurichten.
       DNS stimmt.
 - [ ] Infomaniak-Mail: Adresse `no-reply@clinks.ch` anlegen. In `api.env` als
       `SMTP_URL=smtps://no-reply%40clinks.ch:PASSWORT@mail.infomaniak.com:465` (das `@` im Benutzernamen als `%40`).
+      Wenn der Anbieter STARTTLS verlangt, `smtp://…:587?requireTLS=true` verwenden. Das gilt auch für
+      das optionale Relay. Bei [Nodemailer](https://nodemailer.com/smtp) gibt das URL-Schema die direkte
+      TLS-Verbindung vor. Ein angehängtes `secure=true` allein reicht bei `smtp://` nicht aus.
 - [ ] SPF und DKIM für die Domain im Infomaniak-Manager aktivieren, damit Anmeldecodes nicht im Spam landen.
       Rechnungen gehen über dieselbe Adresse hinaus (Anzeigename = Arbeitsbereich, `Reply-To` = dessen Adresse);
       zusätzlich DMARC (`p=quarantine`) setzen, sonst sortieren Gmail und Outlook Rechnungsmails oft aus.
