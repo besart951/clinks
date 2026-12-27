@@ -4,6 +4,7 @@ export const productDefaultLocale = "de-CH" as const;
 
 export const productDefaultTranslations = {
 	"error.account_locked": "Zu viele Fehlversuche. Das Konto ist für 15 Minuten gesperrt.",
+	"error.billing.seat_limit": "Dieses Abo hat zu wenig Plätze für die aktiven Mitglieder. Wähle ein grösseres Abo oder kontaktiere den Support.",
 	"error.billing.unavailable": "Die Abrechnung ist zurzeit nicht verfügbar.",
 	"error.booking.cutoff": "Die Online-Frist ist abgelaufen. Bitte rufe die Praxis unter der angezeigten Nummer an. Es können Ausfallkosten anfallen.",
 	"error.booking.hold_expired": "Die Reservierung ist abgelaufen. Bitte wähle den Termin erneut.",
@@ -4995,6 +4996,7 @@ export const productDefaultTranslations = {
 
 export const productTranslationKeys = [
 	"error.account_locked",
+	"error.billing.seat_limit",
 	"error.billing.unavailable",
 	"error.booking.cutoff",
 	"error.booking.hold_expired",

@@ -206,9 +206,12 @@ Ohne aktiven Verkauf die drei Werte `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
    Kundenportal und freigegebene Zahlungsmittel im jeweiligen Stripe-Modus konfigurieren.
 3. **Abläufe testen.** Mit Testdaten Abschluss, Verlängerung, Zahlungsausfall, Wiederaufnahme und Kündigung
    prüfen. Nach jeder Zustellung den Plan und die Module des richtigen Mandanten kontrollieren.
-   Eine offene Bestellung zweimal anklicken, ein aktives Mitglied ergänzen und erneut öffnen. Die alte
-   Sitzung muss ablaufen und die neue Sitzanzahl stimmen. Nach dem Abschluss führt ein weiterer Aufruf
-   ins Portal. Änderungen der Sitze nach Vertragsabschluss vor der Rechnungsstellung separat abgleichen.
+   Eine offene Bestellung zweimal anklicken und innerhalb der Plangrenze ein aktives Mitglied ergänzen.
+   Beim nächsten Aufruf muss die alte Sitzung ablaufen und die neue Sitzanzahl stimmen.
+   Monats- und Jahresabo genau an der angezeigten Grenze testen. Bei Überschreitung darf die API für
+   diesen Plan keinen Checkout öffnen. Inaktive Mitglieder zählen nicht mit. Bereits ausgegebene Links
+   separat prüfen. Bei einem laufenden Abo muss das Portal auch bei Überschreitung erreichbar bleiben.
+   Änderungen der Sitze nach Vertragsabschluss vor der Rechnungsstellung separat abgleichen.
    Auch Rückerstattungen, Benachrichtigungen bei Streitfällen und die Bearbeitung im Team durchspielen.
 4. **Live-Katalog separat anlegen.** Nach der Preisfreigabe im Live-Dashboard pro Plan ein aktives Produkt und
    zwei wiederkehrende CHF-Preise pro Sitz anlegen. Die Beträge müssen mit
