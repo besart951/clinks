@@ -108,6 +108,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Reguläre Passwortanmeldungen über die Betreiberkonfiguration steuern und eingerichtete Faktoren bei einer Pause erhalten. [#464](https://github.com/besart951/clinks/issues/464)
 - [x] Livegang · HTTP-Status, API-Antwort, öffentliche Schlüssel und Webversion vor der Freigabe prüfen. [#844](https://github.com/besart951/clinks/issues/844)
 - [x] debi · Nur vollständige Sicherungssätze melden und bei der Rückspielprobe die Migrationsliste vergleichen. [#833](https://github.com/besart951/clinks/issues/833)
+- [x] Restic · API, Zusammenarbeit und PowerSync mit der Datenbank sichern und beim Rückspielen alle Migrationsnamen vergleichen. [#849](https://github.com/besart951/clinks/issues/849)
 - [x] Schlankes Deployment für codelinks.clinks.ch mit gemeinsamem Caddy, isoliertem Einweg-Runner auf zep und eigenen Ressourcenlimits, Sicherungen und Rücknahme auf debi. [#536](https://github.com/besart951/clinks/issues/536)
 - [x] Teamliste · Rolle unter dem Namen und direkter Sprung zu offenen Einladungen mit Anzahl. [#602](https://github.com/besart951/clinks/issues/602)
 - [x] Zahlungseingang mit umbrechenden Zuordnungen, aktuellem Importstatus und schmaler Ausgabenerfassung. [#614](https://github.com/besart951/clinks/issues/614)
