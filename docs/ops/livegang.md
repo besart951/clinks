@@ -235,8 +235,12 @@ Für debi gelten die dortigen Wartungstimer. Der folgende Ablauf beschreibt die 
 - [ ] **Wöchentlich** einen Snapshot zurückspielen und `restore-drill.sh` gegen einen separaten Test-Cluster
       laufen lassen. Einmal vor dem Pilot zusätzlich `pitr-drill.sh` mit dem echten Archiv: notiere, wie lange die
       Wiederherstellung dauert und wie viele Minuten Daten maximal verloren gehen.
-- [ ] `monitor.sh` alle 5 Minuten aus dem privaten Netz. Den Exit-Status an einen Alarm koppeln, der dich wirklich
-      erreicht (z. B. Uptime-Dienst mit SMS/Push), und einmal absichtlich auslösen.
+- [ ] `monitor.sh` alle 5 Minuten aus dem privaten Netz ausführen. API und PowerSync müssen direkt mit
+      HTTP 2xx antworten. Die Datei `BACKUP_STAMP` darf nur nach erfolgreicher Sicherung aktualisiert werden.
+      Ein fehlender, zukünftiger oder mindestens 26 Stunden alter Zeitstempel löst einen Fehler aus.
+- [ ] Den Exit-Status mit dem vereinbarten Alarmweg verbinden. Für eine Testmeldung eine separate,
+      absichtlich veraltete Stempeldatei verwenden. Empfang und Entwarnung mit Zeit und zuständiger
+      Rolle dokumentieren. Die produktive Stempeldatei unverändert lassen.
 
 ## 9 · Vor echten Patientendaten
 
