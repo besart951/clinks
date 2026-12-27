@@ -158,6 +158,68 @@ describe('Stripe tenant subscriptions', () => {
 		assert.equal(await events(), 1);
 		assert.equal((await tenant()).plan, 'team');
 	});
+	it('counts only active seats for a new plan and keeps the customer portal available above the limit', async () => {
+		const owner = await api.administrator('limit@example.ch', 'Limit');
+		await api.member(owner, 'limit-two@example.ch', ['calendar.read']);
+		await api.member(owner, 'limit-three@example.ch', ['calendar.read']);
+		const last = await api.member(owner, 'limit-four@example.ch', ['calendar.read']);
+		const { sub } = await api.tokens.verify(last.token);
+		const setLast = (status: 'active' | 'inactive') =>
+			api.owner
+				.updateTable('memberships')
+				.set({ status })
+				.where('tenantId', '=', owner.tenantId)
+				.where('userId', '=', sub)
+				.execute();
+		const open = (plan: keyof typeof prices, cycle: 'monthly' | 'yearly', locale = 'de-CH') =>
+			owner.browser.call('POST', '/billing/checkout', {
+				token: owner.token,
+				body: { plan, cycle },
+				headers: { 'Accept-Language': locale },
+			});
+
+		let subscribed = false;
+		const orders: [string | null, string | null][] = [];
+		request.mockImplementation(async (req) => {
+			const { pathname } = new URL(req.url);
+			if (pathname === '/v1/customers') return Response.json({ id: 'cus_limit' });
+			if (pathname === '/v1/subscriptions') return page(subscribed ? [{ status: 'active' }] : []);
+			if (pathname === '/v1/billing_portal/sessions') return Response.json({ url: 'https://portal.stripe.test/limit' });
+			assert.equal(pathname, '/v1/checkout/sessions');
+			if (req.method === 'GET') return page([]);
+			const params = new URLSearchParams(await req.text());
+			orders.push([params.get('line_items[0][price]'), params.get('line_items[0][quantity]')]);
+			return Response.json({ url: 'https://checkout.stripe.test/limit' });
+		});
+		const first = await open('starter', 'monthly', 'en-US');
+		assert.equal(first.status, 409);
+		assert.equal(first.body.error.code, 'error.billing.seat_limit');
+		assert.match(first.body.error.message, /active members/);
+		assert.equal(request.mock.calls.length, 0);
+
+		await setLast('inactive');
+		assert.equal((await open('starter', 'monthly')).status, 200);
+		assert.equal((await open('starter', 'yearly')).status, 200);
+		assert.deepEqual(orders, [
+			[prices.starter.monthly, '3'],
+			[prices.starter.yearly, '3'],
+		]);
+
+		await setLast('active');
+		request.mockClear();
+		const later = await open('starter', 'yearly');
+		assert.equal(later.status, 409);
+		assert.equal(later.body.error.code, 'error.billing.seat_limit');
+		assert.match(later.body.error.message, /aktiven Mitglieder/);
+		assert.deepEqual(
+			request.mock.calls.map(([req]) => new URL(req.url).pathname),
+			['/v1/subscriptions'],
+		);
+		assert.equal((await open('team', 'monthly')).status, 200);
+		assert.deepEqual(orders.at(-1), [prices.team.monthly, '4']);
+		subscribed = true;
+		assert.equal((await open('starter', 'monthly')).body.url, 'https://portal.stripe.test/limit');
+	});
 	it('serializes duplicate checkouts, updates seat counts and respects other flows and paginated subscriptions', async () => {
 		const owner = await api.administrator('seats@example.ch', 'Seats');
 		let customers = 0;

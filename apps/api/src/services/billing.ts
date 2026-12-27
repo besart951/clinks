@@ -1,6 +1,6 @@
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
-import { inScope } from '@clinks/db/scope';
-import { planCodes, coreModules } from '@clinks/domain/modules';
+import { inScope, type Tx } from '@clinks/db/scope';
+import { planCodes, coreModules, type PlanCode } from '@clinks/domain/modules';
 import { planFor } from '@clinks/domain/plans';
 import Stripe from 'stripe';
 import { z } from 'zod';
@@ -15,6 +15,18 @@ import { addRoleTemplates } from './role-templates.ts';
 
 export const checkoutRequest = z.object({ plan: z.enum(planCodes), cycle: z.enum(['monthly', 'yearly']) });
 export type Billing = { stripe: Stripe; secret: string; prices: PriceBook; tax: boolean };
+
+async function checkoutSeats(tx: Tx, tenantId: string, plan: PlanCode) {
+	const { count } = await tx
+		.selectFrom('memberships')
+		.select((eb) => eb.fn.countAll().as('count'))
+		.where('tenantId', '=', tenantId)
+		.where('status', '=', 'active')
+		.executeTakeFirstOrThrow();
+	const seats = Number(count);
+	if (seats > planFor(plan).includedSeats) throw new ApiError(409, 'error.billing.seat_limit');
+	return seats;
+}
 
 export class BillingService {
 	readonly #services: Services;
@@ -40,7 +52,10 @@ export class BillingService {
 			await requirePermission(tx, tenantId, claims.sub, 'billing.manage');
 			const concurrent = await account().executeTakeFirst();
 			if (concurrent) return concurrent.customerId;
-			const created = await this.gateway.stripe.customers.create(
+			const { stripe } = this.gateway;
+			// Avoid creating a customer for an invalid order. Recount once the binding is committed.
+			if (input) await checkoutSeats(tx, tenantId, input.plan);
+			const created = await stripe.customers.create(
 				{ metadata: { clinks_tenant: tenantId } },
 				{ idempotencyKey: 'clinks-customer-' + tenantId },
 			);
@@ -64,19 +79,14 @@ export class BillingService {
 				.executeTakeFirstOrThrow();
 			await requirePermission(tx, tenantId, claims.sub, 'billing.manage');
 			if ((await subscriptionState(stripe, customer)).hasOpen) return portal();
-			const seats = await tx
-				.selectFrom('memberships')
-				.select((eb) => eb.fn.countAll().as('count'))
-				.where('tenantId', '=', tenantId)
-				.where('status', '=', 'active')
-				.executeTakeFirstOrThrow();
+			const seats = await checkoutSeats(tx, tenantId, input.plan);
 			return openCheckout(stripe, {
 				customer,
 				tenantId,
 				returnUrl,
 				price: prices[input.plan][input.cycle],
 				priceIds: Object.values(prices).flatMap((pair) => Object.values(pair)),
-				seats: Number(seats.count),
+				seats,
 				tax,
 			});
 		});

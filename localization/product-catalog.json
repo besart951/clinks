@@ -9594,6 +9594,10 @@
         "de-CH": "Nummer ausstehend",
         "en-US": "Number pending"
       },
+      "error.billing.seat_limit": {
+        "de-CH": "Dieses Abo hat zu wenig Plätze für die aktiven Mitglieder. Wähle ein grösseres Abo oder kontaktiere den Support.",
+        "en-US": "This plan has too few seats for your active members. Choose a larger plan or contact support."
+      },
       "error.billing.unavailable": {
         "de-CH": "Die Abrechnung ist zurzeit nicht verfügbar.",
         "en-US": "Billing is currently unavailable."

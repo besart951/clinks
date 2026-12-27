@@ -296,6 +296,7 @@ A phase ends only when its gate passes; the weeks are my estimate for one full-t
 - [ ] Restore the independent backup including roles, config and document versions. Test alert delivery to a person. [#826](https://github.com/besart951/clinks/issues/826)
 - [ ] Approve CHF prices, seat adjustments, eligible payment methods and tax treatment. Verify live Stripe Checkout, webhooks and Customer Portal. [#827](https://github.com/besart951/clinks/issues/827)
 - [x] Reconcile signed subscription, Checkout and invoice events against the current Stripe subscription, including delayed and duplicate deliveries. [#823](https://github.com/besart951/clinks/issues/823)
+- [x] Check active membership against the displayed plan limit before opening a new Checkout. Keep the portal accessible for existing subscriptions. [#847](https://github.com/besart951/clinks/issues/847)
 - [x] Internal security review against the table below ([security-review.md](security-review.md)): CSP, security headers, SSRF and DNS-rebinding guard, RLS regression test
 - [x] Operational role checks, repeatable backup snapshots and release probes, and PowerSync publication aligned with the streams ([#127](https://github.com/besart951/clinks/issues/127)).
 - [ ] Document privacy approvals and complete the external security review before using real patient data. [#828](https://github.com/besart951/clinks/issues/828)
