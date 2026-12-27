@@ -32,6 +32,7 @@ async function runSequential(label, command, args) {
 await runSequential('svelte-kit sync', 'pnpm', ['--filter', '@clinks/web', 'exec', 'svelte-kit', 'sync']);
 
 const checks = [
+	['local-artifacts', 'node', ['--test', 'scripts/ci/local-artifacts.test.mjs']],
 	['ui-test-selection', 'node', ['--test', 'scripts/ci/select-ui-tests.test.mjs']],
 	['component-limits', 'node', ['--test', 'scripts/ci/check-components.test.mjs']],
 	['components', 'node', ['scripts/ci/check-components.mjs']],

@@ -20,6 +20,8 @@ export default ts.config(
 			'**/build-artifact/',
 			'**/test-results/',
 			'**/playwright-report/',
+			'output/',
+			'.codex-attachments/',
 			'docs/',
 			'packages/i18n-types/src/product-translation-key.generated.ts',
 		],
