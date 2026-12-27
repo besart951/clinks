@@ -3,6 +3,7 @@ import adapter from '@sveltejs/adapter-static';
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin } from 'vite';
+import { staticBuild } from './static-build.ts';
 
 const artifact = process.env.WORKSPACE_ARTIFACT === '1';
 
@@ -74,44 +75,44 @@ const csp: CspConfig = {
 	},
 };
 
-export default defineConfig(({ command }) => ({
-	plugins: [
-		demoStaysLazy(),
-		tailwindcss(),
-		// Static SPA with hash routing: runs from any file host, as a single HTML file, and later inside Tauri.
-		sveltekit({
-			adapter: adapter({ pages: artifact ? 'build-artifact' : 'build', fallback: '200.html' }),
-			router: { type: 'hash' },
-			serviceWorker: { register: !artifact && command === 'build' },
-			output: { bundleStrategy: artifact ? 'inline' : 'split' },
-			// Lets the Updater notice a new deployment; the single-file artifact has no version file and never polls.
-			version: { pollInterval: artifact ? 0 : 300_000 },
-			// The artifact host wraps the page in its own frame and policy.
-			csp: artifact ? undefined : csp,
-		}),
-	],
-	// PowerSync runs SQLite (WASM) in workers; Vite must not pre-bundle it.
-	optimizeDeps: { exclude: ['@powersync/web', '@journeyapps/wa-sqlite'] },
-	worker: { format: 'es' },
-	preview: {
-		proxy: process.env.VITE_API_URL
-			? {
-					'/embed/api/public/booking/': {
-						target: process.env.VITE_API_URL,
-						changeOrigin: true,
-						rewrite: (path) => path.slice('/embed/api'.length),
-						configure(proxy) {
-							proxy.on('proxyReq', (req) => {
-								req.removeHeader('Cookie');
-								req.removeHeader('Authorization');
-							});
+export default defineConfig((env) => {
+	const { pages, register, pollInterval, standalone } = staticBuild(env, artifact);
+	// Static SPA with hash routing: runs from any file host, as a single HTML file, and inside Tauri.
+	const kit = sveltekit({
+		adapter: adapter({ pages, fallback: '200.html' }),
+		router: { type: 'hash' },
+		serviceWorker: { register },
+		output: { bundleStrategy: artifact ? 'inline' : 'split' },
+		version: { pollInterval },
+		// The artifact host wraps the page in its own frame and policy.
+		csp: artifact ? undefined : csp,
+	});
+	return {
+		define: { 'import.meta.env.STANDALONE': standalone },
+		plugins: [demoStaysLazy(), tailwindcss(), kit],
+		// PowerSync runs SQLite (WASM) in workers; Vite must not pre-bundle it.
+		optimizeDeps: { exclude: ['@powersync/web', '@journeyapps/wa-sqlite'] },
+		worker: { format: 'es' },
+		preview: {
+			proxy: process.env.VITE_API_URL
+				? {
+						'/embed/api/public/booking/': {
+							target: process.env.VITE_API_URL,
+							changeOrigin: true,
+							rewrite: (path) => path.slice('/embed/api'.length),
+							configure(proxy) {
+								proxy.on('proxyReq', (req) => {
+									req.removeHeader('Cookie');
+									req.removeHeader('Authorization');
+								});
+							},
 						},
-					},
-				}
-			: undefined,
-	},
-	server: { port: 5176, fs: { allow: ['../..'] } },
-	// The single-file artifact carries its fonts as data URIs.
-	build: { assetsInlineLimit: artifact ? 10_000_000 : 4096 },
-	test: { include: ['test/*.test.ts'], environment: 'node' },
-}));
+					}
+				: undefined,
+		},
+		server: { port: 5176, fs: { allow: ['../..'] } },
+		// The single-file artifact carries its fonts as data URIs.
+		build: { assetsInlineLimit: artifact ? 10_000_000 : 4096 },
+		test: { include: ['test/*.test.ts'], environment: 'node' },
+	};
+});

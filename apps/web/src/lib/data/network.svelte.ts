@@ -23,11 +23,13 @@ export class NetworkSimulator {
 	offline = $derived(this.simulateOffline || !this.browserOnline);
 
 	#preferences: Preferences;
+	readonly #connectivity: 'local' | 'browser';
 
-	constructor(preferences: Preferences) {
+	constructor(preferences: Preferences, connectivity: 'local' | 'browser') {
+		this.#connectivity = connectivity;
 		this.#preferences = preferences;
 		Object.assign(this, { ...defaults, ...preferences.read<Partial<StoredConditions>>(storageKey, {}) });
-		this.browserOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+		this.browserOnline = connectivity === 'local' || typeof navigator === 'undefined' || navigator.onLine;
 	}
 
 	conditions(): NetworkConditions {
@@ -51,6 +53,7 @@ export class NetworkSimulator {
 
 	/** Follows the browser's connectivity events; returns the cleanup. */
 	watchBrowser(): () => void {
+		if (this.#connectivity === 'local') return () => {};
 		const online = () => (this.browserOnline = true);
 		const offline = () => (this.browserOnline = false);
 		window.addEventListener('online', online);

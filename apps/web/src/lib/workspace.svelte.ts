@@ -90,7 +90,9 @@ export class Workspace {
 
 	constructor(createBackend: BackendFactory, platform: Platform = createWebPlatform()) {
 		this.platform = platform;
-		this.network = new NetworkSimulator(platform.preferences);
+		// In a self-contained demo the database stays reachable even without a network interface.
+		const localDemo = import.meta.env.STANDALONE && !import.meta.env.VITE_API_URL;
+		this.network = new NetworkSimulator(platform.preferences, localDemo ? 'local' : 'browser');
 		this.i18n = new Translator(platform.preferences);
 		this.theme = new ThemeController(platform.preferences);
 		const storage = browserStorage();

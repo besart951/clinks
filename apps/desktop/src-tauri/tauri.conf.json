@@ -3,9 +3,12 @@
   "productName": "CLinks Workspace",
   "version": "0.1.0",
   "identifier": "ch.clinks.workspace",
-  "build": { "beforeBuildCommand": "pnpm --filter @clinks/web build", "frontendDist": "../../web/build" },
+  "build": {
+    "beforeBuildCommand": "pnpm --filter @clinks/web build:desktop",
+    "frontendDist": "../../web/.svelte-kit/desktop"
+  },
   "app": {
-    "windows": [{ "title": "CLinks Workspace", "width": 1240, "height": 820, "minWidth": 720 }],
+    "windows": [{ "url": "/index.html", "title": "CLinks Workspace", "width": 1240, "height": 820, "minWidth": 720 }],
     "security": {
       "capabilities": [],
       "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https: wss: ipc: http://ipc.localhost; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self' blob:; media-src 'self' blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'"
