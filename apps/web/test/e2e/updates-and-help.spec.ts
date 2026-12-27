@@ -75,3 +75,32 @@ test('opens help by keyboard and keeps all three sections reachable on phones', 
 		).toBe(true);
 	}
 });
+
+test('lets a phone retry a failed update before offering to reload', { tag: '@shell' }, async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await signIn(page);
+	await page.route('**/_app/version.json*', (route) => route.fulfill({ json: { version: 'next' } }));
+	// Fail just the first lookup. The retry uses the browser registration again.
+	await page.evaluate(() => {
+		const workers = navigator.serviceWorker;
+		const getRegistration = workers.getRegistration.bind(workers);
+		workers.getRegistration = async () => {
+			workers.getRegistration = getRegistration;
+			throw new Error('Offline');
+		};
+	});
+
+	await page.clock.fastForward(305_000);
+	const status = page.getByRole('status').filter({ hasText: 'Update fehlgeschlagen.' });
+	const retry = status.getByRole('button', { name: 'Erneut versuchen' });
+	await expect(retry).toBeVisible();
+	const reload = page.getByRole('button', { name: 'Neu laden', exact: true });
+	await expect(reload).toHaveCount(0);
+	await retry.press('Enter');
+	await expect(reload).toBeFocused();
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Besi');
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	await Promise.all([page.waitForEvent('domcontentloaded'), reload.press('Space')]);
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Besi');
+	await expect(reload).toHaveCount(0);
+});

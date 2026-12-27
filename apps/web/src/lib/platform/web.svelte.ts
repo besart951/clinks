@@ -1,3 +1,4 @@
+import { prepareBrowserUpdate } from './browser-update.ts';
 import { saveWebFile } from './save-file.ts';
 import { version } from '$app/env';
 import { updated } from '$app/state';
@@ -43,36 +44,13 @@ const browserNotifier: Notifier = {
 	},
 };
 
-/** SvelteKit polls the deployed version (`version.pollInterval`); activate any waiting SW before reloading. */
+/** SvelteKit polls for the deployed version. The browser installs its offline copy before offering a reload. */
 const browserUpdater: Updater = {
 	version,
 	get available() {
 		return updated.current;
 	},
-	apply() {
-		let reloaded = false;
-		const reload = () => {
-			if (reloaded) return;
-			reloaded = true;
-			location.reload();
-		};
-		if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
-			reload();
-			return;
-		}
-		void navigator.serviceWorker
-			.getRegistration()
-			.then((registration) => {
-				if (!registration?.waiting) {
-					reload();
-					return;
-				}
-				navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true });
-				setTimeout(reload, 1500);
-				registration.waiting.postMessage({ type: 'SKIP_WAITING' });
-			})
-			.catch(reload);
-	},
+	prepare: prepareBrowserUpdate,
 };
 
 /** The service worker puts shared files here (service-worker/index.ts, `share-target`). */

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import UserCog from '@lucide/svelte/icons/user-cog';
-	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import UpdateNotice from './UpdateNotice.svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { href, navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -18,13 +18,7 @@
 <!-- The live region exists from the start; only its content changes, so screen readers announce the update. -->
 <div role="status">
 	{#if workspace.platform.updater.available}
-		<div class="bg-primary text-primary-foreground flex items-center justify-center gap-3 px-4 py-1.5 text-sm">
-			<RefreshCw class="size-4" aria-hidden="true" />
-			{workspace.t('ui.ws.update.available')}
-			<Button size="xs" variant="secondary" onclick={() => workspace.platform.updater.apply()}>
-				{workspace.t('ui.ws.update.reload')}
-			</Button>
-		</div>
+		<UpdateNotice />
 	{/if}
 </div>
 {#if session.impersonatorId}
