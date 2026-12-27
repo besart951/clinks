@@ -18,7 +18,7 @@ start() {
     hash=$(sed -n '2p' "$path/version") || return 1
     [[ $hash =~ ^[a-f0-9]{64}$ ]] || return 1
     dc "$path" up -d --no-build --wait --wait-timeout 120 api collab || return 1
-    curl -fsS --max-time 10 --retry 5 --retry-all-errors https://api.clinks.ch/.well-known/jwks.json -o /dev/null || return 1
+    python3 check-http.py --wait-for-jwks || return 1
     dc "$path" up -d --no-build --wait --wait-timeout 150 || return 1
     switch_link "$hash" www/current || return 1
     bash check.sh

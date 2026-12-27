@@ -13,7 +13,7 @@ import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { parseArgs, parseEnv } from 'node:util';
 import Stripe from 'stripe';
-import { ZodError } from 'zod';
+import { z, ZodError } from 'zod';
 import { billingConfig } from './billing-config.ts';
 import { billingGroup, checkPrices } from './billing-check.ts';
 import { loadConfig } from './config.ts';
@@ -227,6 +227,23 @@ async function attempt(
 	}
 }
 
+const signingKey = z.object({
+	kid: z.string().min(1),
+	kty: z.literal('OKP'),
+	crv: z.literal('Ed25519'),
+	x: z.string().length(43),
+});
+const publishedKeys = z.object({ keys: z.array(signingKey.extend({ d: z.never().optional() })).min(1) });
+
+async function publicResponse(url: string): Promise<Response> {
+	const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(10_000) });
+	if (response.status !== 200 || response.redirected) {
+		await response.body?.cancel();
+		throw new Error('Unexpected HTTP response');
+	}
+	return response;
+}
+
 /** Talks to the database, bucket, mail server, Stripe and — once deployed — the public endpoints. */
 export async function connectionChecks({ api, powersync }: EnvFiles, { readOnly = false } = {}): Promise<Check[]> {
 	const checks: Check[] = [];
@@ -391,7 +408,10 @@ export async function connectionChecks({ api, powersync }: EnvFiles, { readOnly 
 			checks,
 			o,
 			'API antwortet (/health)',
-			async () => (await fetch(`${issuer}/health`)).ok,
+			async () => {
+				const response = await publicResponse(`${issuer}/health`);
+				return z.object({ status: z.literal('ok') }).safeParse(await response.json()).success;
+			},
 			'Erst nach dem Deployment prüfbar; DNS und Caddy kontrollieren.',
 		);
 		await attempt(
@@ -399,9 +419,13 @@ export async function connectionChecks({ api, powersync }: EnvFiles, { readOnly 
 			o,
 			'JWKS enthält den aktuellen Signaturschlüssel',
 			async () => {
-				const { keys } = (await (await fetch(`${issuer}/.well-known/jwks.json`)).json()) as { keys: { kid: string }[] };
-				const kid = JSON.parse(api.SIGNING_KEY ?? '{}').kid;
-				return keys.some((key) => key.kid === kid) || 'Die laufende API nutzt einen anderen SIGNING_KEY als api.env.';
+				const response = await publicResponse(`${issuer}/.well-known/jwks.json`);
+				const { keys } = publishedKeys.parse(await response.json());
+				const expected = signingKey.parse(JSON.parse(api.SIGNING_KEY ?? '{}'));
+				return (
+					keys.some((key) => key.kid === expected.kid && key.x === expected.x) ||
+					'Die laufende API nutzt einen anderen Signaturschlüssel als api.env.'
+				);
 			},
 			'Erst nach dem Deployment prüfbar.',
 		);
@@ -412,12 +436,15 @@ export async function connectionChecks({ api, powersync }: EnvFiles, { readOnly 
 			o,
 			'Web-App mit HSTS und Content Security Policy',
 			async () => {
-				const response = await fetch(api.WEB_ORIGIN!);
+				const response = await publicResponse(api.WEB_ORIGIN!);
 				const html = await response.text();
-				if (!response.headers.get('strict-transport-security'))
+				if (
+					!/(?:^|;)\s*max-age\s*=\s*[1-9]\d*\s*(?:;|$)/i.test(response.headers.get('strict-transport-security') ?? '')
+				)
 					return 'HSTS-Header fehlt — Caddyfile aus infra/production verwenden.';
 				return (
-					html.includes('content-security-policy') ||
+					Boolean(response.headers.get('content-security-policy')?.trim()) ||
+					/<meta\s+http-equiv=["']content-security-policy["']\s+content=["'][^"']+/i.test(html) ||
 					'CSP fehlt — Web-App mit `pnpm --filter @clinks/web build` neu bauen.'
 				);
 			},

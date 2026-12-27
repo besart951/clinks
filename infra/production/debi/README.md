@@ -50,7 +50,13 @@ jeweiligen Host installiert werden.
 
 ## Betrieb und Rücknahme
 
-Vor dem Update zuerst `backup-set.py` neben `backup.sh`, `check.sh` und `drill.sh` unter `/srv/clinks`
+Für die HTTP-Prüfungen zuerst `check-http.py` unter `/srv/clinks` installieren, dann `activate.sh` und `check.sh`
+zusammen aktualisieren. Beim Start wartet `python3 check-http.py --wait-for-jwks` bis zu sechs Versuche auf
+die öffentlichen Schlüssel. Der vollständige Aufruf `python3 check-http.py` akzeptiert für API, JWKS, Web-App
+und PlanerLink nur direkte Antworten mit HTTP 200 und dem erwarteten Inhalt. Für den alten Pfad `/workspace`
+bleibt HTTP 410 erforderlich. Das Zeitlimit beträgt pro Abruf zehn Sekunden.
+
+Für die Sicherungsprüfung zuerst `backup-set.py` neben `backup.sh`, `check.sh` und `drill.sh` unter `/srv/clinks`
 installieren, dann die drei Skripte zusammen aktualisieren. Die Dateien werden auf dem Host gepflegt.
 Die bereits laufende Version der Anwendung ersetzt sie nicht. Vor und nach dem Wechsel als root
 aus `/srv/clinks` eine Sicherung und eine isolierte Rückspielprobe ausführen.

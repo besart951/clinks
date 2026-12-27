@@ -183,7 +183,9 @@ docker compose -f infra/production/compose.yml up -d
 pnpm ops:check -- --config-dir /etc/clinks
 ```
 
-- [ ] Unter «Öffentliche Adressen» alles ✓: API antwortet, JWKS stimmt, Web-App mit HSTS und CSP.
+- [ ] Unter «Öffentliche Adressen» antworten alle drei Ziele innerhalb von je zehn Sekunden direkt mit HTTP 200.
+      Die API meldet `status=ok`, die JWKS-Liste enthält den aktuellen öffentlichen Schlüssel samt Kennung und die
+      Web-App liefert HSTS und CSP. Eine Weiterleitung oder die HTML-Startseite anstelle der API gilt als Fehler.
 - [ ] Im Browser `https://app.clinks.ch` öffnen, registrieren, Arbeitsbereich anlegen, einen Kontakt erfassen, auf
       einem zweiten Gerät anmelden: der Kontakt erscheint dort (= PowerSync läuft).
 

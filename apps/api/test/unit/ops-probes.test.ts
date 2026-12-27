@@ -105,3 +105,80 @@ describe('Bucket preflight', () => {
 		},
 	);
 });
+
+describe('Public deployment endpoints', () => {
+	const current = { kty: 'OKP', crv: 'Ed25519', kid: 'current', x: 'x'.repeat(43) };
+	const config = env({
+		TOKEN_ISSUER: 'https://api.example.test/',
+		WEB_ORIGIN: 'https://app.example.test',
+		SIGNING_KEY: JSON.stringify({ ...current, d: 'z'.repeat(43) }),
+	});
+	const health = JSON.stringify({ status: 'ok' });
+	const jwks = JSON.stringify({ keys: [{ ...current, kid: 'old' }, current] });
+	const html = '<meta http-equiv="content-security-policy" content="default-src self">';
+	const headers = { 'strict-transport-security': 'max-age=31536000' };
+	function serve(status = 200, payloads = [health, jwks, html]) {
+		let next = 0;
+		return vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, options) => {
+			options?.signal?.throwIfAborted();
+			return new Response(payloads[next++], { status, headers });
+		});
+	}
+	afterEach(() => vi.restoreAllMocks());
+
+	it('checks the three public addresses directly with a deadline and accepts the active key during rotation', async () => {
+		const fetch = serve();
+		const checks = await connectionChecks(config, { readOnly: true });
+		expect(checks.map((c) => c.status)).toEqual(['ok', 'ok', 'ok']);
+		expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+			'https://api.example.test/health',
+			'https://api.example.test/.well-known/jwks.json',
+			'https://app.example.test',
+		]);
+		for (const [, options] of fetch.mock.calls) {
+			expect(options?.redirect).toBe('error');
+			expect(options?.signal).toBeInstanceOf(AbortSignal);
+		}
+	});
+
+	it.each([206, 302, 403, 503])('rejects HTTP %i even with the expected body and headers', async (status) => {
+		serve(status);
+		const checks = await connectionChecks(config);
+		expect(checks.map((c) => c.status)).toEqual(['fail', 'fail', 'fail']);
+	});
+	it('rejects fallback HTML, different key material under the same ID, and a mere CSP mention', async () => {
+		serve(200, [
+			'<html>private-reply</html>',
+			JSON.stringify({ keys: [{ ...current, x: 'y'.repeat(43) }] }),
+			'missing content-security-policy',
+		]);
+		const checks = await connectionChecks(config);
+		expect(checks.map((c) => c.status)).toEqual(['fail', 'fail', 'fail']);
+		expect(report(checks)).not.toContain('private-reply');
+	});
+	it('rejects a non-ready JSON response and missing key IDs', async () => {
+		serve(200, ['{"status":"unavailable"}', '{"keys":[{}]}', html]);
+		const checks = await connectionChecks(env({ ...config.api, SIGNING_KEY: '{}' }));
+		expect(checks.map((c) => c.status)).toEqual(['fail', 'fail', 'ok']);
+	});
+	it('rejects a private field even on a previous key and disabled HSTS', async () => {
+		const fetch = serve();
+		fetch
+			.mockResolvedValueOnce(Response.json({ status: 'ok' }))
+			.mockResolvedValueOnce(Response.json({ keys: [{ ...current, kid: 'old', d: 'private-reply' }, current] }))
+			.mockResolvedValueOnce(new Response(html, { headers: { 'strict-transport-security': 'max-age=0' } }));
+		const checks = await connectionChecks(config);
+		expect(checks.map((c) => c.status)).toEqual(['ok', 'fail', 'fail']);
+		expect(report(checks)).not.toContain('private-reply');
+	});
+	it('reports timeouts without exposing transport errors', async () => {
+		const timeout = vi
+			.spyOn(AbortSignal, 'timeout')
+			.mockImplementation(() => AbortSignal.abort(new Error('private-reply')));
+		serve();
+		const checks = await connectionChecks(config);
+		expect(timeout).toHaveBeenCalledWith(10_000);
+		expect(checks.map((c) => c.status)).toEqual(['fail', 'fail', 'fail']);
+		expect(report(checks)).not.toContain('private-reply');
+	});
+});
