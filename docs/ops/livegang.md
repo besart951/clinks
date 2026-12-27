@@ -189,11 +189,15 @@ Ohne aktiven Verkauf die drei Werte `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
    Für die laufende API einen eigenen Schlüssel mit den für Kunden, Abos, Checkout, Portal und Preisprüfung
    erforderlichen [Berechtigungen](https://docs.stripe.com/keys) verwenden.
 2. **Webhook und Portal einrichten.** Unter `https://api.clinks.ch/webhooks/stripe` oder dem entsprechenden
-   Host der Testumgebung `checkout.session.completed`, `customer.subscription.*` und `invoice.payment_failed`
+   Host der Testumgebung `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `checkout.session.async_payment_failed`, `customer.subscription.*`, `invoice.paid` und `invoice.payment_failed`
    zustellen. Das zu diesem Endpunkt gehörende Secret in `STRIPE_WEBHOOK_SECRET` hinterlegen.
    Kundenportal und freigegebene Zahlungsmittel im jeweiligen Stripe-Modus konfigurieren.
 3. **Abläufe testen.** Mit Testdaten Abschluss, Verlängerung, Zahlungsausfall, Wiederaufnahme und Kündigung
    prüfen. Nach jeder Zustellung den Plan und die Module des richtigen Mandanten kontrollieren.
+   Eine offene Bestellung zweimal anklicken, ein aktives Mitglied ergänzen und erneut öffnen. Die alte
+   Sitzung muss ablaufen und die neue Sitzanzahl stimmen. Nach dem Abschluss führt ein weiterer Aufruf
+   ins Portal. Änderungen der Sitze nach Vertragsabschluss vor der Rechnungsstellung separat abgleichen.
    Auch Rückerstattungen, Benachrichtigungen bei Streitfällen und die Bearbeitung im Team durchspielen.
 4. **Live-Katalog separat anlegen.** Nach der Preisfreigabe im Live-Dashboard pro Plan ein aktives Produkt und
    zwei wiederkehrende CHF-Preise pro Sitz anlegen. Die Beträge müssen mit

@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import Stripe from 'stripe';
-import { afterAll, beforeAll, describe, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, it, vi } from 'vitest';
 import { startApi, type Api } from './harness.ts';
 
 describe('Stripe tenant subscriptions', () => {
 	const secret = 'local-signature-fixture';
-	const stripe = new Stripe('sk_test_offline_fixture');
+	const request = vi.fn<(req: Request) => Promise<Response>>();
+	const stripe = new Stripe('sk_test_offline_fixture', {
+		maxNetworkRetries: 0,
+		httpClient: Stripe.createFetchHttpClient((input, init) => request(new Request(input, init))),
+	});
 	const prices = {
 		starter: { monthly: 'price_sm', yearly: 'price_sy' },
 		team: { monthly: 'price_tm', yearly: 'price_ty' },
@@ -15,75 +19,268 @@ describe('Stripe tenant subscriptions', () => {
 	beforeAll(async () => {
 		api = await startApi({ stripe, secret, prices, tax: false });
 	});
+	afterEach(() => request.mockReset());
 	afterAll(async () => {
-		vi.restoreAllMocks();
 		await api?.stop();
 	});
-	it('verifies signatures, binds the customer to the tenant and reconciles replayed events once', async () => {
-		const owner = await api.administrator('billing@example.ch', 'Billing');
-		let subscriptions: Stripe.Subscription[] = [];
-		vi.spyOn(stripe.customers, 'create').mockResolvedValue({ id: 'cus_billing' } as never);
-		vi.spyOn(stripe.customers, 'retrieve').mockResolvedValue({
-			id: 'cus_billing',
-			metadata: { clinks_tenant: owner.tenantId },
-		} as never);
-		vi.spyOn(stripe.subscriptions, 'list').mockImplementation((() =>
-			Promise.resolve({ data: subscriptions })) as never);
-		vi.spyOn(stripe.checkout.sessions, 'list').mockResolvedValue({ data: [] } as never);
-		const create = vi
-			.spyOn(stripe.checkout.sessions, 'create')
-			.mockResolvedValue({ url: 'https://checkout.stripe.test/local' } as never);
-		const checkout = await owner.browser.call('POST', '/billing/checkout', {
-			token: owner.token,
-			body: { plan: 'team', cycle: 'yearly' },
+	const page = (data: unknown[], has_more = false) => Response.json({ object: 'list', data, has_more });
+	async function signedSubscription(label: string) {
+		const owner = await api.administrator(label + '@example.ch', label);
+		const { tenantId } = owner;
+		const customer = 'cus_' + label;
+		const subscription = {
+			status: 'incomplete',
+			items: { data: [{ price: { id: prices.team.yearly, currency: 'chf', recurring: { interval: 'year' } } }] },
+		};
+		request.mockImplementation(async (req) => {
+			const { pathname, searchParams } = new URL(req.url);
+			if (pathname.startsWith('/v1/customers/'))
+				return Response.json({ id: pathname.split('/').at(-1), metadata: { clinks_tenant: tenantId } });
+			assert.equal(pathname, '/v1/subscriptions');
+			assert.equal(searchParams.get('customer'), customer);
+			return page([subscription]);
 		});
-		assert.equal(checkout.status, 200);
-		assert.deepEqual(create.mock.calls[0][0]?.line_items, [{ price: 'price_ty', quantity: 1 }]);
-		subscriptions = [
-			{
-				status: 'active',
-				items: { data: [{ price: { id: 'price_ty', currency: 'chf', recurring: { interval: 'year' } } }] },
-			} as Stripe.Subscription,
-		];
-		const raw = JSON.stringify({
-			id: 'evt_signed',
-			type: 'customer.subscription.updated',
-			data: { object: { customer: 'cus_billing' } },
-		});
-		const post = (body: string, signature: string) =>
-			api.app.request('/webhooks/stripe', { method: 'POST', body, headers: { 'Stripe-Signature': signature } });
+		await api.owner.insertInto('billingAccounts').values({ tenantId, customerId: customer }).execute();
 		const tenant = () =>
-			api.owner.selectFrom('tenants').selectAll().where('id', '=', owner.tenantId).executeTakeFirstOrThrow();
-		const beforeTrial = await tenant();
-		assert.ok(beforeTrial.trialEndsAt);
-		const active = subscriptions;
-		subscriptions = [{ status: 'incomplete', items: { data: [] } } as unknown as Stripe.Subscription];
-		const incomplete = raw.replace('evt_signed', 'evt_incomplete');
-		assert.equal(
-			(await post(incomplete, stripe.webhooks.generateTestHeaderString({ payload: incomplete, secret }))).status,
-			204,
-		);
-		assert.deepEqual(await tenant(), beforeTrial);
-		subscriptions = active;
-		const signature = stripe.webhooks.generateTestHeaderString({ payload: raw, secret });
-		assert.equal((await post(raw + ' ', signature)).status, 400);
-		for (const result of await Promise.all([post(raw, signature), post(raw, signature)]))
-			assert.equal(result.status, 204);
-		assert.equal((await api.owner.selectFrom('billingEvents').selectAll().execute()).length, 2);
-		assert.equal((await tenant()).plan, 'team');
-		assert.equal((await tenant()).billingCycle, 'yearly');
-		assert.ok((await tenant()).enabledModules.includes('finance'));
-		subscriptions[0]!.status = 'past_due';
-		const grace = raw.replace('evt_signed', 'evt_retrying');
-		assert.equal((await post(grace, stripe.webhooks.generateTestHeaderString({ payload: grace, secret }))).status, 204);
-		assert.equal((await tenant()).plan, 'team');
-		assert.ok((await tenant()).enabledModules.includes('finance'));
-		subscriptions = [];
-		const cancel = raw.replace('evt_signed', 'evt_closed').replace('subscription.updated', 'subscription.deleted');
-		assert.equal(
-			(await post(cancel, stripe.webhooks.generateTestHeaderString({ payload: cancel, secret }))).status,
-			204,
-		);
+			api.owner.selectFrom('tenants').selectAll().where('id', '=', tenantId).executeTakeFirstOrThrow();
+		const status = async () =>
+			(
+				await api.owner
+					.selectFrom('billingAccounts')
+					.select('status')
+					.where('tenantId', '=', tenantId)
+					.executeTakeFirstOrThrow()
+			).status;
+		const events = async () =>
+			(await api.owner.selectFrom('billingEvents').select('id').where('tenantId', '=', tenantId).execute()).length;
+		const deliver = async (id: string, type: string, fields: Record<string, unknown> = {}, tamper = false) => {
+			const payload = JSON.stringify({
+				id: 'evt_' + label + '_' + id,
+				type,
+				data: { object: { customer, ...fields } },
+			});
+			const signature = stripe.webhooks.generateTestHeaderString({ payload, secret });
+			return (
+				await api.app.request('/webhooks/stripe', {
+					method: 'POST',
+					body: tamper ? payload + ' ' : payload,
+					headers: { 'Stripe-Signature': signature },
+				})
+			).status;
+		};
+		return { tenantId, tenant, status, events, subscription, deliver };
+	}
+	it('checks the signature and the local tenant binding before applying subscription changes exactly once', async () => {
+		const { tenant, events, subscription, deliver } = await signedSubscription('binding');
+		const type = 'customer.subscription.updated';
+		const trial = await tenant();
+		assert.ok(trial.trialEndsAt);
+		assert.equal(await deliver('incomplete', type), 204);
+		assert.deepEqual(await tenant(), trial);
+		subscription.status = 'active';
+		assert.equal(await deliver('signed', type, {}, true), 400);
+		assert.equal(await deliver('wrong', type, { customer: 'cus_unbound' }), 204);
+		assert.equal(await deliver('other', 'invoice.created'), 204);
+		assert.equal(await events(), 1);
+		assert.deepEqual(await tenant(), trial);
+		assert.deepEqual(await Promise.all([deliver('signed', type), deliver('signed', type)]), [204, 204]);
+		assert.equal(await events(), 2);
+		const updated = await tenant();
+		assert.equal(updated.plan, 'team');
+		assert.equal(updated.billingCycle, 'yearly');
+		assert.ok(updated.enabledModules.includes('finance'));
+		assert.equal(updated.trialEndsAt, null);
+		subscription.status = 'canceled';
+		assert.equal(await deliver('closed', 'customer.subscription.deleted'), 204);
 		assert.ok(!(await tenant()).enabledModules.includes('finance'));
+	});
+	it('keeps access during retries and reconciles paid, duplicate and out-of-order invoices', async () => {
+		const { tenant, status, subscription, deliver } = await signedSubscription('invoices');
+		subscription.status = 'active';
+		assert.equal(await deliver('start', 'customer.subscription.created'), 204);
+		const active = await tenant();
+		subscription.status = 'past_due';
+		assert.equal(await deliver('retrying', 'invoice.payment_failed'), 204);
+		assert.equal(await status(), 'past_due');
+		assert.deepEqual(await tenant(), active);
+		subscription.status = 'active';
+		assert.equal(await deliver('paid', 'invoice.paid'), 204);
+		assert.equal(await status(), 'active');
+		const paid = await tenant();
+		assert.equal(await deliver('paid', 'invoice.paid'), 204);
+		assert.deepEqual(await tenant(), paid);
+		assert.equal(await deliver('late', 'invoice.payment_failed'), 204);
+		assert.equal(await status(), 'active');
+	});
+	it('ignores unrelated or unpaid checkout completions and reconciles asynchronous outcomes', async () => {
+		const { tenantId, tenant, events, status, subscription, deliver } = await signedSubscription('delayed');
+		const checkout = { mode: 'subscription', client_reference_id: tenantId, payment_status: 'paid' };
+		const completed = 'checkout.session.completed';
+		const trial = await tenant();
+		subscription.status = 'active';
+		assert.equal(await deliver('wrong', completed, { ...checkout, client_reference_id: 'other' }), 204);
+		assert.equal(await deliver('payment', completed, { ...checkout, mode: 'payment' }), 204);
+		assert.equal(await deliver('unpaid', completed, { ...checkout, payment_status: 'unpaid' }), 204);
+		assert.equal(await events(), 0);
+		assert.deepEqual(await tenant(), trial);
+		assert.equal(await deliver('delayed', 'checkout.session.async_payment_succeeded', checkout), 204);
+		assert.equal((await tenant()).plan, 'team');
+		subscription.status = 'past_due';
+		assert.equal(
+			await deliver('failed', 'checkout.session.async_payment_failed', { ...checkout, payment_status: 'unpaid' }),
+			204,
+		);
+		assert.equal(await status(), 'past_due');
+		assert.equal(await events(), 2);
+	});
+	it('rolls back unknown or mismatched prices so a corrected snapshot can be retried', async () => {
+		const { tenant, events, subscription, deliver, tenantId } = await signedSubscription('terms');
+		const trial = await tenant();
+		subscription.status = 'active';
+		const price = subscription.items.data[0]!.price;
+		const completed = () =>
+			deliver('terms', 'checkout.session.completed', {
+				mode: 'subscription',
+				client_reference_id: tenantId,
+				payment_status: 'paid',
+			});
+		price.id = 'price_unknown';
+		assert.equal(await completed(), 503);
+		price.id = prices.team.monthly;
+		assert.equal(await completed(), 503);
+		price.id = prices.team.yearly;
+		price.currency = 'eur';
+		assert.equal(await completed(), 503);
+		assert.equal(await events(), 0);
+		assert.deepEqual(await tenant(), trial);
+		price.currency = 'chf';
+		assert.equal(await completed(), 204);
+		assert.equal(await events(), 1);
+		assert.equal((await tenant()).plan, 'team');
+	});
+	it('serializes duplicate checkouts, updates seat counts and respects other flows and paginated subscriptions', async () => {
+		const owner = await api.administrator('seats@example.ch', 'Seats');
+		let customers = 0;
+		let created = 0;
+		let pending: Record<string, unknown> | undefined;
+		let subscribed = false;
+		const expired: string[] = [];
+		const quantities: number[] = [];
+		request.mockImplementation(async (req) => {
+			const { pathname, searchParams } = new URL(req.url);
+			const params = new URLSearchParams(await req.text());
+			if (pathname === '/v1/customers') {
+				customers++;
+				await new Promise((resolve) => setTimeout(resolve, 80));
+				assert.equal(params.get('metadata[clinks_tenant]'), owner.tenantId);
+				assert.equal(req.headers.get('Idempotency-Key'), 'clinks-customer-' + owner.tenantId);
+				return Response.json({ id: 'cus_seats' });
+			}
+			if (pathname === '/v1/subscriptions') {
+				assert.equal(searchParams.get('customer'), 'cus_seats');
+				if (!subscribed) return page([]);
+				return searchParams.get('starting_after') === 'sub_ended'
+					? page([{ id: 'sub_active', status: 'active' }])
+					: page([{ id: 'sub_ended', status: 'canceled' }], true);
+			}
+			if (pathname === '/v1/billing_portal/sessions') {
+				assert.equal(params.get('customer'), 'cus_seats');
+				return Response.json({ url: 'https://portal.stripe.test/local' });
+			}
+			if (pathname.endsWith('/expire')) {
+				expired.push(pathname);
+				pending = undefined;
+				return Response.json({});
+			}
+			assert.equal(pathname, '/v1/checkout/sessions');
+			if (req.method === 'GET') {
+				assert.equal(searchParams.get('customer'), 'cus_seats');
+				assert.equal(searchParams.get('status'), 'open');
+				assert.equal(searchParams.get('expand[0]'), 'data.line_items');
+				if (!searchParams.has('starting_after'))
+					return page(
+						[
+							{
+								id: 'cs_external',
+								mode: 'subscription',
+								client_reference_id: owner.tenantId,
+								metadata: { price: 'price_other' },
+							},
+							{
+								id: 'cs_separate',
+								mode: 'subscription',
+								client_reference_id: owner.tenantId,
+								metadata: { price: 'price_tm', clinks_checkout: 'other' },
+							},
+							{ id: 'cs_alien', mode: 'subscription', client_reference_id: 'other', metadata: { price: 'price_tm' } },
+							{
+								id: 'cs_unrelated',
+								mode: 'payment',
+								client_reference_id: owner.tenantId,
+								metadata: { price: 'price_tm' },
+							},
+						],
+						true,
+					);
+				assert.equal(searchParams.get('starting_after'), 'cs_unrelated');
+				return page(pending ? [pending] : []);
+			}
+			const price = params.get('line_items[0][price]');
+			const quantity = Number(params.get('line_items[0][quantity]'));
+			quantities.push(quantity);
+			assert.equal(params.get('client_reference_id'), owner.tenantId);
+			assert.equal(params.get('customer'), 'cus_seats');
+			assert.equal(params.get('metadata[price]'), price);
+			assert.equal(params.get('metadata[clinks_checkout]'), 'seats');
+			assert.equal(params.get('mode'), 'subscription');
+			assert.equal(params.get('currency'), 'chf');
+			pending = {
+				id: 'cs_' + ++created,
+				url: 'https://checkout.stripe.test/' + created,
+				mode: 'subscription',
+				currency: 'chf',
+				client_reference_id: owner.tenantId,
+				metadata: created === 1 ? { price } : { price, clinks_checkout: 'seats' },
+				automatic_tax: { enabled: false },
+				success_url: params.get('success_url'),
+				cancel_url: params.get('cancel_url'),
+				line_items: { has_more: false, data: [{ price: { id: price }, quantity }] },
+			};
+			return Response.json(pending);
+		});
+		const open = async (cycle = 'monthly') => {
+			const result = await owner.browser.call('POST', '/billing/checkout', {
+				token: owner.token,
+				body: { plan: 'team', cycle },
+			});
+			assert.equal(result.status, 200, JSON.stringify(result.body));
+			return result.body.url;
+		};
+		assert.deepEqual(await Promise.all([open(), open()]), [
+			'https://checkout.stripe.test/1',
+			'https://checkout.stripe.test/1',
+		]);
+		assert.equal(customers, 1);
+		const member = await api.member(owner, 'seat-member@example.ch', ['calendar.read']);
+		const previous = request.mock.calls.length;
+		assert.equal(
+			(
+				await member.browser.call('POST', '/billing/checkout', {
+					token: member.token,
+					body: { plan: 'team', cycle: 'monthly' },
+				})
+			).status,
+			403,
+		);
+		assert.equal(request.mock.calls.length, previous);
+		assert.deepEqual(await Promise.all([open(), open()]), [
+			'https://checkout.stripe.test/2',
+			'https://checkout.stripe.test/2',
+		]);
+		assert.equal(await open('yearly'), 'https://checkout.stripe.test/3');
+		subscribed = true;
+		assert.equal(await open(), 'https://portal.stripe.test/local');
+		assert.deepEqual(quantities, [1, 2, 2]);
+		assert.deepEqual(expired, ['/v1/checkout/sessions/cs_1/expire', '/v1/checkout/sessions/cs_2/expire']);
 	});
 });

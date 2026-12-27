@@ -10,6 +10,7 @@ import type { AccessClaims } from '../tokens.ts';
 import type { Services } from './context.ts';
 import { requirePermission } from './permissions.ts';
 import { audit } from './audit.ts';
+import { openCheckout, subscriptionState, webhookSubject } from './billing-stripe.ts';
 import { addRoleTemplates } from './role-templates.ts';
 
 export const checkoutRequest = z.object({ plan: z.enum(planCodes), cycle: z.enum(['monthly', 'yearly']) });
@@ -28,70 +29,57 @@ export class BillingService {
 		if (!claims.tenant_id) throw forbidden();
 		const tenantId = claims.tenant_id;
 		const returnUrl = webLink(this.#services.config.WEB_ORIGIN, publicRoutes.billing());
-		const initial = await inScope(this.#services.db, { tenantId, userId: claims.sub }, async (tx) => {
+		const scope = { tenantId, userId: claims.sub };
+		const customer = await inScope(this.#services.db, scope, async (tx) => {
 			await requirePermission(tx, tenantId, claims.sub, 'billing.manage');
-			const account = await tx
-				.selectFrom('billingAccounts')
-				.select('customerId')
-				.where('tenantId', '=', tenantId)
-				.executeTakeFirst();
-			const seats = input
-				? await tx
-						.selectFrom('memberships')
-						.select((eb) => eb.fn.countAll().as('count'))
-						.where('tenantId', '=', tenantId)
-						.where('status', '=', 'active')
-						.executeTakeFirstOrThrow()
-				: null;
-			return { customerId: account?.customerId ?? null, seats: seats ? Number(seats.count) : 0 };
-		});
-		const { stripe, prices, tax } = this.gateway;
-		let customer = initial.customerId;
-		if (!customer) {
-			const created = await stripe.customers.create(
+			const account = () => tx.selectFrom('billingAccounts').select('customerId').where('tenantId', '=', tenantId);
+			const existing = await account().executeTakeFirst();
+			if (existing) return existing.customerId;
+			// No billing row to lock yet. Only the first caller should create a customer.
+			await tx.selectFrom('tenants').select('id').where('id', '=', tenantId).forUpdate().executeTakeFirstOrThrow();
+			await requirePermission(tx, tenantId, claims.sub, 'billing.manage');
+			const concurrent = await account().executeTakeFirst();
+			if (concurrent) return concurrent.customerId;
+			const created = await this.gateway.stripe.customers.create(
 				{ metadata: { clinks_tenant: tenantId } },
 				{ idempotencyKey: 'clinks-customer-' + tenantId },
 			);
-			customer = await inScope(this.#services.db, { tenantId, userId: null }, async (tx) => {
-				await tx
-					.insertInto('billingAccounts')
-					.values({ tenantId, customerId: created.id })
-					.onConflict((c) => c.column('tenantId').doNothing())
-					.execute();
-				return (
-					await tx
-						.selectFrom('billingAccounts')
-						.select('customerId')
-						.where('tenantId', '=', tenantId)
-						.executeTakeFirstOrThrow()
-				).customerId;
-			});
-		}
-		const subscriptions = input ? await stripe.subscriptions.list({ customer, status: 'all', limit: 100 }) : null;
-		if (!input || subscriptions?.data.some((s) => !['canceled', 'incomplete_expired'].includes(s.status))) {
-			const portal = await stripe.billingPortal.sessions.create({ customer, return_url: returnUrl });
-			return { url: portal.url };
-		}
-		const selected = prices[input.plan][input.cycle];
-		const existing = await stripe.checkout.sessions.list({ customer, status: 'open', limit: 1 });
-		const pending = existing.data[0];
-		if (pending?.url && pending.metadata?.price === selected) return { url: pending.url };
-		if (pending) await stripe.checkout.sessions.expire(pending.id);
-		const checkout = await stripe.checkout.sessions.create({
-			mode: 'subscription',
-			currency: 'chf',
-			customer,
-			client_reference_id: tenantId,
-			metadata: { price: selected },
-			line_items: [{ price: selected, quantity: initial.seats }],
-			automatic_tax: { enabled: tax },
-			billing_address_collection: 'required',
-			customer_update: { address: 'auto' },
-			success_url: returnUrl,
-			cancel_url: returnUrl,
+			await tx.insertInto('billingAccounts').values({ tenantId, customerId: created.id }).execute();
+			return created.id;
 		});
-		if (!checkout.url) throw new ApiError(502, 'error.billing.unavailable');
-		return { url: checkout.url };
+		const { stripe, prices, tax } = this.gateway;
+		const portal = async () => {
+			const session = await stripe.billingPortal.sessions.create({ customer, return_url: returnUrl });
+			return { url: session.url };
+		};
+		if (!input) return portal();
+		// The customer binding must be committed before Stripe can send a webhook.
+		return inScope(this.#services.db, scope, async (tx) => {
+			await tx
+				.selectFrom('billingAccounts')
+				.select('tenantId')
+				.where('tenantId', '=', tenantId)
+				.where('customerId', '=', customer)
+				.forUpdate()
+				.executeTakeFirstOrThrow();
+			await requirePermission(tx, tenantId, claims.sub, 'billing.manage');
+			if ((await subscriptionState(stripe, customer)).hasOpen) return portal();
+			const seats = await tx
+				.selectFrom('memberships')
+				.select((eb) => eb.fn.countAll().as('count'))
+				.where('tenantId', '=', tenantId)
+				.where('status', '=', 'active')
+				.executeTakeFirstOrThrow();
+			return openCheckout(stripe, {
+				customer,
+				tenantId,
+				returnUrl,
+				price: prices[input.plan][input.cycle],
+				priceIds: Object.values(prices).flatMap((pair) => Object.values(pair)),
+				seats: Number(seats.count),
+				tax,
+			});
+		});
 	}
 	async webhook(raw: string, signature: string) {
 		const { stripe, secret, prices } = this.gateway;
@@ -101,17 +89,12 @@ export class BillingService {
 		} catch {
 			throw new ApiError(400, 'error.validation');
 		}
-		if (
-			!['checkout.session.completed', 'invoice.payment_failed'].includes(event.type) &&
-			!event.type.startsWith('customer.subscription.')
-		)
-			return;
-		const object = event.data.object as { customer?: unknown };
-		if (typeof object.customer !== 'string') return;
-		const customer = await stripe.customers.retrieve(object.customer);
+		const subject = webhookSubject(event);
+		if (!subject || typeof subject.customer !== 'string') return;
+		const customer = await stripe.customers.retrieve(subject.customer);
 		if (customer.deleted) return;
 		const tenant = z.uuid().safeParse(customer.metadata.clinks_tenant);
-		if (!tenant.success) return;
+		if (!tenant.success || ('reference' in subject && subject.reference !== tenant.data)) return;
 		const tenantId = tenant.data;
 		await inScope(this.#services.db, { tenantId, userId: null }, async (tx) => {
 			const account = await tx
@@ -130,8 +113,7 @@ export class BillingService {
 				.executeTakeFirst();
 			if (!fresh) return;
 			// Reading the current subscription under the tenant lock also handles unordered webhook delivery.
-			const list = await stripe.subscriptions.list({ customer: customer.id, status: 'all', limit: 100 });
-			const current = list.data.find((sub) => ['active', 'trialing'].includes(sub.status));
+			const { current, inGrace, status } = await subscriptionState(stripe, customer.id);
 			const item = current?.items.data.find((item) =>
 				Object.values(prices).some((pair) => Object.values(pair).includes(item.price.id)),
 			);
@@ -143,8 +125,6 @@ export class BillingService {
 					item.price.recurring?.interval !== (prices[code].yearly === item.price.id ? 'year' : 'month'))
 			)
 				throw new ApiError(503, 'error.billing.unavailable');
-			const inGrace = !current && list.data.some((sub) => sub.status === 'past_due');
-			const status = current?.status ?? (inGrace ? 'past_due' : (list.data[0]?.status ?? 'new'));
 			await tx.updateTable('billingAccounts').set({ status }).where('tenantId', '=', tenantId).execute();
 			// Keep previously granted entitlements while Stripe retries payment.
 			if (!inGrace) {
