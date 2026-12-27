@@ -45,7 +45,7 @@
 		]}
 	>
 		<header class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-			<h1 class="flex min-w-0 items-start gap-2 text-xl font-semibold">
+			<h1 class="flex min-w-0 items-start gap-2 text-xl font-semibold max-md:flex-[1_1_9rem]">
 				<LibraryBig aria-hidden="true" class="mt-1 size-5 text-muted-foreground shrink-0" />
 				{t(form.scope === 'spitex' ? 'ui.ws.media_viewer.training' : 'ui.ws.media_viewer.exercises')}
 			</h1>

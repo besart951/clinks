@@ -142,17 +142,20 @@
 		<!-- The views as tabs; inside each, the period, the filters and, on a phone, the week to pick a day from. -->
 		<CalendarViewTabs displays={access.displays} {model}>
 			{#snippet header(views)}
-				<!-- One line on a wide screen: title, views, «Neu» and «⋯»; on a phone the views span the width below. -->
+				<!-- The own plan has room for its two views beside the heading, even on a phone. -->
+				{@const inlineViews = wide.current || access.ownOnly}
 				<PageHeader title={workspace.t('ui.ws.module.calendar')} about={page.about}>
 					{#snippet context()}<FieldSwitch {model} />{/snippet}
 					{#snippet actions()}
-						{#if wide.current}{@render views?.()}{/if}
-						<div class="flex max-w-full flex-wrap items-center gap-2 empty:hidden">
-							<CalendarActions {page} mode={wide.current ? 'full' : 'compact'} onprint={() => own?.print()} />
-						</div>
+						{#if inlineViews}{@render views?.()}{/if}
+						{#if wide.current || page.canCreate}
+							<div class="flex max-w-full flex-wrap items-center gap-2 empty:hidden">
+								<CalendarActions {page} mode={wide.current ? 'full' : 'compact'} onprint={() => own?.print()} />
+							</div>
+						{/if}
 					{/snippet}
 				</PageHeader>
-				{#if !wide.current && views}<div class="mb-3">{@render views()}</div>{/if}
+				{#if !inlineViews && views}<div class="mb-3">{@render views()}</div>{/if}
 			{/snippet}
 			{#if page.touring}
 				<TourPlan bind:this={plan} anchor={model.anchor} ondate={(date) => period.setAnchor(date)} />
@@ -188,7 +191,7 @@
 						</div>{/if}
 				</div>
 				{#if access.ownOnly}
-					<div class="mb-3 flex md:hidden">{@render units()}</div>
+					<div class="mb-2 flex md:hidden">{@render units()}</div>
 				{:else}
 					<div class="mb-3 md:hidden">
 						<CalendarFilters {model} {people} {access}>

@@ -78,7 +78,8 @@ for (const width of [1440, 390]) {
 			await expect(card).toHaveAttribute('aria-expanded', 'true');
 			await expect(card).toBeFocused();
 			await expect(card).toBeInViewport();
-			await main.getByRole('link', { name: 'Klient:innen', exact: true }).click();
+			const navigation = width < 768 ? page.getByRole('banner') : main;
+			await navigation.getByRole('link', { name: 'Klient:innen', exact: true }).click();
 			await expect(query).toHaveValue('Dana');
 			await query.fill('Luca');
 			await expect(main).toContainText('Fehlende Versicherungsangaben · 1');

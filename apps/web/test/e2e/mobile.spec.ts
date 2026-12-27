@@ -778,6 +778,34 @@ test.describe('calendar zoom on a touch screen', () => {
 test.describe('touch planning', () => {
 	test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
+	test(
+		'fits the first three own visits above the phone navigation with touch controls',
+		{ tag: ['@spitex', '@calendar', '@layout'] },
+		async ({ page }) => {
+			await signIn(page, 'daniel.moser@spitex-seeland.ch');
+			await page.goto('/#/calendar?view=list&mine=1&date=2026-11-23');
+			const visits = page.locator('main li').filter({ hasText: /\d+ min/ });
+			const nav = page.getByRole('navigation', { name: 'Schnellnavigation' });
+			const third = visits.nth(2);
+			await expect(third).toContainText('Laura Egli');
+			await expect(nav).toBeVisible();
+			const limits = await nav.boundingBox();
+			const box = await third.boundingBox();
+			expect(box!.y + box!.height).toBeLessThanOrEqual(limits!.y);
+			for (const target of ['Leistungen erfassen', 'Vitalwerte erfassen']) {
+				// The third visit starts later. Only visits that have started offer recording.
+				await expect(third.getByRole('button', { name: target })).toHaveCount(0);
+				const action = visits.first().getByRole('button', { name: target });
+				await expect(action).toBeVisible();
+				expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+			}
+			const contacts = third.getByRole('button', { name: /^Kontakte/ });
+			expect((await contacts.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+			await contacts.tap();
+			await expect(contacts).toHaveAttribute('aria-expanded', 'true');
+		},
+	);
+
 	test('opens and collapses the visit list without hover', { tag: '@spitex' }, async ({ page }) => {
 		await signIn(page);
 		await page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' }).click();

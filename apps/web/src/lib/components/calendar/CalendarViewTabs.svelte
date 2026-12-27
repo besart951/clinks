@@ -57,6 +57,7 @@
 
 {#if displays.length > 1}
 	<Tabs.Root
+		class="max-md:gap-0"
 		value={model.display}
 		onValueChange={(next) => isDisplay(next) && model.setDisplay(next)}
 		activationMode="manual"
