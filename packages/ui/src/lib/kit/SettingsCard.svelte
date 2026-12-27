@@ -20,14 +20,19 @@
 	const titleId = $derived(card.titleId ?? generatedId);
 </script>
 
-<section class="bg-card text-card-foreground rounded-xl border p-4 shadow-[var(--shadow-sm)]" aria-labelledby={titleId}>
-	<header class="mb-3 flex items-start gap-3">
-		<div class="min-w-0 flex-1">
+<section
+	class="bg-card text-card-foreground rounded-xl border p-4 max-md:rounded-[var(--detail-radius)] shadow-[var(--shadow-sm)]"
+	aria-labelledby={titleId}
+>
+	<header class="mb-3 flex items-start gap-3 max-md:flex-wrap max-md:border-b max-md:pb-3">
+		<div class="min-w-0 flex-1 max-md:basis-40">
 			<div class="flex items-center gap-1">
-				<h2 id={titleId} class="text-[15px] font-semibold">{card.title}</h2>
+				<h2 id={titleId} class="text-[15px] max-md:text-base font-semibold">{card.title}</h2>
 				{#if card.help}<Toggletip label={card.help.label}>{card.help.text}</Toggletip>{/if}
 			</div>
-			{#if card.description}<p class="text-muted-foreground mt-0.5 text-xs leading-relaxed">{card.description}</p>{/if}
+			{#if card.description}<p class="text-muted-foreground mt-0.5 text-xs max-md:text-sm leading-relaxed">
+					{card.description}
+				</p>{/if}
 		</div>
 		{#if actions}{@render actions()}{/if}
 	</header>

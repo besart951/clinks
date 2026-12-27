@@ -23,6 +23,24 @@ function scale(axis: 'vertical' | 'horizontal' = 'vertical') {
 }
 
 describe('grid scale', () => {
+	it('aligns whole week columns after scrolling past an odd number of days', () => {
+		const grid = scale();
+		for (const [width, visible] of [
+			[349, 2],
+			[441, 3],
+			[622, 5],
+		] as const) {
+			grid.width = width;
+			const layout = grid.weekColumns(7);
+			assert.equal(layout.visibleDays, visible);
+			const day = (width - layout.clock) / visible;
+			assert.ok(Number.isInteger(day) && day >= 112);
+			assert.equal(layout.width, layout.clock + 7 * day);
+		}
+		grid.width = 900;
+		assert.deepEqual(grid.weekColumns(7), { visibleDays: 7, clock: 56, width: undefined });
+	});
+
 	it('fits the day into the space it measured, at least at a readable minimum', () => {
 		const grid = scale();
 		assert.equal(grid.pixelsPerMinute, 2);

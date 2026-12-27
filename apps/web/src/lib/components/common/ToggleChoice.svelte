@@ -45,7 +45,9 @@
 		spacing={1}
 		disabled={choice.disabled}
 		aria-labelledby="{choice.id}-label"
-		class={segmented ? 'bg-muted max-w-full flex-wrap gap-0.5 rounded-xl p-1' : 'w-full flex-wrap gap-1.5'}
+		class={segmented
+			? 'mobile-segments bg-muted max-w-full flex-wrap gap-0.5 rounded-xl p-1'
+			: 'w-full flex-wrap gap-1.5'}
 		bind:value={() => value, (next) => next && next !== value && onchange(next)}
 	>
 		{#each choice.options as option (option.value)}

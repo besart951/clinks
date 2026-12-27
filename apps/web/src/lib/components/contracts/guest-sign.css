@@ -362,3 +362,27 @@
 		justify-self: center;
 	}
 }
+
+@media (width < 48rem) {
+	.sign-guest {
+		background: var(--canvas);
+		padding: 1.5rem var(--mobile-gutter);
+	}
+	.sign-card,
+	.sign-progress {
+		box-shadow: var(--shadow-sm);
+	}
+	.sign-guest .primary {
+		border-radius: 0.625rem;
+		font-weight: 600;
+	}
+	.sign-guest :is(input:not([type='checkbox']), textarea) {
+		font-size: 1rem;
+	}
+	.sign-guest .sign-progress button {
+		border-color: transparent;
+		color: var(--primary-foreground);
+		background: var(--primary);
+		font-weight: 600;
+	}
+}

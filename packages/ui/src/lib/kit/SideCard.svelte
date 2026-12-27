@@ -16,17 +16,17 @@
 </script>
 
 <section
-	class="bg-card text-card-foreground flex min-w-0 flex-col gap-2 rounded-xl border p-4 shadow-[var(--shadow-sm)]"
+	class="bg-card text-card-foreground flex min-w-0 flex-col gap-2 rounded-xl border p-4 max-md:rounded-[var(--detail-radius)] shadow-[var(--shadow-sm)]"
 >
 	<header class="mb-1 flex items-center gap-2">
-		<h2 class="flex items-center gap-2 text-sm font-semibold">
-			{#if card.icon}<card.icon class="size-4 shrink-0" aria-hidden="true" />{/if}{card.title}
+		<h2 class="flex items-center gap-2 text-sm max-md:text-base font-semibold">
+			{#if card.icon}<card.icon class="size-4 shrink-0 max-md:size-5" aria-hidden="true" />{/if}{card.title}
 		</h2>
 		{#if card.count !== undefined}<span class="text-muted-foreground text-sm tabular-nums">{card.count}</span>{/if}
 		{#if onadd}
 			<button
 				type="button"
-				class="text-muted-foreground hover:bg-accent hover:text-foreground ml-auto grid size-7 place-items-center rounded-md"
+				class="text-muted-foreground hover:bg-accent hover:text-foreground ml-auto grid size-7 max-md:size-11 place-items-center rounded-md"
 				aria-label={card.addLabel ?? card.title}
 				onclick={onadd}
 			>

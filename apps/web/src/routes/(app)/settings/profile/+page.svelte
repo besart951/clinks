@@ -113,7 +113,7 @@
 	<AccordionSection
 		section={{ id: 'profile.notifications', icon: Bell, title: workspace.t('ui.ws.settings.notifications') }}
 	>
-		<div class="grid gap-3">
+		<div class="grid grid-cols-1 gap-3">
 			<div class="flex items-center justify-between gap-4">
 				<Label for="n-app">{workspace.t('ui.ws.settings.notify_in_app')}</Label><Switch
 					id="n-app"
@@ -138,10 +138,10 @@
 			{#if pushBlocked}<p class="text-destructive text-xs" role="status">
 					{workspace.t('ui.ws.settings.push_blocked')}
 				</p>{/if}
-			<div class="flex items-center justify-between gap-4">
+			<div class="flex items-center justify-between gap-4 max-md:grid max-md:grid-cols-1 max-md:gap-2">
 				<Label for="n-digest">{workspace.t('ui.ws.settings.digest')}</Label><Choice
 					id="n-digest"
-					class="w-40"
+					class="w-full md:w-40"
 					value={model.preferences.digest}
 					options={(['never', 'daily', 'weekly'] as const).map((digest) => ({
 						value: digest,

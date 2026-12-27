@@ -53,7 +53,7 @@
 </svelte:head>
 <main
 	lang={lang.locale}
-	class="mx-auto grid min-w-0 max-w-5xl grid-cols-1 gap-4 px-3 py-4 wrap-anywhere sm:px-5 sm:py-6 [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
+	class="mobile-page mx-auto grid min-w-0 max-w-5xl grid-cols-1 gap-4 px-3 py-4 wrap-anywhere sm:px-5 sm:py-6 [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
 >
 	<header class="flex flex-wrap items-center justify-between gap-2">
 		<a
@@ -67,7 +67,9 @@
 	{#if detail}
 		{#if detail.translations || detail.clips.some((c) => c.translations) || detail.trailer?.translations}<ContentLanguage
 			/>{/if}
-		<article class="grid min-w-0 grid-cols-1 gap-3 rounded-(--detail-radius) border bg-card p-3 sm:p-4">
+		<article
+			class="grid min-w-0 grid-cols-1 gap-3 mobile-panel rounded-(--detail-radius) border bg-card p-3 max-md:p-4 sm:p-4"
+		>
 			<h1 class="flex min-w-0 items-start gap-2 text-xl font-semibold leading-snug sm:text-2xl">
 				{#if kind === 'playlist'}<ListVideo
 						class="mt-0.5 size-5 shrink-0 text-muted-foreground"
@@ -93,7 +95,7 @@
 			{#if detail.restrictedEntries > 0}<p>
 					{t('ui.ws.videos.restricted_entries', { count: detail.restrictedEntries })}
 				</p>{/if}
-			<div class="flex flex-wrap gap-2 empty:hidden">
+			<div class="flex flex-wrap gap-2 empty:hidden max-md:[&_button]:flex-auto">
 				{#if detail.free && detail.clips.length && active !== 'full'}<Button
 						onclick={() => {
 							active = 'full';

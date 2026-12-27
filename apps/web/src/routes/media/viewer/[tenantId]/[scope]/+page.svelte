@@ -33,11 +33,14 @@
 
 <main
 	lang={form.lang.locale}
-	class={['mx-auto w-full min-w-0 px-3 py-5 wrap-anywhere sm:px-5 sm:py-8', form.viewer ? 'max-w-4xl' : 'max-w-lg']}
+	class={[
+		'mobile-page mx-auto w-full min-w-0 px-3 py-5 wrap-anywhere sm:px-5 sm:py-8',
+		form.viewer ? 'max-w-4xl' : 'max-w-lg',
+	]}
 >
 	<div
 		class={[
-			'grid min-w-0 grid-cols-1 gap-3 [&_button]:min-h-11 [&_button]:h-auto [&_button]:max-w-full [&_button]:whitespace-normal',
+			'mobile-panel max-md:p-4 grid min-w-0 grid-cols-1 gap-3 [&_button]:min-h-11 [&_button]:h-auto [&_button]:max-w-full [&_button]:whitespace-normal',
 			!form.viewer && 'rounded-(--detail-radius) border bg-card p-4 sm:p-5',
 		]}
 	>

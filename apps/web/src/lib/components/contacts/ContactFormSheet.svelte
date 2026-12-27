@@ -58,8 +58,8 @@
 
 <Sheet.Root bind:open={() => open, requestClose}>
 	<Sheet.Content closeLabel={workspace.t('ui.ws.close')} class="w-full overflow-y-auto sm:max-w-lg">
-		<Sheet.Header>
-			<Sheet.Title>
+		<Sheet.Header class="max-md:border-b">
+			<Sheet.Title class="max-md:text-lg max-md:font-semibold">
 				{#if form.careRole === 'patient'}{workspace.t('ui.ws.physio.new_patient')}
 				{:else if form.careRole === 'client'}{workspace.t('ui.ws.spitex.new_client')}
 				{:else}{form.editing ? workspace.t('ui.ws.contacts.edit') : workspace.t('ui.ws.command.new_contact')}{/if}
@@ -72,14 +72,14 @@
 			<!-- A person stays a person: the kind is chosen once, with the new contact. -->
 			{#if !form.editing && !form.careRole}
 				<Tabs.Root value={form.value.kind} onValueChange={(kind) => isPartyKind(kind) && (form.value.kind = kind)}>
-					<Tabs.List class="w-full">
+					<Tabs.List class="mobile-segments w-full">
 						<Tabs.Trigger value="person">{workspace.t('ui.ws.contacts.kind_person')}</Tabs.Trigger>
 						<Tabs.Trigger value="organization">{workspace.t('ui.ws.contacts.kind_company')}</Tabs.Trigger>
 					</Tabs.List>
 				</Tabs.Root>
 			{/if}
 			{#if form.value.kind === 'person'}
-				<div class="grid grid-cols-2 gap-3">
+				<div class="grid gap-3 min-[24rem]:grid-cols-2">
 					<FormField id="c-first" label={workspace.t('ui.ws.field.first_name')} error={form.fields.firstName}>
 						<Input
 							id="c-first"
@@ -108,7 +108,7 @@
 			{/if}
 			{#key form.value}<ContactOptionalFields {form} />{/key}
 		</form>
-		<Sheet.Footer class="flex-row flex-wrap justify-end">
+		<Sheet.Footer class="flex-row flex-wrap justify-end max-md:border-t max-md:[&_button]:flex-1">
 			<Button variant="outline" onclick={() => requestClose(false)}>{workspace.t('ui.ws.cancel')}</Button>
 			<Button type="submit" form="contact-form" disabled={form.busy}>{workspace.t('ui.save')}</Button>
 		</Sheet.Footer>

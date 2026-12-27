@@ -16,7 +16,7 @@
 	import Send from '@lucide/svelte/icons/send';
 	import Archive from '@lucide/svelte/icons/archive';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
-	import Ellipsis from '@lucide/svelte/icons/ellipsis';
+	import DetailMenu from '#lib/components/kit/DetailMenu.svelte';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import House from '@lucide/svelte/icons/house';
 	import Phone from '@lucide/svelte/icons/phone';
@@ -128,6 +128,9 @@
 			{@const phone = bestPhone(contactable)}
 			{@const upcoming = appointments.filter((entry) => entry.start >= now).reverse()}
 			{@const canInvoice = session.can('finance.write') && session.hasModule('finance')}
+			{@const invoiceInMenu = canInvoice && session.can('calendar.write')}
+			{@const canTask = session.can('planner.write') && session.hasModule('planner')}
+			{@const recipient = session.can('mail.write') && session.hasModule('mail') ? contactable.email : undefined}
 			{@const past = appointments.filter((entry) => entry.start < now)}
 			{@const labelsOffered = groupsFor(catalog, roles).length > 0}
 			{@const counts = {
@@ -208,47 +211,37 @@
 							>
 								<ReceiptText class="size-4" />{workspace.t('ui.ws.command.new_invoice')}
 							</Button>{/if}
-						<DropdownMenu.Root>
-							<DropdownMenu.Trigger>
-								{#snippet child({ props })}<Button
-										{...props}
-										variant="ghost"
-										size="icon-sm"
-										aria-label={workspace.t('ui.ws.more_actions')}
-									>
-										<Ellipsis class="size-4" />
-									</Button>{/snippet}
-							</DropdownMenu.Trigger>
-							<DropdownMenu.Content align="end">
-								{#if canInvoice && session.can('calendar.write')}
-									<DropdownMenu.Item onclick={() => navigate(`/finance/invoices/new?contact=${contact.id}`)}>
-										<ReceiptText class="size-4" />{workspace.t('ui.ws.command.new_invoice')}
-									</DropdownMenu.Item>
-								{/if}
-								{#if session.can('planner.write') && session.hasModule('planner')}
-									<DropdownMenu.Item onclick={() => quick.task({ partyId: contact.id })}>
-										<ListTodo class="size-4" />{workspace.t('ui.ws.command.new_task')}
-									</DropdownMenu.Item>
-								{/if}
-								{#if session.can('mail.write') && session.hasModule('mail') && contactable.email}
-									{@const to = contactable.email}
-									<DropdownMenu.Item onclick={() => quick.mail({ to: [to] })}>
-										<Send class="size-4" />{workspace.t('ui.ws.command.new_mail')}
-									</DropdownMenu.Item>
-								{/if}
-								{#if canWrite}
-									<DropdownMenu.Item onclick={() => model.setArchived(contact, !party.archived)}>
-										<Archive class="size-4" />{party.archived
-											? workspace.t('ui.ws.contacts.unarchive')
-											: workspace.t('ui.ws.contacts.archive')}
-									</DropdownMenu.Item>
-									<DropdownMenu.Separator />
-									<DropdownMenu.Item variant="destructive" onclick={askDelete}>
-										<Trash2 class="size-4" />{workspace.t('ui.ws.delete')}
-									</DropdownMenu.Item>
-								{/if}
-							</DropdownMenu.Content>
-						</DropdownMenu.Root>
+					{/snippet}
+					{#snippet menu()}
+						<DetailMenu hasActions={canWrite || invoiceInMenu || canTask || !!recipient}>
+							{#if invoiceInMenu}
+								<DropdownMenu.Item onclick={() => navigate(`/finance/invoices/new?contact=${contact.id}`)}>
+									<ReceiptText class="size-4" />{workspace.t('ui.ws.command.new_invoice')}
+								</DropdownMenu.Item>
+							{/if}
+							{#if canTask}
+								<DropdownMenu.Item onclick={() => quick.task({ partyId: contact.id })}>
+									<ListTodo class="size-4" />{workspace.t('ui.ws.command.new_task')}
+								</DropdownMenu.Item>
+							{/if}
+							{#if recipient}
+								{@const to = recipient}
+								<DropdownMenu.Item onclick={() => quick.mail({ to: [to] })}>
+									<Send class="size-4" />{workspace.t('ui.ws.command.new_mail')}
+								</DropdownMenu.Item>
+							{/if}
+							{#if canWrite}
+								<DropdownMenu.Item onclick={() => model.setArchived(contact, !party.archived)}>
+									<Archive class="size-4" />{party.archived
+										? workspace.t('ui.ws.contacts.unarchive')
+										: workspace.t('ui.ws.contacts.archive')}
+								</DropdownMenu.Item>
+								<DropdownMenu.Separator />
+								<DropdownMenu.Item variant="destructive" onclick={askDelete}>
+									<Trash2 class="size-4" />{workspace.t('ui.ws.delete')}
+								</DropdownMenu.Item>
+							{/if}
+						</DetailMenu>
 					{/snippet}
 				</DetailHeader>
 				{@const nextVisit = nextAppointmentSummary(workspace, upcoming)}

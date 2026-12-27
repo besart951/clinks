@@ -22,7 +22,7 @@
 	}
 </script>
 
-<section class="grid gap-3" aria-labelledby="time-today">
+<section class="mobile-panel grid gap-3 max-md:p-4" aria-labelledby="time-today">
 	<div class="flex items-baseline justify-between gap-2">
 		<h2 id="time-today" class="text-sm font-semibold">{workspace.t('ui.ws.time.today')}</h2>
 		<span class="text-muted-foreground text-xs">

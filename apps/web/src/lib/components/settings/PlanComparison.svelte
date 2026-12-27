@@ -22,7 +22,7 @@
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<h2 class="font-semibold">{workspace.t('ui.ws.billing.plans')}</h2>
 		<Tabs.Root class="max-w-full" bind:value={model.cycle}>
-			<Tabs.List class="max-w-full group-data-horizontal/tabs:h-auto">
+			<Tabs.List class="mobile-segments max-md:flex-wrap max-md:w-full max-w-full group-data-horizontal/tabs:h-auto">
 				<Tabs.Trigger value="monthly">{workspace.t('ui.ws.billing.monthly')}</Tabs.Trigger><Tabs.Trigger
 					value="yearly"
 					class="whitespace-normal sm:whitespace-nowrap"

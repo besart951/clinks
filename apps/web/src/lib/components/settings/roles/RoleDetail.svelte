@@ -130,7 +130,7 @@
 	</header>
 
 	{#if shown}<Tabs.Root bind:value={model.tab}>
-			<Tabs.List>
+			<Tabs.List class="mobile-segments max-md:flex-wrap max-md:w-full">
 				<Tabs.Trigger value="rights">{workspace.t('ui.ws.roles.tab_rights')}</Tabs.Trigger>
 				<Tabs.Trigger value="members">
 					{workspace.t('ui.ws.roles.tab_members')}<span class="bg-muted ms-1.5 rounded px-1.5 text-[11px] tabular-nums">
@@ -145,7 +145,7 @@
 	{#if model.dirty || draft}
 		<div
 			{@attach actionBar}
-			class="bg-background/95 sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 md:bottom-3 flex flex-wrap items-center gap-2 rounded-xl border px-4 py-2.5 shadow-lg backdrop-blur"
+			class="bg-background/95 sticky bottom-[calc(var(--mobile-nav-height)+0.75rem)] z-20 md:bottom-3 flex flex-wrap items-center gap-2 rounded-xl border px-4 py-2.5 shadow-lg backdrop-blur"
 			role="region"
 			aria-label={workspace.t('ui.ws.roles.unsaved')}
 		>

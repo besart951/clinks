@@ -23,10 +23,10 @@
 	{#each items as item, index (item.key)}
 		<button
 			type="button"
-			class="flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors {selected ===
+			class="flex min-h-9 max-md:min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors {selected ===
 			item.key
-				? 'border-foreground bg-foreground text-background'
-				: 'text-muted-foreground hover:text-foreground'}"
+				? 'border-foreground bg-foreground text-background max-md:bg-primary max-md:text-primary-foreground max-md:border-primary'
+				: 'text-muted-foreground hover:text-foreground max-md:bg-card'}"
 			aria-pressed={selected === item.key}
 			onclick={() => onselect(item, index)}
 		>

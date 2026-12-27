@@ -7,7 +7,7 @@
 	import { onMount, tick } from 'svelte';
 	import Eye from '@lucide/svelte/icons/eye';
 	import Send from '@lucide/svelte/icons/send';
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import RecordBack from '#lib/components/kit/RecordBack.svelte';
 	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -76,20 +76,15 @@
 		{#snippet children(data)}
 			{@const contact = data.contacts.find((row) => row.id === model.partyId) ?? null}
 			<!-- A workspace from edge to edge: the bar stays, the sheet scrolls with the page, the inspector on its own. -->
-			<div class="stuck-page -mx-4 -my-5 sm:-mx-6 sm:-my-6">
+			<div class="stuck-page md:-mx-6 md:-my-6">
 				<div class="stuck-bar z-10 md:sticky md:top-0">
 					<header
-						class="bg-background/90 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 backdrop-blur sm:px-6"
+						class="md:bg-background/90 flex min-h-14 max-md:mb-3 max-md:border-0 max-md:p-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 backdrop-blur sm:px-6"
 					>
 						<div class="min-w-0">
-							<a
-								class="text-muted-foreground hover:text-foreground inline-flex min-h-6 items-center gap-0.5 text-xs pointer-coarse:min-h-11"
-								href={href('/finance')}
-							>
-								<ChevronLeft class="size-3.5" aria-hidden="true" />{workspace.t('ui.ws.command.group_invoices')}
-							</a>
+							<RecordBack back={{ path: '/finance', label: workspace.t('ui.ws.command.group_invoices') }} />
 							<div class="flex flex-wrap items-center gap-2.5">
-								<h1 class="text-lg leading-tight font-semibold">
+								<h1 class="text-lg leading-tight font-semibold max-md:text-xl">
 									{data.invoice?.number ?? workspace.t('ui.ws.invoice.new_draft')}
 								</h1>
 								<span
@@ -119,7 +114,7 @@
 				<div class="grid xl:grid-cols-[minmax(0,1fr)_24rem]">
 					<!-- First in the document, so a phone starts with the form; from xl it is the right-hand column. -->
 					<aside
-						class="bg-background grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 border-b p-4 sm:p-5 xl:sticky xl:top-14 xl:col-start-2 xl:row-start-1 xl:max-h-[calc(100dvh-3.5rem)] xl:overflow-y-auto xl:border-b-0 xl:border-l"
+						class="md:bg-background max-md:border-0 max-md:p-0 max-md:mb-4 grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 border-b p-4 sm:p-5 xl:sticky xl:top-14 xl:col-start-2 xl:row-start-1 xl:max-h-[calc(100dvh-3.5rem)] xl:overflow-y-auto xl:border-b-0 xl:border-l"
 						aria-label={workspace.t('ui.ws.invoice.inspector')}
 					>
 						{#if !payable}<InvoiceAccountHint />{/if}
@@ -273,9 +268,9 @@
 				</div>
 				<div
 					{@attach actionBar}
-					class="bg-background/95 sticky bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-10 flex items-center gap-2 border-t px-4 py-3 backdrop-blur md:hidden"
+					data-invoice-actions
+					class="bg-card sticky max-md:-mx-(--mobile-gutter) max-md:px-(--mobile-gutter) max-[22rem]:gap-1 max-[22rem]:[&_button]:px-2 bottom-(--mobile-nav-height) z-10 flex items-center gap-2 border-t px-4 py-3 md:hidden"
 				>
-					<!-- Above the phone's bottom navigation, which is 3.25rem plus the safe area. -->
 					<!-- Icon only: three labelled buttons do not fit a 320 px phone. -->
 					<Button
 						variant="outline"
@@ -289,7 +284,11 @@
 					<Button variant="ghost" disabled={model.busy} onclick={() => save(false)}>
 						{workspace.t('ui.ws.invoice.save_draft_short')}
 					</Button>
-					<Button class="ms-auto" disabled={model.busy || !model.partyId} onclick={() => save(true)}>
+					<Button
+						class="ms-auto h-auto min-w-0 shrink py-1.5 leading-tight whitespace-normal wrap-anywhere"
+						disabled={model.busy || !model.partyId}
+						onclick={() => save(true)}
+					>
 						<Send class="size-4" aria-hidden="true" />{workspace.t('ui.ws.invoice.issue')}
 					</Button>
 				</div>

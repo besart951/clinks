@@ -61,7 +61,7 @@
 <svelte:head><title>{workspace.t('ui.ws.nav.dashboard')} · CLinks</title></svelte:head>
 
 <!-- The start page's head follows every page's: one calm line, the date quietly below the greeting. -->
-<header class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+<header class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-2 md:gap-x-4">
 	<div class="min-w-0 flex-1">
 		<h1 class="text-xl leading-8 font-semibold tracking-tight wrap-anywhere">
 			{workspace.t(model.greeting(), { name: session.user?.firstName ?? '' })}
@@ -213,9 +213,9 @@
 			{/if}
 		</StatGroup>
 
-		<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
+		<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
 			{#if agendaPath}
-				<section class="bg-card @container/agenda rounded-xl border p-4 shadow-[var(--shadow-sm)]">
+				<section class="bg-card @container/agenda min-w-0 rounded-xl border max-md:p-3 p-4 shadow-[var(--shadow-sm)]">
 					<header class="flex items-center gap-2">
 						<div class="flex min-w-0 flex-wrap items-center gap-x-2">
 							<h2 class="flex items-center gap-2 text-sm font-semibold">

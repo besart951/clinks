@@ -116,13 +116,13 @@ test('updates the count after a link and unlink and hides it across tenants and 
 	await expect(page.getByText(/Noch zu verrechnen/)).toHaveCount(0);
 });
 
-for (const width of [1440, 390]) {
+for (const width of [1440, 390, 320]) {
 	test(
 		`reviews a visit before saving, reserves it once and links to the draft at ${width}`,
 		{ tag: [...tag, '@insights'] },
 		async ({ page }) => {
 			const { group, fixture } = await openOffice(page);
-			await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+			await page.setViewportSize({ width, height: width === 320 ? 640 : width === 390 ? 844 : 900 });
 			const pending = page.getByRole('main').getByRole('link', { name: /^Noch nicht verrechnet · / });
 			await page.goto('/#/insights');
 			await expect(pending.locator('..')).toHaveText('2 Termine');
@@ -133,15 +133,22 @@ for (const width of [1440, 390]) {
 			const path = page.url();
 			const view = page.getByRole('main');
 			await expect(view.getByText('Abrechenbar · 1 Einsatz · 30 Min.')).toBeVisible();
+			const from = view.getByLabel('Von', { exact: true });
+			const until = view.getByLabel('Bis', { exact: true });
+			// At the narrowest size a two-column filter would clip the native input's year.
+			const first = (await from.boundingBox())!;
+			const last = (await until.boundingBox())!;
+			if (width === 320) expect(last.y).toBeGreaterThanOrEqual(first.y + first.height);
+			else expect(last.y).toBeCloseTo(first.y, 0);
 			await expect(view.getByText(/Leistungsnachweis fehlt/)).toBeVisible();
 			await expect(view.getByText(/Bereits zugeordnet/)).toBeVisible();
 			await expect(view.getByRole('checkbox')).toHaveCount(1);
 			await view.getByRole('button', { name: 'Wie entstehen Minuten und Preis?' }).click();
 			await expect(page.getByText(/Der geschätzte Preis/)).toBeVisible();
 			await page.keyboard.press('Escape');
-			await view.getByLabel('Von', { exact: true }).fill('2026-11-12');
+			await from.fill('2026-11-12');
 			await expect(view.getByRole('checkbox')).toHaveCount(0);
-			await view.getByLabel('Von', { exact: true }).fill('');
+			await from.fill('');
 			await expect(view.getByRole('checkbox')).toHaveCount(1);
 			const select = async () => {
 				await view.getByRole('checkbox').click();
@@ -156,9 +163,7 @@ for (const width of [1440, 390]) {
 			).toBe(fixture.invoices);
 			await page.goto(path);
 			await select();
-			await view
-				.getByRole('button', { name: width === 390 ? 'Entwurf' : 'Als Entwurf speichern', exact: true })
-				.click();
+			await view.getByRole('button', { name: width < 768 ? 'Entwurf' : 'Als Entwurf speichern', exact: true }).click();
 			await expect(page).toHaveURL(/#\/finance\/invoices\/[a-f0-9-]+$/);
 			const id = page.url().split('/').at(-1);
 			const saved = await page.evaluate(

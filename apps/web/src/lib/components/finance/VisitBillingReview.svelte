@@ -107,7 +107,7 @@
 					{workspace.t('ui.ws.visit_billing.explain')}
 				</Toggletip>
 			</header>
-			<search class="grid grid-cols-2 gap-3 sm:max-w-sm">
+			<search class="grid grid-cols-2 date-pair gap-3 sm:max-w-sm">
 				<div class="grid min-w-0 gap-1">
 					<label for={uid + '-from'} class="text-sm">{workspace.t('ui.ws.time.from')}</label>
 					<Input id={uid + '-from'} type="date" bind:value={from} onchange={() => selected.clear()} />
@@ -132,7 +132,7 @@
 			{/if}
 			<footer
 				{@attach actionBar}
-				class="sticky bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-10 md:bottom-0 flex flex-wrap items-center justify-between gap-2 border-t bg-background py-3"
+				class="sticky bottom-(--mobile-nav-height) z-10 md:bottom-0 flex flex-wrap items-center justify-between gap-2 border-t bg-background py-3"
 			>
 				<Button variant="outline" href={href('/dashboard')}>{workspace.t('ui.ws.cancel')}</Button>
 				{#if write}

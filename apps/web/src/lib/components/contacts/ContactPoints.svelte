@@ -165,7 +165,7 @@
 								onsave={(value) => model.saveValue(point, value)}
 							/>
 							{#if !readonly}
-								<div class="col-start-2 row-start-2 @sm:row-start-1">
+								<div class="entry-menu col-start-2 row-start-2 @sm:row-start-1">
 									<ContactEntryActions
 										id={menuId}
 										name={point.value}
@@ -189,7 +189,13 @@
 	{#if editor.target === 'new'}
 		<div class="mt-2 px-1">{@render form(addId)}</div>
 	{:else}
-		<Button id={addId} class="text-muted-foreground mt-1" variant="ghost" size="sm" onclick={() => editor.add()}>
+		<Button
+			id={addId}
+			class="text-muted-foreground mt-1 max-md:min-h-11 max-md:text-primary max-md:px-0"
+			variant="ghost"
+			size="sm"
+			onclick={() => editor.add()}
+		>
 			<Plus class="size-4" />{workspace.t('ui.ws.contact_point.add')}
 		</Button>
 	{/if}
@@ -201,5 +207,56 @@
 		grid-row: 1 / -1;
 		grid-template-rows: subgrid;
 		min-width: 0;
+	}
+
+	/* Copy and edit share the caption row. The address keeps the width up to the call and menu buttons. */
+	@media (width < 48rem) {
+		.point {
+			grid-template-columns: minmax(0, 1fr) 2.75rem;
+			grid-template-rows: auto auto;
+		}
+		.point > :global([data-inline-field]:not([data-editing])) {
+			grid-column: 1 / -1;
+			grid-template-columns: minmax(0, 1fr) 2.75rem 2.75rem;
+			padding-inline: 0;
+			gap: 0;
+		}
+		.point :global([data-inline-field]:not([data-editing]) > :first-child) {
+			grid-area: 1 / 1;
+			padding-block: 0;
+			font-size: 0.875rem;
+		}
+		.point :global([data-field-value]) {
+			display: contents;
+			font-size: 1rem;
+		}
+		.point :global([data-field-value] > :first-child) {
+			grid-area: 2 / 1;
+			padding-inline-start: 0;
+			min-block-size: 2.75rem;
+		}
+		.point :global([data-field-value] > :not(:first-child)),
+		.point :global([data-inline-field]:not([data-editing]) > :last-child),
+		.entry-menu :global(button) {
+			inline-size: 2.75rem;
+			block-size: 2.75rem;
+			opacity: 1;
+		}
+		.point :global([data-field-value] > :not(:first-child)) {
+			grid-area: 1 / 2;
+		}
+		.point :global([data-field-value] > [data-inline-start]:not(:first-child)) {
+			grid-column: 3;
+		}
+		.point :global([data-inline-field]:not([data-editing]) > :last-child) {
+			grid-area: 2 / 2;
+		}
+		.entry-menu {
+			grid-row: 2;
+		}
+		.point :global(svg) {
+			inline-size: 1.125rem;
+			block-size: 1.125rem;
+		}
 	}
 </style>

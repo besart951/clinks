@@ -207,7 +207,7 @@
 				{/snippet}
 			</EmptyState>
 		{/snippet}
-		<div class="bg-card rounded-[var(--detail-radius)] border">
+		<div class="bg-card mobile-panel rounded-[var(--detail-radius)] border">
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
@@ -247,7 +247,7 @@
 							contact.contactable.mobile ||
 							contact.contactable.email ||
 							contact.contactable.address?.city}
-						<Table.Row class="cursor-pointer" onclick={() => navigate(`/contacts/${contact.id}`)}>
+						<Table.Row class="cursor-pointer max-md:[&_td]:py-3" onclick={() => navigate(`/contacts/${contact.id}`)}>
 							{#if canWrite}
 								<Table.Cell onclick={(event: MouseEvent) => event.stopPropagation()}>
 									<Checkbox
@@ -260,21 +260,26 @@
 							<Table.Cell>
 								<a
 									href={href(`/contacts/${contact.id}`)}
-									class="flex items-center gap-2.5 font-medium"
+									aria-label={contact.name}
+									aria-describedby={detail ? 'contact-detail-' + contact.id : undefined}
+									class="flex items-center gap-2.5 font-medium max-md:gap-3 max-md:text-base max-md:[&_.pav]:size-11 max-md:[&_.pav]:rounded-2xl max-md:[&_.pav]:text-sm"
 									onclick={(event) => event.stopPropagation()}
 								>
 									{#if contact.party.kind === 'organization'}<span
-											class="bg-muted text-muted-foreground grid size-7 shrink-0 place-items-center rounded-md"
+											class="bg-muted text-muted-foreground grid size-7 shrink-0 place-items-center rounded-md max-md:size-11 max-md:rounded-2xl"
 										>
 											<Building2 class="size-3.5" />
 										</span>{:else}<Initials name={contact.name} />{/if}
-									<span class="grid min-w-0 whitespace-normal [overflow-wrap:anywhere]">{contact.name}</span>
+									<span class="grid min-w-0 whitespace-normal [overflow-wrap:anywhere]">
+										{contact.name}
+										{#if detail}<span
+												id={'contact-detail-' + contact.id}
+												class="text-muted-foreground mt-0.5 text-[13px] font-normal tabular-nums sm:hidden"
+											>
+												{detail}
+											</span>{/if}
+									</span>
 								</a>
-								{#if detail}<span
-										class="ms-10 block text-xs text-foreground/80 tabular-nums whitespace-normal [overflow-wrap:anywhere] sm:hidden"
-									>
-										{detail}
-									</span>{/if}
 							</Table.Cell>
 							<Table.Cell class="text-muted-foreground hidden max-w-64 whitespace-normal wrap-anywhere md:table-cell">
 								{contact.contactable.email ?? ''}

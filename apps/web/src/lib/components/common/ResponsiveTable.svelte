@@ -47,7 +47,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (a scrolling region must be reachable by keyboard) -->
-<div class="rtable rounded-xl border" role="region" aria-label={label} tabindex="0">
+<div class="rtable mobile-panel rounded-xl border" role="region" aria-label={label} tabindex="0">
 	<table class="w-full caption-bottom text-sm">
 		<caption class="sr-only">{label}</caption>
 		<thead class="text-muted-foreground border-b text-left text-xs font-medium">
@@ -149,6 +149,27 @@
 		td[data-kind='detail']::before {
 			content: attr(data-label) ': ';
 			color: var(--muted-foreground);
+		}
+	}
+
+	@media (width < 48rem) {
+		@container (width < 40rem) {
+			tr {
+				padding: 1rem;
+				gap: 0.375rem;
+				grid-template-columns: minmax(0, 1fr);
+				overflow-wrap: anywhere;
+			}
+			tr > th {
+				font-size: 1rem;
+				line-height: 1.4;
+			}
+			tr > th :global(.pav) {
+				width: 2.5rem;
+				height: 2.5rem;
+				font-size: 0.875rem;
+				border-radius: 0.875rem;
+			}
 		}
 	}
 </style>

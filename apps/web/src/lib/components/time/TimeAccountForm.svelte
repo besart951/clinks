@@ -59,7 +59,7 @@
 </script>
 
 <form class="@container grid gap-4" onsubmit={submit}>
-	<div class="grid grid-cols-1 items-end gap-3 @min-[16rem]:grid-cols-2">
+	<div class="grid grid-cols-1 items-end gap-3 @min-[21rem]:grid-cols-2">
 		<FormField id="{uid}-entry" label={workspace.t('ui.ws.vacation.entry')}>
 			<Input id="{uid}-entry" type="date" bind:value={employment.from} />
 		</FormField>

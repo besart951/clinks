@@ -24,7 +24,7 @@
 		{@const path = auditPath(entry)}
 		<!-- An entry with something to open is one link-sized target: the «Öffnen» link stretches over the row. -->
 		<li
-			class="relative -mx-2 flex gap-3 rounded-lg px-2 py-1 text-sm {path
+			class="relative -mx-1 flex gap-3 rounded-lg px-1 py-1 text-sm {path
 				? 'hover:bg-muted/50 has-[a:focus-visible]:ring-ring has-[a:focus-visible]:ring-2'
 				: ''}"
 		>

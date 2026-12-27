@@ -95,6 +95,7 @@ test data, correct findings and review the updated images before submitting the 
 
 ## Phases
 
+- [x] Mobile Web-App · Akten mit Rückweg, Hauptaktion und einzelnen Feldzeilen in Karten. Navigation mit bis zu fünf Zielen, Update-Hinweis und durchgängige Abstände auf internen und öffentlichen Seiten. [#863](https://github.com/besart951/clinks/issues/863)
 - [x] Web-App · «Neu laden» erst nach dem Download der Offline-Version anbieten. Bei einem Fehler bleibt die Seite mit einer Wiederholungsmöglichkeit offen. [#859](https://github.com/besart951/clinks/issues/859)
 - [x] Überwachung meldet ausgefallene oder umgeleitete Dienste sowie fehlende, veraltete und zukünftige Sicherungszeitpunkte. [#837](https://github.com/besart951/clinks/issues/837)
 - [x] Online-Buchung · Ferien, Kalenderkonflikt und Erinnerung im Integrationstest auf getrennten Tagen prüfen. [#831](https://github.com/besart951/clinks/issues/831)

@@ -43,7 +43,7 @@
 </script>
 
 {#snippet trigger(props: Record<string, unknown>)}
-	<Button {...props} variant="outline" class="gap-1.5" aria-label={label}>
+	<Button {...props} variant="outline" class="gap-1.5 max-md:min-h-11" aria-label={label}>
 		<SlidersHorizontal class="size-4" />{workspace.t('ui.ws.filter.title')}
 		{#if active > 0}<Count value={active} />{/if}
 	</Button>
@@ -61,7 +61,11 @@
 {/snippet}
 
 <div class="mb-4 flex flex-wrap items-center gap-2">
-	<SearchInput bind:value={search} label={searchLabel} class="w-full sm:w-72" />
+	<SearchInput
+		bind:value={search}
+		label={searchLabel}
+		class="w-full max-sm:min-w-0 max-sm:flex-[1_1_11.5rem] sm:w-72"
+	/>
 	{#if filters}
 		{#if wide.current}
 			<Popover.Root bind:open>

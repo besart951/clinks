@@ -20,10 +20,18 @@ function publishOffset() {
  */
 export function actionBar(bar: HTMLElement) {
 	let frame = 0;
+	// Long translated labels and larger type can make the phone navigation taller than its minimum.
+	const nav = bar.hasAttribute('data-mobile-nav');
+	function navHeight(height: number) {
+		const root = document.documentElement.style;
+		if (height > 0) root.setProperty('--mobile-nav-height', height + 'px');
+		else root.removeProperty('--mobile-nav-height');
+	}
 	function measure() {
 		frame = 0;
 		const rect = bar.getBoundingClientRect();
 		const height = innerHeight - rect.top;
+		if (nav) navHeight(Math.ceil(rect.height));
 		const reached = rect.height > 0 && height > 0 && height < toastReach;
 		const offset = reached ? Math.ceil(height) + 8 : 0;
 		if (offsets.get(bar) === offset) return;
@@ -43,6 +51,7 @@ export function actionBar(bar: HTMLElement) {
 		observer.disconnect();
 		removeEventListener('scroll', schedule, { capture: true });
 		removeEventListener('resize', schedule);
+		if (nav) navHeight(0);
 		offsets.delete(bar);
 		publishOffset();
 	};

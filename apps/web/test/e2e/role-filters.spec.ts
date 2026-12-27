@@ -68,6 +68,7 @@ test.describe('mobile role actions', () => {
 			const actions = role.getByRole('region', { name: 'Unsaved changes' });
 			const discard = actions.getByRole('button', { name: 'Discard' });
 			const save = actions.getByRole('button', { name: 'Save', exact: true });
+			const nav = page.locator('[data-mobile-nav]');
 			for (const width of [390, 320]) {
 				await page.setViewportSize({ width, height: 844 });
 				await role.getByRole('switch').last().focus();
@@ -83,6 +84,16 @@ test.describe('mobile role actions', () => {
 					await save.evaluate((button) => button.getBoundingClientRect().y),
 				);
 			}
+			// Reflow the navigation after the editor is already open.
+			await nav.evaluate((bar) => (bar.style.minHeight = '7rem'));
+			await expect(nav).toBeVisible();
+			await expect
+				.poll(async () => {
+					const bar = await actions.boundingBox();
+					const dock = await nav.boundingBox();
+					return !!bar && !!dock && bar.y + bar.height <= dock.y;
+				})
+				.toBe(true);
 		},
 	);
 });

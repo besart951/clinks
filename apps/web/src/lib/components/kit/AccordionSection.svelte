@@ -138,9 +138,33 @@
 		padding-block: 0.5rem;
 	}
 
-	@media (max-width: 26rem) {
+	@media (width < 48rem) {
+		section[data-detail-card] {
+			box-shadow: var(--shadow-sm);
+		}
+		section[data-detail-card] > [data-section-heading] {
+			padding: 0.25rem var(--detail-gap);
+		}
+		section[data-detail-card] > [data-section-heading] button[aria-expanded] {
+			padding-inline: 0;
+			min-height: 2.875rem;
+			gap: 0.625rem;
+		}
+		section[data-detail-card] > [data-section-heading] :global(svg) {
+			width: 1.25rem;
+			height: 1.25rem;
+		}
+		section[data-detail-card] > [data-section-heading] :global(.order-last) {
+			margin-inline-start: auto;
+		}
 		section[data-detail-card] > div[id] {
-			padding-inline: 0.55rem;
+			padding-inline: var(--detail-gap);
+		}
+		section[data-detail-card] [data-section-body] {
+			padding-block: 0.75rem;
+		}
+		section[data-detail-card] [data-section-body]:has(> :global([data-attributes]):first-child) {
+			padding-block-start: 0;
 		}
 	}
 </style>

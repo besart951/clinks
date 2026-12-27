@@ -40,7 +40,9 @@
 <div class="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6">
 	<header class="flex flex-wrap items-center gap-3">
 		<div class="grid gap-1">
-			<h1 class="text-lg leading-8 font-semibold tracking-tight">{workspace.t('ui.ws.insights.title')}</h1>
+			<h1 class="text-lg max-md:text-[1.375rem] leading-8 font-semibold tracking-tight">
+				{workspace.t('ui.ws.insights.title')}
+			</h1>
 			{#if model.access.finance}
 				<p class="text-muted-foreground max-w-2xl text-sm">
 					{workspace.t('ui.ws.insights.draft_help')}
@@ -112,9 +114,9 @@
 				{/each}
 			</StatGroup>
 			{#if model.access.finance && model.hasInvoices}
-				<div class="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+				<div class="grid grid-cols-[minmax(0,1fr)] gap-8 max-md:gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 					<section
-						class="@container/series grid min-w-0 grid-cols-1 content-start gap-4"
+						class="mobile-panel max-md:p-4 @container/series grid min-w-0 grid-cols-1 content-start gap-4"
 						aria-labelledby="insights-revenue"
 					>
 						<div class="flex flex-wrap items-baseline gap-x-3">
@@ -161,7 +163,7 @@
 						{/if}
 					</section>
 
-					<section class="grid min-w-0 content-start gap-3" aria-labelledby="insights-owed">
+					<section class="mobile-panel grid min-w-0 content-start gap-3 max-md:p-4" aria-labelledby="insights-owed">
 						<div class="flex items-center gap-2">
 							<h2 id="insights-owed" class="flex-1 flex items-center gap-2 text-sm font-semibold">
 								<Clock aria-hidden="true" class="size-4 shrink-0" />

@@ -10,8 +10,12 @@
 	}: { title: string; description?: string; icon?: Component<{ class?: string }>; action?: Snippet } = $props();
 </script>
 
-<div class="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
-	<span class="bg-muted text-muted-foreground grid size-11 place-items-center rounded-full">
+<div
+	class="flex flex-col items-center justify-center gap-3 mobile-panel rounded-xl border border-dashed px-6 py-12 text-center"
+>
+	<span
+		class="bg-muted text-muted-foreground max-md:bg-(--primary-soft) max-md:text-primary grid size-11 place-items-center rounded-full"
+	>
 		<Icon class="size-5" />
 	</span>
 	<div class="space-y-1">

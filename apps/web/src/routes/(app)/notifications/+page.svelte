@@ -34,7 +34,7 @@
 </PageHeader>
 {#if workspace.auth.messages}{#key workspace.session.tenantId}<TeamChat />{/key}{/if}
 <Tabs.Root bind:value={filter} class="mb-4">
-	<Tabs.List>
+	<Tabs.List class="mobile-segments max-md:flex-wrap max-md:w-full">
 		<Tabs.Trigger value="all">{workspace.t('ui.ws.contacts.kind_all')}</Tabs.Trigger><Tabs.Trigger value="unread">
 			{workspace.t('ui.ws.mail.unread')} ({model.unread})
 		</Tabs.Trigger>

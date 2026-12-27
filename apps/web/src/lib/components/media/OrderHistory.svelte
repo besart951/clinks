@@ -45,7 +45,7 @@
 
 <main
 	lang={lang.locale}
-	class="mx-auto max-w-2xl space-y-4 px-3 py-5 wrap-anywhere sm:px-5 sm:py-7 [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
+	class="mobile-page mx-auto max-w-2xl space-y-4 px-3 py-5 wrap-anywhere sm:px-5 sm:py-7 [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
 >
 	<header class="flex flex-wrap items-center justify-between gap-3">
 		<h1 class="text-xl font-semibold sm:text-2xl">{lang.t('ui.ws.media_orders.title')}</h1>
@@ -61,9 +61,9 @@
 		</Button>
 	{:else if failure !== null}<p role="alert">{mediaNotice(failure, lang.t)}</p>{/if}
 	{#if !signedOut}
-		{#if rows?.length === 0}<p>{lang.t('ui.ws.media_orders.empty')}</p>{/if}
+		{#if rows?.length === 0}<p class="mobile-panel max-md:p-4">{lang.t('ui.ws.media_orders.empty')}</p>{/if}
 		{#each rows ?? [] as order (order.id)}
-			<article class="min-w-0 space-y-3 rounded-(--detail-radius) border bg-card p-3 sm:p-4">
+			<article class="min-w-0 space-y-3 mobile-panel rounded-(--detail-radius) border bg-card p-3 max-md:p-4 sm:p-4">
 				<h2 class="flex min-w-0 items-start gap-2 border-b pb-3 text-base font-semibold wrap-anywhere">
 					<ReceiptText class="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" /><span>
 						{order.title}

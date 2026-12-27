@@ -10,11 +10,11 @@
 <Button
 	variant="ghost"
 	size="icon"
-	class="h-8 w-8"
+	class="size-8 max-md:size-11"
 	onclick={(event) => ctx.toggle(event.currentTarget)}
 	aria-haspopup={ctx.mobile ? 'dialog' : undefined}
 	aria-expanded={ctx.open}
 	aria-label={label}
 >
-	<Menu class="h-4 w-4" />
+	<Menu class="size-4 max-md:size-5" aria-hidden="true" />
 </Button>

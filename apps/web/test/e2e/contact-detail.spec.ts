@@ -164,6 +164,28 @@ test(
 					),
 				)
 				.toEqual([]);
+			if (width < 768) {
+				await expect
+					.poll(() =>
+						rows.evaluateAll((items) =>
+							items.every((item) => {
+								const caption = item.querySelector('[data-inline-field] > :first-child')!.getBoundingClientRect();
+								const value = item.querySelector('[data-inline-start]')!.getBoundingClientRect();
+								const controls = [...item.querySelectorAll('button, a')].map((node) => node.getBoundingClientRect());
+								return (
+									caption.bottom <= value.top &&
+									controls.every(
+										(control) =>
+											control.width >= 44 &&
+											control.height >= 44 &&
+											(control.top >= caption.bottom || control.left >= caption.right),
+									)
+								);
+							}),
+						),
+					)
+					.toBe(true);
+			}
 			await expect
 				.poll(() =>
 					rows.evaluateAll((items) => {

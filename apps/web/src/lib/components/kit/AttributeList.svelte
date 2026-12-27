@@ -82,3 +82,36 @@
 	{/each}
 	<AddFieldMenu id={more?.id} options={addable} onadd={add} />
 </div>
+
+<style>
+	@media (width < 48rem) {
+		[data-attributes] > :global([data-inline-field]) {
+			min-width: 0;
+			grid-template-columns: minmax(0, 1fr) auto;
+			padding: 0.875rem 0 0.375rem;
+			border-radius: 0;
+			gap: 0;
+		}
+		[data-attributes] > :global([data-inline-field]:not(:first-child)) {
+			border-block-start: 1px solid var(--border);
+		}
+		[data-attributes] > :global([data-inline-field] > :first-child) {
+			grid-column: 1 / -1;
+			font-size: 0.875rem;
+			line-height: 1.4;
+			padding-block: 0;
+		}
+		[data-attributes] :global([data-field-value]) {
+			min-inline-size: 0;
+			margin-inline-start: 0;
+			font-size: 1rem;
+			line-height: 1.4;
+		}
+		[data-attributes] :global([data-field-value] > :first-child) {
+			padding-inline-start: 0;
+		}
+		[data-attributes] :global([data-inline-start]) {
+			min-height: 2.75rem;
+		}
+	}
+</style>

@@ -210,11 +210,15 @@
 		{:else}
 			<div id="playlist-columns" class="@container scroll-mt-16">
 				<div
-					class="grid min-w-0 @min-[56rem]:grid-cols-[minmax(12rem,22%)_minmax(0,1fr)_minmax(0,1fr)] @min-[56rem]:h-[calc(100dvh-9rem)] @min-[56rem]:min-h-[36rem] border-y divide-y @min-[56rem]:divide-y-0 @min-[56rem]:divide-x"
+					class="mobile-panel grid min-w-0 @min-[56rem]:grid-cols-[minmax(12rem,22%)_minmax(0,1fr)_minmax(0,1fr)] @min-[56rem]:h-[calc(100dvh-9rem)] @min-[56rem]:min-h-[36rem] border-y divide-y @min-[56rem]:divide-y-0 @min-[56rem]:divide-x"
 				>
-					<aside class="min-w-0 p-3 space-y-3 @min-[56rem]:overflow-y-auto @min-[56rem]:block {detail ? 'hidden' : ''}">
+					<aside
+						class="min-w-0 p-3 max-md:p-4 space-y-3 @min-[56rem]:overflow-y-auto @min-[56rem]:block {detail
+							? 'hidden'
+							: ''}"
+					>
 						<div class="flex justify-between items-center">
-							<h2 class="text-sm font-semibold">{workspace.t('ui.ws.studio.playlists')}</h2>
+							<h2 class="text-sm max-md:text-base font-semibold">{workspace.t('ui.ws.studio.playlists')}</h2>
 							<span class="text-xs text-muted-foreground">({playlists.length})</span>
 						</div>
 						<Input type="search" class="h-9" aria-label={t('search')} placeholder={t('search')} bind:value={filter} />

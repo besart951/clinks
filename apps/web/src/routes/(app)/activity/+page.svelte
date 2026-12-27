@@ -85,7 +85,7 @@
 				value={model.period}
 				onchange={(period) => model.choosePeriod(period as ActivityPeriod)}
 			/>
-			{#if model.period === 'custom'}<div class="grid grid-cols-2 gap-2">
+			{#if model.period === 'custom'}<div class="grid grid-cols-2 date-pair gap-2">
 					<FilterField label={workspace.t('ui.from')}>
 						<Input type="date" class="min-w-0" bind:value={model.from} aria-label={workspace.t('ui.from')} />
 					</FilterField>

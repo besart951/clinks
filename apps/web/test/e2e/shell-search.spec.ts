@@ -23,7 +23,7 @@ test(
 		expect(await result.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
 		await page.keyboard.press('Escape');
 		await expect(open).toBeFocused();
-		const more = page.getByRole('button', { name: 'Mehr', exact: true });
+		const more = page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' });
 		await more.click();
 		const switcher = page.getByRole('button', { name: 'Arbeitsbereich', exact: true });
 		await switcher.click();

@@ -110,16 +110,18 @@
 								error = '';
 							}}
 						/>
-						<div class="flex min-w-0 flex-wrap items-center justify-between gap-x-2">
+						<div
+							class="flex min-w-0 flex-wrap items-center justify-between gap-x-2 max-md:flex-col max-md:items-stretch"
+						>
 							<label
 								for={uid + draft.key}
-								class="flex min-h-12 min-w-0 flex-[1_1_8rem] cursor-pointer items-center py-2 text-sm font-medium hyphens-auto [overflow-wrap:anywhere]"
+								class="flex min-h-12 min-w-0 flex-[1_1_8rem] cursor-pointer items-center py-2 text-sm font-medium max-md:flex-none max-md:text-base hyphens-auto [overflow-wrap:anywhere]"
 							>
 								{draft.title}
 							</label>
 							<button
 								type="button"
-								class="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-md px-1 text-xs font-medium hover:bg-accent aria-expanded:bg-accent pointer-coarse:min-h-11"
+								class="inline-flex min-h-9 max-md:min-h-11 max-md:text-primary max-md:px-0 cursor-pointer items-center gap-1 rounded-md px-1 text-xs font-medium hover:bg-accent aria-expanded:bg-accent pointer-coarse:min-h-11"
 								aria-expanded={preview === draft.key}
 								aria-controls={preview === draft.key ? uid + 'preview' + draft.key : undefined}
 								onclick={() => (preview = preview === draft.key ? '' : draft.key)}

@@ -97,7 +97,7 @@
 			/>
 		</FormField>
 	{/if}
-	<div class="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
+	<div class="grid grid-cols-2 date-pair gap-3">
 		<FormField id={uid + '-from'} label={label('from')}>
 			<Input
 				id={uid + '-from'}
