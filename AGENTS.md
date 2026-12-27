@@ -197,6 +197,7 @@ test data, correct findings and review the updated images before submitting the 
 - [x] Team · Wochenlast über der Terminliste, vollständige Titel und eine Kontaktangabe. [#590](https://github.com/besart951/clinks/issues/590)
 - [x] Rechnungseditor mit zwei direkten Vorschlägen, aufklappbarer Auswahl und geprüftem Entwurfsschutz. [#613](https://github.com/besart951/clinks/issues/613)
 - [x] Reguläre Passwortanmeldungen über die Betreiberkonfiguration steuern und eingerichtete Faktoren bei einer Pause erhalten. [#464](https://github.com/besart951/clinks/issues/464)
+- [x] Livegang · HTTP-Status, API-Antwort, öffentliche Schlüssel und Webversion vor der Freigabe prüfen. [#844](https://github.com/besart951/clinks/issues/844)
 - [x] debi · Nur vollständige Sicherungssätze melden und bei der Rückspielprobe die Migrationsliste vergleichen. [#833](https://github.com/besart951/clinks/issues/833)
 - [x] Schlankes Deployment für codelinks.clinks.ch mit gemeinsamem Caddy, isoliertem Einweg-Runner auf zep und eigenen Ressourcenlimits, Sicherungen und Rücknahme auf debi. [#536](https://github.com/besart951/clinks/issues/536)
 - [x] Teamliste · Rolle unter dem Namen und direkter Sprung zu offenen Einladungen mit Anzahl. [#602](https://github.com/besart951/clinks/issues/602)
