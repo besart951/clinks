@@ -14,6 +14,8 @@ import { join, resolve } from 'node:path';
 import { parseArgs, parseEnv } from 'node:util';
 import Stripe from 'stripe';
 import { ZodError } from 'zod';
+import { billingConfig } from './billing-config.ts';
+import { billingGroup, checkPrices } from './billing-check.ts';
 import { loadConfig } from './config.ts';
 import { ObjectStore } from './object-store.ts';
 
@@ -125,35 +127,24 @@ export function configChecks({ api, collab, powersync }: EnvFiles): Check[] {
 		'smtps://…:465 verwenden, damit Codes und Links verschlüsselt verschickt werden.',
 	);
 
-	const b = 'Zahlungen (Stripe)';
-	const stripeKey = api.STRIPE_SECRET_KEY ?? '';
-	if (!stripeKey)
+	const billing = billingConfig(api);
+	if (billing.kind === 'disabled')
 		add(
-			b,
+			billingGroup,
 			'warn',
 			'Stripe nicht eingerichtet: Abos können nicht gebucht werden',
 			'STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET und STRIPE_PRICES setzen.',
 		);
+	else if (billing.kind === 'invalid')
+		add(billingGroup, false, 'Ungültige Stripe-Konfiguration verhindert den API-Start', billing.hint);
 	else {
 		add(
-			b,
-			stripeKey.startsWith('sk_live_') ? true : 'warn',
-			stripeKey.startsWith('sk_live_') ? 'Live-Schlüssel' : 'Testmodus-Schlüssel (sk_test_)',
-			'Für echte Zahlungen den Live-Schlüssel eintragen.',
+			billingGroup,
+			billing.live ? true : 'warn',
+			billing.live ? 'Live-Schlüssel' : 'Testmodus-Schlüssel',
+			'Für echte Zahlungen den Live-Schlüssel, den Live-Webhookschlüssel und den Live-Katalog einsetzen.',
 		);
-		add(
-			b,
-			Boolean(api.STRIPE_WEBHOOK_SECRET?.startsWith('whsec_')),
-			'Webhook-Secret gesetzt',
-			'Im Stripe-Dashboard den Endpoint …/webhooks/stripe anlegen und dessen Secret eintragen.',
-		);
-		let prices = false;
-		try {
-			prices = Object.keys(JSON.parse(api.STRIPE_PRICES ?? '')).length > 0;
-		} catch {
-			/* reported below */
-		}
-		add(b, prices, 'STRIPE_PRICES enthält die Preise', 'Ausgabe von `node apps/api/src/billing-catalog.ts` eintragen.');
+		add(billingGroup, true, 'Webhook-Secret und Preiskatalog sind formal vollständig');
 	}
 
 	const c = 'Konfiguration collab.env';
@@ -366,17 +357,11 @@ export async function connectionChecks({ api, powersync }: EnvFiles): Promise<Ch
 		);
 	}
 
-	if (api.STRIPE_SECRET_KEY)
-		await attempt(
-			checks,
-			'Zahlungen (Stripe)',
-			'Stripe-Schlüssel gültig',
-			async () => {
-				await new Stripe(api.STRIPE_SECRET_KEY!).balance.retrieve();
-				return true;
-			},
-			'Schlüssel im Stripe-Dashboard prüfen.',
-		);
+	const billing = billingConfig(api);
+	if (billing.kind === 'enabled') {
+		const stripe = new Stripe(billing.key, { timeout: 10000, maxNetworkRetries: 0 });
+		checks.push(...(await checkPrices(stripe, billing.prices, billing.live)));
+	}
 
 	const o = 'Öffentliche Adressen';
 	if (isHttps(api.TOKEN_ISSUER)) {

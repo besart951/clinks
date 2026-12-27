@@ -1,9 +1,10 @@
 /** Provision the published seat prices in a Stripe sandbox and emit STRIPE_PRICES for its API deployment. */
 import Stripe from 'stripe';
-import { plans } from '@clinks/domain/plans';
+import { stripeMode } from './billing-config.ts';
+import { plans, priceFor } from '@clinks/domain/plans';
 
 const key = process.env.STRIPE_SECRET_KEY;
-if (!key?.startsWith('sk_test_')) throw Error('A Stripe test secret is required');
+if (!key || stripeMode(key) !== 'test') throw Error('A Stripe test secret is required');
 const stripe = new Stripe(key);
 const prices: Record<string, Record<string, string>> = {};
 for (const plan of plans) {
@@ -20,7 +21,7 @@ for (const plan of plans) {
 	const pair: Record<string, string> = {};
 	for (const cycle of ['monthly', 'yearly'] as const) {
 		const interval = cycle === 'monthly' ? 'month' : 'year';
-		const amount = plan.monthlyPricePerSeat * (cycle === 'monthly' ? 1 : 10);
+		const amount = priceFor(plan, 1, cycle);
 		const lookupKey = [productId, cycle, 'chf', amount].join('_');
 		const listed = await stripe.prices.list({ lookup_keys: [lookupKey], active: true, limit: 1 });
 		const price =

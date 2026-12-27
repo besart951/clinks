@@ -44,7 +44,7 @@ checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (
 - [x] Kalender · Parallele Termine in engen Wochenspalten mit Uhrzeit, Namen und Zuständigkeit zur Auswahl öffnen. [#586](https://github.com/besart951/clinks/issues/586)
 - [x] Datenbanken mit `0066_audit_hardening.sql` übernehmen die reguläre Migration `0066_review_integrity.sql` mit Prüfung der bisherigen Bestellungen und vollständigem Rollback bei Abweichungen.
 - [x] Spitex · Zeit am Handy direkt über der Liste erfassen, Entwurf beim Umklappen und beim Breitenwechsel erhalten. [#587](https://github.com/besart951/clinks/issues/587)
-- [ ] Geräteabnahme für iOS und Android, Push-Zustellung, Sprachproben und Pilot der mobilen App.
+- [ ] Geräteabnahme für iOS und Android, Push-Zustellung, Sprachproben und Pilot der mobilen App. [#829](https://github.com/besart951/clinks/issues/829)
 - [x] Spitex · Anzahl, Dauer und offene Einsätze im Tagesplan für die angezeigten Mitarbeitenden zusammenfassen. [#668](https://github.com/besart951/clinks/issues/668)
 - [x] Spitex · Tagesplan mit gewähltem Datum, Personenfilter und Tätigkeit als mehrseitiges PDF drucken. Eigene Einsätze bleiben auf freigegebene Wochen beschränkt. [#677](https://github.com/besart951/clinks/issues/677)
 - [x] Spitex · Offene Einsätze auch bei eingeklappter Liste zählen und Zuweisung am Handy freihalten. [#591](https://github.com/besart951/clinks/issues/591)
@@ -286,16 +286,16 @@ A phase ends only when its gate passes; the weeks are my estimate for one full-t
 
 ### Phase 6 · Production, billing and pilot
 
-- [ ] Infomaniak Public Cloud: instance(s) in a private network, Caddy with TLS, Compose production file, secrets outside the repo
-- [ ] PostgreSQL: managed Database Service (automatic backups, point-in-time recovery) if logical replication works, else Postgres on its own instance with WAL archiving
-- [ ] Infomaniak Object Storage: bucket with versioning, object lock and lifecycle rules for old versions
-- [ ] Swiss Backup as second copy (database dumps, config); restore test documented
-- [ ] Stripe: products and prices in CHF per plan and module, Stripe Checkout + Customer Portal, TWINT and cards, Stripe Tax for Swiss VAT
+- [x] Check all six configured Stripe prices, mode, currency, seat amounts, intervals and product mapping before release. [#822](https://github.com/besart951/clinks/issues/822)
+- [ ] Confirm the Swiss pilot environment and responsibilities. The existing release to debi and a new Infomaniak installation have separate runbooks. [#824](https://github.com/besart951/clinks/issues/824)
+- [ ] Verify TLS, mail, PowerSync replication, PostgreSQL recovery and object storage with versioning, retention and lifecycle rules on the target profile. [#825](https://github.com/besart951/clinks/issues/825)
+- [ ] Restore the independent backup including roles, config and document versions. Test alert delivery to a person. [#826](https://github.com/besart951/clinks/issues/826)
+- [ ] Approve CHF prices, seat adjustments, eligible payment methods and tax treatment. Verify live Stripe Checkout, webhooks and Customer Portal. [#827](https://github.com/besart951/clinks/issues/827)
 - [x] Stripe webhooks (`checkout.session.completed`, `customer.subscription.*`, `invoice.payment_failed`) update plan and modules of the tenant; idempotent, signature checked
 - [x] Internal security review against the table below ([security-review.md](security-review.md)): CSP, security headers, SSRF and DNS-rebinding guard, RLS regression test
 - [x] Operational role checks, repeatable backup snapshots and release probes, and PowerSync publication aligned with the streams ([#127](https://github.com/besart951/clinks/issues/127)).
-- [ ] Monitoring alerts delivered to a person; external penetration test before the pilot
-- [ ] Pilot tenant onboarded with real users
+- [ ] Document privacy approvals and complete the external security review before using real patient data. [#828](https://github.com/besart951/clinks/issues/828)
+- [ ] Onboard a pilot tenant with real users and document the first week. [#830](https://github.com/besart951/clinks/issues/830)
 
 ### Phase 7 · Later
 

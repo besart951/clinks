@@ -6,7 +6,7 @@ import { startOrderReviews } from './services/order-notices.ts';
 import { loadMediaPayments } from './services/media/stripe-sandbox.ts';
 import { processMediaPayments } from './services/media/payment-reconcile.ts';
 import { loadMediaStore } from './media-config.ts';
-import { priceBook } from './services/billing.ts';
+import { billingConfig } from './billing-config.ts';
 import { ObjectStore } from './object-store.ts';
 import { SecretBox } from './crypto.ts';
 import { createDb } from '@clinks/db/client';
@@ -29,15 +29,17 @@ import { pruneExpiredTokens } from './services/sessions.ts';
 import { TokenService } from './tokens.ts';
 
 const config = loadConfig();
-const billing = config.STRIPE_SECRET_KEY
-	? {
-			stripe: new Stripe(config.STRIPE_SECRET_KEY, { timeout: 10000 }),
-			secret: config.STRIPE_WEBHOOK_SECRET ?? '',
-			prices: priceBook.parse(JSON.parse(config.STRIPE_PRICES ?? '{}')),
-			tax: config.STRIPE_TAX,
-		}
-	: undefined;
-if (billing && !billing.secret) throw new Error('STRIPE_WEBHOOK_SECRET is required when billing is enabled');
+const settings = billingConfig(config);
+if (settings.kind === 'invalid') throw new Error(settings.hint);
+const billing =
+	settings.kind === 'enabled'
+		? {
+				stripe: new Stripe(settings.key, { timeout: 10000 }),
+				secret: settings.secret,
+				prices: settings.prices,
+				tax: config.STRIPE_TAX,
+			}
+		: undefined;
 const db = createDb(config.DATABASE_URL);
 // Rate limits are counted while a request may hold a transaction on `db`: their own connections, so a full pool of
 // such requests cannot wait on itself.
