@@ -1449,6 +1449,8 @@ for (const width of [1440, 390]) {
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 			// Back later without an address, the calendar opens as it was left.
 			await page.goto('/#/dashboard');
+			// The hash can change before the dashboard has replaced the previous calendar.
+			await expect(page.getByLabel('Kennzahlen heute', { exact: true })).toBeVisible();
 			await page.goto('/#/calendar');
 			await expect(
 				page.getByRole('group', { name: 'Zeitraum' }).filter({ visible: true }).getByRole('button', { name: 'Monat' }),

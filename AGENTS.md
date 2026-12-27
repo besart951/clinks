@@ -118,6 +118,7 @@ test data, correct findings and review the updated images before submitting the 
 - [x] Kopieren in Kontakt, Physio und Spitex bestätigt nur den letzten Versuch und verwirft verspätete Rückmeldungen. [#742](https://github.com/besart951/clinks/issues/742)
 - [x] Pflegeakte mit fünf einheitlichen Detailkarten und rollenabhängigen Aktionen im Kartenkopf. [#594](https://github.com/besart951/clinks/issues/594)
 - [x] Spitex · Wochenplan direkt bei den offenen Einsätzen bearbeiten, mit optionaler Wunschzeit, frei wählbarer Ablagezeit und Änderungen für einen Einsatz, die Woche oder die Serie. Die Klientenkarte wählt beim Ziehen den zeitlich passenden Einsatz, Einsatzzeile und Terminblock wählen gezielt einen Besuch. [#780](https://github.com/besart951/clinks/issues/780)
+- [x] Kalender · Beim Wiederöffnen im Browsertest zuerst das sichtbare Dashboard und dann die gemerkte Monatsansicht prüfen. [#841](https://github.com/besart951/clinks/issues/841)
 - [x] Vertragsbibliothek für Spitex und Physio mit zweisprachigen Mustern, Aufnahmepaketen, Personalvorlagen und geprüften Angaben beim Ausstellen. [#573](https://github.com/besart951/clinks/issues/573)
 - [x] Spitex · Verordnungen je lokalem Einsatztag prüfen, jedes genutzte Monatskontingent einmal zählen und Lücken beim Abschluss ausweisen. [#658](https://github.com/besart951/clinks/issues/658)
 - [x] Spitex · Resttage, letzte Gültigkeit, künftige und abgelaufene Verordnungen in der Klientenakte mit Tageswechsel in Mandantenzeit. [#659](https://github.com/besart951/clinks/issues/659)
