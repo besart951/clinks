@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'access.dart';
 import 'backend.dart';
+import 'data/device_lock.dart';
 import 'domain/work_time.dart';
 import 'workspace.dart';
 import 'limits.g.dart';
@@ -83,6 +83,7 @@ class _HomeState extends State<MobileHome> with WidgetsBindingObserver {
   DateTime date = DateTime.now(), last = DateTime.now();
   DateTime? background;
   bool pendingLogin = false;
+  String? unlockHint;
   bool week = false, locked = false, checking = false, unlocking = false;
   ThemeMode mode = ThemeMode.system;
   Timer? timer;
@@ -169,19 +170,15 @@ class _HomeState extends State<MobileHome> with WidgetsBindingObserver {
     try {
       if (expired) await check();
       if (expired) return;
-      if (await LocalAuthentication().authenticate(
-            localizedReason: t('unlock'),
-            persistAcrossBackgrounding: true,
-          ) &&
-          mounted &&
-          !expired) {
-        setState(() {
+      final result = await widget.backend.deviceLock.unlock(t('unlock'));
+      if (!mounted || expired) return;
+      setState(() {
+        unlockHint = result.messageKey;
+        if (result == DeviceUnlock.confirmed) {
           locked = false;
           last = DateTime.now();
-        });
-      }
-    } catch (_) {
-      notify(t('access'));
+        }
+      });
     } finally {
       unlocking = false;
     }
@@ -313,17 +310,26 @@ class _HomeState extends State<MobileHome> with WidgetsBindingObserver {
     if (restricted) {
       return Scaffold(
         body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.lock_outline, size: 48),
-              if (expired) Text(t('expired')),
-              FilledButton(onPressed: unlock, child: Text(t('unlock'))),
-              TextButton(
-                onPressed: () => exit(true),
-                child: Text(t('ui.sign_out')),
-              ),
-            ],
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock_outline, size: 48),
+                if (expired)
+                  Text(t('expired'))
+                else if (unlockHint case final key?)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(t(key), textAlign: TextAlign.center),
+                  ),
+                FilledButton(onPressed: unlock, child: Text(t('unlock'))),
+                TextButton(
+                  onPressed: () => exit(true),
+                  child: Text(t('ui.sign_out')),
+                ),
+              ],
+            ),
           ),
         ),
       );

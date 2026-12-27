@@ -19666,6 +19666,18 @@
         "de-CH": "CLinks entsperren",
         "en-US": "Unlock CLinks"
       },
+      "ui.mobile.unlock_setup": {
+        "de-CH": "Richte in den Geräteeinstellungen eine Bildschirmsperre ein, um CLinks zu entsperren.",
+        "en-US": "Set up a screen lock in your device settings to unlock CLinks."
+      },
+      "ui.mobile.unlock_failed": {
+        "de-CH": "Gerätebestätigung fehlgeschlagen. Bitte versuche es erneut.",
+        "en-US": "Device verification failed. Please try again."
+      },
+      "ui.mobile.reopen_online": {
+        "de-CH": "Zum Wiederöffnen brauchst du eine Internetverbindung. Verbinde dich und melde dich erneut an.",
+        "en-US": "You need an internet connection to reopen CLinks. Connect and sign in again."
+      },
       "ui.mobile.lock": {
         "de-CH": "App sperren",
         "en-US": "Lock app"

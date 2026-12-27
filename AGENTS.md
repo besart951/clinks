@@ -135,6 +135,7 @@ test data, correct findings and review the updated images before submitting the 
 - [x] Kalender · Parallele Termine in engen Wochenspalten mit Uhrzeit, Namen und Zuständigkeit zur Auswahl öffnen. [#586](https://github.com/besart951/clinks/issues/586)
 - [x] Datenbanken mit `0066_audit_hardening.sql` übernehmen die reguläre Migration `0066_review_integrity.sql` mit Prüfung der bisherigen Bestellungen und vollständigem Rollback bei Abweichungen.
 - [x] Spitex · Zeit am Handy direkt über der Liste erfassen, Entwurf beim Umklappen und beim Breitenwechsel erhalten. [#587](https://github.com/besart951/clinks/issues/587)
+- [x] Mobile App · Fehlende Bildschirmsperre und abgebrochene Gerätebestätigung beim Wiederöffnen und Entsperren unterscheiden. [#843](https://github.com/besart951/clinks/issues/843)
 - [ ] Geräteabnahme für iOS und Android, Push-Zustellung, Sprachproben und Pilot der mobilen App. [#829](https://github.com/besart951/clinks/issues/829)
 - [x] Spitex · Anzahl, Dauer und offene Einsätze im Tagesplan für die angezeigten Mitarbeitenden zusammenfassen. [#668](https://github.com/besart951/clinks/issues/668)
 - [x] Spitex · Tagesplan mit gewähltem Datum, Personenfilter und Tätigkeit als mehrseitiges PDF drucken. Eigene Einsätze bleiben auf freigegebene Wochen beschränkt. [#677](https://github.com/besart951/clinks/issues/677)

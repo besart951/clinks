@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'backend.dart';
+import 'data/device_lock.dart';
 import 'home.dart';
 import 'device.dart';
 import 'strings.g.dart';
@@ -78,10 +78,10 @@ class _WorkspacePageState extends State<WorkspacePage> {
       }
       run(() async {
         if (!await backend.hasRefresh) return;
-        if (!await LocalAuthentication().authenticate(
-          localizedReason: t('ui.mobile.unlock'),
-          persistAcrossBackgrounding: true,
-        )) {
+        final result = await backend.deviceLock.unlock(t('ui.mobile.unlock'));
+        if (!mounted) return;
+        if (result != DeviceUnlock.confirmed) {
+          if (result.messageKey case final key?) error = t(key);
           return;
         }
         try {
@@ -90,7 +90,9 @@ class _WorkspacePageState extends State<WorkspacePage> {
         } on ApiFailure {
           rethrow;
         } catch (_) {
-          if (!await backend.restoreOffline()) rethrow;
+          if (!await backend.restoreOffline()) {
+            error = t('ui.mobile.reopen_online');
+          }
         }
       });
     });

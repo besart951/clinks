@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import 'access.dart';
 import 'data/device_keys.dart';
+import 'data/device_lock.dart';
 import 'data/encrypted_database.dart';
 import 'data/phone_api.dart';
 import 'data/sync_upload.dart';
@@ -30,6 +31,7 @@ class MobileBackend extends PowerSyncBackendConnector {
     }
   }
 
+  final DeviceLock deviceLock;
   final FlutterSecureStorage store;
   final Transport transport;
   final DatabaseFactory openDatabase;
@@ -50,6 +52,7 @@ class MobileBackend extends PowerSyncBackendConnector {
   MobileBackend(
     this.locale, {
     this.onSessionExpired,
+    this.deviceLock = const DeviceLock(),
     this.store = const FlutterSecureStorage(),
     Transport? transport,
     DatabaseFactory? openDatabase,
