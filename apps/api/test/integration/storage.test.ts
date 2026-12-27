@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import {
 	CreateBucketCommand,
+	DeleteBucketCommand,
 	ListObjectVersionsCommand,
 	PutBucketCorsCommand,
 	PutBucketVersioningCommand,
 	S3Client,
 } from '@aws-sdk/client-s3';
 import { afterAll, beforeAll, describe, it } from 'vitest';
+import { connectionChecks } from '../../src/ops-check.ts';
 import { ObjectStore } from '../../src/object-store.ts';
 import { startApi, type Api } from './harness.ts';
 
@@ -126,6 +130,37 @@ describe.runIf(process.env.S3_TEST_ENDPOINT)('tenant storage on a real bucket', 
 	});
 	afterAll(async () => {
 		await api?.stop();
+	});
+
+	it('requires a default lock rule and leaves the provisioned bucket empty during read-only preflight', async () => {
+		const name = bucket + '-lock';
+		const config = {
+			WEB_ORIGIN: 'http://web.test',
+			S3_BUCKET: name,
+			S3_ENDPOINT: endpoint,
+			S3_REGION: 'us-east-1',
+			AWS_ACCESS_KEY_ID: credentials.accessKeyId,
+			AWS_SECRET_ACCESS_KEY: credentials.secretAccessKey,
+		};
+		const inspect = () => connectionChecks({ api: config, collab: {}, powersync: {} }, { readOnly: true });
+		const { client } = new ObjectStore({ bucket: name, endpoint, region: config.S3_REGION, credentials });
+		await client.send(new CreateBucketCommand({ Bucket: name, ObjectLockEnabledForBucket: true }));
+		try {
+			const before = await inspect();
+			assert.equal(before.find((check) => check.text.includes('Object Lock'))?.status, 'fail');
+			execFileSync(process.execPath, [fileURLToPath(new URL('../../src/init-bucket.ts', import.meta.url))], {
+				env: { ...config, S3_LOCK_MODE: 'GOVERNANCE', S3_RETENTION_DAYS: '1' },
+			});
+			const after = await inspect();
+			assert.equal(after.find((check) => check.text.includes('Object Lock'))?.status, 'ok');
+			assert.ok(after.every((check) => check.status !== 'fail'));
+			const versions = await client.send(new ListObjectVersionsCommand({ Bucket: name }));
+			assert.equal(versions.Versions?.length ?? 0, 0);
+			assert.equal(versions.DeleteMarkers?.length ?? 0, 0);
+		} finally {
+			await client.send(new DeleteBucketCommand({ Bucket: name }));
+			client.destroy();
+		}
 	});
 
 	it('reports what a bucket lacks, then passes once it is set up', async () => {

@@ -9,6 +9,7 @@ import {
 	S3Client,
 } from '@aws-sdk/client-s3';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { hasDefaultRetention } from '../../src/object-lock.ts';
 import { configChecks, connectionChecks, report, type EnvFiles } from '../../src/ops-check.ts';
 
 const env = (api: EnvFiles['api']): EnvFiles => ({ api, collab: {}, powersync: {} });
@@ -52,7 +53,8 @@ describe('Bucket preflight', () => {
 		AWS_ACCESS_KEY_ID: 'key',
 		AWS_SECRET_ACCESS_KEY: 'secret',
 	});
-	function storage(fail?: string) {
+	const active = { ObjectLockEnabled: 'Enabled', Rule: { DefaultRetention: { Mode: 'GOVERNANCE', Days: 30 } } };
+	function storage(fail?: string, lock: unknown = active) {
 		const commands: string[] = [];
 		vi.spyOn(S3Client.prototype, 'send').mockImplementation(async (command) => {
 			commands.push(command.constructor.name);
@@ -60,8 +62,7 @@ describe('Bucket preflight', () => {
 			if (command instanceof GetBucketVersioningCommand) return { Status: 'Enabled' };
 			if (command instanceof GetBucketCorsCommand)
 				return { CORSRules: [{ AllowedMethods: ['PUT'], AllowedOrigins: ['*'] }] };
-			if (command instanceof GetObjectLockConfigurationCommand)
-				return { ObjectLockConfiguration: { ObjectLockEnabled: 'Enabled' } };
+			if (command instanceof GetObjectLockConfigurationCommand) return { ObjectLockConfiguration: lock };
 			if (
 				command instanceof HeadBucketCommand ||
 				command instanceof HeadObjectCommand ||
@@ -85,6 +86,41 @@ describe('Bucket preflight', () => {
 		expect(checks.some((check) => check.status === 'fail')).toBe(false);
 		expect(checks.some((check) => check.status === 'warn' && check.text.includes('Schreibprobe'))).toBe(true);
 		expect(report(checks)).not.toContain('Bereit.');
+	});
+	it.each([
+		{ ObjectLockEnabled: 'Enabled' },
+		{ ObjectLockEnabled: 'Disabled', Rule: active.Rule },
+		{ ObjectLockEnabled: 'Enabled', Rule: {} },
+		...[
+			{ Mode: 'GOVERNANCE' },
+			{ Days: 30 },
+			{ Mode: 'unexpected-provider-value', Days: 30 },
+			{ Mode: 'COMPLIANCE', Days: 0 },
+			{ Mode: 'GOVERNANCE', Years: -1 },
+			{ Mode: 'GOVERNANCE', Days: 0.5 },
+			{ Mode: 'COMPLIANCE', Days: 30, Years: 1 },
+		].map((rule) => ({ ObjectLockEnabled: 'Enabled', Rule: { DefaultRetention: rule } })),
+	])('rejects missing or invalid default retention without writing (%#)', async (lock) => {
+		const commands = storage(undefined, lock);
+		const checks = await connectionChecks(config, { readOnly: true });
+		expect(checks.find((check) => check.text.includes('Object Lock'))?.status).toBe('fail');
+		expect(commands).not.toContain('PutObjectCommand');
+		expect(report(checks)).not.toContain('unexpected-provider-value');
+	});
+	it('accepts annual compliance retention', async () => {
+		storage(undefined, { ObjectLockEnabled: 'Enabled', Rule: { DefaultRetention: { Mode: 'COMPLIANCE', Years: 2 } } });
+		const checks = await connectionChecks(config, { readOnly: true });
+		expect(checks.find((check) => check.text.includes('Object Lock'))?.status).toBe('ok');
+	});
+	it('rejects a different policy after provisioning even when the bucket has valid retention', () => {
+		const requested = { Mode: 'GOVERNANCE', Days: 30 } as const;
+		const applied = { ObjectLockEnabled: 'Enabled', Rule: { DefaultRetention: requested } } as const;
+		expect(hasDefaultRetention(applied, requested)).toBe(true);
+		expect(hasDefaultRetention(applied, { Mode: 'COMPLIANCE', Days: 30 })).toBe(false);
+		expect(hasDefaultRetention(applied, { Mode: 'GOVERNANCE', Days: 31 })).toBe(false);
+		expect(
+			hasDefaultRetention({ ...applied, Rule: { DefaultRetention: { Mode: 'GOVERNANCE', Years: 30 } } }, requested),
+		).toBe(false);
 	});
 	it('runs the full probe by default', async () => {
 		const commands = storage();

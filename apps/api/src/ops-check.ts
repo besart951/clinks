@@ -17,6 +17,7 @@ import { z, ZodError } from 'zod';
 import { billingConfig } from './billing-config.ts';
 import { billingGroup, checkPrices } from './billing-check.ts';
 import { loadConfig } from './config.ts';
+import { hasDefaultRetention } from './object-lock.ts';
 import { ObjectStore } from './object-store.ts';
 
 export type Status = 'ok' | 'warn' | 'fail';
@@ -124,7 +125,7 @@ export function configChecks({ api, collab, powersync }: EnvFiles): Check[] {
 		g,
 		Boolean(api.AWS_ACCESS_KEY_ID && api.AWS_SECRET_ACCESS_KEY),
 		'Zugangsdaten für den Dokumenten-Bucket gesetzt',
-		'AWS_ACCESS_KEY_ID und AWS_SECRET_ACCESS_KEY (EC2-Zugangsdaten von Infomaniak) eintragen.',
+		'AWS_ACCESS_KEY_ID und AWS_SECRET_ACCESS_KEY für den Dokumentenspeicher eintragen.',
 	);
 	const user = (() => {
 		try {
@@ -356,12 +357,12 @@ export async function connectionChecks({ api, powersync }: EnvFiles, { readOnly 
 		await attempt(
 			checks,
 			s,
-			'Object Lock aktiv',
+			'Object Lock mit Standardaufbewahrung für neue Versionen',
 			async () => {
 				const lock = await store.client.send(new GetObjectLockConfigurationCommand({ Bucket: store.bucket }));
 				return (
-					lock.ObjectLockConfiguration?.ObjectLockEnabled === 'Enabled' ||
-					'Object Lock sowie Aufbewahrungsregel beim Anbieter prüfen.'
+					hasDefaultRetention(lock.ObjectLockConfiguration) ||
+					'Object Lock und eine Standardregel mit freigegebenem Modus und positiver Dauer in Tagen oder Jahren prüfen.'
 				);
 			},
 			'Leserechte und Unterstützung für Object Lock beim Anbieter prüfen.',
