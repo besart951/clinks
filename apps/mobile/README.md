@@ -53,6 +53,8 @@ Die Ansichten delegieren Aktionen an fachliche Repositories in `lib/data`. `Work
 
 Der Gerätespeicher schützt die Sitzung und den Schlüssel der verschlüsselten SQLite-Datenbank. Die lokale Datenbank ist nach Konto, Mandant, Mitgliedschaft und Rechten getrennt. Die App sperrt nach fünf Minuten Inaktivität oder einer Minute im Hintergrund. Nach spätestens 24 Stunden ohne erfolgreiche Prüfung ist eine Online-Prüfung nötig. Bei der Rückkehr ins Netz prüft die App die Mitgliedschaft erneut. Widerrufe lassen sich auf einem vollständig getrennten Gerät erst bei Wiederverbindung feststellen.
 
+Zum Entsperren und zum Wiederöffnen einer gespeicherten Sitzung ist eine Bildschirmsperre auf dem Gerät nötig. Wer die Gerätebestätigung abbricht, kann sie beim nächsten Öffnen erneut versuchen. Eine abgelaufene Offline-Berechtigung erfordert eine Verbindung zum Server.
+
 Offene Änderungen und Aktenzugriffe bleiben über einen Neustart hinweg erhalten. Unter **Mehr → Abgleich** können abgelehnte Änderungen erneut gesendet oder nach Bestätigung verworfen werden. Ausstehende Aktenzugriffe können nicht verworfen werden. Offene Vorgänge blockieren den Mandantenwechsel und die Abmeldung.
 
 Das Sprachmodell Whisper Base INT8 läuft über sherpa-onnx mit deutscher Spracherkennung. Für Korrekturvorschläge kann zusätzlich Gemma 4 E2B über LiteRT-LM geladen werden. Beide Downloads sind freiwillig und werden gegen feste SHA-256-Prüfsummen geprüft. Ein Aufnahmeabschnitt dauert maximal 28 Sekunden. Die App verarbeitet PCM im Arbeitsspeicher. Vor dem Speichern den Text kontrollieren. Geänderte Wörter und Zahlen erfordern manuelle Bearbeitung. Bestätigte Einträge werden gemäss ihrem Ziel synchronisiert. Die Sprachmodelle können wieder entfernt werden.

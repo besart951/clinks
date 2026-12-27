@@ -1,5 +1,6 @@
 import 'package:clinks_mobile/access.dart';
 import 'package:clinks_mobile/data/care_repository.dart';
+import 'package:clinks_mobile/data/device_lock.dart';
 import 'package:clinks_mobile/data/outbox.dart';
 import 'package:clinks_mobile/backend.dart';
 import 'package:clinks_mobile/capture.dart';
@@ -9,11 +10,12 @@ import 'package:clinks_mobile/models.g.dart';
 import 'package:clinks_mobile/strings.g.dart';
 import 'package:clinks_mobile/workspace.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:powersync/powersync.dart';
 
 class TestBackend extends MobileBackend {
-  TestBackend() : super('de-CH');
+  TestBackend({super.deviceLock}) : super('de-CH');
   @override
   Future<dynamic> request(String path, {RowData? body}) async => {
     'requests': [],
@@ -132,7 +134,80 @@ class DemoRepository extends Fake implements WorkspaceRepository {
   final DemoCare care = DemoCare();
 }
 
+WorkspaceAccess demoGrant() => WorkspaceAccess.restore({
+  'tenant': {
+    'id': 't',
+    'name': 'Stille Spitex Seeland',
+    'industry': 'spitex',
+    'enabledModules': ['planner', 'spitex'],
+  },
+  'user': 'u',
+  'role': 'r',
+  'admin': true,
+  'permissions': [],
+  'checked': DateTime.now().toIso8601String(),
+});
+
 void main() {
+  for (final (size, language) in [
+    (const Size(390, 844), 0),
+    (const Size(1440, 900), 1),
+  ]) {
+    testWidgets(
+      'failed device verification keeps the offline workspace locked at $size',
+      (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        var attempts = 0;
+        final client = TestBackend(
+          deviceLock: DeviceLock(
+            authenticate: (_) async {
+              return switch (++attempts) {
+                1 => throw const LocalAuthException(
+                  code: LocalAuthExceptionCode.noCredentialsSet,
+                ),
+                2 => throw const LocalAuthException(
+                  code: LocalAuthExceptionCode.temporaryLockout,
+                ),
+                3 => false,
+                _ => true,
+              };
+            },
+          ),
+        )..access = demoGrant();
+        String label(String key) => labels[key]![language];
+        await tester.pumpWidget(
+          MobileHome(
+            backend: client,
+            repository: DemoRepository(client),
+            translate: label,
+            onExit: (_) async {},
+          ),
+        );
+        await tester.pumpAndSettle();
+        final patient = find.text('Elisabeth Muster-Blumenstein');
+        Future<void> unlock() async {
+          expect(patient, findsNothing);
+          await tester.tap(find.text(label('ui.mobile.unlock')).last);
+          await tester.pumpAndSettle();
+        }
+
+        await unlock();
+        expect(find.text(label('ui.mobile.unlock_setup')), findsWidgets);
+        await unlock();
+        expect(find.text(label('ui.mobile.unlock_setup')), findsNothing);
+        expect(find.text(label('ui.mobile.unlock_failed')), findsWidgets);
+        await unlock();
+        expect(find.text(label('ui.mobile.unlock_failed')), findsNothing);
+        await unlock();
+        expect(attempts, 4);
+        expect(patient, findsOneWidget);
+      },
+    );
+  }
+
   test('signed amount, checksums, reference and unsupported QR payloads', () {
     final valid = [
       'SPC',
@@ -217,19 +292,7 @@ void main() {
           'accessToken': 'a',
           'expiresAt': '2030-01-01T00:00:00Z',
         })
-        ..access = WorkspaceAccess.restore({
-          'tenant': {
-            'id': 't',
-            'name': 'Stille Spitex Seeland',
-            'industry': 'spitex',
-            'enabledModules': ['planner', 'spitex'],
-          },
-          'user': 'u',
-          'role': 'r',
-          'admin': true,
-          'permissions': [],
-          'checked': DateTime.now().toIso8601String(),
-        });
+        ..access = demoGrant();
       final repo = DemoRepository(client);
       await tester.pumpWidget(
         MobileHome(
