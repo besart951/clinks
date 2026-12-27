@@ -4,6 +4,7 @@ import { planCodes, coreModules } from '@clinks/domain/modules';
 import { planFor } from '@clinks/domain/plans';
 import Stripe from 'stripe';
 import { z } from 'zod';
+import type { PriceBook } from '../billing-config.ts';
 import { ApiError, forbidden } from '../errors.ts';
 import type { AccessClaims } from '../tokens.ts';
 import type { Services } from './context.ts';
@@ -11,13 +12,8 @@ import { requirePermission } from './permissions.ts';
 import { audit } from './audit.ts';
 import { addRoleTemplates } from './role-templates.ts';
 
-const price = z.string().regex(/^price_[A-Za-z0-9]+$/u);
-export const priceBook = z.record(z.enum(planCodes), z.object({ monthly: price, yearly: price })).refine((book) => {
-	const ids = Object.values(book).flatMap((entry) => Object.values(entry));
-	return new Set(ids).size === ids.length;
-});
 export const checkoutRequest = z.object({ plan: z.enum(planCodes), cycle: z.enum(['monthly', 'yearly']) });
-export type Billing = { stripe: Stripe; secret: string; prices: z.infer<typeof priceBook>; tax: boolean };
+export type Billing = { stripe: Stripe; secret: string; prices: PriceBook; tax: boolean };
 
 export class BillingService {
 	readonly #services: Services;

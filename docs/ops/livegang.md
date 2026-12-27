@@ -1,13 +1,21 @@
 # Livegang – Schritt für Schritt
 
-Diese Anleitung führt vom leeren Infomaniak-Konto bis zum ersten Pilot-Mandanten. Alles im Code ist fertig und
-getestet; was hier steht, braucht deine Konten, Zahlungsmittel und Entscheidungen. Die technischen Details
-(englisch) stehen in [infra/production/README.md](../../infra/production/README.md).
+Der [Meilenstein Livegang](https://github.com/besart951/clinks/milestone/26) trennt den technischen Release von
+der Freigabe für echte Daten und Zahlungen. Zuerst das Zielprofil in [#824](https://github.com/besart951/clinks/issues/824) festlegen.
 
-**Grundregel:** Nach jedem Block `pnpm ops:check -- --config-dir "$CONFIG_DIR"` laufen lassen. Der Check sagt auf
-Deutsch, was fehlt und was zu tun ist. Erst weiter, wenn er für den Block grün ist.
+- **Bestehendes Deployment auf debi.** Der Workflow Quality liefert erfolgreiche Änderungen an `main` nach
+  `codelinks.clinks.ch` aus. Für dieses Profil gelten die [Betriebsanleitung](../../infra/production/debi/README.md)
+  und die Hostnamen in `debi/hosts.sh`. Providerwerte werden über das geschützte Release-Environment bereitgestellt.
+  Die lokalen Datenbanksicherungen decken die externe Objektablage nicht ab. Die Blöcke 1 bis 6 beschreiben eine
+  Neuinstallation. Vorhandene Server, DNS-Einträge und Schlüssel unverändert lassen.
+- **Neue Umgebung bei Infomaniak.** Die folgenden Schritte setzen eine eigene Infrastruktur voraus.
+  Kosten und Standort vor der Bestellung bestätigen. Die [technischen Details](../../infra/production/README.md)
+  beschreiben die benötigten Dienste und Zugriffsrechte.
 
-Geschätzter Aufwand: ein bis zwei Tage verteilt auf eine Woche (Wartezeiten bei Support und DNS).
+Ab Block 6 die privaten Konfigurationsdateien zuerst mit `pnpm ops:check -- --config-dir "$CONFIG_DIR" --offline`
+prüfen. Ohne `--offline` erreicht der Check auch die Dienste und prüft unter anderem Schreibzugriffe auf den
+Dokumenten-Bucket. Nur in der vorgesehenen Umgebung ausführen. Hinweise zum Testmodus oder zu fehlendem
+Billing lassen einen technischen Pilot ohne Verkauf zu. Für die Freigabe von Zahlungen gilt Block 7.
 
 ## Übersicht
 
@@ -73,7 +81,8 @@ Dann mit dem Eigentümer-Login (Passwörter mit `openssl rand -base64 24` erzeug
 ```sql
 CREATE ROLE clinks_app NOLOGIN;
 CREATE ROLE clinks_api LOGIN PASSWORD '…' IN ROLE clinks_app;          -- die API, ohne Superuser/BYPASSRLS
-CREATE ROLE clinks_replication LOGIN REPLICATION BYPASSRLS PASSWORD '…'; -- nur für PowerSync
+CREATE ROLE clinks_sync NOLOGIN;
+CREATE ROLE clinks_replication LOGIN REPLICATION BYPASSRLS PASSWORD '…' IN ROLE clinks_sync;
 CREATE DATABASE powersync_storage;                                     -- Metadaten von PowerSync
 CREATE ROLE powersync LOGIN PASSWORD '…';
 ALTER DATABASE powersync_storage OWNER TO powersync;
@@ -85,11 +94,8 @@ Migrationen vom Server aus (Eigentümer-URL nur für diesen Befehl, nie in eine 
 DATABASE_OWNER_URL='postgres://OWNER:…@db.intern:5432/clinks?sslmode=verify-full' pnpm db:migrate
 ```
 
-Danach die Leserechte der Replikation (die Tabellen der Publikation, nicht das `auth`-Schema):
-
-```sql
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO clinks_replication;
-```
+Die Migrationen pflegen die Leserechte der Rolle `clinks_sync`. Vor der Abnahme prüfen, dass das
+Replikations-Login diese Rolle erbt und keinen Zugriff auf `auth` hat. Keine pauschalen Leserechte nachtragen.
 
 - [ ] `ops:check` meldet unter «Datenbank» fünfmal ✓ (Login, Migrationen, Replikation, Publikation, Replikations-Login).
 
@@ -174,20 +180,41 @@ pnpm ops:check -- --config-dir /etc/clinks
 
 ## 7 · Stripe
 
-1. Im **Testmodus** beginnen: `STRIPE_SECRET_KEY=sk_test_… node apps/api/src/billing-catalog.ts` legt die sechs Preise
-   (drei Pläne, monatlich und jährlich, CHF) an. Die JSON-Ausgabe als `STRIPE_PRICES` in `api.env`.
-2. Stripe-Dashboard → Webhooks → Endpoint `https://api.clinks.ch/webhooks/stripe` mit
-   `checkout.session.completed`, `customer.subscription.*`, `invoice.payment_failed`. Das Secret als
-   `STRIPE_WEBHOOK_SECRET`.
-3. Customer Portal aktivieren. Eine Testbuchung mit der Karte 4242 4242 4242 4242 machen; der Plan des Mandanten
-   ändert sich.
-4. Für echte Zahlungen: Konto aktivieren (Bank, Firmendaten), Schritte 1–2 mit `sk_live_` wiederholen.
-   `STRIPE_TAX=true` erst, wenn die MWST-Registrierung in Stripe hinterlegt ist. TWINT gilt bei Stripe nicht für
-   B2B-Zahlungen.
+Die Abnahme für CLinks-Abos erfolgt in [#827](https://github.com/besart951/clinks/issues/827). Der Testbetrieb für Medienverkäufe bleibt getrennt.
+Ohne aktiven Verkauf die drei Werte `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` und `STRIPE_PRICES` leer lassen.
 
-- [ ] `ops:check` zeigt unter «Zahlungen» «Live-Schlüssel» und ✓ für Webhook und Preise.
+1. **Sandbox vorbereiten.** Einen eingeschränkten Testschlüssel mit den benötigten Produkt- und Preisrechten
+   über die private Umgebung bereitstellen. `node apps/api/src/billing-catalog.ts` legt nur in der Sandbox
+   drei Produkte mit je zwei CHF-Sitzpreisen an. Die Ausgabe als einzeiliges JSON in `STRIPE_PRICES` übernehmen.
+   Für die laufende API einen eigenen Schlüssel mit den für Kunden, Abos, Checkout, Portal und Preisprüfung
+   erforderlichen [Berechtigungen](https://docs.stripe.com/keys) verwenden.
+2. **Webhook und Portal einrichten.** Unter `https://api.clinks.ch/webhooks/stripe` oder dem entsprechenden
+   Host der Testumgebung `checkout.session.completed`, `customer.subscription.*` und `invoice.payment_failed`
+   zustellen. Das zu diesem Endpunkt gehörende Secret in `STRIPE_WEBHOOK_SECRET` hinterlegen.
+   Kundenportal und freigegebene Zahlungsmittel im jeweiligen Stripe-Modus konfigurieren.
+3. **Abläufe testen.** Mit Testdaten Abschluss, Verlängerung, Zahlungsausfall, Wiederaufnahme und Kündigung
+   prüfen. Nach jeder Zustellung den Plan und die Module des richtigen Mandanten kontrollieren.
+   Auch Rückerstattungen, Benachrichtigungen bei Streitfällen und die Bearbeitung im Team durchspielen.
+4. **Live-Katalog separat anlegen.** Nach der Preisfreigabe im Live-Dashboard pro Plan ein aktives Produkt und
+   zwei wiederkehrende CHF-Preise pro Sitz anlegen. Die Beträge müssen mit
+   [priceFor](../../packages/domain/src/plans.ts) übereinstimmen. Den Plan mit dem richtigen Produkt verbinden.
+   Für `starter`, `team` und `business` jeweils `monthly` und `yearly` mit den sechs Live-Preis-IDs belegen.
+   Das Sandbox-Skript lehnt Live-Schlüssel ab. Live-Webhook, Schlüssel, Portal und Zahlungsarten separat einrichten.
+5. **Steuern und Zahlungsmittel freigeben.** Produktsteuerkategorie, Preisangabe inklusive oder exklusive Steuern
+   und aktive Registrierung prüfen, bevor `STRIPE_TAX=true` gesetzt wird
+   ([Stripe Tax](https://docs.stripe.com/billing/taxes/collect-taxes)).
+   Für B2B-Abos [TWINT](https://docs.stripe.com/payments/twint) ausschliessen.
+
+- [ ] Der Offline-Check erkennt den Live-Schlüssel und die vollständige Struktur. Der Online-Check bestätigt
+      sechs aktive Preise und ihre Produkte. Dafür braucht er Lesezugriff auf Preise und Produkte.
+- [ ] Die tatsächliche Zustellung signierter Ereignisse und das Portal im Zielprofil gesondert abnehmen.
+      Die Preisprüfung kann weder Webhook-Zustellung noch die Steuerregistrierung bestätigen.
 
 ## 8 · Backups, Wiederherstellung, Alarme
+
+Die externe Kopie und die Alarmkette in [#826](https://github.com/besart951/clinks/issues/826) nachweisen. In beiden Profilen die Objektversionen
+separat von der Datenbank sichern, die Rollen dokumentieren und die benötigten Schlüssel getrennt verwahren.
+Für debi gelten die dortigen Wartungstimer. Der folgende Ablauf beschreibt die separate Umgebung.
 
 - [ ] **Swiss Backup** bestellen und ein restic-Repository einrichten; das restic-Passwort getrennt aufbewahren
       (ohne es ist das Backup wertlos).
@@ -199,6 +226,8 @@ pnpm ops:check -- --config-dir /etc/clinks
       erreicht (z. B. Uptime-Dienst mit SMS/Push), und einmal absichtlich auslösen.
 
 ## 9 · Vor echten Patientendaten
+
+Die Freigaben für Betrieb und Mail [#825](https://github.com/besart951/clinks/issues/825), Datenschutz und externe Prüfung [#828](https://github.com/besart951/clinks/issues/828) sowie den Pilot [#830](https://github.com/besart951/clinks/issues/830) dokumentieren.
 
 - [ ] Auftragsverarbeitungsverträge mit Infomaniak und Stripe abschliessen; Verzeichnis der
       Bearbeitungstätigkeiten (revDSG) anlegen.
