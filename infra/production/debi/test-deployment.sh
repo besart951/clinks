@@ -24,6 +24,44 @@ if tar -cf - -C "$dir/site" link | (cd "$dir/output";python3 "$here/unpack.py" s
 if tar -cf - -C "$dir/site" index.html | (cd "$dir";python3 "$here/unpack.py" bundle 2>/dev/null);then exit 1;fi
 if SSH_ORIGINAL_COMMAND='release anything' bash gate.sh;then exit 1;fi
 cd "$dir"
+# A recent work in progress must never hide a missing, stale or incomplete backup.
+mkdir -p backups/.new.partial
+echo partial > backups/.new.partial/database.dump
+reject_backup() {
+    if python3 "$here/backup-set.py" --fresh >/dev/null 2>&1; then
+        echo 'Incomplete or stale backup accepted' >&2
+        exit 1
+    fi
+}
+reject_backup
+published=backups/20261201T030000123456789
+mkdir -p "$published/config"
+for part in database.dump roles.sql config/{owner,storage-key,signing.pem,api.base,collab.env,powersync.env,api-password,replication-password,metadata-password,sync-token}; do
+    echo fixture > "$published/$part"
+done
+reject_backup
+manifest() {
+    (cd "$published"; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+}
+manifest
+[[ $(python3 "$here/backup-set.py" --fresh) == "$published" ]]
+touch -d '26 hours ago' "$published/database.dump"
+reject_backup
+[[ $(python3 "$here/backup-set.py") == "$published" ]]
+touch "$published/database.dump"
+echo 0001_example.sql > "$published/migrations.txt"
+reject_backup
+manifest
+[[ $(python3 "$here/backup-set.py" --fresh) == "$published" ]]
+echo release > "$published/release"
+manifest
+reject_backup
+mkdir "$published/env"
+for part in api collab powersync; do echo fixture > "$published/env/$part.env"; done
+manifest
+[[ $(python3 "$here/backup-set.py" --fresh) == "$published" ]]
+: > "$published/roles.sql"
+reject_backup
 mkdir -p www releases
 for i in 1 2 3; do
     printf -v sha '%040d' "$i"
