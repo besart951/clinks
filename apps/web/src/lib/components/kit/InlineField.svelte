@@ -242,7 +242,7 @@
 				</p>{/if}
 		</div>
 		<span class="text-muted-foreground grid place-items-center">
-			{#if editor.saving}<LoaderCircle class="size-3.5 animate-spin" />{/if}
+			{#if editor.saving}<LoaderCircle class="size-3.5 motion-safe:animate-spin" />{/if}
 		</span>
 	{:else}
 		{#snippet value()}

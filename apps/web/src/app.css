@@ -173,7 +173,8 @@ html {
 	*::before,
 	*::after {
 		animation-duration: 0.01ms !important;
-		transition-duration: 0.01ms !important;
+		/* A nonzero duration would introduce transitions even on unanimated properties such as sticky offsets. */
+		transition-duration: 0s !important;
 	}
 }
 

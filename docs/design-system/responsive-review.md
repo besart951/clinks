@@ -44,6 +44,8 @@ Use `mobile-page` for a guest page, `mobile-panel` for its sections and `mobile-
   them. In a card, show one field per row, label above value, with the edit control on the right.
 - Use `--mobile-nav-height` to position a sticky action bar. Check the bottom buttons with larger
   type, translated labels and the keyboard open. The navigation can grow when labels wrap.
+  Change the bottom safe area without resizing the viewport. The controls must stay above the
+  navigation, and notifications must clear both bars.
 - Test all three states of the update notice. A failed download must leave the page usable. Retry
   must keep the user's place and allow reloading once the update is ready.
 

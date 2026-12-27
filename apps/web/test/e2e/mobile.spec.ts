@@ -392,6 +392,39 @@ test.describe('Touch forms', () => {
 	test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
 	test(
+		'keeps the invoice and toast above the navigation when only the bottom inset changes',
+		{ tag: ['@finance', '@shell', '@layout'] },
+		async ({ page }) => {
+			// A reduced-motion transition can still finish after the navigation is measured.
+			await page.emulateMedia({ reducedMotion: 'reduce' });
+			await signIn(page);
+			await page.goto('/#/finance/invoices/new');
+			const nav = page.locator('[data-mobile-nav]');
+			const actions = page.locator('[data-invoice-actions]');
+			await expect(actions).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			// Change the padding and the minimum together, just as env(safe-area-inset-bottom) does.
+			// The content box, viewport and scroll position stay the same.
+			for (const inset of [0, 34, 0]) {
+				await nav.evaluate((node, pixels) => {
+					node.style.paddingBlockEnd = pixels + 'px';
+					node.style.minBlockSize = 'calc(4rem + ' + pixels + 'px)';
+				}, inset);
+				await expect
+					.poll(() =>
+						actions.evaluate((bar) => {
+							const nav = document.querySelector('[data-mobile-nav]')!.getBoundingClientRect();
+							const { top, bottom } = bar.getBoundingClientRect();
+							const lift = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--action-bar'));
+							return Math.max(Math.abs(bottom - nav.top), Math.abs(lift - (Math.ceil(innerHeight - top) + 8)));
+						}),
+					)
+					.toBeLessThanOrEqual(1);
+			}
+		},
+	);
+
+	test(
 		'matches touch heights for plain fields, units and searchable filters',
 		{ tag: '@finance' },
 		async ({ page }) => {
