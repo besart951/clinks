@@ -13,7 +13,7 @@
 </div>
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (The table scrolls independently by keyboard.) -->
 <div
-	class="relative max-h-[62vh] min-w-0 overflow-auto rounded-xl border"
+	class="mobile-panel relative max-h-[62vh] min-w-0 overflow-auto rounded-xl border"
 	role="region"
 	tabindex="0"
 	aria-label={label('plan')}

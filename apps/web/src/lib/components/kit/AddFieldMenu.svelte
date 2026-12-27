@@ -29,7 +29,7 @@
 				<button
 					{...props}
 					type="button"
-					class="text-muted-foreground hover:bg-accent hover:text-foreground mt-0.5 inline-flex h-8 items-center gap-1.5 justify-self-start rounded-md px-2 text-[13px]"
+					class="text-muted-foreground hover:bg-accent hover:text-foreground mt-0.5 inline-flex h-8 max-md:min-h-11 max-md:px-0 max-md:text-primary max-md:text-sm items-center gap-1.5 justify-self-start rounded-md px-2 text-[13px]"
 				>
 					<Plus class="size-3.5" />{workspace.t('ui.ws.inline.add_field')}
 				</button>

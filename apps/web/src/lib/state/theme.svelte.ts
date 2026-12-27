@@ -38,5 +38,8 @@ export class ThemeController {
 		const root = document.documentElement;
 		root.classList.toggle('dark', dark);
 		root.classList.toggle('light', !dark);
+		// The phone toolbar follows the chosen theme, including an override of the system setting.
+		const phone = document.querySelector<HTMLMetaElement>('meta[name="theme-color"][media]');
+		if (phone) phone.content = dark ? '#000' : '#f4f5fa';
 	}
 }

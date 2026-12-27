@@ -30,6 +30,46 @@ async function contrast(node: Locator, property: 'color' | 'borderTopColor' = 'c
 
 for (const theme of ['dark', 'light']) {
 	test(
+		'keeps the unread count legible on the phone and desktop in ' + theme,
+		{ tag: ['@layout', '@shell'] },
+		async ({ page }) => {
+			await signIn(page);
+			if (theme === 'dark') await page.getByText('Dunkel', { exact: true }).first().click();
+			for (const width of [1440, 390]) {
+				await page.setViewportSize({ width, height: 844 });
+				const alerts = page.getByRole(width === 390 ? 'link' : 'button', {
+					name: /Benachrichtigungen, [1-9]\d* ungelesen/,
+				});
+				const count = alerts.getByText(/^\d+$/);
+				await expect(count).toBeVisible();
+				await expect.poll(() => contrast(count)).toBeGreaterThanOrEqual(4.5);
+			}
+		},
+	);
+
+	test(
+		`keeps role counts and prescription warnings legible on a phone in ${theme}`,
+		{ tag: ['@layout', '@settings', '@physio'] },
+		async ({ page }) => {
+			await signIn(page);
+			if (theme === 'dark') await page.getByText('Dunkel', { exact: true }).first().click();
+			await page.setViewportSize({ width: 390, height: 844 });
+			await page.goto('/#/settings/roles');
+			const count = page.getByRole('tab', { name: /Mitglieder/ }).getByText(/^\d+$/);
+			await expect(count).toBeVisible();
+			expect.soft(await contrast(count)).toBeGreaterThanOrEqual(4.5);
+
+			await page.goto('/#/physio');
+			await page.getByRole('link', { name: 'Luca Baumann', exact: true }).first().click();
+			const summary = page.getByRole('region', { name: 'Auf einen Blick' });
+			const warning = summary.getByRole('button', { name: /Keine aktive Verordnung/ });
+			const label = warning.getByText('Verordnungen', { exact: true });
+			await expect(label).toBeVisible();
+			expect(await contrast(label)).toBeGreaterThanOrEqual(4.5);
+		},
+	);
+
+	test(
 		`distinguishes visit labels and outlines in the ${theme} calendar`,
 		{ tag: ['@layout', '@calendar', '@spitex'] },
 		async ({ page }, info) => {

@@ -49,7 +49,9 @@
 
 <div class="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6">
 	<header class="flex flex-wrap items-center gap-3">
-		<h1 class="text-lg leading-8 font-semibold tracking-tight">{workspace.t('ui.ws.time.title')}</h1>
+		<h1 class="text-lg max-md:text-[1.375rem] leading-8 font-semibold tracking-tight">
+			{workspace.t('ui.ws.time.title')}
+		</h1>
 		<!-- Only a running clock or a break is shown; being clocked out is the normal state. -->
 		{#if status}
 			<span class="text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs">
@@ -62,7 +64,9 @@
 				{status}
 			</span>
 		{/if}
-		<div class="ms-auto min-w-0 max-w-full">
+		<div
+			class="ms-auto min-w-0 max-w-full max-md:w-full max-md:[&_.mobile-segments]:w-full max-md:[&_.mobile-segments_button]:px-2"
+		>
 			<ToggleChoice
 				choice={{
 					id: 'time-tab',
@@ -102,7 +106,9 @@
 			<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
 				<div class="grid min-w-0 grid-cols-1 gap-5 lg:sticky lg:top-4">
 					<TimeClock {model} />
-					<div class="border-t pt-4"><TimeWeekList {model} inline={!wide.current} /></div>
+					<div class="mobile-panel border-t pt-4 max-md:px-2 max-md:pb-3">
+						<TimeWeekList {model} inline={!wide.current} />
+					</div>
 				</div>
 				{#if wide.current}<div class="min-w-0 border-s ps-8"><TimeDay {model} /></div>{/if}
 			</div>

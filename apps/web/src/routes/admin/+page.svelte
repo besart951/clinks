@@ -36,9 +36,13 @@
 
 <svelte:head><title>{workspace.t('ui.ws.admin.title')} · CLinks</title></svelte:head>
 
-<header class="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-2">
+<header
+	class="flex min-h-14 max-md:bg-card max-md:px-(--mobile-gutter) max-md:py-3 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-2"
+>
 	<div class="flex items-center gap-2 sm:gap-3">
-		<span class="bg-foreground text-background grid size-8 shrink-0 place-items-center rounded-lg">
+		<span
+			class="bg-foreground text-background max-md:bg-primary max-md:text-primary-foreground grid size-8 shrink-0 place-items-center rounded-lg"
+		>
 			<Link2 class="size-4" />
 		</span>
 		<h1 class="font-semibold">{workspace.t('ui.ws.admin.title')}</h1>
@@ -49,7 +53,7 @@
 		<Button variant="outline" size="sm" onclick={signOut}>{workspace.t('ui.sign_out')}</Button>
 	</div>
 </header>
-<main class="mx-auto max-w-6xl space-y-3 p-3 sm:p-5">
+<main class="mobile-page mx-auto max-w-6xl max-md:space-y-5 space-y-3 p-3 sm:p-5">
 	{#if ready && !session.isSuperAdministrator}
 		<Forbidden />
 	{:else if ready}

@@ -270,7 +270,7 @@
 				</div>{/if}
 			<div
 				{@attach actionBar}
-				class="bg-card sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 md:bottom-0 flex min-w-0 flex-wrap items-center gap-2 rounded-b-xl border-t px-3 py-3 sm:px-4"
+				class="bg-card sticky bottom-(--mobile-nav-height) z-10 md:bottom-0 flex min-w-0 flex-wrap items-center gap-2 rounded-b-xl border-t px-3 py-3 sm:px-4"
 			>
 				{#if error}<p class="text-destructive min-w-0 text-xs" role="alert">{error}</p>{/if}
 				<p class="text-muted-foreground flex min-w-0 items-center gap-2 text-xs" role="status">

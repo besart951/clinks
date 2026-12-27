@@ -206,7 +206,7 @@
 <!-- Unmount the inactive toolbar. Its date picker is portalled and would outlive a hidden trigger at zoom. -->
 {#if !wide.current}
 	<!-- Phones: one row, the period to tap in the middle; hidden days and a status below only when there are any. -->
-	<div class="mb-3 space-y-2 print:hidden">
+	<div class="mb-2 space-y-2 print:hidden">
 		<div class="flex items-center gap-1">
 			<div class="min-w-0 flex-1">
 				<PeriodNav

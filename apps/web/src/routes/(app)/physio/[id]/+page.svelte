@@ -25,7 +25,8 @@
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import { invoiceTone } from '#lib/components/common/tones';
 	import DetailHeader from '#lib/components/kit/DetailHeader.svelte';
-	import RowActions from '#lib/components/common/RowActions.svelte';
+	import DetailMenu from '#lib/components/kit/DetailMenu.svelte';
+	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import PatientSummary from '#lib/components/physio/PatientSummary.svelte';
 
 	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
@@ -150,46 +151,31 @@
 					{:else if primary === 'plan'}<Button size="sm" onclick={() => openSeries(progress?.remaining ?? 9)}>
 							<CalendarRange class="size-4" />{workspace.t('ui.ws.physio.plan_series')}
 						</Button>{/if}
-					<RowActions
-						label={workspace.t('ui.ws.actions_for', { name: patient.name })}
-						actions={[
-							{
-								label: workspace.t('ui.ws.physio.contact_card'),
-								icon: UserRound,
-								onselect: () => navigate(`/contacts/${patient.id}`),
-							},
-							...(canPlan && primary !== 'plan'
-								? [
-										{
-											label: workspace.t('ui.ws.physio.plan_series'),
-											icon: CalendarRange,
-											onselect: () => openSeries(progress?.remaining ?? 9),
-										},
-									]
-								: []),
-							...(canBill && primary !== 'bill'
-								? [
-										{
-											label:
-												unbilled > 0
-													? workspace.t('ui.ws.physio.bill_count', { count: unbilled })
-													: workspace.t('ui.ws.physio.bill_services'),
-											icon: ReceiptText,
-											onselect: () => navigate(`/finance/invoices/new?contact=${patient.id}`),
-										},
-									]
-								: []),
-							...(canWrite && primary !== 'prescribe'
-								? [
-										{
-											label: workspace.t('ui.ws.physio.new_prescription'),
-											icon: Plus,
-											onselect: () => editPrescription(null),
-										},
-									]
-								: []),
-						]}
-					/>
+				{/snippet}
+				{#snippet menu()}
+					<DetailMenu label={workspace.t('ui.ws.actions_for', { name: patient.name })}>
+						<DropdownMenu.Item onclick={() => navigate(`/contacts/${patient.id}`)}>
+							<UserRound class="size-4" />{workspace.t('ui.ws.physio.contact_card')}
+						</DropdownMenu.Item>
+						{#if canPlan && primary !== 'plan'}
+							<DropdownMenu.Item onclick={() => openSeries(progress?.remaining ?? 9)}>
+								<CalendarRange class="size-4" />{workspace.t('ui.ws.physio.plan_series')}
+							</DropdownMenu.Item>
+						{/if}
+						{#if canBill && primary !== 'bill'}
+							<DropdownMenu.Item onclick={() => navigate(`/finance/invoices/new?contact=${patient.id}`)}>
+								<ReceiptText class="size-4" />
+								{unbilled > 0
+									? workspace.t('ui.ws.physio.bill_count', { count: unbilled })
+									: workspace.t('ui.ws.physio.bill_services')}
+							</DropdownMenu.Item>
+						{/if}
+						{#if canWrite && primary !== 'prescribe'}
+							<DropdownMenu.Item onclick={() => editPrescription(null)}>
+								<Plus class="size-4" />{workspace.t('ui.ws.physio.new_prescription')}
+							</DropdownMenu.Item>
+						{/if}
+					</DetailMenu>
 				{/snippet}
 			</DetailHeader>
 

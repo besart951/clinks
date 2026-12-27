@@ -127,24 +127,24 @@ test(
 		await signIn(page);
 		await page.setViewportSize({ width: 390, height: 844 });
 		const header = page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' });
-		const more = page.getByRole('button', { name: 'Mehr', exact: true });
+		const shortcuts = page.getByRole('navigation', { name: 'Schnellnavigation' });
+		await expect(shortcuts.getByRole('link')).toHaveCount(5);
+		await expect(shortcuts.getByRole('link', { name: 'Start' })).toHaveAttribute('aria-current', 'page');
 		const drawer = page.getByRole('dialog', { name: 'Hauptnavigation' });
 		const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
 		await expect(navigation).toBeHidden();
 
-		for (const opener of [header, more]) {
-			await opener.press('Enter');
-			await expect(drawer.getByRole('button', { name: 'Arbeitsbereich' })).toBeFocused();
-			await page.keyboard.press('Shift+Tab');
-			await expect(drawer.locator(':focus')).toHaveCount(1);
-			await page.keyboard.press('Tab');
-			await expect(drawer.getByRole('button', { name: 'Arbeitsbereich' })).toBeFocused();
-			await page.keyboard.press('Escape');
-			await expect(drawer).toBeHidden();
-			await expect(opener).toBeFocused();
-			await expect(opener).toHaveAttribute('aria-expanded', 'false');
-		}
-		await more.click();
+		await header.press('Enter');
+		await expect(drawer.getByRole('button', { name: 'Arbeitsbereich' })).toBeFocused();
+		await page.keyboard.press('Shift+Tab');
+		await expect(drawer.locator(':focus')).toHaveCount(1);
+		await page.keyboard.press('Tab');
+		await expect(drawer.getByRole('button', { name: 'Arbeitsbereich' })).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(drawer).toBeHidden();
+		await expect(header).toBeFocused();
+		await expect(header).toHaveAttribute('aria-expanded', 'false');
+		await header.click();
 		await drawer.getByRole('button', { name: /Suchen & Aktionen/ }).click();
 		const palette = page.getByRole('dialog', { name: 'Befehle und Suche' });
 		await expect(palette.getByRole('combobox')).toBeFocused();
@@ -169,7 +169,7 @@ test(
 		const shortcuts = page.getByRole('navigation', { name: 'Schnellnavigation' });
 		await expect(shortcuts.getByRole('link', { name: 'Kalender' })).toBeVisible();
 		await expect(shortcuts.locator('a').filter({ hasText: /Finanzen|Physio|Kontakte/ })).toHaveCount(0);
-		await shortcuts.getByRole('button', { name: 'Mehr' }).click();
+		await page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' }).click();
 		const menu = page.getByRole('navigation', { name: 'Hauptnavigation' });
 		await expect(menu.getByRole('link', { name: 'Kalender' })).toBeVisible();
 		await expect(menu.locator('a').filter({ hasText: /Finanzen|Physio|Kontakte/ })).toHaveCount(0);
@@ -371,7 +371,7 @@ test('fits every page into a phone screen, with touch-sized targets', { tag: '@s
 		await check(path);
 
 	await page.goto('/#/dashboard');
-	await page.getByRole('button', { name: 'Mehr' }).click();
+	await page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' }).click();
 	await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 	await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 	const client = await firstRecord('/spitex/clients', /\/spitex\/clients\/[0-9a-f-]{36}/);
@@ -390,6 +390,39 @@ test('fits every page into a phone screen, with touch-sized targets', { tag: '@s
 
 test.describe('Touch forms', () => {
 	test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+	test(
+		'keeps the invoice and toast above the navigation when only the bottom inset changes',
+		{ tag: ['@finance', '@shell', '@layout'] },
+		async ({ page }) => {
+			// A reduced-motion transition can still finish after the navigation is measured.
+			await page.emulateMedia({ reducedMotion: 'reduce' });
+			await signIn(page);
+			await page.goto('/#/finance/invoices/new');
+			const nav = page.locator('[data-mobile-nav]');
+			const actions = page.locator('[data-invoice-actions]');
+			await expect(actions).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			// Change the padding and the minimum together, just as env(safe-area-inset-bottom) does.
+			// The content box, viewport and scroll position stay the same.
+			for (const inset of [0, 34, 0]) {
+				await nav.evaluate((node, pixels) => {
+					node.style.paddingBlockEnd = pixels + 'px';
+					node.style.minBlockSize = 'calc(4rem + ' + pixels + 'px)';
+				}, inset);
+				await expect
+					.poll(() =>
+						actions.evaluate((bar) => {
+							const nav = document.querySelector('[data-mobile-nav]')!.getBoundingClientRect();
+							const { top, bottom } = bar.getBoundingClientRect();
+							const lift = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--action-bar'));
+							return Math.max(Math.abs(bottom - nav.top), Math.abs(lift - (Math.ceil(innerHeight - top) + 8)));
+						}),
+					)
+					.toBeLessThanOrEqual(1);
+			}
+		},
+	);
 
 	test(
 		'matches touch heights for plain fields, units and searchable filters',
@@ -778,9 +811,37 @@ test.describe('calendar zoom on a touch screen', () => {
 test.describe('touch planning', () => {
 	test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
+	test(
+		'fits the first three own visits above the phone navigation with touch controls',
+		{ tag: ['@spitex', '@calendar', '@layout'] },
+		async ({ page }) => {
+			await signIn(page, 'daniel.moser@spitex-seeland.ch');
+			await page.goto('/#/calendar?view=list&mine=1&date=2026-11-23');
+			const visits = page.locator('main li').filter({ hasText: /\d+ min/ });
+			const nav = page.getByRole('navigation', { name: 'Schnellnavigation' });
+			const third = visits.nth(2);
+			await expect(third).toContainText('Laura Egli');
+			await expect(nav).toBeVisible();
+			const limits = await nav.boundingBox();
+			const box = await third.boundingBox();
+			expect(box!.y + box!.height).toBeLessThanOrEqual(limits!.y);
+			for (const target of ['Leistungen erfassen', 'Vitalwerte erfassen']) {
+				// The third visit starts later. Only visits that have started offer recording.
+				await expect(third.getByRole('button', { name: target })).toHaveCount(0);
+				const action = visits.first().getByRole('button', { name: target });
+				await expect(action).toBeVisible();
+				expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+			}
+			const contacts = third.getByRole('button', { name: /^Kontakte/ });
+			expect((await contacts.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+			await contacts.tap();
+			await expect(contacts).toHaveAttribute('aria-expanded', 'true');
+		},
+	);
+
 	test('opens and collapses the visit list without hover', { tag: '@spitex' }, async ({ page }) => {
 		await signIn(page);
-		await page.getByRole('button', { name: 'Mehr' }).click();
+		await page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' }).click();
 		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 		await page.goto('/#/spitex');
@@ -806,7 +867,7 @@ test.describe('touch planning', () => {
 		{ tag: ['@spitex', '@calendar', '@layout'] },
 		async ({ page }) => {
 			await signIn(page);
-			await page.getByRole('button', { name: 'Mehr' }).click();
+			await page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' }).click();
 			await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 			await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 			await page.goto('/#/spitex');
@@ -838,7 +899,7 @@ test.describe('touch planning', () => {
 		{ tag: '@spitex' },
 		async ({ page }) => {
 			await signIn(page);
-			await page.getByRole('button', { name: 'Mehr' }).click();
+			await page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' }).click();
 			await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 			await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 			await page.goto('/#/spitex');

@@ -32,7 +32,9 @@
 
 <PageHeader title={workspace.t('ui.ws.help.title')} />
 <Tabs.Root value={tab} onValueChange={(value) => setQuery(page.url, { tab: value === 'help' ? null : value })}>
-	<Tabs.List class="mb-4 max-w-full group-data-horizontal/tabs:h-auto max-sm:w-full">
+	<Tabs.List
+		class="mobile-segments max-md:flex-wrap max-md:w-full mb-4 max-w-full group-data-horizontal/tabs:h-auto max-sm:w-full"
+	>
 		<Tabs.Trigger
 			class="min-h-8 max-sm:h-auto max-sm:flex-auto max-sm:px-1 max-sm:text-xs max-sm:whitespace-normal"
 			value="help"

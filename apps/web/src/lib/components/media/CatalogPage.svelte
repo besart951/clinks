@@ -66,7 +66,7 @@
 </svelte:head>
 <main
 	lang={lang.locale}
-	class="mx-auto grid w-full min-w-0 max-w-5xl grid-cols-1 gap-4 px-3 py-5 wrap-anywhere sm:px-6 sm:py-7"
+	class="mobile-page mx-auto grid w-full min-w-0 max-w-5xl grid-cols-1 gap-4 px-3 py-5 wrap-anywhere sm:px-6 sm:py-7"
 >
 	<header class="flex flex-wrap items-center justify-between gap-3">
 		<div class="min-w-0 flex-[1_1_10rem]">
@@ -78,7 +78,7 @@
 		<MediaLanguage />
 	</header>
 	{#if catalog}<nav
-			class="flex flex-wrap gap-2 [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
+			class="flex flex-wrap gap-2 max-md:[&_a]:flex-auto [&_button]:min-h-11 [&_button]:h-auto [&_button]:whitespace-normal [&_button]:max-w-full [&_a]:min-h-11 [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal"
 			aria-label={t('ui.ws.videos.practice')}
 		>
 			{#if catalog.bookingUrl}<Button variant="outline" href={catalog.bookingUrl}>
@@ -92,7 +92,7 @@
 				</Button>{/if}
 		</nav>
 		<div
-			class="grid min-w-0 grid-cols-1 gap-3 text-sm sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] sm:items-end [&_input]:min-h-11 [&_select]:min-h-11 [&_button[role=combobox]]:min-h-11 rounded-(--detail-radius) border bg-card p-3 sm:p-4"
+			class="grid min-w-0 grid-cols-1 gap-3 text-sm sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] sm:items-end [&_input]:min-h-11 [&_select]:min-h-11 [&_button[role=combobox]]:min-h-11 mobile-panel rounded-(--detail-radius) border bg-card p-3 max-md:p-4 sm:p-4"
 		>
 			<label class="grid gap-1 text-sm">
 				<span class="flex min-w-0 items-center gap-1.5">
@@ -141,7 +141,7 @@
 			<ul class="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy={busy}>
 				{#each catalog.items as item (item.kind + '/' + item.id)}<li class="min-w-0">
 						<a
-							class="grid h-full min-w-0 grid-cols-1 content-start gap-2 rounded-(--detail-radius) border bg-card p-3 hover:border-muted-foreground focus-visible:outline-2 focus-visible:outline-ring sm:p-4"
+							class="grid h-full min-w-0 grid-cols-1 content-start gap-2 mobile-panel rounded-(--detail-radius) border bg-card p-3 max-md:p-4 hover:border-muted-foreground focus-visible:outline-2 focus-visible:outline-ring sm:p-4"
 							href={routeHash(publicRoutes.mediaCatalogItem(tenantId, scope, item.kind, item.id))}
 						>
 							{#if item.cover || item.poster}<img

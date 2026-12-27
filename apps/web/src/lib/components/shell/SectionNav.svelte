@@ -38,7 +38,7 @@
 <div class={compactGrid ? '@container' : 'contents'}>
 	<nav
 		bind:this={row}
-		class="bg-muted mb-4 max-w-full gap-0.5 rounded-lg p-0.5 text-[13px] {compactGrid
+		class="mobile-segments bg-muted mb-4 max-w-full gap-0.5 rounded-lg p-0.5 text-[13px] {compactGrid
 			? 'grid grid-cols-2 @md:flex @md:w-fit'
 			: 'scroll-fade-inline w-fit'}"
 		aria-label={label}
@@ -61,3 +61,18 @@
 		{/each}
 	</nav>
 </div>
+
+<style>
+	@media (width < 48rem) {
+		nav {
+			width: 100%;
+			margin-block-end: 1.25rem;
+		}
+		nav a {
+			display: flex;
+			flex: 1 0 auto;
+			align-items: center;
+			justify-content: center;
+		}
+	}
+</style>

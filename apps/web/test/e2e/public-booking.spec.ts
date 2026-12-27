@@ -232,7 +232,9 @@ test(
 		await summary.locator('summary').press('Enter');
 		await expect(summary).toHaveJSProperty('open', true);
 		await page.emulateMedia({ colorScheme: 'light' });
-		await expect(main).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+		await expect(main).toHaveCSS('background-color', 'rgb(244, 245, 250)');
+		await expect(main.locator('.guest-panel').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+		await expect(main.locator('.guest-head')).toHaveCSS('border-bottom-color', 'rgb(23, 100, 75)');
 		await main.getByRole('button', { name: 'Weiter', exact: true }).click();
 		await first(page);
 		for (const width of [280, 320, 375, 390, 768, 1024]) {

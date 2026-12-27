@@ -52,14 +52,18 @@
 	);
 </script>
 
-<li class="bg-card grid content-start gap-2 rounded-xl border p-3 {cancelled ? 'opacity-60' : ''}">
+<li
+	class="bg-card grid content-start gap-2 rounded-xl border p-3 max-md:py-2 max-md:gap-1 {cancelled
+		? 'opacity-60'
+		: ''}"
+>
 	<div class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3">
 		<div class="text-sm leading-tight tabular-nums">
 			<b class="block font-semibold {cancelled ? 'line-through' : ''}">{workspace.i18n.time(visit.start)}</b>
 			<span class="text-muted-foreground block">{workspace.i18n.time(visit.end)}</span>
 			<span class="text-muted-foreground mt-0.5 block text-xs">{minutesBetween(visit.start, visit.end)} min</span>
 		</div>
-		<div class="grid min-w-0 content-start gap-0.5 text-sm">
+		<div class="grid min-w-0 content-start gap-0.5 text-sm max-md:gap-0 max-md:leading-[1.125rem]">
 			<p class="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
 				<span class="[overflow-wrap:anywhere] {cancelled ? 'line-through' : ''}">{heading.name}</span>
 				{#if cancelled}
@@ -72,7 +76,7 @@
 					</span>
 				{/if}
 			</p>
-			{#if detail}<p class="text-muted-foreground">{detail}</p>{/if}
+			{#if detail}<p class="text-muted-foreground max-md:text-[0.8125rem] max-md:leading-4">{detail}</p>{/if}
 			{#if address}
 				<a
 					class="inline-flex w-fit items-start gap-1 underline-offset-2 hover:underline pointer-coarse:min-h-11 pointer-coarse:items-center"

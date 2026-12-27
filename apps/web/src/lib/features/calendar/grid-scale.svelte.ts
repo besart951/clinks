@@ -39,6 +39,7 @@ export class GridScale {
 	available = $state(0);
 	header = $state(44);
 	width = $state(0);
+	#rem = $state(16);
 	readonly #input: () => ScaleInput;
 	#frame: HTMLElement | null = null;
 	/** The current time, fixed when the grid opens; the line shows it only within the day. */
@@ -78,6 +79,19 @@ export class GridScale {
 	get zoomed() {
 		return this.zoom.of(this.axis) > 1;
 	}
+	/** Keep each scroll step a whole pixel. A spare pixel in the clock never clips the last day. */
+	weekColumns(days: number) {
+		const clock = Math.ceil(3.5 * this.#rem);
+		const minimum = Math.ceil(7 * this.#rem);
+		const available = this.width - clock;
+		const visibleDays = Math.max(1, Math.min(days, Math.floor(available / minimum)));
+		if (days <= visibleDays || available < minimum) return { visibleDays, clock, width: undefined };
+
+		const day = Math.floor(available / visibleDays);
+		const remainder = available % visibleDays;
+		return { visibleDays, clock: clock + remainder, width: clock + remainder + days * day };
+	}
+
 	/** Width of the row labels in the horizontal layout; narrower on a phone. */
 	get labelWidth() {
 		const asked = this.#input().labelWidth ?? 160;
@@ -164,6 +178,7 @@ export class GridScale {
 			this.available = Math.max(0, innerHeight - top - Number(frame.dataset.reserve ?? 0));
 			this.header = frame.querySelector<HTMLElement>('[data-grid-head]')?.offsetHeight ?? 44;
 			this.width = frame.clientWidth;
+			this.#rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
 		};
 		measure();
 		const observer = new ResizeObserver(measure);

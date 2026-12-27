@@ -9494,6 +9494,10 @@
         "de-CH": "Update fehlgeschlagen.",
         "en-US": "Update failed."
       },
+      "ui.ws.update.continue": {
+        "de-CH": "Du kannst weiterarbeiten.",
+        "en-US": "You can keep working."
+      },
       "ui.ws.update.reload": {
         "de-CH": "Neu laden",
         "en-US": "Reload"

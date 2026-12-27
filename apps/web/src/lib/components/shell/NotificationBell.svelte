@@ -34,7 +34,7 @@
 				<Bell class="size-4" />
 				{#if model.unread > 0}
 					<span
-						class="bg-destructive absolute top-1 right-1 grid min-w-4 place-items-center rounded-full px-1 text-[10px] leading-4 font-semibold text-white"
+						class="bg-destructive absolute top-1 right-1 grid min-w-4 place-items-center rounded-full px-1 text-[10px] leading-4 font-semibold text-destructive-foreground"
 					>
 						{model.unread}
 					</span>

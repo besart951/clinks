@@ -107,7 +107,7 @@
 				</Button>
 			</div>
 			<SearchInput bind:value={model.search} label={workspace.t('ui.ws.team.search')} class="mb-3 w-full sm:w-72" />
-			<div bind:clientWidth={listWidth} class="mb-6 rounded-xl border">
+			<div bind:clientWidth={listWidth} class="mobile-panel mb-6 rounded-xl border">
 				<Table.Root class="table-fixed">
 					<Table.Header>
 						<Table.Row>

@@ -11,7 +11,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Check from '@lucide/svelte/icons/check';
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import DetailHeader from '#lib/components/kit/DetailHeader.svelte';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import CircleX from '@lucide/svelte/icons/circle-x';
 
@@ -59,15 +59,13 @@
 		{#snippet children({ campaign, audience, catalog })}
 			{@const statusIndex = campaignStatuses.indexOf(campaign.status)}
 			{@const okChecks = model.checks.filter((check) => check.level === 'ok').length}
-			<a
-				class="text-muted-foreground hover:text-foreground inline-flex h-7 items-center gap-1 pr-2 text-[13px]"
-				href={href('/mail/campaigns')}
+			<DetailHeader
+				header={{
+					title: model.value.name,
+					back: { label: workspace.t('ui.ws.campaign.title'), path: '/mail/campaigns' },
+				}}
 			>
-				<ChevronLeft class="size-4" />{workspace.t('ui.ws.campaign.title')}
-			</a>
-			<header class="mt-1 mb-3 flex flex-wrap items-start gap-2 wrap-anywhere">
-				<div class="grid min-w-56 flex-1 gap-1.5">
-					<h1 class="text-xl font-semibold tracking-tight sm:text-2xl">{model.value.name}</h1>
+				{#snippet details()}
 					<div class="text-muted-foreground flex flex-wrap items-center gap-2 text-[13px]">
 						<StatusBadge
 							tone={campaignTone[campaign.status]}
@@ -77,8 +75,8 @@
 						<span>·</span>
 						<span>{workspace.t('ui.ws.campaign.recipient_count', { count: audience.count })}</span>
 					</div>
-				</div>
-				<div class="flex flex-wrap gap-2">
+				{/snippet}
+				{#snippet actions()}
 					{#if model.editable && model.dirty}<Button
 							variant="outline"
 							disabled={model.busy}
@@ -100,10 +98,11 @@
 							{workspace.t('ui.ws.campaign.back_to_draft')}
 						</Button>
 					{/if}
-				</div>
-			</header>
-			<div class="mb-4 max-md:sr-only">
+				{/snippet}
+			</DetailHeader>
+			<div class="mb-4">
 				<Stepper
+					compact
 					steps={campaignStatuses.map((status, index) => ({
 						label: workspace.t(`ui.ws.campaign.status.${status}`),
 						state:

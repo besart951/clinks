@@ -18,9 +18,11 @@
 		--muted: #262626;
 		background: var(--background);
 	}
-	.contact-sheet :global(header) {
-		margin-block: 0.25rem 1rem;
-		gap: 0.75rem;
+	@media (width >= 48rem) {
+		.contact-sheet :global(header) {
+			margin-block: 0.25rem 1rem;
+			gap: 0.75rem;
+		}
 	}
 	.contact-sheet :global([data-section='contact.insurance'] > [data-section-heading] > .reveal) {
 		opacity: 1;
@@ -41,9 +43,9 @@
 	.contact-sheet :global([data-section='contact.master'] [data-attributes] > [data-inline-field]) {
 		min-width: 0;
 	}
-	@media (max-width: 26rem) {
+	@media (width < 48rem) {
 		.contact-sheet :global([data-section='contact.master'] [data-attributes]) {
-			column-gap: 0.25rem;
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 	/* Both fields share the attribute list. The space left beside the sidebar determines the layout. */

@@ -19,8 +19,8 @@
 			class="flex min-h-14 flex-col items-center justify-center rounded-xl border text-xs transition-colors {selected
 				? 'border-primary bg-primary text-primary-foreground'
 				: day === today()
-					? 'border-primary/50 text-primary'
-					: 'hover:bg-accent'} {isoWeekday(day) >= 6 && !selected ? 'text-muted-foreground' : ''}"
+					? 'border-primary/50 text-primary max-md:bg-card'
+					: 'hover:bg-accent max-md:bg-card'} {isoWeekday(day) >= 6 && !selected ? 'text-muted-foreground' : ''}"
 			aria-pressed={selected}
 			aria-current={day === today() ? 'date' : undefined}
 			aria-label={workspace.i18n.format(day, { weekday: 'long', day: 'numeric', month: 'long' })}

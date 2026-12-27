@@ -94,6 +94,9 @@ test('lets a phone retry a failed update before offering to reload', { tag: '@sh
 	const status = page.getByRole('status').filter({ hasText: 'Update fehlgeschlagen.' });
 	const retry = status.getByRole('button', { name: 'Erneut versuchen' });
 	await expect(retry).toBeVisible();
+	await expect(status.getByText('Du kannst weiterarbeiten.')).toBeVisible();
+	const header = (await page.locator('.workspace-header').boundingBox())!;
+	expect((await status.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height);
 	const reload = page.getByRole('button', { name: 'Neu laden', exact: true });
 	await expect(reload).toHaveCount(0);
 	await retry.press('Enter');

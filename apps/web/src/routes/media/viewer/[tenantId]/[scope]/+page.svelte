@@ -33,16 +33,19 @@
 
 <main
 	lang={form.lang.locale}
-	class={['mx-auto w-full min-w-0 px-3 py-5 wrap-anywhere sm:px-5 sm:py-8', form.viewer ? 'max-w-4xl' : 'max-w-lg']}
+	class={[
+		'mobile-page mx-auto w-full min-w-0 px-3 py-5 wrap-anywhere sm:px-5 sm:py-8',
+		form.viewer ? 'max-w-4xl' : 'max-w-lg',
+	]}
 >
 	<div
 		class={[
-			'grid min-w-0 grid-cols-1 gap-3 [&_button]:min-h-11 [&_button]:h-auto [&_button]:max-w-full [&_button]:whitespace-normal',
+			'mobile-panel max-md:p-4 grid min-w-0 grid-cols-1 gap-3 [&_button]:min-h-11 [&_button]:h-auto [&_button]:max-w-full [&_button]:whitespace-normal',
 			!form.viewer && 'rounded-(--detail-radius) border bg-card p-4 sm:p-5',
 		]}
 	>
 		<header class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-			<h1 class="flex min-w-0 items-start gap-2 text-xl font-semibold">
+			<h1 class="flex min-w-0 items-start gap-2 text-xl font-semibold max-md:flex-[1_1_9rem]">
 				<LibraryBig aria-hidden="true" class="mt-1 size-5 text-muted-foreground shrink-0" />
 				{t(form.scope === 'spitex' ? 'ui.ws.media_viewer.training' : 'ui.ws.media_viewer.exercises')}
 			</h1>

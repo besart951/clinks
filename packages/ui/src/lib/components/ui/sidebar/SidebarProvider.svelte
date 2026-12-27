@@ -8,7 +8,7 @@
 	setSidebarContext(sidebar);
 
 	$effect(() => {
-		const mq = window.matchMedia('(max-width: 767px)');
+		const mq = window.matchMedia('(width < 48rem)');
 		sidebar.mobile = mq.matches;
 		if (mq.matches) sidebar.open = false;
 		const handler = (e: MediaQueryListEvent) => {

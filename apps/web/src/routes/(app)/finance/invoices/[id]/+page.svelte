@@ -10,7 +10,7 @@
 	import Banknote from '@lucide/svelte/icons/banknote';
 	import BellRing from '@lucide/svelte/icons/bell-ring';
 	import Pencil from '@lucide/svelte/icons/pencil';
-	import Ellipsis from '@lucide/svelte/icons/ellipsis';
+	import DetailMenu from '#lib/components/kit/DetailMenu.svelte';
 	import * as Card from '@clinks/ui/components/ui/card';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
@@ -150,32 +150,22 @@
 							>
 								<Printer class="size-4" />{workspace.t('ui.ws.invoice.print')}
 							</Button>{/if}
-						<DropdownMenu.Root>
-							<DropdownMenu.Trigger>
-								{#snippet child({ props })}<Button
-										{...props}
-										variant="outline"
-										size="icon"
-										aria-label={workspace.t('ui.ws.more_actions')}
+					{/snippet}
+					{#snippet menu()}
+						<DetailMenu hasActions={canWrite} variant="outline">
+							{#if canWrite}
+								<DropdownMenu.Item onclick={duplicate}>{workspace.t('ui.ws.campaign.duplicate')}</DropdownMenu.Item>
+								{#if invoice.status !== 'draft' && invoice.status !== 'cancelled'}<DropdownMenu.Item
+										variant="destructive"
+										onclick={askCancel}
 									>
-										<Ellipsis class="size-4" />
-									</Button>{/snippet}
-							</DropdownMenu.Trigger>
-							<DropdownMenu.Content align="end">
-								{#if canWrite}
-									<DropdownMenu.Item onclick={duplicate}>{workspace.t('ui.ws.campaign.duplicate')}</DropdownMenu.Item>
-									{#if invoice.status !== 'draft' && invoice.status !== 'cancelled'}<DropdownMenu.Item
-											variant="destructive"
-											onclick={askCancel}
-										>
-											{workspace.t('ui.ws.invoice.cancel_action')}
-										</DropdownMenu.Item>{/if}
-									{#if invoice.status === 'draft'}<DropdownMenu.Item variant="destructive" onclick={remove}>
-											{workspace.t('ui.ws.delete')}
-										</DropdownMenu.Item>{/if}
-								{/if}
-							</DropdownMenu.Content>
-						</DropdownMenu.Root>
+										{workspace.t('ui.ws.invoice.cancel_action')}
+									</DropdownMenu.Item>{/if}
+								{#if invoice.status === 'draft'}<DropdownMenu.Item variant="destructive" onclick={remove}>
+										{workspace.t('ui.ws.delete')}
+									</DropdownMenu.Item>{/if}
+							{/if}
+						</DetailMenu>
 					{/snippet}
 				</DetailHeader>
 			</div>
@@ -299,7 +289,7 @@
 					<Card.Root>
 						<Card.Content>
 							<Tabs.Root value="comments">
-								<Tabs.List class="mb-3">
+								<Tabs.List class="mobile-segments max-md:flex-wrap max-md:w-full mb-3">
 									<Tabs.Trigger value="comments">{workspace.t('ui.ws.comments.title')}</Tabs.Trigger><Tabs.Trigger
 										value="files"
 									>

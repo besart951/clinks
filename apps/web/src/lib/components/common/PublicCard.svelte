@@ -18,13 +18,16 @@
 	<meta name="referrer" content="no-referrer" />
 </svelte:head>
 
-<main class="bg-background grid min-h-dvh grid-cols-1 place-items-center px-3 py-6 sm:px-5">
+<main class="mobile-page bg-background grid min-h-dvh grid-cols-1 place-items-center px-3 py-6 sm:px-5">
 	<div class="min-w-0 w-full space-y-3 {wide ? 'max-w-3xl' : 'max-w-md'}">
-		<Card.Root class="ring-border wrap-anywhere rounded-(--detail-radius)">
+		<Card.Root class="mobile-panel ring-border max-md:ring-0 wrap-anywhere rounded-(--detail-radius)">
 			<Card.Header class="border-b gap-2">
 				<Card.Title>
 					<h1 class="flex items-start gap-2 text-lg font-semibold leading-6">
-						<Icon class="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" /><span class="min-w-0">
+						<Icon
+							class="mt-0.5 size-5 shrink-0 text-muted-foreground max-md:text-primary max-md:size-6"
+							aria-hidden="true"
+						/><span class="min-w-0">
 							{title}
 						</span>
 					</h1>

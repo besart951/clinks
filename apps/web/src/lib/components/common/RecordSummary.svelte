@@ -19,12 +19,13 @@
 	let { label, items, compact = false }: { compact?: boolean; label: string; items: SummaryItem[] } = $props();
 	const box = $derived(
 		compact
-			? 'grid content-start gap-0.5 min-w-0 rounded-lg border px-2 py-1.5 text-start [overflow-wrap:anywhere]'
-			: 'grid min-w-0 gap-0.5 rounded-lg border px-3 py-2 text-start',
+			? 'grid content-start gap-0.5 min-w-0 rounded-lg border max-md:rounded-xl max-md:px-3 max-md:py-2.5 px-2 py-1.5 text-start [overflow-wrap:anywhere]'
+			: 'grid min-w-0 gap-0.5 rounded-lg border max-md:rounded-xl max-md:px-3 max-md:py-2.5 px-3 py-2 text-start',
 	);
 	const tones = {
-		default: '',
-		warning: 'border-[var(--warning)]/40 bg-[var(--warning)]/10',
+		default: 'max-md:bg-card',
+		warning:
+			'border-[var(--warning)]/40 bg-[var(--warning)]/10 max-md:bg-[color-mix(in_srgb,var(--warning)_9%,var(--card))]',
 	} as const satisfies Record<NonNullable<SummaryItem['tone']>, string>;
 </script>
 
@@ -39,7 +40,7 @@
 				{@const look = `${box} ${tones[item.tone ?? 'default']}`}
 				<li class="grid min-w-0 {compact ? 'last:odd:@max-2xl:col-span-2' : ''}">
 					{#snippet body()}
-						<span class="text-muted-foreground flex items-center justify-between gap-1 text-xs">
+						<span class="text-muted-foreground flex items-center justify-between gap-1 text-xs max-md:text-[13px]">
 							{item.label}{#if item.href}<ChevronRight class="size-4 shrink-0" aria-hidden="true" />{/if}
 						</span>
 						<span class="text-sm font-medium" class:text-balance={compact} class:truncate={!compact}>{item.value}</span>

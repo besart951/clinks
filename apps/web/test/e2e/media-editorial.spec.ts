@@ -155,7 +155,7 @@ test(
 		const cancel = dialog.getByRole('button', { name: 'Abbrechen' });
 		await expect(cancel).toBeFocused();
 		const height = await confirm.evaluate((button) => parseFloat(getComputedStyle(button).height));
-		expect(height).toBeGreaterThanOrEqual(40);
+		expect(height).toBeGreaterThanOrEqual(44);
 		expect(await cancel.evaluate((button) => parseFloat(getComputedStyle(button).height))).toBe(height);
 		await expect(confirm).toBeInViewport({ ratio: 1 });
 		await page.keyboard.press('Escape');

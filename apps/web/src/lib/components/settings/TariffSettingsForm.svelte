@@ -103,7 +103,7 @@
 
 {#snippet valueForm()}
 	<form class="bg-muted/40 grid gap-3 rounded-lg border p-3" onsubmit={submit} novalidate>
-		<!-- Two by two on a phone, one row once the card is wide enough: a date input does not shrink below its content. -->
+		<!-- Give the date its own row until all three fields fit. -->
 		<div class="@container">
 			<div class="grid grid-cols-2 items-end gap-2 @lg:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)]">
 				<FormField id="{uid}-canton" label={workspace.t('ui.ws.tariff_settings.canton')}>
@@ -117,7 +117,11 @@
 						aria-invalid={invalid ? true : undefined}
 					/>
 				</FormField>
-				<FormField id="{uid}-from" label={workspace.t('ui.ws.tariff_settings.valid_from')}>
+				<FormField
+					class="col-span-full @lg:col-span-1"
+					id="{uid}-from"
+					label={workspace.t('ui.ws.tariff_settings.valid_from')}
+				>
 					<Input id="{uid}-from" type="date" class="min-w-0" bind:value={draft.validFrom} />
 				</FormField>
 			</div>

@@ -33,6 +33,24 @@ Content inside a region that scrolls on its own, text that ends in an ellipsis, 
   focus. The period (Tag · Woche · Monat) is a second switch beside the views, not more tabs. Filters stay visible as
   chips; a workspace's industry is not a mode to switch, it comes from the workspace.
 
+## Phone layout
+
+Below 48rem the workspace and public pages share a canvas, card surfaces and side gutters.
+Use `mobile-page` for a guest page, `mobile-panel` for its sections and `mobile-segments` for a view switch.
+
+- Use `RecordBack` for a record's link to its list. The phone header also holds search and the record
+  menu. Check that the navigation drawer opens from the menu and that closing it returns focus.
+- Keep the name and record type beside the initials in `DetailHeader`. Place the primary action below
+  them. In a card, show one field per row, label above value, with the edit control on the right.
+- In Physio and Spitex, check the insurance section with a long insurer name at 320 px and 125% text.
+  The name can move below the title. Keep both readable and the toggle visible and operable.
+- Use `--mobile-nav-height` to position a sticky action bar. Check the bottom buttons with larger
+  type, translated labels and the keyboard open. The navigation can grow when labels wrap.
+  Change the bottom safe area without resizing the viewport. The controls must stay above the
+  navigation, and notifications must clear both bars.
+- Test all three states of the update notice. A failed download must leave the page usable. Retry
+  must keep the user's place and allow reloading once the update is ready.
+
 ## Manual review
 
 Open the changed flow from the same entry point a user takes. A profile page can fit on a phone while its open mail chooser extends off screen.

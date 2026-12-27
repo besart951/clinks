@@ -149,7 +149,7 @@
 		<div class="grid gap-3 @min-[56rem]:hidden">
 			{#each plan.rows as row (row.id)}
 				<button
-					class="grid gap-3 rounded-xl border p-4 text-start text-sm hover:bg-muted/30"
+					class="mobile-panel grid gap-3 rounded-xl border p-4 text-start text-sm hover:bg-muted/30"
 					onclick={() => plan.open(row.id)}
 				>
 					<span class="flex flex-wrap items-baseline justify-between gap-2">

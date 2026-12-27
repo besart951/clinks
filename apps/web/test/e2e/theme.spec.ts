@@ -20,6 +20,15 @@ test('keeps the compact dark palette separate from light mode', { tag: '@shell' 
 	await page.getByText('Hell', { exact: true }).first().click();
 	await expect(root).toHaveCSS('color-scheme', 'light');
 	await expect.poll(palette).toEqual(light);
+	const chrome = () =>
+		page
+			.locator('meta[name="theme-color"]')
+			.evaluateAll((tags) =>
+				tags.find((tag) => matchMedia(tag.getAttribute('media') ?? 'all').matches)?.getAttribute('content'),
+			);
+	expect(await chrome()).toBe('#18181b');
+	await page.setViewportSize({ width: 390, height: 844 });
+	expect(await chrome()).toBe('#f4f5fa');
 });
 
 test(
@@ -35,9 +44,11 @@ test(
 		await master.getByRole('button', { name: 'Deutsch', exact: true }).click();
 		const language = master.getByRole('combobox');
 		await expect(language).toBeFocused();
+		const phone = page.locator('meta[name="theme-color"][media]');
 		for (const colorScheme of ['light', 'dark', 'light'] as const) {
 			await page.emulateMedia({ colorScheme });
 			await expect(language).toHaveCSS('color-scheme', colorScheme);
+			await expect(phone).toHaveAttribute('content', colorScheme === 'dark' ? '#000' : '#f4f5fa');
 			await expect(language).toHaveValue('de');
 		}
 		await page.keyboard.press('Escape');

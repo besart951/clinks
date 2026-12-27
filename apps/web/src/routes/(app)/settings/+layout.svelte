@@ -61,9 +61,9 @@
 				{#snippet child({ props })}
 					<button
 						{...props}
-						class="bg-muted flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-sm font-medium lg:hidden"
+						class="mobile-panel bg-muted flex min-h-11 max-md:min-h-12 w-full items-center gap-2 rounded-lg px-3 text-sm font-medium lg:hidden"
 					>
-						<active.icon class="size-4 shrink-0" />
+						<active.icon class="size-4 shrink-0 max-md:size-5 max-md:text-primary" />
 						<span class="min-w-0 flex-1 text-start">
 							<span class="text-muted-foreground font-normal">{workspace.t('ui.ws.nav.settings')} ·</span>
 							{workspace.t(active.label)}

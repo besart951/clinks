@@ -44,7 +44,7 @@
 	/** Height of the horizontal layout's rows, for the label column's resize handle. */
 	let rowsHeight = $state(0);
 	// Fit a whole number of days beside the fixed clock, so the last visible appointment is readable.
-	const visibleDays = $derived(Math.max(1, Math.min(columns.length, Math.floor((scale.width - 56) / 112))));
+	const layout = $derived(scale.weekColumns(week ? columns.length : 1));
 	const nowInView = $derived(scale.nowShown && columns.some((column) => column.highlight || column.now));
 	const zoomButton =
 		'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring grid size-8 place-items-center rounded-md border pointer-coarse:size-11 outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40';
@@ -86,8 +86,8 @@
 		</button>
 	</div>{/if}
 
-{#if week && frame && visibleDays < columns.length}
-	<WeekScroll {frame} days={columns.length} {visibleDays} />
+{#if week && frame && layout.visibleDays < columns.length}
+	<WeekScroll {frame} days={columns.length} visibleDays={layout.visibleDays} />
 {/if}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (a scrolling region must be reachable by keyboard) -->
@@ -106,8 +106,10 @@
 	class:snap-x={week}
 	class:snap-mandatory={week}
 	class:overscroll-x-contain={week}
-	style:scroll-padding-left={week ? '3.5rem' : undefined}
-	class="rounded-xl border {scale.zoomed && !scale.horizontal ? 'overflow-auto overscroll-contain' : 'overflow-x-auto'}"
+	style:scroll-padding-left={week ? layout.clock + 'px' : undefined}
+	class="mobile-panel rounded-xl border {scale.zoomed && !scale.horizontal
+		? 'overflow-auto overscroll-contain'
+		: 'overflow-x-auto'}"
 	style:max-height={scale.zoomed && !scale.horizontal ? `${Math.max(320, scale.available)}px` : undefined}
 	style:touch-action="pan-x pan-y"
 >
@@ -168,11 +170,11 @@
 	{:else}
 		<div
 			class="grid min-w-0"
-			style:grid-template-columns="3.5rem repeat({columns.length}, minmax(7rem, 1fr))"
-			style:width={week ? `calc(3.5rem + (100% - 3.5rem) * ${columns.length / visibleDays})` : undefined}
+			style:grid-template-columns="{layout.clock}px repeat({columns.length}, minmax(7rem, 1fr))"
+			style:width={layout.width ? layout.width + 'px' : undefined}
 		>
 			<div class="bg-background sticky top-0 z-[12] flex items-stretch border-b {week ? 'left-0 border-r' : ''}">
-				{@render view.corner?.(56)}
+				{@render view.corner?.(layout.clock)}
 			</div>
 			{#each columns as column (column.key)}
 				<div

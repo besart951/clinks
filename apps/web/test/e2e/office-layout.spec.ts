@@ -925,7 +925,7 @@ for (const width of [1440, 390]) {
 	);
 }
 
-for (const width of [1440, 390]) {
+for (const width of [1440, 390, 320]) {
 	test(
 		`keeps «Rechnung stellen» in reach and the sheet a full-screen preview on a phone at ${width}px`,
 		{
@@ -941,8 +941,23 @@ for (const width of [1440, 390]) {
 			const issue = page.getByRole('button', { name: 'Rechnung stellen' });
 			await expect(issue).toHaveCount(1);
 			if (width < 768) {
+				// Increase the text size after opening the editor. The navigation and action bar can both grow.
+				if (width === 320) await page.evaluate(() => (document.documentElement.style.fontSize = '20px'));
+				const actions = page.locator('[data-invoice-actions]');
+				const nav = page.locator('[data-mobile-nav]');
+				await expect(nav).toBeVisible();
+				await expect
+					.poll(async () => {
+						const bar = (await actions.boundingBox())!;
+						return bar.y + bar.height - (await nav.boundingBox())!.y;
+					})
+					.toBeLessThanOrEqual(0.5);
 				// At the bottom of the screen, without scrolling.
 				const box = (await issue.boundingBox())!;
+				expect(box.x + box.width).toBeLessThanOrEqual(width);
+				expect(
+					await issue.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight),
+				).toBe(true);
 				expect(box.y + box.height).toBeLessThanOrEqual(844);
 				// Not hidden behind the bottom navigation.
 				const onTop = await issue.evaluate((button) => {
@@ -1712,7 +1727,7 @@ for (const width of [1440, 390]) {
 			// The trial is a note in the sidebar, no longer a band across every page.
 			await expect(page.getByText(/Deine Testphase endet/)).toHaveCount(0);
 			// On a phone the sidebar is the drawer behind «Mehr».
-			if (width < 768) await page.getByRole('button', { name: 'Mehr', exact: true }).click();
+			if (width < 768) await page.getByRole('button', { name: 'Seitenleiste ein- oder ausblenden' }).click();
 			const sidebar =
 				width < 768 ? page.getByRole('dialog', { name: 'Hauptnavigation' }) : page.getByRole('complementary');
 			await expect(sidebar.getByText('Testphase: 9 Tage')).toBeVisible();

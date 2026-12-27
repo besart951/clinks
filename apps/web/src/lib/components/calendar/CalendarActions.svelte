@@ -42,7 +42,7 @@
 		{@const label = workspace.t(page.newLabel)}
 		<Button
 			size={mode === 'compact' ? 'icon' : 'default'}
-			class={mode === 'compact' ? 'size-10' : undefined}
+			class={mode === 'compact' ? 'size-11' : undefined}
 			onclick={() => page.newItem()}
 			aria-keyshortcuts="N"
 			aria-label={label}

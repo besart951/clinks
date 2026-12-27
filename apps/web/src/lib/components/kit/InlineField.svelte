@@ -242,7 +242,7 @@
 				</p>{/if}
 		</div>
 		<span class="text-muted-foreground grid place-items-center">
-			{#if editor.saving}<LoaderCircle class="size-3.5 animate-spin" />{/if}
+			{#if editor.saving}<LoaderCircle class="size-3.5 motion-safe:animate-spin" />{/if}
 		</span>
 	{:else}
 		{#snippet value()}
@@ -263,7 +263,7 @@
 				<span class="text-muted-foreground">{field.display || workspace.t('ui.ws.inline.empty')}</span>
 			{/if}
 		{/snippet}
-		<div class="-ml-1.5 flex min-w-0 items-center gap-1.5 text-sm [overflow-wrap:anywhere]">
+		<div data-field-value class="-ml-1.5 flex min-w-0 items-center gap-1.5 text-sm [overflow-wrap:anywhere]">
 			{#if searchable}
 				<SearchPicker
 					id={partId}
@@ -289,7 +289,7 @@
 					{@render value()}
 					<!-- The value looks like text: the pen shows it can be changed, on hover or focus, and always on touch. -->
 					{#if kind !== 'select' && !field.copyValue}<Pencil
-							class="text-muted-foreground ms-auto size-3.5 shrink-0 opacity-0 transition-opacity group-focus-within/attr:opacity-100 group-hover/attr:opacity-100 pointer-coarse:opacity-100"
+							class="edit-mark text-muted-foreground ms-auto size-3.5 shrink-0 max-md:size-[1.125rem] max-md:opacity-100 opacity-0 transition-opacity group-focus-within/attr:opacity-100 group-hover/attr:opacity-100 pointer-coarse:opacity-100"
 							aria-hidden="true"
 						/>{/if}
 				</button>
@@ -352,3 +352,19 @@
 		{:else}<span></span>{/if}
 	{/if}
 </div>
+
+<style>
+	@media (width < 48rem) {
+		[data-inline-start] :global(.edit-mark) {
+			align-self: flex-start;
+		}
+		[data-inline-start] {
+			overflow-wrap: anywhere;
+		}
+		[data-inline-field] :is(input, select, textarea) {
+			font-size: 1rem;
+			min-block-size: 2.75rem;
+			min-inline-size: 0;
+		}
+	}
+</style>

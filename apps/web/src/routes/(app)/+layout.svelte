@@ -2,9 +2,9 @@
 	import { page } from '$app/state';
 	import { insideOverlay } from '#lib/features/shell/page-keys';
 	import { onMount, type Snippet } from 'svelte';
-	import Search from '@lucide/svelte/icons/search';
-	import { SidebarProvider, SidebarTrigger, SidebarInset } from '@clinks/ui/components/ui/sidebar';
-	import { Button } from '@clinks/ui/components/ui/button';
+	import MobileHeader from '#lib/components/shell/MobileHeader.svelte';
+	import { SidebarProvider, SidebarInset } from '@clinks/ui/components/ui/sidebar';
+	import { MobileHeading, setMobileHeading } from '#lib/features/shell/mobile-heading.svelte';
 	import AppSidebar from '#lib/components/shell/AppSidebar.svelte';
 	import Banners from '#lib/components/shell/Banners.svelte';
 	import CommandPalette from '#lib/components/shell/CommandPalette.svelte';
@@ -31,6 +31,7 @@
 	let paletteOpen = $state(false);
 	const quick = new QuickCreate();
 	setQuickCreate(quick);
+	setMobileHeading(new MobileHeading());
 	const writeMail = new WriteMail(workspace, quick);
 	setWriteMail(writeMail);
 	let shortcutsOpen = $state(false);
@@ -87,22 +88,9 @@
 			{#if session.hasModule('mail') && session.can('mail.read')}<MailAlertsWatcher />{/if}
 			<AppSidebar actions={{ search: () => (paletteOpen = true), shortcuts: () => (shortcutsOpen = true) }} />
 		{/key}
-		<SidebarInset class="flex min-h-dvh min-w-0 flex-col pb-16 md:pb-0">
+		<SidebarInset class="workspace-body flex min-h-dvh min-w-0 flex-col">
+			<MobileHeader search={() => (paletteOpen = true)} />
 			<Banners />
-			<header
-				class="workspace-header bg-background/90 sticky top-0 z-10 flex h-12 items-center gap-2 border-b px-3 backdrop-blur md:hidden"
-			>
-				<SidebarTrigger label={workspace.t('ui.ws.shell.toggle_sidebar')} />
-				<span class="flex-1 truncate text-sm font-semibold">{session.tenant?.name}</span>
-				<Button
-					variant="ghost"
-					size="icon-sm"
-					onclick={() => (paletteOpen = true)}
-					aria-label={workspace.t('ui.ws.shell.search')}
-				>
-					<Search class="size-4" />
-				</Button>
-			</header>
 			<main class="w-full min-w-0 flex-1 px-4 py-4 sm:px-6 sm:py-5">
 				{#key `${session.tenantId}:${JSON.stringify(page.params)}`}
 					{@render children()}

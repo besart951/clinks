@@ -21,7 +21,8 @@
 	import ClientChecklist from '#lib/components/spitex/ClientChecklist.svelte';
 	import { focusClientSection, sectionEntry } from '#lib/features/spitex/client-section';
 	import { navigate, routeQuery } from '#lib/navigation';
-	import RowActions from '#lib/components/common/RowActions.svelte';
+	import DetailMenu from '#lib/components/kit/DetailMenu.svelte';
+	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
 	import MapLink from '#lib/components/common/MapLink.svelte';
 	import { onMount } from 'svelte';
@@ -157,16 +158,13 @@
 							<Phone class="size-4" />
 						</Button>{/if}
 					{#if place}<MapLink {place} class="size-8" />{/if}
-					<RowActions
-						label={workspace.t('ui.ws.actions_for', { name: client.name })}
-						actions={[
-							{
-								label: workspace.t('ui.ws.physio.contact_card'),
-								icon: UserRound,
-								onselect: () => navigate(`/contacts/${client.id}`),
-							},
-						]}
-					/>
+				{/snippet}
+				{#snippet menu()}
+					<DetailMenu label={workspace.t('ui.ws.actions_for', { name: client.name })}>
+						<DropdownMenu.Item onclick={() => navigate(`/contacts/${client.id}`)}>
+							<UserRound class="size-4" />{workspace.t('ui.ws.physio.contact_card')}
+						</DropdownMenu.Item>
+					</DetailMenu>
 				{/snippet}
 			</DetailHeader>
 			<section
