@@ -50,12 +50,25 @@ jeweiligen Host installiert werden.
 
 ## Betrieb und Rücknahme
 
+Vor dem Update zuerst `backup-set.py` neben `backup.sh`, `check.sh` und `drill.sh` unter `/srv/clinks`
+installieren, dann die drei Skripte zusammen aktualisieren. Die Dateien werden auf dem Host gepflegt.
+Die bereits laufende Version der Anwendung ersetzt sie nicht. Vor und nach dem Wechsel als root
+aus `/srv/clinks` eine Sicherung und eine isolierte Rückspielprobe ausführen.
+
 Nach dem ersten Release die clinks-maintenance-Units installieren. Die Timer für backup, drill und
 check sichern täglich, prüfen sonntags eine Wiederherstellung in einem isolierten kurzlebigen Container
 und prüfen alle 15 Minuten die Dienste. Der Zustand steht im systemd-Journal. Lokale rootgeschützte
 Sicherungen unter /srv/clinks/backups enthalten die Anwendungsdaten, Rollen und Schlüssel. PowerSync
 kann seine Metadaten aus der Anwendungsdatenbank neu aufbauen. Eine unabhängige externe Kopie und
 die Sicherung der extern gespeicherten Objekte sind damit nicht abgedeckt.
+
+Erst nach der Prüfung der erforderlichen Dateien und des Prüfsummenverzeichnisses erhält eine Sicherung
+ihren endgültigen Namen. Der Betriebscheck prüft den neuesten veröffentlichten Satz und meldet fehlende,
+leere oder mindestens 25 Stunden alte Dumps. Die vollständige Prüfsummenprüfung erfolgt vor dem Restore.
+Wenn die Migrationstabelle beim Sichern bereits existiert, muss die Liste der wiederhergestellten Migrationen
+mit der gesicherten Liste übereinstimmen. Bei alten Sätzen ohne Liste prüft die Probe die Rollen und
+die positive Anzahl an Migrationen und meldet die eingeschränkte Prüfung. Eine leere Datenbank vor der
+Erstinstallation eignet sich nicht für diese Abnahme.
 
 Unter /srv/clinks zeigt current auf die aktive Konfiguration, previous auf deren Vorgänger.
 Bei einer fehlgeschlagenen Anwendungsprüfung wird automatisch zurückgeschaltet.
