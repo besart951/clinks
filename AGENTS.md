@@ -335,6 +335,7 @@ Details, gates and sub-items: [docs/plan.md](docs/plan.md). Product scope: [docs
 - [ ] **6 · Production, billing, pilot** — deployment, backups, restore drills, monitoring probes and Stripe integration implemented. Internal security review done ([docs/security-review.md](docs/security-review.md)). Provider setup ([docs/ops/livegang.md](docs/ops/livegang.md)), commercial configuration, alert delivery, external penetration test and real pilot remain open.
   - [x] Vor dem Livegang die sechs Stripe-Sitzpreise, den Modus und die Produktzuordnung prüfen. [#822](https://github.com/besart951/clinks/issues/822)
   - [ ] Betreiberfreigaben und Pilot im [Meilenstein Livegang](https://github.com/besart951/clinks/milestone/26) nachweisen. [#821](https://github.com/besart951/clinks/issues/821)
+  - [x] Checkout pro Mandant und aktueller Sitzanzahl wiederverwenden, gleichzeitige Aufrufe und verspätete Zahlungsereignisse abgleichen. [#823](https://github.com/besart951/clinks/issues/823)
   - [x] Operational role checks, repeatable backup snapshots and release probes, and PowerSync publication aligned with the streams ([#127](https://github.com/besart951/clinks/issues/127)).
 - [x] **7 · Native clients** — Tauri desktop shell and Flutter contact directory. Native signing, iOS validation and distribution remain release steps.
 
