@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'backend.dart';
-import 'scan.dart';
 import 'domain/phone_pairing.dart';
+import 'mobile_widgets.dart';
+import 'scan.dart';
 
 class DevicePage extends StatefulWidget {
   final MobileBackend backend;
@@ -132,22 +133,28 @@ class _DeviceState extends State<DevicePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(t('security'))),
-    body: ListView(
-      padding: const EdgeInsets.all(18),
+    appBar: AppBar(
+      toolbarHeight: MediaQuery.textScalerOf(context).scale(20) * 2.4 + 12,
+      title: Text(t('security'), maxLines: 2, softWrap: true),
+    ),
+    body: MobileList(
       children: [
         if (error != null) Text(error!),
         if (busy) const LinearProgressIndicator(),
-        if (pending case final pair?) ...[
-          if (pair.codes.isNotEmpty) ...[
-            Text(t('recover')),
-            SelectableText(pair.codes.join('\n')),
-          ],
-          FilledButton(
-            onPressed: busy ? null : () => confirmPair(pair),
-            child: Text(t(pair.codes.isEmpty ? 'finish_pair' : 'activate')),
+        if (pending case final pair?)
+          MobilePanel(
+            spacing: 12,
+            children: [
+              if (pair.codes.isNotEmpty) ...[
+                Text(t('recover')),
+                SelectableText(pair.codes.join('\n')),
+              ],
+              FilledButton(
+                onPressed: busy ? null : () => confirmPair(pair),
+                child: Text(t(pair.codes.isEmpty ? 'finish_pair' : 'activate')),
+              ),
+            ],
           ),
-        ],
         for (final r in requests)
           _Request(
             key: ValueKey(r['nonce']),
@@ -157,69 +164,84 @@ class _DeviceState extends State<DevicePage> {
             answer: (answer) =>
                 run(() => service.answer(r['nonce'], answer, t('login'))),
           ),
-        if (pending == null && !devices.any((d) => d['current'] == true))
-          FilledButton.icon(
-            onPressed: busy ? null : pair,
-            icon: const Icon(Icons.qr_code_scanner),
-            label: Text(t('pair')),
-          ),
-        if (widget.backend.push.available) ...[
-          Text(t('push_hint')),
-          SwitchListTile(
-            title: Text(t('push_login')),
-            value: widget.backend.push.login,
-            onChanged: busy
-                ? null
-                : (v) => run(
-                    () => widget.backend.push.change(
-                      v,
-                      widget.backend.push.activity,
-                    ),
+        MobilePanel(
+          spacing: 12,
+          children: [
+            if (pending == null && !devices.any((d) => d['current'] == true))
+              FilledButton.icon(
+                onPressed: busy ? null : pair,
+                icon: const Icon(Icons.qr_code_scanner),
+                label: Text(t('pair')),
+              ),
+            if (widget.backend.push.available) ...[
+              Text(t('push_hint')),
+              SwitchListTile(
+                title: Text(t('push_login')),
+                value: widget.backend.push.login,
+                onChanged: busy
+                    ? null
+                    : (v) => run(
+                        () => widget.backend.push.change(
+                          v,
+                          widget.backend.push.activity,
+                        ),
+                      ),
+              ),
+              SwitchListTile(
+                title: Text(t('push_activity')),
+                value: widget.backend.push.activity,
+                onChanged: busy
+                    ? null
+                    : (v) => run(
+                        () => widget.backend.push.change(
+                          widget.backend.push.login,
+                          v,
+                        ),
+                      ),
+              ),
+            ] else
+              Text(t('push_missing')),
+            for (final d in devices)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.smartphone),
+                title: Text(d['label']),
+                subtitle: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    onPressed: () => revoke(d['label'], () async {
+                      await widget.backend.revokePhone(d['id']);
+                      if (d['current'] == true) {
+                        await widget.backend.validateAccess();
+                      }
+                    }),
+                    child: Text(t('block')),
                   ),
-          ),
-          SwitchListTile(
-            title: Text(t('push_activity')),
-            value: widget.backend.push.activity,
-            onChanged: busy
-                ? null
-                : (v) => run(
-                    () => widget.backend.push.change(
-                      widget.backend.push.login,
-                      v,
-                    ),
-                  ),
-          ),
-        ] else
-          Text(t('push_missing')),
-        for (final d in devices)
-          ListTile(
-            leading: const Icon(Icons.smartphone),
-            title: Text(d['label']),
-            trailing: TextButton(
-              onPressed: () => revoke(d['label'], () async {
-                await widget.backend.revokePhone(d['id']);
-                if (d['current'] == true) await widget.backend.validateAccess();
-              }),
-              child: Text(t('block')),
-            ),
-          ),
-        const Divider(),
-        Text(t('sessions')),
-        for (final s in sessions)
-          ListTile(
-            title: Text(s['device']),
-            subtitle: Text(s['ip'] ?? ''),
-            trailing: s['current'] == true
-                ? const Icon(Icons.check_circle_outline)
-                : IconButton(
-                    tooltip: t('block'),
-                    icon: const Icon(Icons.logout),
-                    onPressed: () => revoke(
-                      s['device'],
-                      () => widget.backend.endSession(s['id']),
-                    ),
-                  ),
-          ),
+                ),
+              ),
+          ],
+        ),
+        MobilePanel(
+          children: [
+            Text(t('sessions'), style: Theme.of(context).textTheme.titleMedium),
+            for (final s in sessions)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(s['device']),
+                subtitle: s['ip'] == null ? null : Text(s['ip']),
+                trailing: s['current'] == true
+                    ? const Icon(Icons.check_circle_outline)
+                    : IconButton(
+                        tooltip: t('block'),
+                        icon: const Icon(Icons.logout),
+                        onPressed: () => revoke(
+                          s['device'],
+                          () => widget.backend.endSession(s['id']),
+                        ),
+                      ),
+              ),
+          ],
+        ),
       ],
     ),
   );

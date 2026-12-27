@@ -57,181 +57,210 @@ extension _Care on _HomeState {
       Scaffold(
         appBar: AppBar(
           title: Text(
-            id == null ? (appointment?['title'] ?? t('details')) : vm.name(id),
+            appointment == null
+                ? t('contacts')
+                : t(
+                    appointment['kind'] == 'spitex' ? 'visits' : 'appointments',
+                  ),
           ),
         ),
-        body: SafeArea(
-          child: StatefulBuilder(
-            builder: (ctx, update) => ListenableBuilder(
-              listenable: vm,
-              builder: (ctx, _) {
-                final visit = appointment == null
-                    ? null
-                    : vm
-                          .rows('appointments')
-                          .where((r) => r['id'] == appointment['id'])
-                          .firstOrNull;
-                if ((id != null && vm.person(id) == null) ||
-                    (appointment != null && visit == null)) {
-                  return Center(child: Text(t('access')));
-                }
-                return ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    if (id != null)
-                      panel([
-                        title(vm.name(id)),
-                        if (vm.address(id).isNotEmpty) Text(vm.address(id)),
-                        if (vm.phone(id).isNotEmpty)
-                          item(
-                            Icons.phone,
-                            vm.phone(id),
-                            () => launchUrl(
-                              Uri(scheme: 'tel', path: vm.phone(id)),
+        body: StatefulBuilder(
+          builder: (ctx, update) => ListenableBuilder(
+            listenable: vm,
+            builder: (ctx, _) {
+              final visit = appointment == null
+                  ? null
+                  : vm
+                        .rows('appointments')
+                        .where((r) => r['id'] == appointment['id'])
+                        .firstOrNull;
+              if ((id != null && vm.person(id) == null) ||
+                  (appointment != null && visit == null)) {
+                return Center(child: Text(t('access')));
+              }
+              final phone = id == null ? '' : vm.phone(id);
+              void call() => launchUrl(Uri(scheme: 'tel', path: phone));
+              return MobileList(
+                children: [
+                  if (id != null)
+                    panel([
+                      Row(
+                        children: [
+                          ContactAvatar(vm.name(id), size: 56),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              vm.name(id),
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -.35,
+                              ),
                             ),
                           ),
-                        if (visit != null && clinical == 'spitex')
-                          item(
-                            Icons.forum_outlined,
-                            t('handoff'),
-                            () => showChat(visit: visit),
-                          ),
-                        if (allowsDictation(clinical))
-                          item(Icons.mic_none, t('voice'), () async {
-                            await voice(
-                              party: id,
-                              clinical: clinical,
-                              visit: visit,
-                            );
-                            if (ctx.mounted) update(() {});
-                          }),
-                      ]),
-                    if (tabs.length > 1)
-                      chips(tabs, active, (s) => update(() => selectTab(s))),
-                    if (active == 'details' && visit != null)
-                      panel([
-                        title(visit['title']),
-                        Text(
-                          '${clock(stamp(visit["starts_at"]))} – ${clock(stamp(visit["ends_at"]))}',
-                        ),
-                        Text(visit['notes'] ?? ''),
-                        if (visit['kind'] == 'spitex' &&
-                            visit['assignee_id'] == null &&
-                            visit['status'] != 'done' &&
-                            vm.can('calendar.write') &&
-                            vm.can('spitex.write') &&
-                            vm.can('spitex.read'))
-                          OutlinedButton.icon(
-                            onPressed: () async {
-                              if (await run(() => repo.claim(visit)) &&
-                                  mounted) {
-                                notify(t('claimed'));
-                              }
-                            },
-                            icon: const Icon(Icons.person_add_alt),
-                            label: Text(t('claim')),
-                          ),
-                        if (clinical == 'spitex' && id != null) ...[
-                          title(t('service')),
-                          records(
-                            'visit_services',
-                            recordsFor('visit_services'),
-                          ),
-                          OutlinedButton(
-                            onPressed: () async {
-                              await service(id, visit);
-                              if (ctx.mounted) update(() {});
-                            },
-                            child: Text(t('record')),
-                          ),
                         ],
-                        if (vm.can('calendar.write') &&
-                            (clinical == null || vm.can('$clinical.write')) &&
-                            visit['status'] != 'done')
-                          FilledButton(
-                            onPressed: () =>
-                                run(() => repo.care.complete(visit['id'])),
-                            child: Text(t('complete')),
-                          ),
-                      ]),
-                    if (active == 'vitals' && id != null) ...[
-                      if (vm.can('spitex.read') || visit != null)
-                        FilledButton.icon(
-                          onPressed: () => vitals(id, visit),
-                          icon: const Icon(Icons.add),
-                          label: Text(t('record')),
+                      ),
+                      if (vm.address(id).isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(vm.address(id)),
                         ),
-                      StreamBuilder(
-                        stream: measurements ??= repo.care.vitals(id),
-                        builder: (ctx, snap) {
-                          if (snap.hasError) {
-                            return Text(t('ui.ws.state.error_title'));
-                          }
-                          if (!snap.hasData) {
-                            return const CircularProgressIndicator();
-                          }
-                          final values = snap.data!['vital_signs']!;
-                          final limits =
-                              snap.data!['vital_limits']!.firstOrNull;
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (values.isEmpty)
-                                Text(t('empty'))
-                              else ...[
-                                panel([
-                                  title(t('seven')),
-                                  for (final v
-                                      in values
-                                          .where(
-                                            (r) =>
-                                                r['systolic'] != null &&
-                                                stamp(r['measured_at']).isAfter(
-                                                  DateTime.now().subtract(
-                                                    const Duration(days: 7),
-                                                  ),
-                                                ),
-                                          )
-                                          .take(14))
-                                    Row(
-                                      children: [
-                                        Text(dayLabel(stamp(v['measured_at']))),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: LinearProgressIndicator(
-                                            value:
-                                                ((v['systolic'] as int) / 250)
-                                                    .clamp(0, 1),
-                                          ),
-                                        ),
-                                        Text('  ${v["systolic"]}'),
-                                      ],
-                                    ),
-                                ]),
-                                for (final v in values)
-                                  panel([
-                                    title(
-                                      '${dayLabel(stamp(v["measured_at"]))} ${clock(stamp(v["measured_at"]))}',
-                                    ),
-                                    ...readings(v, limits),
-                                  ]),
-                              ],
-                            ],
+                      if (visit == null && phone.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: call,
+                          icon: const Icon(Icons.phone_outlined),
+                          label: Text(
+                            phone,
+                            semanticsLabel: '${t('phone')} $phone',
+                          ),
+                        ),
+                      ],
+                      if (visit != null || allowsDictation(clinical)) ...[
+                        const SizedBox(height: 12),
+                        const Divider(height: 1),
+                      ],
+                      if (visit != null && phone.isNotEmpty)
+                        item(Icons.phone, phone, call),
+                      if (visit != null && clinical == 'spitex')
+                        item(
+                          Icons.forum_outlined,
+                          t('handoff'),
+                          () => showChat(visit: visit),
+                        ),
+                      if (allowsDictation(clinical))
+                        item(Icons.mic_none, t('voice'), () async {
+                          await voice(
+                            party: id,
+                            clinical: clinical,
+                            visit: visit,
                           );
-                        },
-                      ),
-                    ],
-                    if (active == 'medicine' && id != null)
-                      records('medications', recordsFor('medications')),
-                    if (active == 'reports' && id != null)
-                      records(
-                        '${clinical}_notes',
-                        recordsFor('${clinical}_notes'),
-                      ),
+                          if (ctx.mounted) update(() {});
+                        }),
+                    ]),
+                  if (tabs.length > 1) ...[
+                    chips(tabs, active, (s) => update(() => selectTab(s))),
+                    const SizedBox(height: 10),
                   ],
-                );
-              },
-            ),
+                  if (active == 'details' && visit != null)
+                    panel([
+                      title(visit['title']),
+                      Text(
+                        '${clock(stamp(visit["starts_at"]))} – ${clock(stamp(visit["ends_at"]))}',
+                      ),
+                      Text(visit['notes'] ?? ''),
+                      if (visit['kind'] == 'spitex' &&
+                          visit['assignee_id'] == null &&
+                          visit['status'] != 'done' &&
+                          vm.can('calendar.write') &&
+                          vm.can('spitex.write') &&
+                          vm.can('spitex.read'))
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            if (await run(() => repo.claim(visit)) && mounted) {
+                              notify(t('claimed'));
+                            }
+                          },
+                          icon: const Icon(Icons.person_add_alt),
+                          label: Text(t('claim')),
+                        ),
+                      if (clinical == 'spitex' && id != null) ...[
+                        title(t('service')),
+                        records('visit_services', recordsFor('visit_services')),
+                        OutlinedButton(
+                          onPressed: () async {
+                            await service(id, visit);
+                            if (ctx.mounted) update(() {});
+                          },
+                          child: Text(t('record')),
+                        ),
+                      ],
+                      if (vm.can('calendar.write') &&
+                          (clinical == null || vm.can('$clinical.write')) &&
+                          visit['status'] != 'done')
+                        FilledButton(
+                          onPressed: () =>
+                              run(() => repo.care.complete(visit['id'])),
+                          child: Text(t('complete')),
+                        ),
+                    ]),
+                  if (active == 'vitals' && id != null) ...[
+                    if (vm.can('spitex.read') || visit != null) ...[
+                      FilledButton.icon(
+                        onPressed: () => vitals(id, visit),
+                        icon: const Icon(Icons.add),
+                        label: Text(t('record')),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    StreamBuilder(
+                      stream: measurements ??= repo.care.vitals(id),
+                      builder: (ctx, snap) {
+                        if (snap.hasError) {
+                          return Text(t('ui.ws.state.error_title'));
+                        }
+                        if (!snap.hasData) {
+                          return const CircularProgressIndicator();
+                        }
+                        final values = snap.data!['vital_signs']!;
+                        final limits = snap.data!['vital_limits']!.firstOrNull;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (values.isEmpty)
+                              Text(t('empty'))
+                            else ...[
+                              panel([
+                                title(t('seven')),
+                                for (final v
+                                    in values
+                                        .where(
+                                          (r) =>
+                                              r['systolic'] != null &&
+                                              stamp(r['measured_at']).isAfter(
+                                                DateTime.now().subtract(
+                                                  const Duration(days: 7),
+                                                ),
+                                              ),
+                                        )
+                                        .take(14))
+                                  Row(
+                                    children: [
+                                      Text(dayLabel(stamp(v['measured_at']))),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: LinearProgressIndicator(
+                                          value: ((v['systolic'] as int) / 250)
+                                              .clamp(0, 1),
+                                        ),
+                                      ),
+                                      Text('  ${v["systolic"]}'),
+                                    ],
+                                  ),
+                              ]),
+                              for (final v in values)
+                                panel([
+                                  title(
+                                    '${dayLabel(stamp(v["measured_at"]))} ${clock(stamp(v["measured_at"]))}',
+                                  ),
+                                  ...readings(v, limits),
+                                ]),
+                            ],
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                  if (active == 'medicine' && id != null)
+                    records('medications', recordsFor('medications')),
+                  if (active == 'reports' && id != null)
+                    records(
+                      '${clinical}_notes',
+                      recordsFor('${clinical}_notes'),
+                    ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -239,6 +268,8 @@ extension _Care on _HomeState {
   }
 
   Widget records(String table, Stream<Rows> data) => StreamBuilder(
+    // A new tab must not render the previous table's snapshot while waiting.
+    key: ValueKey(table),
     stream: data,
     builder: (ctx, snap) {
       if (snap.hasError) return Text(t('ui.ws.state.error_title'));
@@ -250,7 +281,10 @@ extension _Care on _HomeState {
                 (r['stopped_on'] == null ||
                     r['stopped_on'].compareTo(dayKey(DateTime.now())) > 0)),
       );
-      if (items.isEmpty) return Text(t('empty'));
+      if (items.isEmpty) {
+        final empty = Text(t('empty'));
+        return table == 'visit_services' ? empty : panel([empty]);
+      }
       return Column(
         children: [
           for (final r in items)
@@ -310,9 +344,10 @@ extension _Care on _HomeState {
           range?['min'] != null && v < range['min'] ||
           range?['max'] != null && v > range['max'];
       results.add(
-        Text(
-          '${warn ? "⚠ " : ""}${t(label)}  ${factor == 1 ? v : v / factor}',
-          style: TextStyle(color: warn ? Colors.deepOrange : null),
+        MobileValueRow(
+          t(label),
+          (factor == 1 ? v : v / factor).toString(),
+          warning: warn,
         ),
       );
     }
@@ -387,6 +422,8 @@ extension _Care on _HomeState {
     await sheet<void>(
       (ctx) => StatefulBuilder(
         builder: (ctx, update) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
           children: [
             title(t('service')),
             if (choices.isNotEmpty)

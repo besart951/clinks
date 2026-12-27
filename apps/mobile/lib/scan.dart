@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'capture.dart';
 import 'common.dart';
+import 'mobile_widgets.dart';
 
 class CameraPage extends StatefulWidget {
   final String title;
@@ -124,8 +125,7 @@ class _ScanState extends State<ScanPage> {
     final can = widget.can;
     return Scaffold(
       appBar: AppBar(title: Text(t(kind ?? 'scanner'))),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+      body: MobileList(
         children: [
           if (busy) const LinearProgressIndicator(),
           if (error != null)
@@ -149,52 +149,62 @@ class _ScanState extends State<ScanPage> {
                   onTap: busy ? null : () => read(k),
                 ),
               )
-          else ...[
-            Text(t('review'), style: Theme.of(context).textTheme.titleLarge),
-            if (card != null)
-              SelectableText([card!.name, card!.phone, card!.email].join('\n')),
-            if (pdf != null) ...[
-              Text('PDF · ${pdf!.length ~/ 1000} KB'),
-              TextFormField(
-                initialValue: name,
-                decoration: InputDecoration(labelText: t('title')),
-                onChanged: (s) => name = s,
-              ),
-            ],
-            if (bill != null)
-              SelectableText(
-                [
-                  bill!.supplier,
-                  bill!.iban,
-                  bill!.reference,
-                  bill!.message,
-                  '${bill!.currency} ${bill!.amount}',
-                ].join('\n'),
-              ),
-            if (kind == 'receipt')
-              TextFormField(
-                decoration: InputDecoration(labelText: t('vendor')),
-                onChanged: (s) => vendor = s,
-              ),
-            if (kind == 'receipt' || bill != null) ...[
-              if (bill?.currency != 'EUR')
-                TextFormField(
-                  initialValue: amount,
-                  readOnly: bill?.amount.isNotEmpty == true,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: InputDecoration(labelText: t('amount')),
-                  onChanged: (s) => amount = s,
+          else
+            MobilePanel(
+              spacing: 12,
+              children: [
+                Text(
+                  t('review'),
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-              Text(t('no_payment')),
-            ],
-            if (bill == null || bill!.currency == 'CHF' && can('finance.write'))
-              FilledButton(
-                onPressed: busy ? null : save,
-                child: Text(t('save')),
-              ),
-          ],
+                if (card != null)
+                  SelectableText(
+                    [card!.name, card!.phone, card!.email].join('\n'),
+                  ),
+                if (pdf != null) ...[
+                  Text('PDF · ${pdf!.length ~/ 1000} KB'),
+                  MobileTitleField(
+                    initialValue: name,
+                    label: t('title'),
+                    onChanged: (s) => name = s,
+                  ),
+                ],
+                if (bill != null)
+                  SelectableText(
+                    [
+                      bill!.supplier,
+                      bill!.iban,
+                      bill!.reference,
+                      bill!.message,
+                      '${bill!.currency} ${bill!.amount}',
+                    ].join('\n'),
+                  ),
+                if (kind == 'receipt')
+                  MobileTitleField(
+                    label: t('vendor'),
+                    onChanged: (s) => vendor = s,
+                  ),
+                if (kind == 'receipt' || bill != null) ...[
+                  if (bill?.currency != 'EUR')
+                    TextFormField(
+                      initialValue: amount,
+                      readOnly: bill?.amount.isNotEmpty == true,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: InputDecoration(labelText: t('amount')),
+                      onChanged: (s) => amount = s,
+                    ),
+                  Text(t('no_payment')),
+                ],
+                if (bill == null ||
+                    bill!.currency == 'CHF' && can('finance.write'))
+                  FilledButton(
+                    onPressed: busy ? null : save,
+                    child: Text(t('save')),
+                  ),
+              ],
+            ),
         ],
       ),
     );

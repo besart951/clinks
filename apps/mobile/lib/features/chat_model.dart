@@ -7,10 +7,13 @@ import '../data/chat_repository.dart';
 class ChatModel extends ChangeNotifier {
   final ChatRepository repo;
   Conversation _channel;
+  String? get recipient => _channel.recipient;
   ChatModel(this.repo, String? visit)
     : _channel = (visit: visit, recipient: null);
   List<TeamMessage> rows = const [];
   bool busy = false, failed = false, _disposed = false;
+  bool _refreshing = false;
+  int _revision = 0;
   String? before;
   ({String id, String text, Conversation channel})? _pending;
 
@@ -29,6 +32,26 @@ class ChatModel extends ChangeNotifier {
     await load();
   }
 
+  // Background reads keep the composer active. A foreground action can
+  // supersede this snapshot even if it ends on the same channel and page.
+  Future<void> refresh() async {
+    if (_disposed || _refreshing || busy) return;
+    _refreshing = true;
+    final revision = _revision;
+    List<TeamMessage>? updated;
+    try {
+      updated = await repo.messages(_channel, before);
+    } catch (_) {
+      // Keep the last successful history while showing the offline hint.
+    } finally {
+      _refreshing = false;
+    }
+    if (_disposed || revision != _revision) return;
+    failed = updated == null;
+    if (updated != null) rows = updated;
+    notifyListeners();
+  }
+
   Future<bool> load({
     String? read,
     String? text,
@@ -36,6 +59,7 @@ class ChatModel extends ChangeNotifier {
     bool newest = false,
   }) async {
     if (busy || _disposed) return false;
+    _revision++;
     busy = true;
     notifyListeners();
     bool sent = false;

@@ -317,15 +317,19 @@ void main() {
       ]) {
         if (icon == Icons.task_alt) {
           await tester.scrollUntilVisible(
-            find.byIcon(icon),
+            find.byIcon(icon).hitTestable(),
             110,
             scrollable: find.byType(Scrollable).first,
           );
+          await tester.pumpAndSettle();
         }
         expect(find.byIcon(icon), findsWidgets, reason: icon.toString());
-        await tester.tap(find.byIcon(icon).last);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 450));
+        await tester.tap(find.byIcon(icon).hitTestable().last);
+        await tester.pumpAndSettle();
+        if (icon == Icons.task_alt) {
+          expect(find.text('Neue Aufgabe'), findsOneWidget);
+          expect(find.text('Übergabe vorbereiten'), findsOneWidget);
+        }
         expect(tester.takeException(), isNull);
       }
       for (final text in ['Öffnen', 'Vitalwerte', 'Erfassen']) {
@@ -360,7 +364,12 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 450));
       }
-      expect(find.text('Systolisch'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is TextField && w.decoration?.labelText == 'Systolisch',
+        ),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.runAsync(client.close);
