@@ -24,9 +24,9 @@
 </script>
 
 {#snippet row()}
-	<div class="flex min-h-11 items-center justify-between gap-3 pe-3 text-sm">
-		<span class="flex min-w-0 items-center gap-1">
-			<label for={id} class="min-w-0">{label}</label>
+	<div class="touch-target flex min-h-11 items-center justify-between gap-3 pe-3 text-sm">
+		<span class="flex min-w-0 items-center gap-1 max-md:[&>.toggletip]:size-11">
+			<label for={id} class="min-w-0 max-md:hyphens-auto max-md:wrap-anywhere">{label}</label>
 			{#if help}<Toggletip label={workspace.t('ui.ws.help.about', { topic: label })}>{help}</Toggletip>{/if}
 		</span>
 		<Switch {id} bind:checked {...rest} />

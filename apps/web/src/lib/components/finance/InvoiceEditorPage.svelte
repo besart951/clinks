@@ -300,7 +300,7 @@
 				<div
 					{@attach actionBar}
 					data-invoice-actions
-					class="bg-card sticky max-md:-mx-(--mobile-gutter) max-md:px-(--mobile-gutter) max-[22rem]:gap-1 max-[22rem]:[&_button]:px-2 bottom-(--mobile-nav-height) z-10 flex items-center gap-2 border-t px-4 py-3 md:hidden"
+					class="bg-card @container/actions sticky max-md:-mx-(--mobile-gutter) max-md:px-(--mobile-gutter) max-[22rem]:gap-1 max-[22rem]:[&_button]:px-2 bottom-(--mobile-nav-height) z-10 flex items-center gap-2 border-t px-4 py-3 md:hidden"
 				>
 					<!-- Icon only: three labelled buttons do not fit a 320 px phone. -->
 					<Button
@@ -320,7 +320,7 @@
 						disabled={model.busy || !model.partyId}
 						onclick={() => save(true)}
 					>
-						<Send class="size-4" aria-hidden="true" />{workspace.t('ui.ws.invoice.issue')}
+						<Send class="size-4 @max-[16rem]/actions:hidden" aria-hidden="true" />{workspace.t('ui.ws.invoice.issue')}
 					</Button>
 				</div>
 			</div>

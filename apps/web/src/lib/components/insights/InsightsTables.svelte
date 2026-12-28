@@ -49,7 +49,7 @@
 
 {#snippet invoice(row: Overdue)}
 	<a
-		class="inline-flex min-h-7 items-center font-medium tabular-nums underline-offset-4 hover:underline focus-visible:underline"
+		class="touch-target inline-flex min-h-7 items-center font-medium tabular-nums underline-offset-4 hover:underline focus-visible:underline"
 		href={href(`/finance/invoices/${row.invoice.id}`)}
 	>
 		{row.invoice.number}

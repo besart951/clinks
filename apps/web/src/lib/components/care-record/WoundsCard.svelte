@@ -107,7 +107,7 @@
 						</Button>
 					{/if}
 					{#if model.canWrite}
-						<Button variant="ghost" size="sm" onclick={() => model.healWound(view.wound)}>
+						<Button variant="ghost" size="sm" class="touch-target" onclick={() => model.healWound(view.wound)}>
 							{workspace.t('ui.ws.record.wound_healed')}
 						</Button>
 					{/if}

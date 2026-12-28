@@ -49,7 +49,7 @@
 						{#if write && row.state === 'ready'}
 							<Checkbox
 								{id}
-								class="mt-1 shrink-0 pointer-coarse:size-5"
+								class="touch-check mt-1 max-md:mt-3 shrink-0 pointer-coarse:size-5"
 								checked={selected.has(row.visit.id)}
 								onCheckedChange={(on) => toggle(row.visit.id, on === true)}
 							/>
@@ -63,7 +63,10 @@
 									</span>
 								</label>
 							{:else}
-								<a class="text-primary block py-1 font-medium hover:underline" href={href(appointmentPath(row.visit))}>
+								<a
+									class="touch-target text-primary block py-1 max-md:content-center font-medium hover:underline"
+									href={href(appointmentPath(row.visit))}
+								>
 									{workspace.i18n.date(row.day)} · {row.visit.title}
 								</a>
 								<p class="text-muted-foreground text-xs">
@@ -79,7 +82,10 @@
 					</div>
 					<div class="grid justify-items-end gap-1 tabular-nums">
 						{#if row.invoice}
-							<a class="text-primary py-2 hover:underline" href={href('/finance/invoices/' + row.invoice.id)}>
+							<a
+								class="touch-target text-primary py-2 max-md:inline-flex max-md:items-center hover:underline"
+								href={href('/finance/invoices/' + row.invoice.id)}
+							>
 								{workspace.t(`ui.ws.invoice.status.${row.invoice.status}`)}
 								{row.invoice.number}
 							</a>
@@ -99,7 +105,7 @@
 <AsyncView {resource}>
 	{#snippet children(data)}
 		<div class="mx-auto grid w-full max-w-4xl gap-5 pb-6">
-			<header class="flex items-center gap-2">
+			<header class="flex items-center gap-2 max-md:[&>.toggletip]:size-11">
 				<h1 class="min-w-0 text-xl font-semibold wrap-anywhere">
 					{data.name || workspace.t('ui.ws.spitex.report.col.client')} · {workspace.t('ui.ws.visit_billing.review')}
 				</h1>

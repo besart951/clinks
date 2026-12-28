@@ -17,7 +17,7 @@
 
 <details class="group space-y-2 border-t pt-2 text-sm">
 	<summary
-		class="focus-visible:ring-ring flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-md font-medium focus-visible:ring-2"
+		class="touch-target focus-visible:ring-ring flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-md font-medium focus-visible:ring-2"
 	>
 		<KeyRound class="size-4" />{workspace.t('ui.ws.auth.demo_title')}
 		<ChevronDown class="text-muted-foreground ms-auto size-4 group-open:rotate-180" aria-hidden="true" />

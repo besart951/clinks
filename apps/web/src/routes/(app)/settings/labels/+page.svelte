@@ -84,8 +84,8 @@
 		{/snippet}
 		<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
 			<SearchInput bind:value={search} label={workspace.t('ui.ws.labels.search')} class="w-full sm:w-72" />
-			<div class="ms-auto flex items-center gap-3 pe-1">
-				<Label for="labels-archived">{workspace.t('ui.ws.labels.show_archived')}</Label>
+			<div class="touch-target ms-auto flex items-center gap-3 pe-1 max-md:pe-3">
+				<Label class="max-md:min-h-11" for="labels-archived">{workspace.t('ui.ws.labels.show_archived')}</Label>
 				<Switch id="labels-archived" bind:checked={model.showArchived} />
 			</div>
 		</div>

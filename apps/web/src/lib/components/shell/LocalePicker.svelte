@@ -26,7 +26,11 @@
 				{id}
 				variant={look === 'full' || look === 'code' ? 'outline' : 'ghost'}
 				size={look === 'flag' ? 'icon-sm' : look === 'code' ? 'xs' : 'sm'}
-				class={look === 'full' ? 'w-full justify-start' : look === 'code' ? 'bg-card shrink-0 font-normal' : ''}
+				class={look === 'full'
+					? 'touch-target w-full justify-start'
+					: look === 'code'
+						? 'touch-padding bg-card shrink-0 font-normal'
+						: 'touch-target'}
 				aria-label={`${workspace.t('ui.languages')}: ${workspace.t(current.name)}`}
 				title={look === 'flag' ? workspace.t(current.name) : undefined}
 			>

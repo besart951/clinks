@@ -62,10 +62,10 @@
 		<dd class="tabular-nums">{appointment.arrivalWindow.from}–{appointment.arrivalWindow.to}</dd>
 	{/if}
 	{#if appointment.location}
-		<dt class="text-muted-foreground">{workspace.t('ui.ws.calendar.location')}</dt>
-		<dd class="flex items-start gap-1">
-			<span class="min-w-0 pt-0.5">{appointment.location}</span>
-			<MapLink place={appointment.location} class="-my-0.5" />
+		<dt class="text-muted-foreground max-md:self-center">{workspace.t('ui.ws.calendar.location')}</dt>
+		<dd class="flex items-center gap-1 md:items-start">
+			<span class="min-w-0 md:pt-0.5">{appointment.location}</span>
+			<MapLink place={appointment.location} class="md:-my-0.5" />
 		</dd>
 	{/if}
 	{#if appointment.notes}

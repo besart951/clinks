@@ -65,15 +65,22 @@
 		<Button
 			variant="ghost"
 			size="icon"
+			class="touch-target"
 			aria-label={workspace.t('ui.ws.care.month_prev')}
 			onclick={() => model.shift(-1)}
 		>
 			<ChevronLeft class="size-4" />
 		</Button>
-		<h2 class="min-w-36 text-center text-base font-semibold capitalize" aria-live="polite">{monthLabel}</h2>
+		<h2
+			class="min-w-36 max-md:min-w-0 max-md:wrap-anywhere text-center text-base font-semibold capitalize"
+			aria-live="polite"
+		>
+			{monthLabel}
+		</h2>
 		<Button
 			variant="ghost"
 			size="icon"
+			class="touch-target"
 			aria-label={workspace.t('ui.ws.care.month_next')}
 			onclick={() => model.shift(1)}
 		>

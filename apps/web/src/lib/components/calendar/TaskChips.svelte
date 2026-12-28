@@ -21,7 +21,7 @@
 			<li class="min-w-0">
 				<button
 					type="button"
-					class="bg-muted/60 hover:bg-accent focus-visible:ring-ring/50 flex min-h-6 w-full min-w-0 items-center gap-1 rounded-md border border-dashed px-1.5 outline-none focus-visible:ring-[3px] {late
+					class="bg-muted/60 hover:bg-accent focus-visible:ring-ring/50 flex min-h-6 max-md:min-h-11 w-full min-w-0 items-center gap-1 rounded-md border border-dashed px-1.5 outline-none focus-visible:ring-[3px] {late
 						? 'border-destructive/60'
 						: ''}"
 					onclick={() => onopen(task)}

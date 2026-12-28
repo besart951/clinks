@@ -41,13 +41,17 @@
 	{@const active = model.sort.key === key}
 	<button
 		type="button"
-		class="hover:text-foreground items-center gap-1 rounded px-1 py-0.5 {active ? 'text-foreground' : ''} {display}"
+		class="hover:text-foreground items-center gap-1 rounded px-1 py-0.5 max-md:min-h-11 max-md:min-w-11 @max-[24rem]:shrink-0 {active
+			? 'text-foreground'
+			: ''} {display}"
 		aria-pressed={active}
 		aria-label={workspace.t('ui.ws.documents.sort_by', { column: workspace.t(label) })}
 		onclick={() => model.setSort(key)}
 	>
 		{workspace.t(label)}
-		{#if active}{#if model.sort.dir === 'asc'}<ArrowUp class="size-3" />{:else}<ArrowDown class="size-3" />{/if}{/if}
+		{#if active}{#if model.sort.dir === 'asc'}<ArrowUp class="size-3 shrink-0" />{:else}<ArrowDown
+					class="size-3 shrink-0"
+				/>{/if}{/if}
 	</button>
 {/snippet}
 {#if model.files.length === 0}
@@ -63,13 +67,13 @@
 		<div class="@container {model.view === 'table' ? 'rounded-xl border' : ''}">
 			<div
 				class="text-muted-foreground text-xs font-medium {model.view === 'table'
-					? `grid ${columns} gap-3 border-b py-1.5 ps-9 pe-3`
+					? `grid ${columns} gap-3 border-b py-1.5 ps-9 pe-3 @max-[24rem]:flex @max-[24rem]:flex-wrap @max-[24rem]:justify-between @max-[24rem]:gap-1 @max-[24rem]:px-1.5`
 					: 'mb-2 flex flex-wrap items-center gap-1'}"
 				role="group"
 				aria-label={workspace.t('ui.ws.documents.sorting')}
 			>
 				{#if model.view === 'table'}
-					<span class="flex min-w-0 items-center gap-2">
+					<span class="flex min-w-0 items-center gap-2 @max-[24rem]:contents">
 						{@render sorter('name', 'ui.ws.contacts.name')}
 						<!-- Without its own column the date sits under the name, and its sorter beside the name's. -->
 						{@render sorter('createdAt', 'ui.ws.documents.uploaded_at', 'inline-flex @3xl:hidden')}

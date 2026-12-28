@@ -80,6 +80,7 @@
 			overflow-wrap: anywhere;
 			border-radius: 0.625rem;
 		}
+		.page-actions > :global([data-slot='button']),
 		.page-actions > :global([data-size^='icon']) {
 			min-width: 2.75rem;
 		}

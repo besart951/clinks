@@ -50,7 +50,7 @@
 		{#each people.people as person (person.id)}
 			<button
 				type="button"
-				class="aria-pressed:border-foreground aria-pressed:bg-muted flex items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-xs"
+				class="touch-target max-md:max-w-full max-md:wrap-anywhere aria-pressed:border-foreground aria-pressed:bg-muted flex items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-xs"
 				aria-pressed={form.value.assigneeIds.includes(person.id)}
 				onclick={() => form.toggleAssignee(person.id)}
 			>
@@ -70,10 +70,12 @@
 			{#if form.value.labels.length > 0}
 				<div class="flex flex-wrap gap-1">
 					{#each form.value.labels as label (label)}
-						<span class="bg-muted inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs">
+						<span
+							class="bg-muted inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs max-md:max-w-full max-md:wrap-anywhere max-md:pr-0 max-md:py-0 max-md:pl-3 max-md:text-sm"
+						>
 							{label}<button
 								type="button"
-								class="hover:bg-background rounded-full p-0.5"
+								class="touch-target hover:bg-background inline-grid place-items-center shrink-0 rounded-full p-0.5"
 								onclick={() => (form.value.labels = form.value.labels.filter((candidate) => candidate !== label))}
 								aria-label={workspace.t('ui.ws.contacts.remove_tag', { tag: label })}
 							>

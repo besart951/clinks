@@ -38,6 +38,9 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();
+
+	// Keep the 44px hit area centred inside the selection column, separate from opening the contact.
+	const selectionTarget = 'touch-check max-md:ms-1';
 	const model = new ContactsModel(workspace);
 	const canWrite = $derived(workspace.session.can('contacts.write'));
 	let sheet: ContactFormSheet;
@@ -212,8 +215,9 @@
 				<Table.Header>
 					<Table.Row>
 						{#if canWrite}
-							<Table.Head class="w-10">
+							<Table.Head class="w-10 max-md:w-11 max-md:h-11">
 								<Checkbox
+									class={selectionTarget}
 									checked={model.visible.length > 0 &&
 										model.visible.every((contact) => model.selected.includes(contact.id))}
 									onCheckedChange={() => model.toggleAll()}
@@ -251,6 +255,7 @@
 							{#if canWrite}
 								<Table.Cell onclick={(event: MouseEvent) => event.stopPropagation()}>
 									<Checkbox
+										class={selectionTarget}
 										checked={model.selected.includes(contact.id)}
 										onCheckedChange={() => model.toggle(contact.id)}
 										aria-label={workspace.t('ui.ws.select', { name: contact.name })}
@@ -262,11 +267,11 @@
 									href={href(`/contacts/${contact.id}`)}
 									aria-label={contact.name}
 									aria-describedby={detail ? 'contact-detail-' + contact.id : undefined}
-									class="flex items-center gap-2.5 font-medium max-md:gap-3 max-md:text-base max-md:[&_.pav]:size-11 max-md:[&_.pav]:rounded-2xl max-md:[&_.pav]:text-sm"
+									class="flex items-center gap-2.5 font-medium max-md:gap-3 max-md:text-base max-md:[&_.pav]:size-11 max-[22rem]:gap-2 max-[22rem]:[&_.pav]:size-9 max-md:[&_.pav]:rounded-2xl max-md:[&_.pav]:text-sm"
 									onclick={(event) => event.stopPropagation()}
 								>
 									{#if contact.party.kind === 'organization'}<span
-											class="bg-muted text-muted-foreground grid size-7 shrink-0 place-items-center rounded-md max-md:size-11 max-md:rounded-2xl"
+											class="bg-muted text-muted-foreground grid size-7 shrink-0 place-items-center rounded-md max-md:size-11 max-[22rem]:size-9 max-md:rounded-2xl"
 										>
 											<Building2 class="size-3.5" />
 										</span>{:else}<Initials name={contact.name} />{/if}

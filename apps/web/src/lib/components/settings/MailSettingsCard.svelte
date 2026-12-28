@@ -21,7 +21,7 @@
 	size="sm"
 	class="scroll-mt-16 rounded-[var(--detail-radius)] border pt-0 ring-0 md:scroll-mt-4"
 >
-	<header class="flex min-h-11 flex-wrap items-center gap-2 border-b px-3 py-1.5">
+	<header class="flex min-h-11 flex-wrap items-center gap-2 border-b px-3 py-1.5 max-md:[&>.toggletip]:size-11">
 		<h2
 			class="flex min-w-0 items-center gap-2 text-[length:var(--detail-title)] font-semibold [overflow-wrap:anywhere]"
 		>

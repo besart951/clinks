@@ -110,8 +110,34 @@
 		[data-attributes] :global([data-field-value] > :first-child) {
 			padding-inline-start: 0;
 		}
-		[data-attributes] :global([data-inline-start]) {
+		[data-attributes] :global([data-field-value] > button),
+		[data-attributes] :global([data-inline-field] > :is(button, a)) {
 			min-height: 2.75rem;
+			min-width: 2.75rem;
+		}
+		/* Keep copy and edit with the label, giving the value and any contact link the second row. */
+		@container (width < 20rem) {
+			[data-attributes] > :global([data-inline-field][data-copyable]) {
+				grid-template-columns: minmax(0, 1fr) auto auto auto;
+				padding-block-start: 0.375rem;
+			}
+			[data-attributes] :global([data-copyable] > :first-child) {
+				grid-column: 1;
+				hyphens: auto;
+			}
+			[data-attributes] :global([data-copyable] > [data-field-value]) {
+				display: contents;
+			}
+			[data-attributes] :global([data-copyable] > [data-field-value] > :first-child) {
+				grid-area: 2 / 1 / auto / -1;
+			}
+			[data-attributes] :global([data-copyable] > [data-field-value]:has(+ :is(button, a)) > :first-child) {
+				grid-column-end: 3;
+			}
+			[data-attributes] :global([data-copyable] > :is(button, a)) {
+				grid-area: 2 / 3 / auto / -1;
+				justify-self: end;
+			}
 		}
 	}
 </style>

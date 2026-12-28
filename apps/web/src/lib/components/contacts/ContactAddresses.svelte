@@ -115,7 +115,7 @@
 		{@render form(menuId)}
 	{:else}
 		{@const spec = addressField(toAddress(address), text)}
-		<div class="flex items-center gap-1">
+		<div class="address-row flex items-center gap-1">
 			<div class="@container min-w-0 flex-1">
 				<InlineField
 					field={{
@@ -163,3 +163,40 @@
 		</Button>
 	{/if}
 {/if}
+
+<style>
+	/* Use the full line for the postal address. Copy, edit, map and menu share the next row. */
+	@media (width < 48rem) {
+		.address-row {
+			flex-wrap: wrap;
+			gap: 0;
+			justify-content: flex-end;
+			padding-block-start: 0.625rem;
+		}
+		.address-row > div:has(:global([data-field-value])),
+		.address-row :global([data-inline-field]:not([data-editing])),
+		.address-row :global([data-field-value]) {
+			display: contents;
+		}
+		.address-row :global([data-inline-field]:not([data-editing]) > :first-child),
+		.address-row :global([data-field-value] > :first-child) {
+			flex: 1 0 100%;
+			padding: 0;
+			font-size: 0.875rem;
+			line-height: 1.4;
+		}
+		.address-row :global([data-field-value] > :first-child) {
+			min-height: 2.75rem;
+			font-size: 1rem;
+		}
+		.address-row :global([data-field-value] > :not(:first-child)) {
+			width: 2.75rem;
+			height: 2.75rem;
+			opacity: 1;
+		}
+		.address-row :global(svg) {
+			width: 1.125rem;
+			height: 1.125rem;
+		}
+	}
+</style>

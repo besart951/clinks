@@ -65,7 +65,7 @@
 					<!-- Shown on hover and keyboard focus; always on touch screens, which cannot hover. -->
 					<button
 						type="button"
-						class="hover:text-foreground hover:bg-accent grid size-6 place-items-center @[5rem]/weekday:absolute @[5rem]/weekday:end-1 @[5rem]/weekday:top-1/2 @[5rem]/weekday:-translate-y-1/2 rounded-md opacity-0 transition-opacity group-hover/head:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+						class="hover:text-foreground hover:bg-accent grid size-6 place-items-center hide-weekday @[5rem]/weekday:absolute @[5rem]/weekday:end-1 @[5rem]/weekday:top-1/2 @[5rem]/weekday:-translate-y-1/2 rounded-md opacity-0 transition-opacity group-hover/head:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
 						aria-label={workspace.t('ui.ws.calendar.hide_day', { day: header.name })}
 						title={workspace.t('ui.ws.calendar.hide_day', { day: header.name })}
 						onclick={() => handlers.hideWeekday?.(header.weekday)}
@@ -80,20 +80,27 @@
 		{#each days as day (day)}
 			{@const items = handlers.appointmentsOn(day)}
 			<div
-				class="@container min-h-16 border-r border-b px-0.5 py-1 md:min-h-24 md:px-1.5 text-xs {day.slice(0, 7) !==
+				class="@container min-h-14 border-r border-b px-0.5 py-1 md:min-h-24 md:px-1.5 text-xs {day.slice(0, 7) !==
 				anchor.slice(0, 7)
 					? 'bg-muted/40 text-muted-foreground'
 					: ''} {isoWeekday(day) >= 6 ? 'bg-muted/20' : ''}"
 			>
-				<div class="mb-1 flex items-center justify-between gap-1">
+				<div class="day-heading mb-1 flex items-center justify-between gap-1">
 					<button
-						class="mx-auto @[6rem]:mx-0 grid size-7 aria-current:ring-2 aria-current:ring-primary aria-current:ring-offset-1 aria-current:ring-offset-card place-items-center rounded-full hover:bg-muted {day ===
+						type="button"
+						class="mx-auto @[6rem]:mx-0 day-number grid size-7 aria-current:ring-2 aria-current:ring-primary aria-current:ring-offset-1 aria-current:ring-offset-card place-items-center rounded-full hover:bg-muted {day ===
 						today()
 							? 'bg-primary text-primary-foreground hover:bg-primary'
 							: ''}"
 						onclick={() => handlers.day(day)}
 						aria-current={day === anchor ? 'true' : undefined}
-						aria-label={workspace.i18n.date(day)}
+						aria-label={items.length
+							? workspace.i18n.date(day) +
+								' · ' +
+								(items.length === 1
+									? workspace.t('ui.ws.calendar.appointment_count_one')
+									: workspace.t('ui.ws.calendar.appointment_count', { count: items.length }))
+							: workspace.i18n.date(day)}
 					>
 						{Number(day.slice(8))}
 					</button>
@@ -108,22 +115,16 @@
 							{more}
 						</button>
 					{/if}
+					{#if items.length}
+						<span
+							aria-hidden="true"
+							class="flex min-h-5 w-full max-w-12 items-center justify-center gap-1 rounded-md bg-accent text-foreground font-medium tabular-nums @[6rem]:hidden"
+						>
+							<span class="size-1.5 shrink-0 rounded-full bg-primary"></span>{items.length}
+						</span>
+					{/if}
 				</div>
-				{#if handlers.allDay}<div class="mb-1">{@render handlers.allDay(day)}</div>{/if}
-				{#if items.length}
-					<button
-						type="button"
-						class="mx-auto flex h-7 w-full max-w-12 items-center justify-center gap-1 rounded-md bg-accent text-foreground font-medium tabular-nums @[6rem]:hidden"
-						aria-label={workspace.i18n.date(day) +
-							' · ' +
-							(items.length === 1
-								? workspace.t('ui.ws.calendar.appointment_count_one')
-								: workspace.t('ui.ws.calendar.appointment_count', { count: items.length }))}
-						onclick={() => handlers.day(day)}
-					>
-						<span aria-hidden="true" class="size-1.5 rounded-full bg-primary"></span>{items.length}
-					</button>
-				{/if}
+				{#if handlers.allDay}<div class="mb-1 empty:mb-0">{@render handlers.allDay(day)}</div>{/if}
 				<ul class="hidden space-y-0.5 @[6rem]:block">
 					{#each items.slice(0, 3) as appointment (appointment.id)}
 						<li>
@@ -158,3 +159,38 @@
 		{/each}
 	</div>
 </div>
+
+<style>
+	@media (width < 48rem) {
+		/* The entire weekday heading is available until the eye moves beside the weekday. */
+		.hide-weekday::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+		}
+		@container weekday (width >= 5rem) {
+			.hide-weekday::after {
+				inset-block: -0.625rem;
+				inset-inline: -1rem -0.25rem;
+			}
+		}
+	}
+
+	/* The date and appointment count open the same day. Leave the tasks below them independently operable. */
+	@container (width < 6rem) {
+		.day-heading {
+			position: relative;
+			flex-direction: column;
+			justify-content: flex-start;
+			min-height: 3.5rem;
+			margin: -0.25rem -0.125rem;
+			padding: 0.5rem 0.125rem 0.25rem;
+		}
+
+		.day-number::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+		}
+	}
+</style>

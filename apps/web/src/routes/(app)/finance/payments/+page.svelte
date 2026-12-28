@@ -54,7 +54,7 @@
 					{#if canWrite}
 						<Card.Root size="sm" class="min-w-0 rounded-[var(--detail-radius)] border ring-0">
 							<Card.Header>
-								<Card.Title class="flex items-center gap-1">
+								<Card.Title class="flex items-center gap-1 max-md:[&>.toggletip]:size-11">
 									<h2 class="flex items-center gap-2 text-sm font-semibold">
 										<Upload class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.payments.import')}
 									</h2>

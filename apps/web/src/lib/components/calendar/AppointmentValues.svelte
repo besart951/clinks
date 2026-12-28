@@ -23,9 +23,9 @@
 </script>
 
 {#snippet place()}
-	<span class="flex items-start gap-1">
-		<span class="min-w-0 pt-0.5">{appointment.location}</span>
-		<MapLink place={appointment.location} class="-my-0.5" />
+	<span class="flex items-center gap-1 md:items-start">
+		<span class="min-w-0 md:pt-0.5">{appointment.location}</span>
+		<MapLink place={appointment.location} class="md:-my-0.5" />
 	</span>
 {/snippet}
 

@@ -50,7 +50,7 @@
 				class="rounded-md border px-3 py-1 {links.length === 3
 					? 'max-[24rem]:px-1.5 max-[24rem]:text-xs'
 					: ''} {compactGrid
-					? 'flex items-center justify-center text-center [overflow-wrap:anywhere] pointer-coarse:min-h-10 max-@md:px-1'
+					? 'flex items-center justify-center text-center [overflow-wrap:anywhere] pointer-coarse:min-h-10 @max-md:px-1'
 					: ''} {active
 					? 'bg-background border-border font-medium shadow-sm'
 					: 'text-muted-foreground hover:text-foreground border-transparent'}"

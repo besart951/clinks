@@ -91,7 +91,7 @@
 	<button
 		{...props}
 		type="button"
-		class="hover:bg-field group/target inline-flex min-w-0 items-center gap-1 rounded-md px-1 py-0.5 text-start tabular-nums"
+		class="hover:bg-field group/target inline-flex min-w-0 items-center gap-1 rounded-md px-1 py-0.5 text-start tabular-nums max-md:min-h-11"
 		aria-label={workspace.t('ui.ws.target.edit', { name: target.name, value: shown })}
 	>
 		<span class="truncate">{shown}</span>

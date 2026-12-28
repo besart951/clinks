@@ -24,7 +24,7 @@
 </script>
 
 {#snippet row(id: string, title: string, hint: string | null, checked: boolean, set: (on: boolean) => void)}
-	<div class="flex min-w-0 flex-1 basis-64 items-center gap-3 py-3">
+	<div class="touch-target flex min-w-0 flex-1 basis-64 items-center gap-3 py-3 max-md:pe-3">
 		<label for={id} class="min-w-0 flex-1 text-sm">
 			<span class="block font-medium">{title}</span>
 			{#if hint}<span class="text-muted-foreground block text-xs">{hint}</span>{/if}

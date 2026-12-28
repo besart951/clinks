@@ -63,7 +63,7 @@
 		return items;
 	});
 	const chip =
-		'bg-card text-muted-foreground hover:text-foreground aria-pressed:text-foreground flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors pointer-coarse:min-h-9';
+		'touch-target bg-card text-muted-foreground hover:text-foreground aria-pressed:text-foreground flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors pointer-coarse:min-h-9';
 	/** The colour a chip carries; the same as the kind's dot elsewhere (lists, start page). */
 	const typeColors = {
 		appointments: 'var(--primary)',

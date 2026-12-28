@@ -35,8 +35,21 @@ for (const area of ['physio', 'spitex'] as const) {
 				['Versichertennummer', 'TEST-1234'],
 			];
 			const expected: string[] = [];
-			for (const width of [1440, 390]) {
+			for (const width of [1440, 390, 320]) {
 				await page.setViewportSize({ width, height: 844 });
+				if (width === 320) {
+					await page.locator('html').evaluate((root) => root.style.setProperty('font-size', '20px'));
+					const email = page.getByRole('button', { name: /test@\s*example\.ch/i }).first();
+					await expect(email).toBeVisible();
+					const lines = await email.evaluate((button) => {
+						const range = document.createRange();
+						range.selectNodeContents(button);
+						return new Set(
+							[...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.y)),
+						).size;
+					});
+					expect(lines).toBeLessThanOrEqual(2);
+				}
 				for (const [label, value] of fields) {
 					const copy = page.getByRole('button', { name: '«' + label + '» kopieren', exact: true });
 					const url = page.url();

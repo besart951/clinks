@@ -49,7 +49,7 @@
 			role="tab"
 			aria-selected={value === tab.value}
 			tabindex={tab.value === focusable ? 0 : -1}
-			class="-mb-px inline-flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-2 text-sm transition-colors {value ===
+			class="-mb-px inline-flex h-10 max-md:h-11 max-md:mb-0 shrink-0 items-center gap-1.5 border-b-2 px-2 text-sm transition-colors {value ===
 			tab.value
 				? 'border-foreground text-foreground font-medium'
 				: 'text-muted-foreground hover:text-foreground border-transparent'}"

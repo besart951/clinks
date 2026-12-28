@@ -101,7 +101,7 @@
 				<p class="text-muted-foreground text-sm">
 					{workspace.t('ui.ws.team.seats', { used: active, total: seats })}
 				</p>
-				<Button variant="outline" size="sm" onclick={() => pending.focus()}>
+				<Button variant="outline" size="sm" class="touch-target" onclick={() => pending.focus()}>
 					<MailOpen class="size-4" />{workspace.t('ui.ws.team.pending')}
 					<span class="bg-muted rounded px-1.5 tabular-nums">{invitations.length}</span>
 				</Button>
@@ -122,7 +122,9 @@
 							{#if accessColumn}<Table.Head scope="col" class="w-40">
 									{workspace.t('ui.ws.team.last_sign_in')}
 								</Table.Head>{/if}
-							<Table.Head scope="col" class="w-11"><span class="sr-only">{workspace.t('ui.action')}</span></Table.Head>
+							<Table.Head scope="col" class="w-11 max-md:w-12">
+								<span class="sr-only">{workspace.t('ui.action')}</span>
+							</Table.Head>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
@@ -131,7 +133,7 @@
 							{@const roleAccess = model.roleAccess(member)}
 							{#snippet memberRole()}
 								{#if roleAccess.mode === 'edit'}<Choice
-										class="w-40 max-w-full"
+										class="touch-target w-40 max-w-full"
 										size="sm"
 										value={member.role.id}
 										label={workspace.t('ui.role')}
@@ -168,7 +170,7 @@
 							{/snippet}
 							<Table.Row class={member.membership.status === 'inactive' ? 'opacity-60' : ''}>
 								<Table.Cell class="whitespace-normal wrap-anywhere">
-									<div class="flex min-w-0 items-center gap-2">
+									<div class="flex min-w-0 items-center gap-2 max-md:items-start max-md:[&>:first-child]:mt-2">
 										<PersonAvatar
 											person={{
 												name: `${member.user.firstName} ${member.user.lastName}`,
@@ -178,14 +180,21 @@
 											size="sm"
 										/>
 										<div class="min-w-0">
-											<p class="font-medium">
-												<a class="hover:underline" href={href(`/team/${member.user.id}`)}>
-													{member.user.firstName}
-													{member.user.lastName}
-												</a>{#if isMe}
-													<span class="text-muted-foreground ms-1 text-xs">({workspace.t('ui.ws.team.you')})</span>{/if}
-											</p>
-											<p class="text-muted-foreground text-xs wrap-anywhere">{member.user.email}</p>
+											<div class="max-md:relative max-md:grid max-md:min-h-11 max-md:content-center">
+												<p class="font-medium">
+													<a
+														class="hover:underline max-md:after:absolute max-md:after:inset-0"
+														href={href(`/team/${member.user.id}`)}
+													>
+														{member.user.firstName}
+														{member.user.lastName}
+													</a>{#if isMe}
+														<span class="text-muted-foreground ms-1 text-xs">
+															({workspace.t('ui.ws.team.you')})
+														</span>{/if}
+												</p>
+												<p class="text-muted-foreground text-xs wrap-anywhere">{member.user.email}</p>
+											</div>
 											{#if member.membership.status !== 'active'}<StatusBadge
 													tone="warning"
 													label={workspace.t(`ui.ws.team.status_${member.membership.status}`)}
@@ -205,13 +214,14 @@
 								{#if accessColumn}<Table.Cell class="text-sm whitespace-normal wrap-anywhere">
 										{#if member.access}<MemberAccess access={member.access} />{/if}
 									</Table.Cell>{/if}
-								<Table.Cell>
+								<Table.Cell class="max-md:ps-0 max-md:pe-1 max-md:align-top">
 									<DropdownMenu.Root>
 										<DropdownMenu.Trigger>
 											{#snippet child({ props })}<Button
 													{...props}
 													variant="ghost"
 													size="icon-xs"
+													class="touch-target"
 													aria-label={workspace.t('ui.ws.more_actions')}
 												>
 													<Ellipsis class="size-4" />
@@ -264,7 +274,7 @@
 				<Card.Content>
 					<ul class="divide-y">
 						{#each invitations as invitation (invitation.id)}
-							<li class="flex flex-wrap items-center gap-3 py-2 text-sm">
+							<li class="flex flex-wrap items-center gap-3 py-2 text-sm max-md:[&>button]:min-h-11">
 								<span class="min-w-0 flex-[1_1_14rem] font-medium wrap-anywhere">{invitation.email}</span>
 								<span class="text-muted-foreground">{roles.find((role) => role.id === invitation.roleId)?.name}</span>
 								<span class="text-muted-foreground text-xs">

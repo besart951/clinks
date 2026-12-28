@@ -272,6 +272,33 @@ html {
 	body {
 		background: var(--canvas);
 	}
+	/* Menu triggers can replace the underlying button's data-slot. Keep the target on the control itself. */
+	.touch-target {
+		min-block-size: 2.75rem;
+		min-inline-size: 2.75rem;
+	}
+	/* Compact selectors have room above and below. Extend only vertically so neighbouring actions stay separate. */
+	.touch-padding {
+		position: relative;
+		min-inline-size: 2.75rem;
+	}
+	.touch-padding::after {
+		content: '';
+		position: absolute;
+		inset-inline: 0;
+	}
+	/* Allow a compact checkbox in a row without making its neighbour part of the target. */
+	.touch-check {
+		inline-size: 1.25rem;
+		block-size: 1.25rem;
+	}
+	.touch-check::after {
+		inset: calc(50% - 1.375rem);
+	}
+	.touch-padding::after,
+	.touch-target > [role='switch']::after {
+		inset-block: calc(50% - 1.375rem);
+	}
 	.mobile-segments {
 		background: var(--card);
 		border: 1px solid var(--border);
@@ -336,7 +363,8 @@ html {
 		[data-slot='input-group'],
 		[role='combobox'][data-size='default'],
 		[data-slot='select-trigger'][data-size='default'],
-		:is([data-slot='button'], [data-slot='dialog-close'], [data-slot='sheet-close'])[data-size='default']
+		:is([data-slot='button'], [data-slot='dialog-close'], [data-slot='sheet-close'])[data-size='default'],
+		[data-slot='button'][data-size='sm']
 	) {
 		min-height: 2.75rem;
 	}

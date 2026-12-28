@@ -26,7 +26,7 @@
 {#snippet invoiceRow(invoice: (typeof invoices)[number])}
 	{@const status = effectiveStatus(invoice, today())}
 	<a
-		class="hover:bg-accent grid h-10 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-md px-1 text-[13px]"
+		class="touch-target hover:bg-accent grid h-10 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-md px-1 text-[13px]"
 		href={href(`/finance/invoices/${invoice.id}`)}
 	>
 		<span class="truncate">

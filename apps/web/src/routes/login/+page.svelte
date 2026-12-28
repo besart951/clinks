@@ -69,7 +69,7 @@
 		</FormField>
 		<div class="flex justify-end text-sm">
 			<a
-				class="text-foreground inline-flex min-h-8 items-center underline underline-offset-4"
+				class="text-foreground inline-flex min-h-8 items-center underline underline-offset-4 max-md:min-h-11 max-md:-my-1.5"
 				href={href('/forgot-password')}
 				onclick={() => passAuthEmail(workspace, form.email)}
 			>
@@ -88,7 +88,10 @@
 	{/if}
 	{#snippet footer()}
 		{workspace.t('ui.no_account')}
-		<a class="text-foreground inline-block font-medium underline underline-offset-4" href={href('/signup')}>
+		<a
+			class="text-foreground inline-block font-medium underline underline-offset-4 max-md:-my-3 max-md:py-3"
+			href={href('/signup')}
+		>
 			{workspace.t('ui.create_account')}
 		</a>
 	{/snippet}

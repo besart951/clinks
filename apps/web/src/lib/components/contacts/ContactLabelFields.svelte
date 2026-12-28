@@ -77,7 +77,7 @@
 							{@const on = labels.includes(option.id)}
 							<button
 								type="button"
-								class="inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 text-xs pointer-coarse:min-h-10 {on
+								class="touch-target inline-flex max-md:max-w-full max-md:wrap-anywhere min-h-7 items-center gap-1 rounded-full border px-2.5 text-xs pointer-coarse:min-h-10 {on
 									? labelColorClasses[option.color]
 									: 'text-muted-foreground hover:bg-accent'}"
 								aria-pressed={on}
@@ -126,7 +126,7 @@
 			<Popover.Root bind:open onOpenChange={openChange}>
 				<Popover.Trigger>
 					{#snippet child({ props })}
-						<Button {...props} type="button" class="text-muted-foreground" variant="ghost" size="sm">
+						<Button {...props} type="button" class="touch-target text-muted-foreground" variant="ghost" size="sm">
 							<Plus class="size-4" />{workspace.t('ui.ws.labels.add_to_contact')}
 						</Button>
 					{/snippet}

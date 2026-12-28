@@ -113,22 +113,22 @@
 	<AccordionSection
 		section={{ id: 'profile.notifications', icon: Bell, title: workspace.t('ui.ws.settings.notifications') }}
 	>
-		<div class="grid grid-cols-1 gap-3">
-			<div class="flex items-center justify-between gap-4">
+		<div class="grid grid-cols-1 gap-3 max-md:gap-0">
+			<div class="touch-target flex items-center justify-between gap-4 max-md:pe-3">
 				<Label for="n-app">{workspace.t('ui.ws.settings.notify_in_app')}</Label><Switch
 					id="n-app"
 					checked={model.preferences.inApp}
 					onCheckedChange={(inApp) => model.setPreferences({ inApp })}
 				/>
 			</div>
-			<div class="flex items-center justify-between gap-4">
+			<div class="touch-target flex items-center justify-between gap-4 max-md:pe-3">
 				<Label for="n-mail">{workspace.t('ui.ws.settings.notify_email')}</Label><Switch
 					id="n-mail"
 					checked={model.preferences.email}
 					onCheckedChange={(email) => model.setPreferences({ email })}
 				/>
 			</div>
-			<div class="flex items-center justify-between gap-4">
+			<div class="touch-target flex items-center justify-between gap-4 max-md:pe-3">
 				<Label for="n-push">{workspace.t('ui.ws.settings.notify_push')}</Label><Switch
 					id="n-push"
 					checked={model.preferences.push}
@@ -138,7 +138,7 @@
 			{#if pushBlocked}<p class="text-destructive text-xs" role="status">
 					{workspace.t('ui.ws.settings.push_blocked')}
 				</p>{/if}
-			<div class="flex items-center justify-between gap-4 max-md:grid max-md:grid-cols-1 max-md:gap-2">
+			<div class="flex items-center justify-between gap-4 max-md:mt-2 max-md:grid max-md:grid-cols-1 max-md:gap-2">
 				<Label for="n-digest">{workspace.t('ui.ws.settings.digest')}</Label><Choice
 					id="n-digest"
 					class="w-full md:w-40"

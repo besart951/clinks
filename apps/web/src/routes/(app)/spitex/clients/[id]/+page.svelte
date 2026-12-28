@@ -94,7 +94,7 @@
 {#snippet visitRow(visit: Appointment)}
 	{@const assignee = people.get(visit.assigneeId)}
 	<a
-		class="hover:bg-accent grid h-10 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md px-1 text-[13px]"
+		class="touch-target hover:bg-accent grid h-10 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md px-1 text-[13px]"
 		href={href(`/spitex?date=${visit.start.slice(0, 10)}`)}
 	>
 		<span class="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap">

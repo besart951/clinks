@@ -4,6 +4,7 @@ Source of truth for the phases. Agents tick a box in the same PR that finishes t
 checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (22.11.2026, not maintained):
 [CLinks – Startplan](https://claude.ai/artifact/KW3EbQXgVVeDmgv4ghtyeH).
 
+- [x] Mobile Web-App · Markieren, Sortieren und Öffnen getrennt bedienen, Menü und Name nebeneinander anzeigen und benachbarte Schalter sowie persönliche Übungspläne mit Touch und Tastatur erreichen. [#875](https://github.com/besart951/clinks/issues/875)
 - [x] Rechnungen · Fallangaben bei beiden Auswahlreihenfolgen zeigen, einen Empfängerwechsel bestätigen und die Zuordnung von Verordnung und Terminen beim Speichern prüfen. [#872](https://github.com/besart951/clinks/issues/872)
 - [x] Rechnungen · Beim Öffnen den Tarifkatalog abwarten, den Abruf bei Bedarf wiederholen und eingegebene Beträge beim Abgleich behalten. [#871](https://github.com/besart951/clinks/issues/871)
 - [x] Videothek · Meldungen bleiben beim Bearbeiten einer Übung über der Veröffentlichungsleiste, auch beim Drehen des Handys. [#870](https://github.com/besart951/clinks/issues/870)

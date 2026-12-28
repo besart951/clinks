@@ -15,7 +15,17 @@
 	let { model, figure }: { model: Insights; figure: Figure } = $props();
 	const workspace = useWorkspace();
 	let heading: HTMLHeadingElement;
-	onMount(() => heading.focus());
+	let summary: HTMLDivElement;
+
+	onMount(() => {
+		heading.focus({ preventScroll: true });
+		// The router restores the scroll position after mount. Keep the chosen amount with its heading.
+		const frame = requestAnimationFrame(() => {
+			if (document.activeElement === heading) summary.scrollIntoView({ block: 'nearest' });
+		});
+		return () => cancelAnimationFrame(frame);
+	});
+
 	const lines = $derived.by(() => {
 		if (figure.key === 'owed')
 			return model.balances.map(({ invoice, balance, name }) => ({
@@ -41,17 +51,21 @@
 </script>
 
 <section class="grid min-w-0 grid-cols-1 gap-4" aria-labelledby="insight-detail">
-	<div class="flex flex-wrap items-center gap-3">
-		<Button variant="outline" href={href(model.path())}>
-			<ChevronLeft aria-hidden="true" />{workspace.t('ui.ws.insights.overview')}
-		</Button>
-		<h2 id="insight-detail" tabindex="-1" bind:this={heading} class="scroll-mt-20 text-base font-semibold">
-			{figure.label}
-		</h2>
-	</div>
-	<div class="bg-card flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-xl border px-4 py-3">
-		<p class="min-w-0 text-xl font-semibold wrap-anywhere tabular-nums">{figure.value}</p>
-		<p class="text-muted-foreground text-sm">{figure.sub}</p>
+	<div class="grid min-w-0 grid-cols-1 gap-4 max-md:landscape:gap-2" bind:this={summary}>
+		<div class="flex flex-wrap items-center gap-3">
+			<Button variant="outline" href={href(model.path())}>
+				<ChevronLeft aria-hidden="true" />{workspace.t('ui.ws.insights.overview')}
+			</Button>
+			<h2 id="insight-detail" tabindex="-1" bind:this={heading} class="text-base font-semibold">
+				{figure.label}
+			</h2>
+		</div>
+		<div
+			class="bg-card flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-xl border px-4 py-3 max-md:landscape:grid max-md:landscape:grid-cols-[fit-content(50%)_1fr] max-md:landscape:items-center max-md:landscape:py-2"
+		>
+			<p class="min-w-0 text-xl font-semibold wrap-anywhere tabular-nums">{figure.value}</p>
+			<p class="text-muted-foreground text-sm max-md:landscape:text-end max-md:landscape:text-balance">{figure.sub}</p>
+		</div>
 	</div>
 	{#if figure.key === 'revenue'}
 		{#if model.revenue.comparison}<RevenueComparison comparison={model.revenue.comparison} />{/if}

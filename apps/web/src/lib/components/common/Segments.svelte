@@ -22,7 +22,7 @@
 		{#each options as option (option.value)}
 			<button
 				type="button"
-				class="text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground min-h-7 rounded-md border border-transparent px-2.5 text-xs font-medium transition-colors aria-pressed:border-border aria-pressed:shadow-xs pointer-coarse:min-h-9 forced-colors:aria-pressed:outline-2"
+				class="touch-padding max-md:min-h-9 text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground min-h-7 rounded-md border border-transparent px-2.5 text-xs font-medium transition-colors aria-pressed:border-border aria-pressed:shadow-xs pointer-coarse:min-h-9 forced-colors:aria-pressed:outline-2"
 				aria-pressed={value === option.value}
 				onclick={() => onchange(option.value)}
 			>

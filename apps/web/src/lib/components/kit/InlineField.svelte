@@ -49,9 +49,13 @@
 	const searchable = $derived(field.searchable && !readonly);
 	const masked = $derived(kind === 'masked' || !!rules?.masked);
 	const mono = $derived(field.mono || masked || !!rules?.mono);
+	function optionLabel(value: string) {
+		return field.options?.find((option) => option.value === value)?.label ?? value;
+	}
+
 	const shown = $derived.by(() => {
 		if (masked && !revealed) return maskValue(field.value);
-		if (kind === 'select') return field.options?.find((option) => option.value === field.value)?.label ?? field.value;
+		if (kind === 'select') return optionLabel(field.value);
 		return field.display ?? (field.value && rules?.display ? rules.display(field.value) : field.value);
 	});
 	const filled = $derived(kind === 'group' ? shown !== '' : field.value !== '');
@@ -138,6 +142,7 @@
 <div
 	class="reveal-scope hover:bg-accent group/attr grid min-h-8 grid-cols-[minmax(0,1fr)_1.5rem] items-center gap-x-2 rounded-md px-1 transition-colors @sm:grid-cols-[minmax(6rem,8.5rem)_minmax(0,1fr)_1.5rem] @sm:gap-y-2"
 	data-inline-field={field.key}
+	data-copyable={field.copyValue && !editor.editing ? '' : undefined}
 	data-editing={editor.editing ? '' : undefined}
 	data-revealed={editor.editing ? '' : undefined}
 >
@@ -201,21 +206,31 @@
 					onblur={blurCommit}
 					{@attach focusInput}></textarea>
 			{:else if kind === 'select'}
-				<select
-					class="bg-field ring-ring h-7 w-full rounded-md px-1 text-sm ring-1 outline-none focus-visible:outline-none"
-					id={partId}
-					aria-describedby={editor.error ? partId + '-error' : undefined}
-					aria-invalid={editor.error ? 'true' : undefined}
-					bind:value={editor.draft}
-					onchange={() => editor.commit()}
-					onkeydown={(event) => editor.keydown(event)}
-					onblur={blurCommit}
-					{@attach focusInput}
-				>
-					{#each field.options ?? [] as option (option.value)}<option value={option.value}>
-							{option.label}
-						</option>{/each}
-				</select>
+				<!-- Let the current choice wrap on a phone. The native select still handles taps, focus and keys. -->
+				<div class="outline-ring relative rounded-md max-md:focus-within:outline-2 md:contents">
+					<span
+						aria-hidden="true"
+						class="bg-field flex min-h-11 items-center gap-1.5 rounded-md px-1.5 py-1 text-base [overflow-wrap:anywhere] md:hidden"
+					>
+						{optionLabel(editor.draft)}
+						<ChevronDown class="text-muted-foreground ms-auto size-[1.125rem] shrink-0" />
+					</span>
+					<select
+						class="bg-field ring-ring h-7 w-full rounded-md px-1 text-sm ring-1 outline-none focus-visible:outline-none max-md:absolute max-md:inset-0 max-md:h-full max-md:opacity-0"
+						id={partId}
+						aria-describedby={editor.error ? partId + '-error' : undefined}
+						aria-invalid={editor.error ? 'true' : undefined}
+						bind:value={editor.draft}
+						onchange={() => editor.commit()}
+						onkeydown={(event) => editor.keydown(event)}
+						onblur={blurCommit}
+						{@attach focusInput}
+					>
+						{#each field.options ?? [] as option (option.value)}<option value={option.value}>
+								{option.label}
+							</option>{/each}
+					</select>
+				</div>
 			{:else}
 				<div class="flex items-center gap-1.5">
 					{#if rules?.prefix}<span class="text-muted-foreground text-xs">{rules.prefix}</span>{/if}
@@ -256,8 +271,6 @@
 					{/if}
 				</span>
 				{#if field.hint}<span class="text-muted-foreground">· {field.hint}</span>{/if}
-
-				{#if kind === 'select' && !readonly}<ChevronDown class="text-muted-foreground size-3.5" />{/if}
 			{:else}
 				<!-- An empty field may say what applies instead, e.g. «Standardtext». -->
 				<span class="text-muted-foreground">{field.display || workspace.t('ui.ws.inline.empty')}</span>
@@ -278,17 +291,24 @@
 			{:else}
 				<button
 					type="button"
-					class="hover:bg-field flex min-w-0 cursor-text items-center gap-1.5 rounded-md px-1.5 py-1 text-start hover:shadow-[0_0_0_1px_var(--input)] {kind ===
-						'select' || masked
-						? ''
-						: 'flex-1'}"
+					class="hover:bg-field flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-start hover:shadow-[0_0_0_1px_var(--input)] {kind ===
+					'select'
+						? 'cursor-pointer max-md:grow'
+						: masked
+							? 'cursor-text'
+							: 'flex-1 cursor-text'}"
 					title={workspace.t('ui.ws.inline.edit_hint')}
 					data-inline-start
 					onclick={begin}
 				>
 					{@render value()}
 					<!-- The value looks like text: the pen shows it can be changed, on hover or focus, and always on touch. -->
-					{#if kind !== 'select' && !field.copyValue}<Pencil
+					{#if kind === 'select'}
+						<ChevronDown
+							class="text-muted-foreground size-3.5 shrink-0 max-md:ms-auto max-md:size-[1.125rem]"
+							aria-hidden="true"
+						/>
+					{:else if !field.copyValue}<Pencil
 							class="edit-mark text-muted-foreground ms-auto size-3.5 shrink-0 max-md:size-[1.125rem] max-md:opacity-100 opacity-0 transition-opacity group-focus-within/attr:opacity-100 group-hover/attr:opacity-100 pointer-coarse:opacity-100"
 							aria-hidden="true"
 						/>{/if}
@@ -355,7 +375,7 @@
 
 <style>
 	@media (width < 48rem) {
-		[data-inline-start] :global(.edit-mark) {
+		[data-inline-field]:not(:has(> a)) [data-inline-start] :global(.edit-mark) {
 			align-self: flex-start;
 		}
 		[data-inline-start] {

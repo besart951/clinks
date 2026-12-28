@@ -258,5 +258,20 @@
 			inline-size: 1.125rem;
 			block-size: 1.125rem;
 		}
+		/* With very large type, keep a whole line for the value and put the actions below it. */
+		@container (width < 15rem) {
+			.point:has(> :global([data-copyable])) {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: flex-end;
+			}
+			.point > :global([data-copyable]) {
+				display: contents;
+			}
+			.point :global([data-copyable] > :first-child),
+			.point :global([data-field-value] > :first-child) {
+				flex: 1 0 100%;
+			}
+		}
 	}
 </style>

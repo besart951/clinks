@@ -136,8 +136,8 @@
 			/>
 		{:else}
 			<div class="@container bg-card rounded-[var(--detail-radius)] border">
-				<Table.Root>
-					<Table.Header>
+				<Table.Root class="@max-[19rem]:block">
+					<Table.Header class="sr-only @[19rem]:not-sr-only">
 						<Table.Row>
 							<Table.Head scope="col" class="hidden @[34rem]:table-cell">
 								{workspace.t('ui.ws.calendar.date')}
@@ -154,22 +154,24 @@
 							<Table.Head scope="col" class="w-10"><span class="sr-only">{workspace.t('ui.action')}</span></Table.Head>
 						</Table.Row>
 					</Table.Header>
-					<Table.Body>
+					<Table.Body class="@max-[19rem]:block">
 						{#each model.rows as expense (expense.id)}
 							{@const category = workspace.t(`ui.ws.expense.category_${expense.category}`)}
-							<Table.Row>
+							<Table.Row class="@max-[19rem]:grid @max-[19rem]:grid-cols-[minmax(0,1fr)_3rem]">
 								<Table.Cell class="hidden @[34rem]:table-cell">{workspace.i18n.date(expense.date)}</Table.Cell>
-								<Table.Cell class="whitespace-normal @max-[22rem]:pe-0">
+								<Table.Cell class="whitespace-normal @max-[22rem]:pe-0 @max-[19rem]:pb-0 max-md:relative">
 									{#if canWrite}
 										<button
 											id={'expense-' + expense.id}
-											class="text-left font-medium wrap-anywhere hover:underline focus-visible:underline"
+											class="text-left font-medium wrap-anywhere hover:underline max-md:text-balance max-md:hyphens-auto focus-visible:underline max-md:after:absolute max-md:after:inset-0"
 											onclick={() => edit(expense)}
 										>
 											{expense.description}
 										</button>
 									{:else}
-										<p class="font-medium wrap-anywhere">{expense.description}</p>
+										<p class="font-medium wrap-anywhere max-md:text-balance max-md:hyphens-auto">
+											{expense.description}
+										</p>
 									{/if}
 									<p class="text-muted-foreground mt-0.5 text-xs text-pretty wrap-anywhere">
 										<span class="@[34rem]:hidden">{workspace.i18n.date(expense.date)} · </span>
@@ -181,9 +183,11 @@
 								<Table.Cell class="hidden @[40rem]:table-cell">
 									{category}
 								</Table.Cell>
-								<Table.Cell class="text-right font-semibold whitespace-nowrap tabular-nums @max-[22rem]:px-1">
+								<Table.Cell
+									class="text-right font-semibold whitespace-nowrap tabular-nums @max-[22rem]:px-1 @max-[19rem]:col-start-1 @max-[19rem]:flex @max-[19rem]:flex-wrap @max-[19rem]:items-center @max-[19rem]:gap-x-2 @max-[19rem]:pt-1 @max-[19rem]:ps-2"
+								>
 									{workspace.i18n.money(expense.amount)}
-									<span class="mt-1 block @[34rem]:hidden">
+									<span class="mt-1 block @max-[19rem]:mt-0 @[34rem]:hidden">
 										<StatusBadge
 											tone={expense.status === 'booked' ? null : 'warning'}
 											label={workspace.t(`ui.ws.expense.status_${expense.status}`)}
@@ -199,12 +203,15 @@
 										label={workspace.t(`ui.ws.expense.status_${expense.status}`)}
 									/>
 								</Table.Cell>
-								<Table.Cell>
+								<Table.Cell
+									class="@max-[22rem]:ps-0 @max-[22rem]:pe-1 @max-[19rem]:col-start-2 @max-[19rem]:row-start-1 @max-[19rem]:row-span-2"
+								>
 									<div class="flex flex-wrap items-center justify-end gap-1">
 										{#if expense.receiptId}
 											<Button
 												variant="ghost"
 												size="icon-xs"
+												class="max-md:size-11 pointer-coarse:size-11"
 												aria-label={workspace.t('ui.ws.expense.show_receipt')}
 												title={workspace.t('ui.ws.expense.show_receipt')}
 												onclick={() => showReceipt(expense)}
@@ -220,6 +227,7 @@
 															{...props}
 															variant="ghost"
 															size="icon-xs"
+															class="max-md:size-11 pointer-coarse:size-11"
 															aria-label={workspace.t('ui.ws.actions_for', { name: expense.description })}
 														>
 															<Ellipsis class="size-4" />

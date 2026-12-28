@@ -163,7 +163,7 @@
 			type="button"
 			variant="outline"
 			size="sm"
-			class="justify-self-start"
+			class="touch-target justify-self-start"
 			disabled={items.length >= 40}
 			onclick={addItem}
 		>

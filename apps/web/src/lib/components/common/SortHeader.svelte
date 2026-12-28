@@ -16,7 +16,9 @@
 
 <button
 	type="button"
-	class="hover:text-foreground -mx-1 inline-flex items-center gap-1 rounded px-1 {active ? 'text-foreground' : ''}"
+	class="hover:text-foreground -mx-1 inline-flex items-center gap-1 rounded px-1 max-md:min-h-11 max-md:min-w-11 {active
+		? 'text-foreground'
+		: ''}"
 	onclick={onsort}
 >
 	{label}
