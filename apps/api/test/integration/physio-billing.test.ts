@@ -94,7 +94,92 @@ const physioCase = (billingMode = 'tiers_garant') => ({
 const physioInvoice = (lines: unknown[], overrides: Record<string, unknown> = {}) =>
 	invoiceRow(patient.id, { lines: JSON.stringify(lines), physio_case: JSON.stringify(physioCase()), ...overrides });
 
+const therapy = (appointment: string) => ({
+	op: 'PUT',
+	table: 'appointments',
+	id: appointment,
+	data: {
+		title: 'Therapie',
+		kind: 'physio',
+		status: 'done',
+		service: 'general',
+		party_id: patient.id,
+		starts_at: '2026-11-10T12:00:00.000Z',
+		ends_at: '2026-11-10T12:30:00.000Z',
+		location: '',
+		notes: '',
+	},
+});
+
 describe('physio billing by tariff', () => {
+	it('checks imported invoice recipients after resolving forward references and rolls back a mismatch', async () => {
+		const other = personPartyOps({ firstName: 'Sina', lastName: 'Vogel' });
+		const invoice = uuid();
+		const appointment = uuid();
+		const restore = (partyId: string) =>
+			call('POST', '/sync/import', {
+				ops: [
+					...other.ops,
+					{
+						op: 'PUT',
+						table: 'invoices',
+						id: invoice,
+						data: invoiceRow(partyId, { appointment_ids: JSON.stringify([appointment]) }),
+					},
+					therapy(appointment),
+				],
+			});
+		const mismatch = await restore(other.id);
+		assert.equal(mismatch.status, 400, JSON.stringify(mismatch.body));
+		assert.equal(mismatch.body.error.code, 'error.ws.invoice.recipient_mismatch');
+		assert.equal(
+			await api.owner.selectFrom('invoices').select('id').where('id', '=', invoice).executeTakeFirst(),
+			undefined,
+		);
+		const restored = await restore(patient.id);
+		assert.equal(restored.status, 200, JSON.stringify(restored.body));
+		assert.equal(restored.body.applied, other.ops.length + 2);
+	});
+
+	it('validates the recipient and the prescription on drafts, partial changes and issue', async () => {
+		const second = personPartyOps({ firstName: 'Peter', lastName: 'Muster' });
+		const appointment = uuid();
+		const setup = await write([...second.ops, therapy(appointment)]);
+		assert.equal(setup.status, 200, JSON.stringify(setup.body));
+		const draft = uuid();
+		const lines = [session('2026-11-10')];
+		const put = (id: string, data: Record<string, unknown>) => write([{ op: 'PUT', table: 'invoices', id, data }]);
+		const patch = (data: Record<string, unknown>) => write([{ op: 'PATCH', table: 'invoices', id: draft, data }]);
+		const wrong = 'error.ws.invoice.recipient_mismatch';
+		for (const status of ['draft', 'open']) {
+			const other = await put(uuid(), physioInvoice(lines, { status, party_id: second.id }));
+			assert.equal(other.body.error.code, wrong);
+			const missing = await put(uuid(), physioInvoice(lines, { status, physio_case: null }));
+			assert.equal(missing.body.error.code, 'error.ws.physio.case_required');
+		}
+		const otherAppointment = await put(
+			uuid(),
+			invoiceRow(second.id, { appointment_ids: JSON.stringify([appointment]) }),
+		);
+		assert.equal(otherAppointment.body.error.code, wrong);
+		assert.equal((await put(draft, invoiceRow(second.id))).status, 200);
+		assert.equal((await patch({ physio_case: JSON.stringify(physioCase()) })).body.error.code, wrong);
+		assert.equal((await patch({ party_id: patient.id })).status, 200);
+		assert.equal(
+			(await patch({ physio_case: JSON.stringify(physioCase()), lines: JSON.stringify(lines) })).status,
+			200,
+		);
+		assert.equal((await patch({ party_id: second.id })).body.error.code, wrong);
+		assert.equal((await patch({ physio_case: null })).body.error.code, 'error.ws.physio.case_required');
+		const saved = await api.owner
+			.selectFrom('invoices')
+			.select(['partyId', 'physioCase'])
+			.where('id', '=', draft)
+			.executeTakeFirstOrThrow();
+		assert.equal(saved.partyId, patient.id);
+		assert.equal(saved.physioCase?.prescriptionId, prescriptionId);
+	});
+
 	it('recomputes tariff lines and refuses manipulated ones', async () => {
 		const ok = await write([
 			{ op: 'PUT', table: 'invoices', id: uuid(), data: physioInvoice([session('2026-11-10')]) },

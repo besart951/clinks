@@ -21,6 +21,7 @@
 	import FormField from '#lib/components/common/FormField.svelte';
 	import UnitInput from '#lib/components/common/UnitInput.svelte';
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
+	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
 	import ContactPicker from '#lib/components/common/ContactPicker.svelte';
 	import UnsavedChangesGuard from '#lib/components/common/UnsavedChangesGuard.svelte';
 	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
@@ -58,6 +59,33 @@
 		periodStart?.focus();
 	}
 
+	let confirmation = $state<ConfirmRequest | null>(null);
+
+	function pickRecipient(next: PartyId | null) {
+		if (!next || next === model.partyId || model.busy) return;
+		if (!model.boundRecipient) {
+			model.selectRecipient(next);
+			return;
+		}
+		if (id) {
+			// The existing draft keeps its case. UnsavedChangesGuard handles any edits before leaving.
+			void navigate('/finance/invoices/new?contact=' + next);
+			return;
+		}
+		const recipient = model.resource.data?.contacts.find((row) => row.id === next);
+		if (!recipient) return;
+		confirmation = {
+			title: workspace.t('ui.ws.invoice.switch_recipient'),
+			description: workspace.t('ui.ws.invoice.switch_details', { name: recipient.name }),
+			confirmLabel: workspace.t('ui.ws.invoice.start_again'),
+			destructive: true,
+			onConfirm: () => {
+				editingPeriod = false;
+				model.selectRecipient(next);
+			},
+		};
+	}
+
 	let previewOpen = $state(false);
 
 	async function save(issue: boolean) {
@@ -68,6 +96,7 @@
 
 <UnsavedChangesGuard dirty={model.dirty && !model.busy} />
 
+<ConfirmDialog bind:request={confirmation} />
 <ModuleGate module="finance" permission="finance.write">
 	<AsyncView resource={model.resource} skeleton="detail">
 		{#snippet children(data)}
@@ -123,10 +152,15 @@
 							<h2 id="inv-edit-title" class={heading}>
 								<FileText class="size-4" aria-hidden="true" />{workspace.t('ui.ws.invoice.edit_panel')}
 							</h2>
-							<FormField id="inv-contact" label={workspace.t('ui.ws.finance.recipient')} error={model.fields.partyId}>
+							<FormField
+								id="inv-contact"
+								label={workspace.t('ui.ws.finance.recipient')}
+								error={model.fields.partyId}
+								hint={id && model.boundRecipient ? workspace.t('ui.ws.invoice.new_recipient_hint') : undefined}
+							>
 								<ContactPicker
 									id="inv-contact"
-									bind:value={model.partyId}
+									bind:value={() => model.partyId, pickRecipient}
 									contacts={data.contacts}
 									allowEmpty={false}
 									invalid={!!model.fields.partyId}

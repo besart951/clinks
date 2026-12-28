@@ -20,11 +20,16 @@ function conflict() {
 	return new ApiError(409, 'error.ws.invoice.visit_unavailable');
 }
 
-/** Every draft already reserves its visits. Take locks in ID order, then use a new
- * READ COMMITTED statement so the second writer sees the first writer's invoice. */
-export async function checkVisitBilling(tx: Tx, check: RoleCheck, id: string, invoice: Fields) {
+/** A snapshot can reference appointments later in the same import. It still has to match
+ * the patient, but must not reserve historical visits again. Live drafts take locks in ID
+ * order, then a new READ COMMITTED statement sees the previous writer's reservation. */
+export async function checkInvoiceAppointments(
+	tx: Tx,
+	invoice: Fields,
+	reservation: { check: RoleCheck; id: string } | null,
+) {
 	const ids = (invoice.appointmentIds as string[]).map((value) => value.toLowerCase());
-	if (!ids.length || invoice.kind !== 'invoice' || invoice.status === 'cancelled') return;
+	if (!ids.length) return;
 	if (new Set(ids).size !== ids.length) throw conflict();
 	const appointments = await tx
 		.selectFrom('appointments')
@@ -34,6 +39,10 @@ export async function checkVisitBilling(tx: Tx, check: RoleCheck, id: string, in
 		.forUpdate()
 		.execute();
 	if (appointments.length !== ids.length) throw forbidden();
+	if (appointments.some((row) => row.kind === 'physio' && row.partyId !== invoice.partyId))
+		throw new ApiError(400, 'error.ws.invoice.recipient_mismatch');
+	if (!reservation || invoice.kind !== 'invoice' || invoice.status === 'cancelled') return;
+	const { check, id } = reservation;
 	const visits = appointments.filter((row) => row.kind === 'spitex');
 	if (!visits.length) return;
 	if (!canBillVisits(check)) throw forbidden();

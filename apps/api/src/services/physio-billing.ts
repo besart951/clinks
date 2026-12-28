@@ -52,13 +52,19 @@ export async function loadPhysioBilling(
 			.execute(),
 		loadPartyAggregate(tx, invoice.partyId),
 		physioCase.prescriptionId
-			? tx.selectFrom('prescriptions').selectAll().where('id', '=', physioCase.prescriptionId).executeTakeFirst()
+			? tx
+					.selectFrom('prescriptions')
+					.selectAll()
+					.where('id', '=', physioCase.prescriptionId)
+					.where('partyId', '=', invoice.partyId)
+					.executeTakeFirst()
 			: undefined,
 		physioCase.prescriptionId
 			? tx
 					.selectFrom('invoices')
 					.select(['lines'])
 					.where('id', '!=', invoice.id)
+					.where('partyId', '=', invoice.partyId)
 					// Billed: issued and not cancelled; drafts bill nothing yet.
 					.where('status', 'not in', ['draft', 'cancelled'])
 					.where('kind', '=', 'invoice')

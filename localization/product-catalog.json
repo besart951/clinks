@@ -1922,6 +1922,14 @@
         "de-CH": "Auslastung",
         "en-US": "Utilization"
       },
+      "error.ws.invoice.recipient_mismatch": {
+        "de-CH": "Bitte prüfe, ob Fall, Verordnung und Termine zum Rechnungsempfänger gehören.",
+        "en-US": "Check that the case, prescription and appointments belong to the invoice recipient."
+      },
+      "error.ws.physio.case_required": {
+        "de-CH": "Bitte ergänze die Fallangaben für die Tarifpositionen.",
+        "en-US": "Complete the case details for the tariff lines."
+      },
       "error.ws.invoice.visit_unavailable": {
         "de-CH": "Ein Einsatz ist bereits zugeordnet oder nicht mehr abrechenbar. Bitte die Auswahl erneut prüfen.",
         "en-US": "A visit is already linked or can no longer be billed. Please review the selection."
@@ -9345,6 +9353,22 @@
       "ui.ws.invoice.inspector": {
         "de-CH": "Angaben zur Rechnung",
         "en-US": "Invoice details"
+      },
+      "ui.ws.invoice.new_recipient_hint": {
+        "de-CH": "Für eine andere Person beginnst du eine neue Rechnung. Der gespeicherte Entwurf bleibt erhalten.",
+        "en-US": "Selecting another person starts a new invoice. The saved draft is kept."
+      },
+      "ui.ws.invoice.switch_recipient": {
+        "de-CH": "Empfänger wechseln?",
+        "en-US": "Change recipient?"
+      },
+      "ui.ws.invoice.switch_details": {
+        "de-CH": "Für {name} beginnst du mit einer leeren Rechnung. Positionen, Fallangaben, Terminzuordnungen und Notizen dieses Entwurfs gehen verloren.",
+        "en-US": "You will start a blank invoice for {name}. This draft’s lines, case details, appointment links and notes will be discarded."
+      },
+      "ui.ws.invoice.start_again": {
+        "de-CH": "Neu beginnen",
+        "en-US": "Start over"
       },
       "ui.ws.invoice.new_draft": {
         "de-CH": "Neuer Entwurf",

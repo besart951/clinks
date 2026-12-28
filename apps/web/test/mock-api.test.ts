@@ -18,6 +18,7 @@ import { demoRecords } from '../src/lib/demo/contracts/records.ts';
 import { demoTemplates } from '../src/lib/demo/contracts/templates.ts';
 import { demoVisitReserve } from '../src/lib/demo/spitex-reserve.ts';
 import { WorkspaceApi } from '../src/lib/data/workspace-api.ts';
+import { checkPhysioInvoiceWrite } from '../src/lib/demo/physio-billing.ts';
 import { DemoWorkspaceTables } from '../src/lib/demo/workspace-tables.ts';
 import { duplicateKey } from '../src/lib/features/contacts/csv.ts';
 import { buildPartyAggregateFromCache, toPartyView } from '../src/lib/data/parties.ts';
@@ -106,6 +107,47 @@ describe('mock API', () => {
 	let env: ReturnType<typeof setup>;
 	beforeEach(() => {
 		env = setup();
+	});
+
+	it('checks a draft against the selected patient, including a change of recipient', () => {
+		env.as('besi@stille.ch', 'Stille Physio');
+		const { db, context } = env;
+		const prescription = db.table('prescriptions').find((row) => row.tenantId === context.tenantId())!;
+		const invoice = db
+			.table('invoices')
+			.find((row) => row.tenantId === context.tenantId() && row.partyId !== prescription.partyId)!;
+		const draft = {
+			...invoice,
+			kind: 'invoice' as const,
+			status: 'draft' as const,
+			appointmentIds: [],
+			physioCase: {
+				law: 'KVG',
+				reason: 'disease',
+				diagnosis: '',
+				prescriptionId: prescription.id,
+				referrerGln: '',
+				sex: null,
+				billingMode: 'tiers_garant',
+			} as const,
+		};
+		const matching = { ...draft, partyId: prescription.partyId };
+		const mismatch = { serverCode: 'error.ws.invoice.recipient_mismatch' };
+		assert.throws(() => checkPhysioInvoiceWrite(db, context, null, draft), mismatch);
+		assert.doesNotThrow(() => checkPhysioInvoiceWrite(db, context, null, matching));
+		assert.throws(() => checkPhysioInvoiceWrite(db, context, matching, { ...draft, physioCase: null }), mismatch);
+		const tariff = {
+			description: 'Behandlung',
+			quantity: 1,
+			unitPrice: 5425,
+			vatRate: 0,
+			code: '7301',
+			points: 48,
+			pointValue: 1130,
+		} as const;
+		assert.throws(() => checkPhysioInvoiceWrite(db, context, null, { ...draft, physioCase: null, lines: [tariff] }), {
+			serverCode: 'error.ws.physio.case_required',
+		});
 	});
 
 	it.each([

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 	import { billingModes } from '@clinks/domain/party-facets';
 	import { isPhysioLaw, isTreatmentReason, physioLaws, treatmentReasons } from '@clinks/domain/physio-tariff';
 	import type { PrescriptionId } from '@clinks/domain/ids';
@@ -14,7 +15,9 @@
 	/** The case data of a tariff invoice: billing mode, law, reason, prescription, referrer, diagnosis and sex. */
 	let { physioCase = $bindable(), prescriptions }: { physioCase: PhysioCase; prescriptions: Prescription[] } = $props();
 	const workspace = useWorkspace();
-	const heading = 'text-muted-foreground text-xs font-semibold tracking-wider uppercase';
+	// Long prescription labels must fit inside the card, including the searchable version of Choice.
+	const choice =
+		'w-full min-w-0 min-h-8 text-start data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none [&>span]:whitespace-normal [&>span]:wrap-anywhere [&>span]:text-balance';
 	const billingLabels = {
 		tiers_garant: 'ui.ws.reclaim.tiers_garant',
 		tiers_payant: 'ui.ws.reclaim.tiers_payant',
@@ -29,10 +32,15 @@
 
 <section
 	id="physio-case"
-	class="bg-card grid scroll-mt-20 gap-3 rounded-xl border p-4"
+	class="bg-card grid min-w-0 grid-cols-1 scroll-mt-20 gap-3 rounded-[var(--detail-radius)] border p-3 md:p-4"
 	aria-labelledby="physio-case-title"
 >
-	<h2 id="physio-case-title" class={heading}>{workspace.t('ui.ws.physio_billing.case')}</h2>
+	<h2
+		id="physio-case-title"
+		class="flex items-center gap-2 text-sm font-semibold md:text-muted-foreground md:text-xs md:uppercase md:tracking-wider"
+	>
+		<ClipboardList class="size-4 shrink-0 md:hidden" aria-hidden="true" />{workspace.t('ui.ws.physio_billing.case')}
+	</h2>
 	<ToggleChoice
 		choice={{
 			id: 'physio-mode',
@@ -50,9 +58,10 @@
 			{workspace.t('ui.ws.physio_billing.payant_hint')}
 		</p>
 	{/if}
-	<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3">
+	<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3">
 		<FormField id="physio-law" label={workspace.t('ui.ws.reclaim.law')}>
 			<Choice
+				class={choice}
 				id="physio-law"
 				value={physioCase.law}
 				options={physioLaws.map((value) => ({ value, label: workspace.t(physioLawLabels[value]) }))}
@@ -61,6 +70,7 @@
 		</FormField>
 		<FormField id="physio-reason" label={workspace.t('ui.ws.reclaim.reason')}>
 			<Choice
+				class={choice}
 				id="physio-reason"
 				value={physioCase.reason}
 				options={treatmentReasons.map((value) => ({ value, label: workspace.t(treatmentReasonLabels[value]) }))}
@@ -71,6 +81,7 @@
 	<div id="physio-prescription" class="scroll-mt-20">
 		<FormField id="physio-prescription-choice" label={workspace.t('ui.ws.physio_billing.prescription')}>
 			<Choice
+				class={choice}
 				id="physio-prescription-choice"
 				value={physioCase.prescriptionId ?? ''}
 				options={[

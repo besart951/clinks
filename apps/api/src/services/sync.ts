@@ -1,10 +1,10 @@
 import { requestVacation } from './vacations.ts';
 import { reserveStaff } from './staff-lock.ts';
 import { assertPhysioIssuable } from './physio-billing.ts';
-import { checkVisitBilling, checkVisitInvoiceLink } from './visit-billing.ts';
+import { checkInvoiceAppointments, checkVisitInvoiceLink } from './visit-billing.ts';
 import { invoiceFromRow } from './invoice-rows.ts';
-import { tariffLineValid } from '@clinks/domain/physio-billing';
-import type { InvoiceLine } from '@clinks/domain/invoices';
+import { boundToRecipient, missingTariffCase, tariffLineValid } from '@clinks/domain/physio-billing';
+import type { Invoice, InvoiceLine } from '@clinks/domain/invoices';
 import { writeValidationIssues } from '@clinks/contracts/schemas';
 import { canPlanNeed, canPlanVisit, isClientStatus } from '@clinks/domain/client-status';
 import { orderNoticeKey } from '@clinks/domain/order-notice';
@@ -180,8 +180,10 @@ export class SyncService {
 						caller,
 					);
 			}
-			for (const { table, fields } of deferred)
+			for (const { table, fields } of deferred) {
 				await checkReferences(tx, { tenantId, userId: claims.sub }, table, fields);
+				if (table === 'invoices') await checkInvoiceAppointments(tx, fields, null);
+			}
 			await plan.record(tx);
 		}).catch((error: unknown) => {
 			const code = (error as { code?: string }).code;
@@ -224,10 +226,17 @@ export class SyncService {
 		await checkPartyKinds(tx, table, merged);
 		const check = this.#enforceWriteInvariants(scope, table, op.op, existing, fields, merged);
 		if (check === 'skip') return null;
-		if (deferred) deferred.push({ table, fields });
-		else await checkReferences(tx, { tenantId: scope.tenantId, userId: scope.userId }, table, fields);
-		if (!deferred && table === 'invoices' && (!existing || stored.status === 'draft' || stored.status === 'cancelled'))
-			await checkVisitBilling(tx, scope.roleCheck, op.id, merged);
+		const editableInvoice =
+			table === 'invoices' && (!existing || stored.status === 'draft' || stored.status === 'cancelled');
+		// A patch can change only the recipient or the case. Check both ends against the resulting invoice.
+		const references = editableInvoice ? merged : fields;
+		if (deferred) deferred.push({ table, fields: references });
+		else await checkReferences(tx, { tenantId: scope.tenantId, userId: scope.userId }, table, references);
+		if (editableInvoice) {
+			if (missingTariffCase(merged as Pick<Invoice, 'kind' | 'lines' | 'physioCase'>))
+				throw new ApiError(400, 'error.ws.physio.case_required');
+			if (!deferred) await checkInvoiceAppointments(tx, merged, { check: scope.roleCheck, id: op.id });
+		}
 		if (
 			!deferred &&
 			table === 'appointments' &&
@@ -363,6 +372,13 @@ export class SyncService {
 			workspaceSchemas.notifications.parse(merged).message.key === orderNoticeKey
 		)
 			throw forbidden();
+		if (
+			table === 'invoices' &&
+			stored &&
+			stored.partyId !== merged.partyId &&
+			boundToRecipient(stored as Pick<Invoice, 'appointmentIds' | 'physioCase' | 'lines'>)
+		)
+			throw new ApiError(400, 'error.ws.invoice.recipient_mismatch');
 		// Tariff lines are recomputed: a known code, its points and points × value rounded to 5 Rappen.
 		if (table === 'invoices' && Array.isArray(merged.lines) && !(merged.lines as InvoiceLine[]).every(tariffLineValid))
 			throw new ApiError(400, 'error.ws.physio.line_amount', { lines: 'error.ws.physio.line_amount' });
@@ -850,6 +866,19 @@ async function checkReferences(
 			throw new ApiError(400, 'error.validation', { reference: 'error.ws.not_found' });
 	}
 	await asTenantSystem(tx, scope, async () => {
+		if (table === 'invoices' && fields.partyId) {
+			const id = (fields.physioCase as Invoice['physioCase'])?.prescriptionId;
+			if (
+				id &&
+				!(await tx
+					.selectFrom('prescriptions')
+					.select('id')
+					.where('id', '=', id)
+					.where('partyId', '=', String(fields.partyId))
+					.executeTakeFirst())
+			)
+				throw new ApiError(400, 'error.ws.invoice.recipient_mismatch');
+		}
 		// The appointment FK alone cannot distinguish another client's visit or a Physio appointment.
 		if (table === 'spitex_notes' && fields.appointmentId != null)
 			await checkVisit(tx, fields, { planner: true, userId: scope.userId });
