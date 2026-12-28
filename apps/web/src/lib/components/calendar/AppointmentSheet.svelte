@@ -257,7 +257,7 @@
 									<Button
 										variant="outline"
 										size="xs"
-										class="text-muted-foreground hover:text-foreground pointer-coarse:min-h-9"
+										class="touch-target text-muted-foreground hover:text-foreground pointer-coarse:min-h-9"
 										aria-label={workspace.t('ui.ws.calendar.add_suggestion', { text })}
 										onclick={() => form.addSuggestion(text)}
 									>

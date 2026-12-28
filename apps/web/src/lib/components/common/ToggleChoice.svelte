@@ -54,8 +54,8 @@
 			<ToggleGroup.Item
 				value={option.value}
 				class={segmented
-					? 'text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground rounded-lg px-3.5 data-[state=on]:shadow-sm'
-					: 'text-muted-foreground data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground'}
+					? 'text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground rounded-lg px-3.5 data-[state=on]:shadow-sm max-md:grow max-md:px-2'
+					: 'touch-target text-muted-foreground data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground'}
 			>
 				{option.label}
 			</ToggleGroup.Item>

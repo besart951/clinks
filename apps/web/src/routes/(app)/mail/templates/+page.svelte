@@ -124,16 +124,18 @@
 					{workspace.t('ui.ws.mail.templates_appointments_link')}
 				</a>
 			</p>
-			<ul class="bg-card divide-y rounded-[var(--detail-radius)] border">
+			<ul class="@container bg-card divide-y rounded-[var(--detail-radius)] border">
 				{#each templates as template (template.id)}
-					<li class="hover:bg-accent/50 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-2 py-1 text-sm">
+					<li
+						class="hover:bg-accent/50 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-2 py-1 text-sm @max-[16rem]:pe-0 @max-[16rem]:gap-x-1"
+					>
 						<!-- The whole row opens the template. -->
 						<button
 							type="button"
-							class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 rounded-md px-2 py-2 text-start"
+							class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 rounded-md px-2 py-2 text-start @max-[16rem]:grid-cols-1 @max-[16rem]:px-1"
 							onclick={() => edit(template)}
 						>
-							<FileText class="text-muted-foreground size-4" />
+							<FileText class="text-muted-foreground size-4 @max-[16rem]:hidden" />
 							<span class="grid min-w-0">
 								<span class="font-medium wrap-anywhere">{template.name}</span>
 								<span class="text-muted-foreground line-clamp-2 wrap-anywhere">{template.subject}</span>

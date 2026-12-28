@@ -130,6 +130,34 @@ test(
 		await expect(guest.locator('video')).toHaveAccessibleName('Arme beugen');
 		await guest.setViewportSize({ width: 390, height: 844 });
 		await guest.screenshot({ path: test.info().outputPath('personal.png'), fullPage: true });
+
+		// The studio links directly to affected plans. Following the link must leave the plan active, with its actions next.
+		await guest.close();
+		await page.reload();
+		await page.locator('summary', { hasText: 'Angaben und Zugriff' }).click();
+		await button('Fachlich sperren').click();
+		const review = page.getByRole('dialog', { name: 'Alle Fassungen sperren' });
+		const active = review.getByRole('link', { name: /^Plan .* bis / });
+		await expect(active).toBeVisible();
+		await page.setViewportSize({ width: 390, height: 844 });
+		await active.press('Enter');
+		const plan = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Arme und Schultern' }) });
+		await expect(plan).toBeFocused();
+		await expect(plan).toBeInViewport();
+		await page.keyboard.press('Tab');
+		const actions = plan.getByRole('button', { name: /Aktionen für/ });
+		await expect(actions).toBeFocused();
+		for (const width of [390, 320]) {
+			await page.setViewportSize({ width, height: 844 });
+			for (const target of [actions, button('Inhalte zuweisen')]) {
+				await expect(target).toBeVisible();
+				const box = await target.boundingBox();
+				expect(box?.height).toBeGreaterThanOrEqual(44);
+				expect(box?.width).toBeGreaterThanOrEqual(44);
+			}
+		}
+		await actions.click();
+		await expect(page.getByRole('menu')).toBeVisible();
 	},
 );
 

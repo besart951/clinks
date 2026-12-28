@@ -1,5 +1,5 @@
 <!--
-	Key figures side by side: two per row in a narrow space, up to four (or `max`) once there is room. The group is a
+	Key figures share a row when there is room for the amounts, up to four (or `max`). The group is a
 	description list, so each figure's label and value stay paired for assistive technology.
 -->
 <script lang="ts">
@@ -50,6 +50,11 @@
 	}
 	@container (width < 26rem) {
 		[data-wide='true'] dl {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	@container (width < 17.5rem) {
+		dl {
 			grid-template-columns: minmax(0, 1fr);
 		}
 	}

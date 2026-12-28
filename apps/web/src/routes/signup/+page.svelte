@@ -103,7 +103,10 @@
 	</form>
 	{#snippet footer()}
 		{workspace.t('ui.already_have_account')}
-		<a class="text-foreground inline-block font-medium underline underline-offset-4" href={href('/login')}>
+		<a
+			class="text-foreground inline-block font-medium underline underline-offset-4 max-md:-my-3 max-md:py-3"
+			href={href('/login')}
+		>
 			{workspace.t('ui.sign_in')}
 		</a>
 	{/snippet}

@@ -42,7 +42,12 @@
 			<span class="sr-only">{column.label}</span>
 		</p>
 	{:else if column.href}
-		<a class="block truncate hover:underline" href={column.href}>{column.label}</a>
+		<a
+			class="block hover:underline max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-top-1 max-md:after:h-11"
+			href={column.href}
+		>
+			<span class="block truncate">{column.label}</span>
+		</a>
 	{:else}
 		<p class="truncate">{column.label}</p>
 	{/if}

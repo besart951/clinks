@@ -30,7 +30,7 @@
 				{...props}
 				type="button"
 				aria-label={workspace.t('ui.ws.spitex.prompt_for', { field: label })}
-				class="text-primary hover:bg-accent inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium pointer-coarse:min-h-10"
+				class="touch-target text-primary hover:bg-accent inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium pointer-coarse:min-h-10"
 			>
 				<Plus aria-hidden="true" class="size-3.5" />{workspace.t('ui.ws.spitex.prompt')}
 			</button>

@@ -25,7 +25,7 @@
 				id="a-status"
 				variant="secondary"
 				size="xs"
-				class="rounded-full"
+				class="touch-target rounded-full"
 				aria-label={workspace.t('ui.ws.calendar.status_label', { status: label(form.value.status) })}
 			>
 				<span class="size-1.5 rounded-full {dots[form.value.status]}" aria-hidden="true"></span>

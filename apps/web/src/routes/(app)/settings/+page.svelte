@@ -82,7 +82,9 @@
 										<Trash2 class="size-4" />{workspace.t('ui.ws.settings.remove_logo')}
 									</Button>{/if}
 							</div>
-							<label class="hover:bg-accent ml-auto flex h-8 items-center gap-2 rounded-md px-2 text-[13px]">
+							<label
+								class="touch-target hover:bg-accent ml-auto flex h-8 items-center gap-2 rounded-md px-2 text-[13px]"
+							>
 								<span class="text-muted-foreground">{workspace.t('ui.ws.settings.brand_color')}</span>
 								<input
 									type="color"
@@ -141,15 +143,17 @@
 </ModuleGate>
 
 <style>
-	/* Keep the full IBAN beside its copy and edit buttons, even with the settings navigation visible. */
-	@container (width < 31rem) {
-		:global([data-section='settings.company_data'] [data-inline-field]) {
-			grid-template-columns: minmax(0, 1fr) 1.5rem;
-			row-gap: 0;
-		}
-		:global([data-section='settings.company_data'] [data-inline-field] > :first-child) {
-			grid-column: 1/-1;
-			padding-block: 0.35rem 0;
+	/* Keep the full IBAN beside its copy and edit buttons when the settings navigation is visible. */
+	@media (width >= 48rem) {
+		@container (width < 31rem) {
+			:global([data-section='settings.company_data'] [data-inline-field]) {
+				grid-template-columns: minmax(0, 1fr) 1.5rem;
+				row-gap: 0;
+			}
+			:global([data-section='settings.company_data'] [data-inline-field] > :first-child) {
+				grid-column: 1/-1;
+				padding-block: 0.35rem 0;
+			}
 		}
 	}
 </style>

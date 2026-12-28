@@ -73,7 +73,7 @@
 						: ''} transition-transform duration-300 ease-[var(--ease-out)] {open ? '' : '-rotate-90'}"
 				/>
 				<span class="flex min-w-0 flex-wrap items-baseline wrap-anywhere [column-gap:inherit]">
-					<span>{section.title}</span>
+					<span class="max-md:hyphens-auto max-md:text-balance">{section.title}</span>
 					{#if section.count !== undefined && section.count !== ''}
 						<span
 							class="text-muted-foreground font-normal tabular-nums {typeof section.count === 'string'
@@ -86,7 +86,9 @@
 				</span>
 			</button>
 		</svelte:element>
-		{#if tools}<span class="reveal ms-auto flex max-w-full flex-wrap items-center gap-1">{@render tools()}</span>{/if}
+		{#if tools}<span class="reveal ms-auto flex max-w-full flex-wrap items-center gap-1 max-md:[&>.toggletip]:size-11">
+				{@render tools()}
+			</span>{/if}
 		{#if section.add}<button
 				type="button"
 				class="text-muted-foreground hover:bg-accent hover:text-foreground touch-target grid size-8 shrink-0 place-items-center rounded-md {tools
@@ -149,6 +151,7 @@
 			box-shadow: var(--shadow-sm);
 		}
 		section[data-detail-card] > [data-section-heading] {
+			container: card-heading / inline-size;
 			padding: 0.25rem var(--detail-gap);
 		}
 		section[data-detail-card] > [data-section-heading] button[aria-expanded] {
@@ -159,6 +162,16 @@
 		section[data-detail-card] > [data-section-heading] :global(svg) {
 			width: 1.25rem;
 			height: 1.25rem;
+		}
+		@container card-heading (width < 13rem) {
+			section[data-detail-card] > [data-section-heading] button[aria-expanded] {
+				gap: 0.375rem;
+				font-size: 0.9375rem;
+			}
+			section[data-detail-card] > [data-section-heading] :global(svg) {
+				width: 1rem;
+				height: 1rem;
+			}
 		}
 		section[data-detail-card] > [data-section-heading] :global(.order-last) {
 			margin-inline-start: auto;

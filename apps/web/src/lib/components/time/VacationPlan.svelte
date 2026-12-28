@@ -33,22 +33,40 @@
 				variant="outline"
 				size="sm"
 				disabled={!plan.rows.length}
+				class="max-md:min-h-11"
 				onclick={() => workspace.run(() => plan.export())}
 			>
 				<Download />{label('excel')}
 			</Button>
 		{/if}
-		<Button size="sm" disabled={!plan.rows.length} onclick={() => plan.open(plan.rows[0].id, true)}>
+		<Button
+			size="sm"
+			disabled={!plan.rows.length}
+			class="max-md:h-auto max-md:min-h-11 max-md:w-full max-md:text-sm max-md:whitespace-normal"
+			onclick={() => plan.open(plan.rows[0].id, true)}
+		>
 			<Plus />{label(plan.canApprove ? 'new' : 'request')}
 		</Button>
 	</header>
 	<div class="flex flex-wrap items-center gap-3">
 		<div class="flex items-center gap-1">
-			<Button size="icon-sm" variant="ghost" aria-label={label('prev')} onclick={() => plan.move(-1)}>
+			<Button
+				size="icon-sm"
+				variant="ghost"
+				class="max-md:size-11"
+				aria-label={label('prev')}
+				onclick={() => plan.move(-1)}
+			>
 				<ChevronLeft />
 			</Button>
 			<strong class="min-w-14 text-center text-sm tabular-nums" aria-live="polite">{title}</strong>
-			<Button size="icon-sm" variant="ghost" aria-label={label('next')} onclick={() => plan.move(1)}>
+			<Button
+				size="icon-sm"
+				variant="ghost"
+				class="max-md:size-11"
+				aria-label={label('next')}
+				onclick={() => plan.move(1)}
+			>
 				<ChevronRight />
 			</Button>
 		</div>

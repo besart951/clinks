@@ -61,6 +61,7 @@
 <style>
 	@media (width < 48rem) {
 		[data-record-heading] {
+			container: record / inline-size;
 			display: grid;
 			grid-template-columns: auto minmax(0, 1fr);
 			gap: 1.25rem 1rem;
@@ -94,6 +95,18 @@
 			font-size: clamp(1.25rem, 5.5vw, 1.3125rem);
 			line-height: 1.3;
 			letter-spacing: -0.015em;
+		}
+		/* A narrow record with large type still leaves a full word beside the initials. */
+		@container record (width < 15rem) {
+			[data-record-heading] .pav {
+				width: 3rem;
+				height: 3rem;
+				border-radius: 1rem;
+				font-size: 1.25rem;
+			}
+			[data-record-heading] h1 {
+				font-size: 1.125rem;
+			}
 		}
 		[data-record-heading] .facts span {
 			font-size: 0.8125rem;

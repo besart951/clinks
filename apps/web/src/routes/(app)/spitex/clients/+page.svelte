@@ -86,7 +86,9 @@
 
 {#snippet note(row: ClientRow)}
 	{#if row.client.party.notes}<Toggletip label={workspace.t('ui.ws.clients.note_of', { name: row.client.name })}>
-			{#snippet trigger()}<span class="text-muted-foreground block min-h-6 max-w-64 truncate text-xs leading-6">
+			{#snippet trigger()}<span
+					class="touch-target text-muted-foreground block min-h-6 max-w-64 truncate text-xs leading-6 max-md:content-center"
+				>
 					{row.client.party.notes}
 				</span>{/snippet}
 			<p class="whitespace-pre-wrap">{row.client.party.notes}</p>
@@ -105,7 +107,7 @@
 	<span class="flex items-center gap-2.5">
 		<Initials name={row.client.name} /><span class="grid min-w-0">
 			<a
-				class="min-h-6 content-center font-semibold [overflow-wrap:anywhere] hover:underline"
+				class="min-h-6 content-center font-semibold [overflow-wrap:anywhere] hover:underline max-md:min-h-11"
 				href={href(filePath(row))}
 				onclick={(event) => openFile(row, event)}
 			>
@@ -117,12 +119,12 @@
 {#snippet labels(row: ClientRow)}
 	{@const values = model.catalog ? namedLabels(model.catalog, row.client.party.labels) : []}
 	{#if values.length}
-		<div class="mt-1 flex flex-wrap items-start gap-1 text-xs">
+		<div class="mt-1 flex flex-wrap items-start gap-1 text-xs max-md:items-center">
 			<LabelChip label={values[0]!} />
 			{#if values.length > 1}
 				<details class="group min-w-0 open:basis-full">
 					<summary
-						class="text-muted-foreground hover:text-foreground cursor-pointer rounded px-1 leading-6"
+						class="text-muted-foreground hover:text-foreground cursor-pointer rounded px-1 leading-6 max-md:py-2.5"
 						onclick={(event) => event.stopPropagation()}
 					>
 						{workspace.t('ui.ws.labels.title')} (+{values.length - 1})

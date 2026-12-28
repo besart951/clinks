@@ -63,7 +63,7 @@
 	</div>
 {/snippet}
 {#snippet usage(row: TenantOverview)}
-	<dl class="grid grid-cols-[1fr_1fr_1.2fr] gap-2 py-1 text-xs tabular-nums sm:grid-cols-1">
+	<dl class="flex flex-wrap justify-between gap-2 gap-x-1 py-1 text-xs tabular-nums sm:grid sm:grid-cols-1">
 		{#each usageFields as stat (stat.key)}
 			<div class="flex min-w-0 flex-col justify-between gap-x-2 sm:flex-row sm:flex-wrap">
 				<dt class="text-muted-foreground [overflow-wrap:anywhere]">{workspace.t(stat.label)}</dt>
@@ -73,9 +73,9 @@
 	</dl>
 {/snippet}
 {#snippet flags(row: TenantOverview)}
-	<div class="grid gap-1 py-1">
+	<div class="grid gap-1 py-1 max-md:divide-y max-md:gap-0">
 		{#each featureFlags as flag (flag)}
-			<div class="flex min-h-6 items-center justify-between gap-2 text-xs">
+			<div class="touch-target flex min-h-6 items-center justify-between gap-2 text-xs max-md:pe-3 max-md:text-sm">
 				<span>{workspace.t(`ui.ws.admin.flag_${flag}`)}</span>
 				<Switch
 					checked={row.tenant.featureFlags.includes(flag)}

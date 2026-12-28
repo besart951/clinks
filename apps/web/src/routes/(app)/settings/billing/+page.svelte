@@ -119,18 +119,21 @@
 					</Card.Description>
 				</Card.Header>
 				<Card.Content>
-					<ul class="space-y-2">
+					<ul class="space-y-2 max-md:space-y-0 max-md:divide-y">
 						{#each moduleKeys.filter((module) => !coreModules.includes(module)) as module (module)}
 							{@const included = planIncludes(tenant.plan, module)}
 							{@const lowest = plans.find((plan) => plan.modules.includes(module))}
 							<li
-								class="flex items-center justify-between gap-3 text-sm {module === highlight
+								class="touch-target flex items-center justify-between gap-3 text-sm max-md:pe-3 {module === highlight
 									? 'bg-sky-500/10 -mx-2 rounded-md px-2 py-1'
 									: ''}"
 							>
-								<label for="mod-{module}" class="flex-1">
-									{workspace.t(`ui.ws.module.${module}`)}
-									<span class="text-muted-foreground block text-xs">
+								<label
+									for="mod-{module}"
+									class="min-w-0 flex-1 max-md:min-h-11 max-md:content-center max-md:py-1.5 max-md:wrap-anywhere"
+								>
+									<span id="mod-{module}-label">{workspace.t(`ui.ws.module.${module}`)}</span>
+									<span id="mod-{module}-hint" class="text-muted-foreground block text-xs">
 										{#if !included}{workspace.t('ui.ws.billing.module_in_plan', {
 												plan: workspace.t(`ui.ws.billing.plan_${lowest?.code ?? 'business'}`),
 											})}{:else if !tenant.enabledModules.includes(module)}{workspace.t(
@@ -138,11 +141,18 @@
 											)}{/if}
 									</span>
 								</label>
-								{#if !included}<Button variant="ghost" size="sm" onclick={() => (comparing = true)}>
+								{#if !included}<Button
+										variant="ghost"
+										size="sm"
+										class="touch-target"
+										onclick={() => (comparing = true)}
+									>
 										{workspace.t('ui.ws.billing.change_plan')}
 									</Button>{/if}
 								<Switch
 									id="mod-{module}"
+									aria-labelledby="mod-{module}-label"
+									aria-describedby="mod-{module}-hint"
 									checked={tenant.enabledModules.includes(module) && included}
 									disabled={!included || model.busy}
 									onCheckedChange={(checked) => model.toggleModule(module, checked)}
@@ -171,7 +181,7 @@
 									})
 								: workspace.t('ui.ws.billing.no_card')}
 						</p>
-						<Button variant="outline" size="sm" onclick={() => (cardOpen = true)}>
+						<Button variant="outline" size="sm" class="touch-target" onclick={() => (cardOpen = true)}>
 							{tenant.paymentMethod ? workspace.t('ui.ws.edit') : workspace.t('ui.ws.billing.add_card')}
 						</Button>
 					</Card.Content>

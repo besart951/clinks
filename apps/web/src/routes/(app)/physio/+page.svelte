@@ -43,10 +43,10 @@
 
 {#snippet patientCell(row: PatientRow)}
 	{@const birthday = birthdayOf(row.patient)}
-	<span class="flex items-center gap-2.5">
+	<span class="flex items-center gap-2.5 max-md:relative max-md:min-h-11">
 		<Initials name={row.patient.name} /><span class="grid min-w-0">
 			<a
-				class="font-medium hover:underline"
+				class="font-medium hover:underline max-md:after:absolute max-md:after:inset-0"
 				href={href(`/physio/${row.patient.id}`)}
 				onclick={(event) => event.stopPropagation()}
 			>
@@ -70,7 +70,7 @@
 		{@const progress = row.progress}
 		<!-- The ring alone says little: its toggletip names the sessions and how long the prescription runs. -->
 		<Toggletip label={workspace.t('ui.ws.physio.prescription_of', { name: row.patient.name })}>
-			{#snippet trigger()}<span class="inline-flex items-center gap-2">
+			{#snippet trigger()}<span class="inline-flex items-center gap-2 max-md:min-h-11">
 					<ProgressRing value={progress.used} max={progress.prescription.sessionsPrescribed} size={30} /><span
 						class="text-muted-foreground text-xs tabular-nums"
 					>
@@ -88,7 +88,7 @@
 	{#if row.alert === 'almost_used' && row.progress}
 		{@const count = prescriptionAlertLabel(workspace, row.progress)}
 		<a
-			class="text-primary inline-flex min-h-8 items-center font-medium underline-offset-4 hover:underline focus-visible:underline"
+			class="touch-target text-primary inline-flex min-h-8 items-center font-medium underline-offset-4 hover:underline focus-visible:underline"
 			href={href(`/physio/${row.patient.id}?section=prescriptions`)}
 			aria-label={workspace.t('ui.ws.physio.prescription_of', { name: row.patient.name }) + ' · ' + count}
 			onclick={(event) => event.stopPropagation()}

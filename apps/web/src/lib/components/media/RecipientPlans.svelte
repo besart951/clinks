@@ -102,6 +102,7 @@
 			</h2>
 			{#if desk?.verified && desk.enabled}<Button
 					size="sm"
+					class="max-md:h-auto max-md:min-h-11 max-md:w-full max-md:text-sm max-md:whitespace-normal"
 					disabled={busy || !desk.options.length || (!!version && !desk.options.some((o) => o.id === version))}
 					onclick={() => start()}
 				>
@@ -123,12 +124,14 @@
 				{#if link}<a class="underline" target="_blank" rel="noopener noreferrer" href={href(link)}>
 						{t('demo_link')}
 					</a>{/if}
-				<Button variant="ghost" size="sm" disabled={busy} onclick={() => act(refresh)}>{t('refresh')}</Button>
+				<Button variant="ghost" size="sm" class="max-md:min-h-11" disabled={busy} onclick={() => act(refresh)}>
+					{t('refresh')}
+				</Button>
 			{:else if desk.enabled && !desk.options.length}<p class="text-muted-foreground text-sm">{t('no_options')}</p>{/if}
 			{#each desk.plans as p (p.id)}
 				{@const title = p.targets.map((t) => t.title).join(' · ')}
 				<article tabindex="-1" use:focusPlan={p.id} class="grid min-w-0 gap-2 rounded-md border p-3">
-					<div class="flex min-w-0 items-start gap-2">
+					<div class="flex min-w-0 items-start gap-2 max-md:items-center">
 						<h3 class="min-w-0 flex-1 break-words font-medium">{title}</h3>
 						{#if !p.revoked && operation?.id !== p.id}<DropdownMenu.Root>
 								<DropdownMenu.Trigger>
@@ -136,6 +139,7 @@
 											{...props}
 											variant="ghost"
 											size="icon-sm"
+											class="max-md:size-11 max-md:-me-1"
 											disabled={busy}
 											aria-label={workspace.t('ui.ws.entry.actions', { name: title })}
 										>
@@ -181,7 +185,7 @@
 										bind:value={operation.through}
 									/>
 								</label>{:else}<p>{t('confirm_revoke')}</p>{/if}
-							<div class="flex flex-wrap gap-2">
+							<div class="flex flex-wrap gap-2 max-md:[&>button]:min-h-11">
 								<Button
 									size="sm"
 									disabled={busy}

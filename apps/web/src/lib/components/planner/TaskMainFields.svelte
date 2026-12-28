@@ -35,12 +35,16 @@
 		</legend>
 		<ul class="space-y-1">
 			{#each form.value.checklist as item, index (index)}
-				<li class="group flex items-center gap-2 text-sm">
-					<Checkbox bind:checked={item.done} aria-label={item.text} />
-					<span class="flex-1 {item.done ? 'text-muted-foreground line-through' : ''}">{item.text}</span>
+				<li class="group flex items-center gap-2 text-sm max-md:gap-3">
+					<Checkbox class="touch-check max-md:ms-3" bind:checked={item.done} aria-label={item.text} />
+					<span
+						class="min-w-0 flex-1 hyphens-auto wrap-anywhere {item.done ? 'text-muted-foreground line-through' : ''}"
+					>
+						{item.text}
+					</span>
 					<button
 						type="button"
-						class="text-muted-foreground opacity-0 group-hover:opacity-100 focus:opacity-100"
+						class="touch-target text-muted-foreground grid place-items-center shrink-0 rounded-md hover:bg-muted opacity-0 group-hover:opacity-100 focus:opacity-100 max-md:opacity-100 pointer-coarse:opacity-100"
 						onclick={() => form.removeChecklistItem(index)}
 						aria-label={workspace.t('ui.ws.delete')}
 					>

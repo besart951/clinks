@@ -71,14 +71,16 @@
 						<span class="min-w-0 wrap-anywhere">{shown.name}</span>{#if shown.kind !== 'custom'}<Toggletip
 								label={workspace.t('ui.ws.roles.protected')}
 							>
-								{#snippet trigger()}<Lock class="text-muted-foreground size-4" aria-hidden="true" />{/snippet}
+								{#snippet trigger()}<span class="grid place-items-center max-md:size-11">
+										<Lock class="text-muted-foreground size-4" aria-hidden="true" />
+									</span>{/snippet}
 								{workspace.t('ui.ws.roles.read_only')}
 							</Toggletip>{/if}
 					</h2>
 				{/if}
 			</div>
 			{#if shown}
-				<div class="flex flex-wrap gap-2">
+				<div class="flex flex-wrap gap-2 max-md:[&>button]:min-h-11 max-md:[&>button]:min-w-11">
 					<Button
 						variant="outline"
 						size="sm"
@@ -118,7 +120,7 @@
 					{workspace.t('ui.ws.access.view_only')}
 				</span>{/if}
 			<span class="text-muted-foreground hidden lg:inline">{about}</span>
-			<span class="lg:hidden">
+			<span class="lg:hidden max-md:[&>.toggletip]:size-11">
 				<Toggletip label={workspace.t('ui.ws.roles.about_label')}>{about}</Toggletip>
 			</span>
 		</p>

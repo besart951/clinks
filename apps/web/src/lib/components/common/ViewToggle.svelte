@@ -22,7 +22,7 @@
 		<Button
 			variant="ghost"
 			size="icon-sm"
-			class="aria-pressed:bg-background aria-pressed:shadow-xs"
+			class="touch-target aria-pressed:bg-background aria-pressed:shadow-xs"
 			aria-pressed={view === option.value}
 			aria-label={workspace.t(option.label)}
 			title={workspace.t(option.label)}

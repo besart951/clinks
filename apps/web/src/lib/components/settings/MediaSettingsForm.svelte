@@ -140,8 +140,8 @@
 						onchange={() => commit({ displayName: name }, workspace.t('ui.ws.media.display_name'))}
 					/>
 				</FormField>
-				<div class="grid divide-y rounded-lg border">
-					{#each flags as [flag, label] (flag)}<div class="px-3 py-1">
+				<div class="grid divide-y rounded-lg border max-md:rounded-none max-md:border-x-0">
+					{#each flags as [flag, label] (flag)}<div class="px-3 py-1 max-md:px-0 max-md:py-2">
 							<SwitchRow
 								label={workspace.t('ui.ws.media.' + label)}
 								help={workspace.t('ui.ws.media.' + label + '_hint')}

@@ -86,7 +86,7 @@
 						<MonthlyChart months={report.months} label={workspace.t('ui.ws.report.monthly')} />
 						<!-- The values behind the bars, for everyone: no hovering needed. -->
 						<details class="mt-3">
-							<summary class="text-muted-foreground cursor-pointer text-sm">
+							<summary class="text-muted-foreground cursor-pointer text-sm max-md:min-h-11 max-md:content-center">
 								{workspace.t('ui.ws.report.show_values')}
 							</summary>
 							<table class="mt-2 w-full text-xs tabular-nums sm:text-sm">

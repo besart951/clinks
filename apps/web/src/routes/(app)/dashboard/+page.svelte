@@ -105,6 +105,7 @@
 						<Button
 							variant="ghost"
 							size="icon-sm"
+							class="max-md:-my-2 max-md:-me-2 max-md:size-11"
 							onclick={() => model.dismissSetup()}
 							aria-label={workspace.t('ui.ws.banner.hide')}
 						>
@@ -124,7 +125,7 @@
 							<li>
 								<a
 									href={href(step.path)}
-									class="hover:bg-muted flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
+									class="hover:bg-muted flex items-center gap-2 rounded-lg border px-3 py-2 text-sm max-md:min-h-11"
 								>
 									<Circle class="size-4" />{workspace.t(`ui.ws.setup.${step.key}`)}
 								</a>
@@ -133,7 +134,7 @@
 					</ul>
 					{#if doneSteps > 0}
 						<details class="text-sm">
-							<summary class="text-muted-foreground cursor-pointer text-xs">
+							<summary class="text-muted-foreground cursor-pointer text-xs max-md:py-3.5 max-md:-mb-3">
 								{remaining.length === 1
 									? workspace.t('ui.ws.setup.progress', { done: doneSteps, total: data.setup.length })
 									: workspace.t('ui.ws.setup.done_steps', { count: doneSteps })}
@@ -228,7 +229,7 @@
 									{workspace.t('ui.ws.dashboard.appointment_count', { count: data.appointmentsToday.length })}
 								</span>{/if}
 						</div>
-						<Button variant="ghost" size="sm" class="ml-auto" href={href(agendaPath)}>
+						<Button variant="ghost" size="sm" class="touch-target ml-auto" href={href(agendaPath)}>
 							{workspace.t(agendaPath === '/calendar' ? 'ui.ws.module.calendar' : 'ui.ws.visits.title')}<ChevronRight
 								class="size-4"
 							/>
@@ -355,7 +356,7 @@
 						<h2 class="flex items-center gap-2 text-sm font-semibold">
 							<History class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.dashboard.recent_activity')}
 						</h2>
-						<Button variant="ghost" size="sm" class="ml-auto" href={href('/activity')}>
+						<Button variant="ghost" size="sm" class="touch-target ml-auto" href={href('/activity')}>
 							{workspace.t('ui.ws.notifications.show_all')}<ChevronRight class="size-4" />
 						</Button>
 					</header>

@@ -13,7 +13,7 @@
 	href={mapsUrl(place)}
 	target="_blank"
 	rel="noopener noreferrer"
-	class="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring inline-grid size-6 shrink-0 place-items-center rounded-md align-middle focus-visible:ring-2 focus-visible:outline-none {className}"
+	class="touch-target text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring inline-grid size-6 shrink-0 place-items-center rounded-md align-middle focus-visible:ring-2 focus-visible:outline-none {className}"
 	aria-label={label}
 	title={label}
 	onclick={(event) => event.stopPropagation()}

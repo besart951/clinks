@@ -32,7 +32,13 @@
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger {id}>
 		{#snippet child({ props })}
-			<Button {...props} variant="ghost" size="icon-sm" aria-label={workspace.t('ui.ws.entry.actions', { name })}>
+			<Button
+				{...props}
+				variant="ghost"
+				size="icon-sm"
+				class="touch-target"
+				aria-label={workspace.t('ui.ws.entry.actions', { name })}
+			>
 				<Ellipsis class="size-4" />
 			</Button>
 		{/snippet}

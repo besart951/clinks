@@ -14,7 +14,7 @@
 
 <Popover.Root bind:open>
 	<Popover.Trigger
-		class="hover:bg-accent grid size-8 shrink-0 place-items-center rounded-md pointer-coarse:size-10"
+		class="touch-target hover:bg-accent grid size-8 shrink-0 place-items-center rounded-md pointer-coarse:size-10"
 		aria-label="{label}: {workspace.t(labelColorNames[value])}"
 	>
 		<span class="size-4 rounded-full {labelSwatches[value]}"></span>
@@ -28,7 +28,7 @@
 					aria-checked={color === value}
 					aria-label={workspace.t(labelColorNames[color])}
 					title={workspace.t(labelColorNames[color])}
-					class="hover:bg-accent grid size-9 place-items-center rounded-md"
+					class="touch-target hover:bg-accent grid size-9 place-items-center rounded-md"
 					onclick={() => {
 						onchange(color);
 						open = false;

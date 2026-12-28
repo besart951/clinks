@@ -29,7 +29,7 @@
 </script>
 
 <nav
-	class="bg-card fixed inset-x-0 bottom-0 z-20 grid min-h-(--mobile-nav-min) auto-cols-fr grid-flow-col border-t md:hidden"
+	class="bg-card fixed inset-x-0 bottom-0 z-20 grid min-h-(--mobile-nav-min) auto-cols-[1fr] grid-flow-col border-t md:hidden"
 	aria-label={workspace.t('ui.ws.shell.mobile_navigation')}
 	data-mobile-nav
 	{@attach actionBar}
@@ -62,6 +62,7 @@
 
 <style>
 	nav {
+		container: quick-nav / inline-size;
 		padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 		padding-block-end: env(safe-area-inset-bottom, 0px);
 	}
@@ -78,6 +79,14 @@
 		line-height: 1.3;
 		text-align: center;
 		overflow-wrap: anywhere;
+	}
+	/* Share spare width evenly, giving a longer label its intrinsic minimum while there is room. */
+	@container quick-nav (width >= 15rem) {
+		a {
+			min-inline-size: auto;
+			padding-inline: 0.25rem;
+			overflow-wrap: break-word;
+		}
 	}
 	.mark {
 		display: grid;

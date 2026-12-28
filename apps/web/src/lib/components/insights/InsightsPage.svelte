@@ -47,7 +47,7 @@
 				<p class="text-muted-foreground max-w-2xl text-sm">
 					{workspace.t('ui.ws.insights.draft_help')}
 					<a
-						class="text-foreground inline-flex min-h-6 items-center underline underline-offset-4"
+						class="touch-target text-foreground inline-flex min-h-6 items-center underline underline-offset-4"
 						href={href('/finance/reports')}
 					>
 						{workspace.t('ui.ws.insights.to_bookkeeping')}
@@ -69,26 +69,35 @@
 				value={model.kind}
 				onchange={(value) => model.period(insightPeriods.find((kind) => kind === value) ?? 'month')}
 			/>
-			<div class="flex items-center gap-1">
+			<div class="flex items-center gap-1 max-md:grow max-md:justify-between">
 				<Button
 					variant="ghost"
 					size="icon-sm"
+					class="touch-target"
 					aria-label={workspace.t('ui.ws.insights.prev')}
 					onclick={() => model.shift(-1)}
 				>
 					<ChevronLeft />
 				</Button>
-				<p class="min-w-32 text-center text-sm font-medium" aria-live="polite">{model.label()}</p>
+				<p class="min-w-32 text-center text-sm font-medium max-md:min-w-0 max-md:wrap-anywhere" aria-live="polite">
+					{model.label()}
+				</p>
 				<Button
 					variant="ghost"
 					size="icon-sm"
+					class="touch-target"
 					aria-label={workspace.t('ui.ws.insights.next')}
 					onclick={() => model.shift(1)}
 				>
 					<ChevronRight />
 				</Button>
 			</div>
-			<Button variant="outline" disabled={model.resource.status !== 'ready'} onclick={() => model.download()}>
+			<Button
+				variant="outline"
+				class="max-md:grow"
+				disabled={model.resource.status !== 'ready'}
+				onclick={() => model.download()}
+			>
 				<Download />{workspace.t('ui.ws.insights.export')}
 			</Button>
 		</div>

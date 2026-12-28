@@ -177,7 +177,7 @@
 				? 'bg-muted ring-border ring-1 ring-inset'
 				: 'bg-muted/40'}"
 		>
-			<header class="flex h-8 items-center gap-2 ps-2 pe-1">
+			<header class="flex h-8 max-md:h-11 items-center gap-2 ps-2 pe-1">
 				<h2 id="column-{column.status}" class="text-[13px] leading-[18px] font-medium">{label}</h2>
 				<span
 					class="board-count text-muted-foreground text-xs tabular-nums"
@@ -190,7 +190,7 @@
 						tabindex={tabIndex}
 						type="button"
 						data-no-drag
-						class="text-muted-foreground hover:text-foreground hover:bg-background ms-auto rounded-md p-1 opacity-0 transition-opacity group-focus-within/column:opacity-100 group-hover/column:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+						class="touch-target grid place-items-center text-muted-foreground hover:text-foreground hover:bg-background ms-auto rounded-md p-1 max-md:opacity-100 opacity-0 transition-opacity group-focus-within/column:opacity-100 group-hover/column:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
 						onclick={() => (adding = column.status)}
 						aria-label={workspace.t('ui.ws.planner.add_in', { column: label })}
 					>

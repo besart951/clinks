@@ -103,6 +103,24 @@ test('keeps the tariff catalog in the settings', { tag: ['@finance', '@physio', 
 			return range.getClientRects().length;
 		}),
 	).toBe(1);
+
+	await expect(points).toHaveText('48');
+	// Include the material price column. A single search hit has more room for the description.
+	await search.clear();
+	await expect(page.getByRole('cell', { name: 'zum Einstandspreis' })).toBeVisible();
+	await page.locator('html').evaluate((root) => root.style.setProperty('font-size', '20px'));
+	const description = page.getByRole('cell', { name: 'Sitzungspauschale allgemeine Physiotherapie' });
+	await expect(description).toBeVisible();
+	const wraps = await description.evaluate((cell) => {
+		const range = document.createRange();
+		const first = cell.firstChild!;
+		range.setStart(first, 0);
+		range.setEnd(first, 'Sitzungspauschale'.length);
+		return range.getClientRects().length;
+	});
+	expect(wraps).toBe(1);
+
+	await page.locator('html').evaluate((root) => root.style.removeProperty('font-size'));
 	await search.fill('kein Treffer');
 	await expect(page.getByText('Keine Treffer.', { exact: true })).toBeVisible();
 	await search.clear();

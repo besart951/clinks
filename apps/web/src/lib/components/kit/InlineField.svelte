@@ -138,6 +138,7 @@
 <div
 	class="reveal-scope hover:bg-accent group/attr grid min-h-8 grid-cols-[minmax(0,1fr)_1.5rem] items-center gap-x-2 rounded-md px-1 transition-colors @sm:grid-cols-[minmax(6rem,8.5rem)_minmax(0,1fr)_1.5rem] @sm:gap-y-2"
 	data-inline-field={field.key}
+	data-copyable={field.copyValue && !editor.editing ? '' : undefined}
 	data-editing={editor.editing ? '' : undefined}
 	data-revealed={editor.editing ? '' : undefined}
 >
@@ -355,7 +356,7 @@
 
 <style>
 	@media (width < 48rem) {
-		[data-inline-start] :global(.edit-mark) {
+		[data-inline-field]:not(:has(> a)) [data-inline-start] :global(.edit-mark) {
 			align-self: flex-start;
 		}
 		[data-inline-start] {

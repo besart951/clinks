@@ -64,31 +64,42 @@
 					<Card.Root
 						class="hover:border-foreground/30 min-w-0 gap-3 rounded-[var(--detail-radius)] py-3 transition-colors"
 					>
-						<Card.Header class="gap-1 border-b px-3 pb-2 wrap-anywhere">
+						<Card.Header
+							class="grid-cols-[minmax(0,1fr)_auto] items-center gap-1 border-b px-3 pb-2 wrap-anywhere md:grid-cols-[minmax(0,1fr)_auto_auto]"
+						>
 							<Card.Title class="flex min-w-0 items-center gap-2">
 								<Megaphone class="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-								<a class="hover:underline" href={href(`/mail/campaigns/${campaign.id}`)}>{campaign.name}</a>
+								<a
+									class="hover:underline max-md:min-h-11 max-md:content-center"
+									href={href(`/mail/campaigns/${campaign.id}`)}
+								>
+									{campaign.name}
+								</a>
 							</Card.Title>
-							<!-- Whom it goes to and when, not the subject again: it usually repeats the name. -->
-							<Card.Description class="col-span-full wrap-anywhere">
-								{campaign.status === 'sent' && campaign.sentAt
-									? workspace.t('ui.ws.campaign.subtitle', {
-											audience: model.audienceOf(campaign),
-											date: workspace.i18n.date(campaign.sentAt),
-										})
-									: campaign.status === 'scheduled' && campaign.scheduledAt
+							<div class="col-span-full flex flex-wrap items-center gap-x-2 gap-y-1 md:contents">
+								<span class="inline-flex md:col-start-2 md:row-start-1">
+									<StatusBadge
+										tone={campaignTone[campaign.status]}
+										label={workspace.t(`ui.ws.campaign.status.${campaign.status}`)}
+									/>
+								</span>
+								<Card.Description class="min-w-0 wrap-anywhere md:col-span-full md:row-start-2">
+									{campaign.status === 'sent' && campaign.sentAt
 										? workspace.t('ui.ws.campaign.subtitle', {
 												audience: model.audienceOf(campaign),
-												date: workspace.i18n.dateTime(campaign.scheduledAt),
+												date: workspace.i18n.date(campaign.sentAt),
 											})
-										: workspace.t('ui.ws.campaign.audience_label', { tag: model.audienceOf(campaign) })}
-							</Card.Description>
-							<Card.Action class="flex items-center gap-1">
-								<StatusBadge
-									tone={campaignTone[campaign.status]}
-									label={workspace.t(`ui.ws.campaign.status.${campaign.status}`)}
-								/>
-								{#if canWrite}<RowActions
+										: campaign.status === 'scheduled' && campaign.scheduledAt
+											? workspace.t('ui.ws.campaign.subtitle', {
+													audience: model.audienceOf(campaign),
+													date: workspace.i18n.dateTime(campaign.scheduledAt),
+												})
+											: workspace.t('ui.ws.campaign.audience_label', { tag: model.audienceOf(campaign) })}
+								</Card.Description>
+							</div>
+							{#if canWrite}
+								<div class="col-start-2 row-start-1 justify-self-end md:col-start-3">
+									<RowActions
 										label={workspace.t('ui.ws.actions_for', { name: campaign.name })}
 										actions={[
 											{
@@ -107,12 +118,15 @@
 													]
 												: []),
 										]}
-									/>{/if}
-							</Card.Action>
+									/>
+								</div>
+							{/if}
 						</Card.Header>
-						<Card.Content class="space-y-3 px-3 text-sm wrap-anywhere">
+						<Card.Content class="@container space-y-3 px-3 text-sm wrap-anywhere">
 							{#if campaign.status === 'sent'}
-								<dl class="grid grid-cols-3 gap-2 text-center">
+								<dl
+									class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 @max-[16rem]:*:contents @max-[16rem]:[&_dd]:text-end @[16rem]:grid-cols-3 @[16rem]:text-center"
+								>
 									<div>
 										<dt class="text-muted-foreground text-xs">{workspace.t('ui.ws.campaign.recipients')}</dt>
 										<dd class="font-semibold">{workspace.i18n.number(campaign.stats.recipients)}</dd>

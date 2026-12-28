@@ -24,7 +24,7 @@
 {:else if cell.mode !== 'hidden'}
 	{#if editor.editing}
 		<input
-			class="bg-field ring-ring h-7 w-full max-w-56 rounded-md px-1.5 text-sm ring-1 outline-none"
+			class="bg-field ring-ring h-7 max-md:h-11 w-full max-w-56 rounded-md px-1.5 text-sm ring-1 outline-none"
 			aria-label={cell.label}
 			maxlength={cell.maxlength}
 			bind:value={editor.draft}
@@ -38,7 +38,7 @@
 	{:else}
 		<button
 			type="button"
-			class="hover:bg-field group/cell inline-flex max-w-full min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-start text-sm hover:shadow-[0_0_0_1px_var(--input)]"
+			class="touch-target hover:bg-field group/cell inline-flex max-w-full min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-start text-sm hover:shadow-[0_0_0_1px_var(--input)]"
 			aria-label={workspace.t('ui.ws.inline.edit_value', { field: cell.label, value: cell.value || empty })}
 			onclick={() => editor.start(cell.value)}
 		>

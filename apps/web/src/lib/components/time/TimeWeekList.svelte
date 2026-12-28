@@ -109,6 +109,7 @@
 		<Button
 			variant="ghost"
 			size="icon-sm"
+			class="touch-target"
 			aria-label={workspace.t('ui.ws.time.week_prev')}
 			onclick={() => shiftWeek(-1)}
 		>
@@ -117,6 +118,7 @@
 		<Button
 			variant="ghost"
 			size="icon-sm"
+			class="touch-target"
 			aria-label={workspace.t('ui.ws.time.week_next')}
 			onclick={() => shiftWeek(1)}
 		>

@@ -59,23 +59,32 @@
 				label={workspace.t('ui.ws.tariff_settings.search')}
 				class="mb-2 w-full sm:w-72"
 			/>
-			<div class="min-w-0">
-				<table class="w-full text-[13px]">
+			<div class="@container min-w-0">
+				<table class="w-full text-[13px] @max-[21rem]:block">
 					<caption id="tariff-caption" class="sr-only">{workspace.t('ui.ws.tariff_settings.catalog')}</caption>
-					<thead class="text-muted-foreground border-b text-left text-xs">
+					<thead class="text-muted-foreground border-b text-left text-xs sr-only @[21rem]:not-sr-only">
 						<tr>
 							<th scope="col" class="py-2 pe-3 font-medium">{workspace.t('ui.ws.reclaim.code')}</th>
 							<th scope="col" class="py-2 pe-3 font-medium">{workspace.t('ui.ws.reclaim.description')}</th>
 							<th scope="col" class="py-2 text-right font-medium">{workspace.t('ui.ws.reclaim.points')}</th>
 						</tr>
 					</thead>
-					<tbody class="divide-y">
+					<tbody class="divide-y @max-[21rem]:block">
 						{#each matches as code (code)}
 							{@const position = physioTariff[code]}
-							<tr>
-								<th scope="row" class="py-1.5 pe-3 text-left font-medium tabular-nums">{code}</th>
-								<td class="py-1.5 pe-2 [overflow-wrap:anywhere]">{workspace.t(physioCodeLabels[code])}</td>
-								<td class="py-1.5 text-right tabular-nums">
+							<tr
+								class="@max-[21rem]:grid @max-[21rem]:grid-cols-[auto_minmax(0,1fr)] @max-[21rem]:py-2.5 @max-[21rem]:gap-y-1"
+							>
+								<th scope="row" class="py-1.5 pe-3 text-left font-medium tabular-nums @max-[21rem]:py-0">{code}</th>
+								<td
+									class="py-1.5 pe-2 [overflow-wrap:anywhere] @max-[21rem]:p-0 @max-[21rem]:row-start-2 @max-[21rem]:col-span-full @max-[21rem]:text-sm"
+								>
+									{workspace.t(physioCodeLabels[code])}
+								</td>
+								<td
+									class="py-1.5 text-right tabular-nums @max-[21rem]:col-start-2 @max-[21rem]:row-start-1 @max-[21rem]:py-0 @max-[21rem]:font-medium @max-[21rem]:wrap-anywhere"
+									data-unit={'points' in position ? workspace.t('ui.ws.reclaim.points') : undefined}
+								>
 									{#if position.kind === 'fixed'}{workspace.i18n.money(
 											position.amount,
 										)}{:else if position.kind === 'material'}{workspace.t(
@@ -94,3 +103,12 @@
 		</AccordionSection>
 	</div>
 {/if}
+
+<style>
+	/* On a narrow card the points appear next to the tariff code, away from the column heading. */
+	@container (width < 21rem) {
+		td[data-unit]::after {
+			content: ' ' attr(data-unit);
+		}
+	}
+</style>

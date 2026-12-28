@@ -44,7 +44,7 @@
 					<span class="truncate">{email}</span>
 					<button
 						type="button"
-						class="hover:bg-background focus-visible:ring-ring/50 grid size-6 shrink-0 place-items-center rounded focus-visible:ring-[3px] focus-visible:outline-none"
+						class="touch-target hover:bg-background focus-visible:ring-ring/50 grid size-6 shrink-0 place-items-center rounded focus-visible:ring-[3px] focus-visible:outline-none"
 						aria-label={workspace.t('ui.ws.booking.remove_email', { email })}
 						onclick={() => (emails = emails.filter((entry) => entry !== email))}
 					>
@@ -57,7 +57,7 @@
 		type="email"
 		autocomplete="off"
 		enterkeyhint="done"
-		class="placeholder:text-muted-foreground h-8 min-w-40 flex-1 bg-transparent text-sm outline-none"
+		class="placeholder:text-muted-foreground h-8 min-w-40 flex-1 bg-transparent text-sm outline-none max-md:h-11 max-md:w-0 max-md:min-w-[min(100%,10rem)] max-md:text-base"
 		placeholder={workspace.t('ui.ws.booking.email_placeholder')}
 		aria-invalid={invalid}
 		aria-describedby="{id}-hint{invalid ? ` ${id}-error` : ''}"

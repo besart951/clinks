@@ -62,7 +62,12 @@
 			<RefreshCw aria-hidden="true" />{workspace.t('ui.ws.mail_settings.filing_rotate')}
 		</Button>
 	{:else}
-		<Button size="sm" disabled={model.busy} onclick={() => model.rotateFilingAddress()}>
+		<Button
+			size="sm"
+			disabled={model.busy}
+			onclick={() => model.rotateFilingAddress()}
+			class="max-md:h-auto max-md:min-h-11 max-md:w-full max-md:text-sm max-md:whitespace-normal"
+		>
 			<Mailbox aria-hidden="true" />{workspace.t('ui.ws.mail_settings.filing_create')}
 		</Button>
 	{/if}

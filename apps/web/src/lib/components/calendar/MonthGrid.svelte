@@ -65,7 +65,7 @@
 					<!-- Shown on hover and keyboard focus; always on touch screens, which cannot hover. -->
 					<button
 						type="button"
-						class="hover:text-foreground hover:bg-accent grid size-6 place-items-center @[5rem]/weekday:absolute @[5rem]/weekday:end-1 @[5rem]/weekday:top-1/2 @[5rem]/weekday:-translate-y-1/2 rounded-md opacity-0 transition-opacity group-hover/head:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+						class="hover:text-foreground hover:bg-accent grid size-6 place-items-center hide-weekday @[5rem]/weekday:absolute @[5rem]/weekday:end-1 @[5rem]/weekday:top-1/2 @[5rem]/weekday:-translate-y-1/2 rounded-md opacity-0 transition-opacity group-hover/head:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
 						aria-label={workspace.t('ui.ws.calendar.hide_day', { day: header.name })}
 						title={workspace.t('ui.ws.calendar.hide_day', { day: header.name })}
 						onclick={() => handlers.hideWeekday?.(header.weekday)}
@@ -85,9 +85,9 @@
 					? 'bg-muted/40 text-muted-foreground'
 					: ''} {isoWeekday(day) >= 6 ? 'bg-muted/20' : ''}"
 			>
-				<div class="mb-1 flex items-center justify-between gap-1">
+				<div class="day-heading mb-1 flex items-center justify-between gap-1">
 					<button
-						class="mx-auto @[6rem]:mx-0 grid size-7 aria-current:ring-2 aria-current:ring-primary aria-current:ring-offset-1 aria-current:ring-offset-card place-items-center rounded-full hover:bg-muted {day ===
+						class="mx-auto @[6rem]:mx-0 day-number grid size-7 aria-current:ring-2 aria-current:ring-primary aria-current:ring-offset-1 aria-current:ring-offset-card place-items-center rounded-full hover:bg-muted {day ===
 						today()
 							? 'bg-primary text-primary-foreground hover:bg-primary'
 							: ''}"
@@ -113,7 +113,7 @@
 				{#if items.length}
 					<button
 						type="button"
-						class="mx-auto flex h-7 w-full max-w-12 items-center justify-center gap-1 rounded-md bg-accent text-foreground font-medium tabular-nums @[6rem]:hidden"
+						class="mx-auto flex h-7 max-md:h-11 w-full max-w-12 items-center justify-center gap-1 rounded-md bg-accent text-foreground font-medium tabular-nums @[6rem]:hidden"
 						aria-label={workspace.i18n.date(day) +
 							' · ' +
 							(items.length === 1
@@ -158,3 +158,34 @@
 		{/each}
 	</div>
 </div>
+
+<style>
+	@media (width < 48rem) {
+		/* The entire weekday heading is available until the eye moves beside the weekday. */
+		.hide-weekday::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+		}
+		@container weekday (width >= 5rem) {
+			.hide-weekday::after {
+				inset-block: -0.625rem;
+				inset-inline: -1rem -0.25rem;
+			}
+		}
+
+		/* Only the number is in this row on narrow days. Keep all-day tasks and counts separate. */
+		@container (width < 6rem) {
+			.day-heading {
+				position: relative;
+				min-height: 2.75rem;
+				margin-block: -0.25rem 0;
+			}
+			.day-number::after {
+				content: '';
+				position: absolute;
+				inset: 0;
+			}
+		}
+	}
+</style>

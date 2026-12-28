@@ -135,7 +135,7 @@
 				products: model.hiddenProducts.map((key) => workspace.t(`ui.ws.roles.group_${key}`)).join(', '),
 			})}
 			<a
-				class="text-foreground inline-flex min-h-6 items-center rounded-sm underline underline-offset-2 pointer-coarse:min-h-8"
+				class="touch-target text-foreground inline-flex min-h-6 items-center rounded-sm underline underline-offset-2 pointer-coarse:min-h-8"
 				href={href('/settings/billing')}
 			>
 				{workspace.t('ui.ws.roles.book_more')}

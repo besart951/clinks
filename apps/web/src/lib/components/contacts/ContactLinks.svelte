@@ -67,23 +67,27 @@
 				<ContactEntryRow>
 					{#snippet value()}
 						<a
-							class="inline-flex min-h-6 max-w-full items-center hover:underline"
+							class="touch-target inline-flex min-h-6 max-w-full items-center hover:underline"
 							href={href(`/contacts/${row.other}`)}
 						>
 							{name}
 						</a>
 					{/snippet}
 					{#snippet caption()}
-						{workspace.t(row.outgoing ? linkKindLabels[row.link.kind].to : linkKindLabels[row.link.kind].of)}
-						{#if row.link.note}· {row.link.note}{/if}
-						{#if phone}·
-							<a
-								class="inline-flex min-h-6 items-center hover:text-foreground hover:underline"
-								href="tel:{phone}"
-								aria-label={workspace.t('ui.ws.link.call', { name, phone })}
-							>
-								{phone}
-							</a>{/if}
+						<span class="max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-2">
+							<span>
+								{workspace.t(row.outgoing ? linkKindLabels[row.link.kind].to : linkKindLabels[row.link.kind].of)}
+								{#if row.link.note}· {row.link.note}{/if}
+							</span>
+							{#if phone}<span class="max-md:hidden"> · </span>
+								<a
+									class="touch-target inline-flex min-h-6 items-center max-md:max-w-full max-md:text-primary hover:text-foreground hover:underline"
+									href="tel:{phone}"
+									aria-label={workspace.t('ui.ws.link.call', { name, phone })}
+								>
+									{phone}
+								</a>{/if}
+						</span>
 					{/snippet}
 					{#snippet actions()}
 						{#if !readonly && (!row.link.role || canSetRole(workspace, row.link.role))}

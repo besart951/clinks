@@ -121,8 +121,8 @@
 				<div class="min-w-0 divide-y">
 					{#each visible as v (v.id)}
 						{@const target = opposite(v)}
-						<details class="min-w-0 py-3">
-							<summary class="cursor-pointer wrap-anywhere font-medium">
+						<details class="min-w-0 py-3 max-md:pt-0 max-md:not-open:pb-0">
+							<summary class="cursor-pointer wrap-anywhere font-medium max-md:py-3">
 								{v.title} <span class="text-muted-foreground font-normal">· {t(locationFilter(v))}</span>
 							</summary>
 							<div class="mt-3 grid min-w-0 gap-3">

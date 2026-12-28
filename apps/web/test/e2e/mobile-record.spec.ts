@@ -52,7 +52,13 @@ for (const width of [320, 390]) {
 			await expect(drawer.getByRole('button', { name: 'Arbeitsbereich' })).toBeFocused();
 			await page.keyboard.press('Escape');
 			await expect(menu).toBeFocused();
-
+			await page.locator('html').evaluate((root) => root.style.setProperty('font-size', '20px'));
+			const lines = await name.evaluate((el) =>
+				Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),
+			);
+			expect(lines).toBeLessThanOrEqual(2);
+			await expect.poll(() => layoutProblems(page)).toEqual([]);
+			await page.locator('html').evaluate((root) => root.style.removeProperty('font-size'));
 			await page.setViewportSize({ width: 1440, height: 900 });
 			await expect(toolbar).toBeHidden();
 			await expect(page.getByRole('main').getByRole('link', { name: 'Kontakte', exact: true })).toBeVisible();

@@ -133,7 +133,7 @@
 
 {#snippet pick(row: ClientMonthRow)}
 	<Checkbox
-		class="pointer-coarse:size-5"
+		class="touch-check pointer-coarse:size-5"
 		checked={selected.has(row.partyId)}
 		onCheckedChange={(on) => toggle(row, on === true)}
 		aria-label={workspace.t('ui.ws.care.select', { client: row.name })}
@@ -143,7 +143,7 @@
 {#snippet state(row: ClientMonthRow)}
 	{#if canReviewVisits(workspace.session)}
 		<a
-			class="text-primary inline-flex min-h-10 items-center text-sm hover:underline"
+			class="touch-target text-primary inline-flex min-h-10 items-center text-sm hover:underline"
 			href={href(visitReviewPath(row.partyId, row.month))}
 		>
 			{workspace.t('ui.ws.visit_billing.review')}
@@ -171,7 +171,7 @@
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 			<label class="flex min-h-11 items-center gap-2 text-sm">
 				<Checkbox
-					class="pointer-coarse:size-5"
+					class="touch-check pointer-coarse:size-5"
 					checked={all}
 					indeterminate={picked.length > 0 && !all}
 					onCheckedChange={(on) => toggleAll(on === true)}
@@ -255,13 +255,15 @@
 					? 'border-primary/40 bg-primary/5'
 					: ''}"
 			>
-				{#if selectable}<div class="grid w-4 shrink-0 min-h-6 place-items-center pt-0.5 pointer-coarse:w-5">
+				{#if selectable}<div
+						class="grid w-4 shrink-0 min-h-6 place-items-center pt-0.5 pointer-coarse:w-5 max-md:w-5 max-md:min-h-11 max-md:pt-0"
+					>
 						{#if !row.closed}{@render pick(row)}{/if}
 					</div>{/if}
 				<div class="grid min-w-0 flex-1 gap-1">
 					<div class="flex items-baseline justify-between gap-2">
 						<a
-							class="font-medium [overflow-wrap:anywhere] hover:underline"
+							class="font-medium [overflow-wrap:anywhere] hover:underline max-md:inline-flex max-md:items-center max-md:min-h-11"
 							href={href(`/spitex/clients/${row.partyId}`)}
 						>
 							{row.name}

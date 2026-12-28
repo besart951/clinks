@@ -77,7 +77,7 @@
 							onCheckedChange={(on) => (form.requireBirthday = on)}
 						/>
 					</label>
-					<div class="grid gap-3 @lg:grid-cols-2">
+					<div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
 						<FormField id="{uid}-template" label={workspace.t('ui.ws.booking.template')}>
 							<Choice
 								id="{uid}-template"
@@ -147,7 +147,7 @@
 					description: workspace.t('ui.ws.booking.group.contact_hint'),
 				}}
 			>
-				<div class="grid gap-3 @lg:grid-cols-2">
+				<div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
 					<FormField
 						id="{uid}-phone"
 						label={workspace.t('ui.ws.booking.public_phone')}

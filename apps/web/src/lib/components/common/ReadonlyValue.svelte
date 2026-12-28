@@ -13,7 +13,9 @@
 	const workspace = useWorkspace();
 </script>
 
-<span class="inline-flex min-w-0 items-center gap-1 text-sm">
+<span
+	class="inline-flex min-w-0 items-center gap-1 text-sm max-md:[&>.toggletip]:size-11 max-md:[&>.toggletip]:justify-center"
+>
 	<span class="truncate">{value}</span>
 	{#if reason}
 		<Toggletip label={workspace.t('ui.ws.readonly.why', { value })}>

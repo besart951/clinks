@@ -26,7 +26,7 @@
 	/>
 	<button
 		type="button"
-		class="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute end-0 top-0 grid size-10 place-items-center rounded-md focus-visible:ring-2"
+		class="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute end-0 top-0 grid size-10 max-md:size-11 place-items-center rounded-md focus-visible:ring-2"
 		title={workspace.t(visible ? 'ui.ws.auth.hide_password' : 'ui.ws.auth.show_password')}
 		aria-controls={attributes.id}
 		{disabled}

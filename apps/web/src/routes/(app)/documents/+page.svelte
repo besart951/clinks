@@ -254,7 +254,7 @@
 					<div class="flex flex-wrap items-center gap-2">
 						<nav
 							aria-label={workspace.t('ui.ws.documents.path')}
-							class="flex min-w-0 flex-wrap items-center gap-1 text-sm"
+							class="flex min-w-0 flex-wrap items-center gap-1 text-sm max-md:[&>button]:min-h-11 max-md:[&>button]:min-w-11"
 						>
 							<!-- Each step of the path takes dropped files and folders, to move them up quickly. -->
 							<button
