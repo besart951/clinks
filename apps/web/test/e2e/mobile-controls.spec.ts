@@ -71,6 +71,96 @@ test(
 	},
 );
 
+test(
+	'opens one day from its date or appointment count above the navigation',
+	{ tag: '@calendar' },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/calendar?view=calendar&unit=month&date=2026-11-24&types=appointments');
+		const day = page.getByRole('button', { name: /^24\.11\.2026\b/ });
+		const sunday = page.getByRole('button', { name: '06.12.2026', exact: true });
+		const navigation = page.locator('[data-mobile-nav]');
+		await expect(day).toHaveCount(1);
+		await expect(day).toHaveAccessibleName(/^24\.11\.2026 · \d+ Termine?$/);
+		await expect(day).toHaveAttribute('aria-current', 'true');
+		for (const width of [390, 320]) {
+			await page.setViewportSize({ width, height: 844 });
+			await expect(sunday).toBeInViewport({ ratio: 1 });
+			const last = await sunday.boundingBox();
+			const bar = await navigation.boundingBox();
+			if (!last || !bar) throw Error('Missing calendar or navigation');
+			expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
+		}
+		const box = await day.boundingBox();
+		if (!box) throw Error('Missing selected day');
+		// The count is just below the number, inside the same day target.
+		await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height + 13);
+		await expect(page).toHaveURL(/unit=day/);
+		await expect(page).toHaveURL(/date=2026-11-24/);
+		await expect(page).toHaveURL(/types=appointments/);
+	},
+);
+
+test(
+	'keeps the insurance checkbox under a tap as the filters open',
+	{ tag: ['@spitex', '@contacts', '@layout'] },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await signIn(page);
+		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
+		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
+		await expect(page.getByText('Stille Spitex Seeland').first()).toBeVisible();
+		await page.goto('/#/spitex/clients');
+		await expect(page.getByRole('button', { name: /^Ohne nächsten Einsatz/ })).toBeVisible();
+		await page.setViewportSize({ width: 390, height: 844 });
+		// Aim as the sheet opens and send the tap once it has settled.
+		const timing = await page.addStyleTag({ content: '[role=dialog] {animation-play-state: paused !important}' });
+		const filter = page.getByRole('button', { name: /^Filter(,|$)/ }).first();
+		await filter.tap();
+		const sheet = page.getByRole('dialog');
+		const insurance = sheet.getByRole('checkbox', { name: 'Fehlende Versicherungsangaben' });
+		await expect(insurance).toBeVisible();
+		const initial = await insurance.boundingBox();
+		if (!initial) throw Error('Missing insurance filter');
+		await sheet.evaluate((element) => element.getAnimations().forEach((animation) => animation.finish()));
+		await timing.evaluate((node) => {
+			node.parentNode?.removeChild(node);
+		});
+		await page.touchscreen.tap(initial.x + initial.width / 2, initial.y + initial.height / 2);
+		await expect(insurance).toBeChecked();
+		await expectTouchArea(insurance);
+		const region = sheet.getByRole('checkbox', { name: 'Biel', exact: true });
+		await expectTouchArea(region);
+		await expect(region).not.toBeChecked();
+		await sheet.getByRole('button', { name: 'Fertig', exact: true }).tap();
+		await expect(filter).toHaveAccessibleName(/1 aktiv/);
+	},
+);
+
+test('keeps the map action level with the appointment location', { tag: '@calendar' }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/calendar?view=day');
+	await page.getByRole('grid').first().getByRole('button').first().tap();
+	const peek = page.getByRole('dialog');
+	const map = peek.getByRole('link', { name: /in Google Maps öffnen/ });
+	await expect(map).toHaveAttribute('target', '_blank');
+	await expectTouchArea(map);
+	const place = peek.getByText('Behandlungsraum 1', { exact: true });
+	const label = peek.getByText('Ort', { exact: true });
+	for (const width of [390, 320]) {
+		await page.setViewportSize({ width, height: 740 });
+		const centers = await Promise.all(
+			[label, place, map].map((control) =>
+				control.evaluate((element) => {
+					const box = element.getBoundingClientRect();
+					return box.top + box.height / 2;
+				}),
+			),
+		);
+		expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(1);
+	}
+});
+
 test('keeps a campaign name readable beside its menu on a narrow phone', { tag: '@mail' }, async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 780 });
 	await signIn(page);
@@ -156,39 +246,51 @@ test(
 	},
 );
 
-test(
-	'keeps contract selection and its preview in reach after a validation error',
-	{ tag: '@contracts' },
-	async ({ page }) => {
-		await page.setViewportSize({ width: 320, height: 640 });
-		await signIn(page);
-		await page.goto('/#/contracts?tab=templates');
-		const open = page.getByRole('button', { name: 'Vorlagenbibliothek', exact: true });
-		await open.tap();
-		const library = page.getByRole('dialog');
-		const first = library.getByRole('checkbox', { name: 'Behandlungsvertrag', exact: true });
-		const preview = library.getByRole('button', { name: /Vorschau.*Behandlungsvertrag/ });
-		const submit = library.getByRole('button', { name: /Auswahl übernehmen/ });
-		await expect(first).toBeVisible();
-		await page.locator('html').evaluate((root) => root.style.setProperty('font-size', '20px'));
-		await submit.tap();
-		await expect(library.getByRole('alert')).toBeInViewport({ ratio: 1 });
-		await expect(first).toBeFocused();
-		await expectTouchArea(first);
-		await page.keyboard.press('Space');
-		await expect(first).toBeChecked();
-		await page.keyboard.press('Tab');
-		await expect(preview).toBeFocused();
-		await expectTouchArea(preview);
-		await expectTouchArea(submit);
-		await page.keyboard.press('Enter');
-		await expect(preview).toHaveAttribute('aria-expanded', 'true');
-		await expect(library.locator('fieldset :is(h3, p)').first()).toBeInViewport({ ratio: 1 });
-		await expectTouchArea(preview);
-		await page.keyboard.press('Escape');
-		await expect(open).toBeFocused();
-	},
-);
+for (const [width, height] of [
+	[320, 640],
+	[568, 320],
+] as const) {
+	test(
+		`keeps contract selection and its preview in reach after a validation error at ${width} × ${height}`,
+		{ tag: '@contracts' },
+		async ({ page }) => {
+			await page.setViewportSize({ width, height });
+			await signIn(page);
+			await page.goto('/#/contracts?tab=templates');
+			const open = page.getByRole('button', { name: 'Vorlagenbibliothek', exact: true });
+			await open.tap();
+			const library = page.getByRole('dialog');
+			const first = library.getByRole('checkbox', { name: 'Behandlungsvertrag', exact: true });
+			const preview = library.getByRole('button', { name: /Vorschau.*Behandlungsvertrag/ });
+			const submit = library.getByRole('button', { name: /Auswahl übernehmen/ });
+			await expect(first).toBeVisible();
+			await page.locator('html').evaluate((root) => root.style.setProperty('font-size', '20px'));
+			// The template list scrolls inside the dialog. Hidden titles must not create another scroll range.
+			const dialogOverflow = () => library.evaluate((node) => node.scrollHeight - node.clientHeight);
+			await expect.poll(dialogOverflow).toBeLessThanOrEqual(1);
+			await expectTouchArea(submit);
+			await submit.tap();
+			await expect(library.getByRole('alert')).toBeInViewport({ ratio: 1 });
+			await expect(first).toBeFocused();
+			await expectTouchArea(submit);
+			await expect(library.getByRole('button', { name: 'Schliessen', exact: true })).toBeInViewport({ ratio: 1 });
+			await expectTouchArea(first);
+			await page.keyboard.press('Space');
+			await expect(first).toBeChecked();
+			await page.keyboard.press('Tab');
+			await expect(preview).toBeFocused();
+			await expectTouchArea(preview);
+			await expectTouchArea(submit);
+			await page.keyboard.press('Enter');
+			await expect(preview).toHaveAttribute('aria-expanded', 'true');
+			await expect.poll(dialogOverflow).toBeLessThanOrEqual(1);
+			await expect(library.locator('fieldset :is(h3, p)').first()).toBeInViewport({ ratio: 1 });
+			await expectTouchArea(preview);
+			await page.keyboard.press('Escape');
+			await expect(open).toBeFocused();
+		},
+	);
+}
 
 test(
 	'keeps expense headings accessible and actions reachable with large text',
@@ -320,6 +422,7 @@ for (const [area, name, moduleTag] of [
 			await page.locator('html').evaluate((root) => root.style.setProperty('font-size', '20px'));
 			await input.evaluate((element) => element.scrollIntoView({ block: 'center' }));
 			await expect.poll(() => layoutProblems(page)).toEqual([]);
+			await expectTouchArea(input);
 			await input.tap();
 			await expect(input).toBeFocused();
 			await expect(input).toBeInViewport({ ratio: 1 });

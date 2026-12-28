@@ -84,8 +84,10 @@
 				)}
 			</D.Title>
 		</D.Header>
-		<form class="grid min-h-0 min-w-0 grid-rows-[minmax(7rem,1fr)_auto]" onsubmit={adopt}>
-			<div class="grid min-w-0 content-start gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-3 scroll-py-2">
+		<form class="grid min-h-0 min-w-0 grid-rows-[minmax(6rem,1fr)_auto]" onsubmit={adopt}>
+			<div
+				class="relative grid min-w-0 content-start gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-3 scroll-py-2"
+			>
 				<D.Description>{workspace.t('ui.ws.contract.library_note')}</D.Description>
 				<div class="grid min-w-0 gap-2 sm:grid-cols-2">
 					<Choice
@@ -187,7 +189,7 @@
 						type="button"
 						variant="outline"
 						disabled={busy}
-						class="min-h-11 max-md:w-full"
+						class="min-h-11 max-md:flex-auto"
 						onclick={() => {
 							selected = drafts.filter((t) => t.recommended).map((t) => t.key);
 							error = '';
@@ -199,7 +201,7 @@
 				<Button
 					type="submit"
 					disabled={busy}
-					class="h-auto min-h-11 min-w-0 max-w-full whitespace-normal max-md:w-full"
+					class="h-auto min-h-11 min-w-0 max-w-full whitespace-normal max-md:flex-auto"
 				>
 					{workspace.t('ui.ws.contract.adopt')} ({selected.length})
 				</Button>

@@ -80,20 +80,27 @@
 		{#each days as day (day)}
 			{@const items = handlers.appointmentsOn(day)}
 			<div
-				class="@container min-h-16 border-r border-b px-0.5 py-1 md:min-h-24 md:px-1.5 text-xs {day.slice(0, 7) !==
+				class="@container min-h-14 border-r border-b px-0.5 py-1 md:min-h-24 md:px-1.5 text-xs {day.slice(0, 7) !==
 				anchor.slice(0, 7)
 					? 'bg-muted/40 text-muted-foreground'
 					: ''} {isoWeekday(day) >= 6 ? 'bg-muted/20' : ''}"
 			>
 				<div class="day-heading mb-1 flex items-center justify-between gap-1">
 					<button
+						type="button"
 						class="mx-auto @[6rem]:mx-0 day-number grid size-7 aria-current:ring-2 aria-current:ring-primary aria-current:ring-offset-1 aria-current:ring-offset-card place-items-center rounded-full hover:bg-muted {day ===
 						today()
 							? 'bg-primary text-primary-foreground hover:bg-primary'
 							: ''}"
 						onclick={() => handlers.day(day)}
 						aria-current={day === anchor ? 'true' : undefined}
-						aria-label={workspace.i18n.date(day)}
+						aria-label={items.length
+							? workspace.i18n.date(day) +
+								' · ' +
+								(items.length === 1
+									? workspace.t('ui.ws.calendar.appointment_count_one')
+									: workspace.t('ui.ws.calendar.appointment_count', { count: items.length }))
+							: workspace.i18n.date(day)}
 					>
 						{Number(day.slice(8))}
 					</button>
@@ -108,22 +115,16 @@
 							{more}
 						</button>
 					{/if}
+					{#if items.length}
+						<span
+							aria-hidden="true"
+							class="flex min-h-5 w-full max-w-12 items-center justify-center gap-1 rounded-md bg-accent text-foreground font-medium tabular-nums @[6rem]:hidden"
+						>
+							<span class="size-1.5 shrink-0 rounded-full bg-primary"></span>{items.length}
+						</span>
+					{/if}
 				</div>
-				{#if handlers.allDay}<div class="mb-1">{@render handlers.allDay(day)}</div>{/if}
-				{#if items.length}
-					<button
-						type="button"
-						class="mx-auto flex h-7 max-md:h-11 w-full max-w-12 items-center justify-center gap-1 rounded-md bg-accent text-foreground font-medium tabular-nums @[6rem]:hidden"
-						aria-label={workspace.i18n.date(day) +
-							' · ' +
-							(items.length === 1
-								? workspace.t('ui.ws.calendar.appointment_count_one')
-								: workspace.t('ui.ws.calendar.appointment_count', { count: items.length }))}
-						onclick={() => handlers.day(day)}
-					>
-						<span aria-hidden="true" class="size-1.5 rounded-full bg-primary"></span>{items.length}
-					</button>
-				{/if}
+				{#if handlers.allDay}<div class="mb-1 empty:mb-0">{@render handlers.allDay(day)}</div>{/if}
 				<ul class="hidden space-y-0.5 @[6rem]:block">
 					{#each items.slice(0, 3) as appointment (appointment.id)}
 						<li>
@@ -173,19 +174,23 @@
 				inset-inline: -1rem -0.25rem;
 			}
 		}
+	}
 
-		/* Only the number is in this row on narrow days. Keep all-day tasks and counts separate. */
-		@container (width < 6rem) {
-			.day-heading {
-				position: relative;
-				min-height: 2.75rem;
-				margin-block: -0.25rem 0;
-			}
-			.day-number::after {
-				content: '';
-				position: absolute;
-				inset: 0;
-			}
+	/* The date and appointment count open the same day. Leave the tasks below them independently operable. */
+	@container (width < 6rem) {
+		.day-heading {
+			position: relative;
+			flex-direction: column;
+			justify-content: flex-start;
+			min-height: 3.5rem;
+			margin: -0.25rem -0.125rem;
+			padding: 0.5rem 0.125rem 0.25rem;
+		}
+
+		.day-number::after {
+			content: '';
+			position: absolute;
+			inset: 0;
 		}
 	}
 </style>

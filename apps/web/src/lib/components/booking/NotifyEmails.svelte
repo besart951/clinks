@@ -35,7 +35,7 @@
 </script>
 
 <div
-	class="border-input dark:bg-input/30 focus-within:border-ring focus-within:ring-ring/50 flex min-h-11 flex-wrap items-center gap-1.5 rounded-md border bg-transparent px-2 py-1 shadow-xs focus-within:ring-[3px]"
+	class="border-input dark:bg-input/30 focus-within:border-ring focus-within:ring-ring/50 flex min-h-11 flex-wrap items-center gap-1.5 rounded-md border bg-transparent px-2 py-1 max-md:py-0 shadow-xs focus-within:ring-[3px]"
 >
 	{#if emails.length}<ul class="contents">
 			{#each emails as email (email)}<li
@@ -57,7 +57,7 @@
 		type="email"
 		autocomplete="off"
 		enterkeyhint="done"
-		class="placeholder:text-muted-foreground h-8 min-w-40 flex-1 bg-transparent text-sm outline-none max-md:h-11 max-md:w-0 max-md:min-w-[min(100%,10rem)] max-md:text-base"
+		class="placeholder:text-muted-foreground h-8 min-w-40 flex-1 bg-transparent text-sm outline-none max-md:-my-px max-md:h-11 max-md:w-0 max-md:min-w-[min(100%,10rem)] max-md:text-base"
 		placeholder={workspace.t('ui.ws.booking.email_placeholder')}
 		aria-invalid={invalid}
 		aria-describedby="{id}-hint{invalid ? ` ${id}-error` : ''}"

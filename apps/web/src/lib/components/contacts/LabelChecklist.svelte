@@ -41,9 +41,14 @@
 			<legend class="text-muted-foreground mb-1 text-xs font-medium">{group.name}</legend>
 			{#each group.options as option (option.id)}
 				<label
-					class="hover:bg-accent flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1.5 text-sm pointer-coarse:min-h-10"
+					class="hover:bg-accent flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1.5 text-sm max-md:min-h-11 md:pointer-coarse:min-h-10"
 				>
-					<Checkbox checked={value.includes(option.id)} onCheckedChange={() => flip(group, option.id)} {disabled} />
+					<Checkbox
+						class="touch-check"
+						checked={value.includes(option.id)}
+						onCheckedChange={() => flip(group, option.id)}
+						{disabled}
+					/>
 					<span class="flex-1">{option.name}</span>
 					{#if count}<span class="text-muted-foreground text-xs tabular-nums">{count(option.id)}</span>{/if}
 				</label>

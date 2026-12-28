@@ -204,8 +204,8 @@
 						options={orderFilters.map((value) => ({ value, label: workspace.t(`ui.ws.care.review_${value}`) }))}
 					/>
 				</FilterField>
-				<label class="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
-					<Checkbox bind:checked={model.insuranceOnly} />
+				<label class="flex min-h-9 cursor-pointer items-center gap-2 text-sm max-md:min-h-11">
+					<Checkbox class="touch-check" bind:checked={model.insuranceOnly} />
 					{workspace.t('ui.ws.client_check.insurance')}
 				</label>
 			{/if}
