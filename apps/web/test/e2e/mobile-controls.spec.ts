@@ -478,3 +478,52 @@ test(
 		await expect(input).toBeHidden();
 	},
 );
+
+test(
+	'keeps the row edge usable for long billing choices at phone widths',
+	{ tag: ['@contacts', '@layout'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/contacts');
+		await page.getByRole('link', { name: 'Luca Baumann', exact: true }).first().tap();
+		const row = page.locator('[data-inline-field="billingMode"]');
+		const choice = row.getByRole('button', { name: /^Tiers / });
+		const editor = row.getByRole('combobox', { name: 'Abrechnungsart' });
+		const label = 'Tiers garant – Patient:in zahlt';
+		await expect(choice).toHaveText(label);
+		for (const [width, fontSize] of [
+			[320, 16],
+			[320, 20],
+			[390, 16],
+		] as const) {
+			await page.setViewportSize({ width, height: 780 });
+			await page
+				.locator('html')
+				.evaluate((element, size) => element.style.setProperty('font-size', size + 'px'), fontSize);
+			await choice.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+			await expect(choice).toBeInViewport({ ratio: 1 });
+			const { x, y, arrow } = await choice.evaluate((element) => {
+				const field = element.closest('[data-inline-field]')!.getBoundingClientRect();
+				const button = element.getBoundingClientRect();
+				return {
+					x: field.right - 21,
+					y: button.y + button.height / 2,
+					arrow: element.querySelector('svg')!.getBoundingClientRect().width,
+				};
+			});
+			expect(arrow).toBeGreaterThanOrEqual(16);
+			await page.touchscreen.tap(x, y);
+			await expect(editor).toBeFocused();
+			await expect(row.getByText(label, { exact: true }).filter({ visible: true })).toBeInViewport({ ratio: 1 });
+			await expectTouchArea(editor);
+			await editor.press('Escape');
+			await expect(choice).toHaveText(label);
+		}
+		await choice.tap();
+		await editor.selectOption('tiers_payant');
+		await expect(choice).toHaveText('Tiers payant – Versicherung zahlt');
+		await choice.tap();
+		await editor.selectOption({ label });
+		await expect(choice).toHaveText(label);
+	},
+);
