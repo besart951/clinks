@@ -66,6 +66,15 @@ export type PhysioCheckInput = {
 	lines: readonly InvoiceLine[];
 };
 
+/** A different recipient needs their own draft once an appointment or clinical details are attached. */
+export function boundToRecipient(invoice: Pick<Invoice, 'appointmentIds' | 'physioCase' | 'lines'>): boolean {
+	return !!invoice.physioCase || invoice.appointmentIds.length > 0 || invoice.lines.some((line) => !!line.code);
+}
+
+export function missingTariffCase(invoice: Pick<Invoice, 'kind' | 'physioCase' | 'lines'>): boolean {
+	return invoice.kind === 'invoice' && !invoice.physioCase && invoice.lines.some((line) => !!line.code);
+}
+
 /** A line's code if it is a tariff line. */
 function codeOf(line: InvoiceLine): PhysioCode | null {
 	return line.code && isPhysioCode(line.code) ? line.code : null;

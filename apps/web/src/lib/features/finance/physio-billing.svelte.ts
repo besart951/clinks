@@ -203,9 +203,7 @@ export class PhysioBilling {
 	}
 
 	/** The billing data of an invoice (saved or being edited); null when it is not billed by tariff. */
-	data(
-		invoice: Parameters<typeof physioBillingFrom>[0]['invoice'] & { partyId: PartyId | null },
-	): PhysioBillingData | null {
+	data(invoice: Parameters<typeof physioBillingFrom>[0]['invoice']): PhysioBillingData | null {
 		const sources = this.#sources();
 		const tenant = this.#workspace.session.tenant;
 		if (!sources || !tenant || !invoice.physioCase) return null;

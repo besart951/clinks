@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { checkPhysioInvoice, sessionCount, tariffLineValid, type PhysioCheckInput } from '../src/physio-billing.ts';
+import {
+	boundToRecipient,
+	missingTariffCase,
+	checkPhysioInvoice,
+	sessionCount,
+	tariffLineValid,
+	type PhysioCheckInput,
+} from '../src/physio-billing.ts';
 import {
 	codeUnitPrice,
 	isValidGln,
@@ -8,7 +15,7 @@ import {
 	pointValueOn,
 	pointsAmount,
 } from '../src/physio-tariff.ts';
-import type { PrescriptionId, TenantId, UserId } from '../src/ids.ts';
+import type { AppointmentId, PrescriptionId, TenantId, UserId } from '../src/ids.ts';
 import type { InvoiceLine } from '../src/invoices.ts';
 import type { Prescription } from '../src/physio.ts';
 
@@ -68,6 +75,20 @@ const checks = (value: PhysioCheckInput) =>
 	checkPhysioInvoice(value).map((issue) => `${issue.severity}:${issue.check}`);
 
 describe('physio tariff', () => {
+	it('binds cases, coded lines and appointments to a recipient without requiring a case for ordinary items', () => {
+		const ordinary = { description: 'Beratung', quantity: 1, unitPrice: 8500, vatRate: 0 } as const;
+		const invoice = { kind: 'invoice' as const, lines: [ordinary], appointmentIds: [] };
+		expect(boundToRecipient(invoice)).toBe(false);
+		expect(boundToRecipient({ ...invoice, appointmentIds: ['visit' as AppointmentId] })).toBe(true);
+		expect(boundToRecipient({ ...invoice, physioCase: input().physioCase })).toBe(true);
+		expect(missingTariffCase(invoice)).toBe(false);
+		const coded = { ...invoice, lines: [ordinary, line('7301')] };
+		expect(boundToRecipient(coded)).toBe(true);
+		expect(missingTariffCase(coded)).toBe(true);
+		expect(missingTariffCase({ ...coded, kind: 'credit_note' })).toBe(false);
+		expect(missingTariffCase({ ...coded, physioCase: input().physioCase })).toBe(false);
+	});
+
 	it('computes the amount from points and the point value, rounded to 5 Rappen', () => {
 		expect(pointsAmount(48, 1330)).toBe(6385); // 63.84 → 63.85
 		expect(pointsAmount(24, 1330)).toBe(3190); // 31.92 → 31.90

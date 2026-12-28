@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import type { AppointmentId, InvoiceId, PartyId } from '@clinks/domain/ids';
+import type { AppointmentId, InvoiceId, PartyId, TenantId } from '@clinks/domain/ids';
 import type { Invoice } from '@clinks/domain/invoices';
 import type { PhysioTariffSettings } from '@clinks/domain/physio-tariff';
 import { physioPrices } from '@clinks/domain/billing-rates';
@@ -22,6 +22,32 @@ const catalog = [
 		pointValues: [{ canton: 'BE', value: 1130, validFrom: '2025-01-01' }],
 	},
 ] as PhysioTariffSettings[];
+
+function savedDraft(lines: Invoice['lines'], appointmentIds: AppointmentId[] = []): Invoice {
+	return {
+		id: 'draft' as InvoiceId,
+		tenantId: 'practice' as TenantId,
+		revision: 1,
+		createdAt: '2026-10-02T08:00:00Z',
+		updatedAt: '2026-10-02T08:00:00Z',
+		number: '2026-01',
+		kind: 'invoice',
+		status: 'draft',
+		partyId,
+		lines,
+		appointmentIds,
+		issueDate: '2026-10-02',
+		dueDate: '2026-11-01',
+		payments: [],
+		reminderLevel: 0,
+		reminders: [],
+		notes: '',
+		serviceFrom: null,
+		serviceTo: null,
+		documentId: null,
+		pdfSha256: null,
+	};
+}
 
 function editor({
 	physio = true,
@@ -127,20 +153,40 @@ it('requires no tariff access for a workspace without physio', async () => {
 });
 
 it('preserves saved amounts even when a different price is now suggested', async () => {
-	const lines = [{ description: 'Behandlung', quantity: 1, unitPrice: 6175, vatRate: 0 }];
-	const saved = {
-		id: 'draft' as InvoiceId,
-		partyId,
-		issueDate: '2026-10-02',
-		dueDate: '2026-11-01',
-		lines,
-		appointmentIds: [appointmentId],
-		notes: '',
-	} as Invoice;
+	const lines: Invoice['lines'] = [{ description: 'Behandlung', quantity: 1, unitPrice: 6175, vatRate: 0 }];
+	const saved = savedDraft(lines, [appointmentId]);
 	const { model } = editor({ preset: true, saved });
 	await model.resource.reload();
 	expect(model.resource.status).toBe('ready');
 	expect(model.suggestions[0].line.unitPrice).toBe(5425);
 	expect(model.lines).toEqual(lines);
 	expect(model.dirty).toBe(false);
+});
+
+it('keeps the case with its recipient and clears the previous appointment and notes when starting over', async () => {
+	const { model } = editor({ preset: true });
+	await model.resource.reload();
+	model.notes = 'Notiz A';
+	model.physioCase!.diagnosis = 'Fall A';
+	model.selectRecipient(partyId);
+	expect(model.physioCase?.diagnosis).toBe('Fall A');
+	model.selectRecipient('next' as PartyId);
+	expect(model.partyId).toBe('next');
+	expect(model.notes).toBe('');
+	expect(model.physioCase).toBeNull();
+	expect(model.appointmentIds).toEqual([]);
+	expect(model.lines).toMatchObject([{ description: '', unitPrice: 0 }]);
+	expect(model.serviceFrom).toBe(model.issueDate);
+});
+
+it('restores missing case fields on an older coded draft without repricing or moving it', async () => {
+	const lines: Invoice['lines'] = [{ description: 'Tarif', code: '7301', quantity: 1, unitPrice: 5330, vatRate: 0 }];
+	const saved = savedDraft(lines);
+	const { model } = editor({ saved });
+	await model.resource.reload();
+	expect(model.physioCase?.law).toBe('KVG');
+	expect(model.dirty).toBe(false);
+	model.selectRecipient('next' as PartyId);
+	expect(model.partyId).toBe(partyId);
+	expect(model.lines).toEqual(lines);
 });

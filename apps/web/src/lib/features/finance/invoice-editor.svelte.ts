@@ -12,7 +12,7 @@ import { physioServices } from '@clinks/domain/appointments';
 import type { Appointment, PhysioService } from '@clinks/domain/appointments';
 import type { Invoice, InvoiceLine, PhysioCase, VatRate } from '@clinks/domain/invoices';
 import type { CalendarDate } from '@clinks/domain/records';
-import { blocksIssuing } from '@clinks/domain/physio-billing';
+import { blocksIssuing, boundToRecipient, missingTariffCase } from '@clinks/domain/physio-billing';
 import { billingTables, loadBillingSources, PhysioBilling, type BillingSources } from './physio-billing.svelte.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
@@ -22,6 +22,10 @@ type Preset = { partyId: PartyId | null; appointmentId: AppointmentId | null; vi
 export interface EditorData extends BillingSources {
 	appointments: Appointment[];
 	invoice: Invoice | null;
+}
+
+function blankLine(vatRate: VatRate = 810): InvoiceLine {
+	return { description: '', quantity: 1, unitPrice: 0, vatRate };
 }
 
 /** Creating or editing a draft invoice, optionally from finished, unbilled appointments. */
@@ -34,7 +38,7 @@ export class InvoiceEditorModel {
 	serviceFrom = $state(today());
 	serviceTo = $state(today());
 	#periodSet = false;
-	lines = $state<InvoiceLine[]>([{ description: '', quantity: 1, unitPrice: 0, vatRate: 810 }]);
+	lines = $state<InvoiceLine[]>([blankLine()]);
 	notes = $state('');
 	appointmentIds = $state<AppointmentId[]>([]);
 	/** Physio billed by tariff: the case data; set with the first tariff line. */
@@ -152,11 +156,38 @@ export class InvoiceEditorModel {
 		return invoiceSuggestions(standards, data?.invoices ?? [], recipient);
 	}
 
-	addLine(
-		line: InvoiceLine = { description: '', quantity: 1, unitPrice: 0, vatRate: this.lines.at(-1)?.vatRate ?? 810 },
-	) {
+	get boundRecipient() {
+		return !!this.partyId && boundToRecipient(this);
+	}
+
+	/** Called after confirmation when a new draft already belongs to another person. */
+	selectRecipient(next: PartyId) {
+		if (next === this.partyId) return;
+		if (this.boundRecipient) {
+			if (this.resource.data?.invoice) return;
+			this.lines = [blankLine()];
+			this.appointmentIds = [];
+			this.notes = '';
+			this.physioCase = null;
+			this.fields = {};
+			this.#periodSet = false;
+			this.issueDate = today();
+			this.paymentDays = this.#workspace.session.tenant?.invoiceSettings.paymentTermDays ?? 30;
+			this.serviceFrom = this.serviceTo = this.issueDate;
+		}
+		this.partyId = next;
+		this.#ensureCase();
+	}
+
+	#ensureCase() {
+		if (this.partyId && missingTariffCase({ kind: 'invoice', lines: this.lines, physioCase: this.physioCase })) {
+			this.physioCase = this.physio.defaultCase(this.partyId);
+		}
+	}
+
+	addLine(line: InvoiceLine = blankLine(this.lines.at(-1)?.vatRate)) {
 		this.lines = [...this.lines.filter((existing) => existing.description || existing.unitPrice), { ...line }];
-		if (line.code && !this.physioCase && this.partyId) this.physioCase = this.physio.defaultCase(this.partyId);
+		this.#ensureCase();
 	}
 
 	/** By tariff where the practice has a catalog (flat rates and the usual surcharges), else the fixed prices. */
@@ -223,10 +254,15 @@ export class InvoiceEditorModel {
 			this.appointmentIds.some(
 				(id) =>
 					!data.appointments.some((row) => row.id === id && row.partyId === this.partyId) &&
-					!data.invoice?.appointmentIds.includes(id),
+					!(data.invoice?.partyId === this.partyId && data.invoice?.appointmentIds.includes(id)),
 			)
 		) {
 			toast.error(this.#workspace.t('error.ws.invoice.visit_unavailable'));
+			return null;
+		}
+		const prescriptionId = this.physioCase?.prescriptionId;
+		if (prescriptionId && data.prescriptions.some((p) => p.id === prescriptionId && p.partyId !== this.partyId)) {
+			toast.error(this.#workspace.t('error.ws.invoice.recipient_mismatch'));
 			return null;
 		}
 		if (this.serviceTo < this.serviceFrom) {
@@ -303,6 +339,8 @@ export class InvoiceEditorModel {
 			this.serviceTo = invoice.serviceTo ?? invoice.issueDate;
 			this.#periodSet = invoice.serviceFrom !== null;
 			this.physioCase = invoice.physioCase ? structuredClone(invoice.physioCase) : null;
+			// Older drafts could have a tariff line selected before the recipient.
+			if (invoice.kind === 'invoice') this.#ensureCase();
 		} else {
 			this.paymentDays = this.#workspace.session.tenant?.invoiceSettings.paymentTermDays ?? 30;
 			if (preset.visits?.length) {

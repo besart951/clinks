@@ -20,7 +20,16 @@ export function splitName(name: string): { firstName: string; lastName: string }
 export type PhysioBillingSources = {
 	invoice: Pick<
 		Invoice,
-		'id' | 'number' | 'issueDate' | 'dueDate' | 'lines' | 'payments' | 'serviceFrom' | 'serviceTo' | 'physioCase'
+		| 'id'
+		| 'partyId'
+		| 'number'
+		| 'issueDate'
+		| 'dueDate'
+		| 'lines'
+		| 'payments'
+		| 'serviceFrom'
+		| 'serviceTo'
+		| 'physioCase'
 	>;
 	tenant: Pick<Tenant, 'name' | 'address' | 'iban' | 'qrIban' | 'invoiceSettings'>;
 	settings: PhysioTariffSettings | undefined;
@@ -71,12 +80,16 @@ export function physioBillingFrom(sources: PhysioBillingSources): PhysioBillingD
 					address: toContactable(sources.insurer, 'billing').address ?? emptyAddress(),
 				}
 			: null,
-		prescription: sources.prescription,
+		prescription:
+			sources.prescription?.partyId === invoice.partyId && sources.prescription.id === prescriptionId
+				? sources.prescription
+				: null,
 		sessionsBefore: prescriptionId
 			? sources.invoices
 					.filter(
 						(other) =>
 							other.id !== invoice.id &&
+							other.partyId === invoice.partyId &&
 							other.kind === 'invoice' &&
 							other.status !== 'draft' &&
 							other.status !== 'cancelled' &&

@@ -1,4 +1,11 @@
-import { blocksIssuing, checkPhysioInvoice, physioCheckInput, tariffLineValid } from '@clinks/domain/physio-billing';
+import {
+	blocksIssuing,
+	boundToRecipient,
+	checkPhysioInvoice,
+	missingTariffCase,
+	physioCheckInput,
+	tariffLineValid,
+} from '@clinks/domain/physio-billing';
 import type { PartyId, TenantId } from '@clinks/domain/ids';
 import type { Invoice } from '@clinks/domain/invoices';
 import { ApiError } from '../data/api-error.ts';
@@ -17,9 +24,40 @@ export function checkPhysioInvoiceWrite(
 	before: Invoice | null,
 	after: Invoice,
 ) {
-	const fail = (key: 'error.ws.physio.line_amount' | 'error.ws.physio.issue_blocked') =>
-		new ApiError('validation', context.localize(key), {}, key);
+	const fail = (
+		key:
+			| 'error.ws.physio.line_amount'
+			| 'error.ws.physio.issue_blocked'
+			| 'error.ws.invoice.recipient_mismatch'
+			| 'error.ws.physio.case_required',
+	) => new ApiError('validation', context.localize(key), {}, key);
 	if (!after.lines.every(tariffLineValid)) throw fail('error.ws.physio.line_amount');
+	if (before && before.partyId !== after.partyId && boundToRecipient(before))
+		throw fail('error.ws.invoice.recipient_mismatch');
+	if (!before || before.status === 'draft' || before.status === 'cancelled') {
+		if (missingTariffCase(after)) throw fail('error.ws.physio.case_required');
+		const prescription = after.physioCase?.prescriptionId;
+		if (
+			prescription &&
+			!db
+				.table('prescriptions')
+				.some((row) => row.id === prescription && row.tenantId === after.tenantId && row.partyId === after.partyId)
+		)
+			throw fail('error.ws.invoice.recipient_mismatch');
+		if (
+			after.appointmentIds.length &&
+			db
+				.table('appointments')
+				.some(
+					(row) =>
+						row.tenantId === after.tenantId &&
+						row.kind === 'physio' &&
+						after.appointmentIds.includes(row.id) &&
+						row.partyId !== after.partyId,
+				)
+		)
+			throw fail('error.ws.invoice.recipient_mismatch');
+	}
 	const issuing = (before?.status ?? 'draft') === 'draft' && after.status !== 'draft';
 	if (!issuing || !after.physioCase) return;
 	const data = demoPhysioBilling(db, after);
