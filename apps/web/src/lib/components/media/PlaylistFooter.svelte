@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Button } from '@clinks/ui/components/ui/button';
+	import { actionBar } from '@clinks/ui/kit/action-bar';
 	import CheckCircle from '@lucide/svelte/icons/circle-check';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import type { EditorialIndex } from '@clinks/contracts/media-editorial';
@@ -20,6 +21,7 @@
 </script>
 
 <div
+	{@attach actionBar}
 	class="border-t bg-background p-3 flex flex-wrap items-center gap-2 sticky bottom-(--mobile-nav-height) z-10 md:bottom-0"
 >
 	{#if model.error}<p role="alert" class="text-sm text-destructive w-full">{model.error}</p>
@@ -38,7 +40,7 @@
 	{#if workspace.session.can('physio.media.publish')}
 		<Button
 			size="sm"
-			class="min-h-9 h-auto whitespace-normal"
+			class="h-auto min-h-9 whitespace-normal max-md:min-h-11 max-md:w-full max-md:text-sm"
 			disabled={waiting ||
 				!!live ||
 				!!model.conflict ||

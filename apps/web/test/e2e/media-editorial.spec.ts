@@ -1,24 +1,96 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { signIn } from './helpers.ts';
+
 test.skip(!!process.env.VITE_API_URL, 'Exercises the persistent local demo');
 test.use({ hasTouch: true });
+
+async function addCategories(page: Page, count: number) {
+	const category = (i: number) => 'Bewegungsprogramm ' + String(i).padStart(2, '0') + ' mit Hilfsmitteln für zu Hause';
+	// Keep using the keyboard while the previous confirmations are over the controls.
+	for (let i = 0; i < count; i++) {
+		await page.getByRole('button', { name: 'Kategorie hinzufügen' }).press('Enter');
+		const name = page.getByLabel('Kategoriename');
+		await name.fill(category(i));
+		await name.press('Enter');
+		await expect(name).toHaveCount(0);
+	}
+	const saved = page.getByText(category(count - 1) + ' gespeichert');
+	await expect(saved).toBeVisible();
+	return saved;
+}
+
+async function expectClearAction(action: Locator) {
+	await expect
+		.poll(() =>
+			action.evaluate((button) => {
+				const box = button.getBoundingClientRect();
+				const lift = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--action-bar'));
+				const covers = [...document.querySelectorAll('[data-sonner-toast][data-removed="false"]')]
+					.map((toast) => toast.getBoundingClientRect())
+					.some(
+						(toast) =>
+							toast.left < box.right && toast.right > box.left && toast.top < box.bottom && toast.bottom > box.top,
+					);
+				return { lifted: lift >= innerHeight - box.top, covers };
+			}),
+		)
+		.toEqual({ lifted: true, covers: false });
+}
+
+test(
+	'keeps publishing reachable above pending confirmations when rotating a phone',
+	{ tag: ['@media', '@physio'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/settings/media');
+		const confirmation = await addCategories(page, 2);
+		// Hover holds the stack open. Navigate by keyboard so a pointer move cannot dismiss it.
+		await confirmation.hover();
+		await page.getByRole('link', { name: 'Medien', exact: true }).first().press('Enter');
+		await page.getByRole('button', { name: 'Beispiel-Playlists laden' }).press('Enter');
+		await expect(page.locator('#playlist-title')).toHaveValue('Arme und Schultern');
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.locator('ol button[aria-current]').first().press('Enter');
+		const pause = page.locator('#exercise-pauseSeconds');
+		await pause.fill('15');
+		await pause.blur();
+		const publish = page.getByRole('button', { name: 'Änderungen veröffentlichen' });
+		await expect(publish).toBeEnabled();
+		for (const [width, height] of [
+			[390, 844],
+			[844, 390],
+			[320, 700],
+		]) {
+			await page.setViewportSize({ width, height });
+			await expect(publish).toBeInViewport({ ratio: 1 });
+			await expectClearAction(publish);
+			if (width < 768) {
+				const target = await publish.evaluate((button) => {
+					const bar = button.parentElement!;
+					const style = getComputedStyle(bar);
+					const available = bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+					const { height, width } = button.getBoundingClientRect();
+					return { height, unused: available - width };
+				});
+				expect(target.height).toBeGreaterThanOrEqual(44);
+				expect(Math.abs(target.unused)).toBeLessThanOrEqual(1);
+			}
+		}
+		await expect(confirmation).toBeVisible();
+		await publish.tap();
+		await expect(page.getByRole('status').filter({ hasText: 'Veröffentlicht' }).first()).toBeVisible();
+		await page.reload();
+		await expect(page.locator('ol').first()).toContainText('15s');
+	},
+);
+
 test(
 	'publishes immutable videos and reorders a playlist using a keyboard and touch',
 	{ tag: '@media' },
 	async ({ page }) => {
 		await signIn(page);
 		await page.goto('/#/settings/media');
-		// By keyboard: the confirmations stack up in the corner where the buttons are.
-		for (let i = 0; i < 24; i++) {
-			await page.getByRole('button', { name: 'Kategorie hinzufügen' }).focus();
-			await page.keyboard.press('Enter');
-			const name = page.getByLabel('Kategoriename');
-			await name.fill('Bewegungsprogramm ' + String(i).padStart(2, '0') + ' mit Hilfsmitteln für zu Hause');
-			// Each category saves on its own (Enter submits its form).
-			await name.press('Enter');
-			await expect(name).toHaveCount(0);
-		}
-		await expect(page.getByText('Bewegungsprogramm 23 mit Hilfsmitteln für zu Hause gespeichert')).toBeVisible();
+		await addCategories(page, 24);
 		await page.getByRole('link', { name: 'Medien', exact: true }).first().click();
 		const picker = (name: string) => page.getByRole('combobox', { name, exact: true });
 		async function pick(name: string, label: string) {
@@ -34,21 +106,7 @@ test(
 		// confirmations, if they still show) rise above it instead of covering «Speichern».
 		const viewport = page.viewportSize()!;
 		await page.setViewportSize({ width: viewport.width, height: 640 });
-		await expect
-			.poll(() =>
-				page.getByRole('button', { name: 'Speichern', exact: true }).evaluate((button) => {
-					const box = button.getBoundingClientRect();
-					const lift = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--action-bar'));
-					const covers = [...document.querySelectorAll('[data-sonner-toast][data-removed="false"]')]
-						.map((toast) => toast.getBoundingClientRect())
-						.some(
-							(toast) =>
-								toast.left < box.right && toast.right > box.left && toast.top < box.bottom && toast.bottom > box.top,
-						);
-					return { lifted: lift >= innerHeight - box.top, covers };
-				}),
-			)
-			.toEqual({ lifted: true, covers: false });
+		await expectClearAction(page.getByRole('button', { name: 'Speichern', exact: true }));
 		await page.setViewportSize({ width: 390, height: 844 });
 		const captions = page.locator('summary', { hasText: 'Untertitel (WebVTT)' });
 		await captions.evaluate((row) => row.scrollIntoView({ block: 'center' }));
