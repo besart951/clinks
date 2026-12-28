@@ -13,6 +13,10 @@ test(
 		const btn = (name: string) => page.getByRole('button', { name, exact: true });
 		const items = panel.getByRole('list', { name: 'Vorschläge' }).getByRole('button');
 		await expect(items).toHaveCount(2);
+		// The first two controls must already offer the practice's catalogue, even on a cold start.
+		const first = await items.first().innerText();
+		expect(first).toContain('7301');
+		expect(first).toContain('54.25');
 		const more = panel.getByRole('button', { name: /Weitere Vorschläge/ });
 		await more.focus();
 		await page.keyboard.press('Enter');
@@ -35,6 +39,7 @@ test(
 		await btn('Entwurf').click();
 		await page.getByRole('link', { name: 'Bearbeiten', exact: true }).click();
 		await expect(description).toHaveValue('Individuelle Beratung');
+		await expect(panel.getByLabel('Preis CHF').first()).toHaveValue('89.50');
 		await description.fill('Weitere Beratung');
 		await page.getByRole('link', { name: 'Rechnungen', exact: true }).first().click();
 		await expect(page.getByRole('dialog', { name: 'Änderungen verwerfen?' })).toBeVisible();
