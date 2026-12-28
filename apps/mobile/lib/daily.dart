@@ -116,18 +116,33 @@ extension _Daily on _HomeState {
         else
           panel([Text(t('none'))]),
       if (cards.isNotEmpty)
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 7,
-          children: cards,
-        ),
-      if (shortcuts.isNotEmpty)
-        panel([
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: shortcuts,
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 7,
+            children: cards,
           ),
-        ]),
+        ),
+      panel([
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final minimum = MediaQuery.textScalerOf(context).scale(12) * 6.5;
+            final columns = (constraints.maxWidth / minimum).floor().clamp(
+              1,
+              shortcuts.length,
+            );
+            final perRow = columns == 3 && shortcuts.length == 4 ? 2 : columns;
+            return Wrap(
+              alignment: WrapAlignment.center,
+              runSpacing: 16,
+              children: [
+                for (final action in shortcuts)
+                  SizedBox(width: constraints.maxWidth / perRow, child: action),
+              ],
+            );
+          },
+        ),
+      ]),
       title(t('action')),
       panel([
         if (pendingLogin)
@@ -150,15 +165,18 @@ extension _Daily on _HomeState {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
-          color: Theme.of(navigator.currentContext!).colorScheme.surface,
+          color: palette.surface,
+          border: Border.all(color: palette.outlineVariant),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
                 value,
+                maxLines: 1,
                 style: const TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.bold,
@@ -180,27 +198,25 @@ extension _Daily on _HomeState {
     String label,
     VoidCallback tap, {
     int count = 0,
-  }) => Expanded(
-    child: InkWell(
-      onTap: tap,
-      child: Column(
-        children: [
-          Badge.count(
-            count: count,
-            isLabelVisible: count > 0,
-            child: CircleAvatar(
-              backgroundColor: blue.withValues(alpha: .10),
-              child: Icon(icon, color: blue),
-            ),
+  }) => InkWell(
+    onTap: tap,
+    child: Column(
+      children: [
+        Badge.count(
+          count: count,
+          isLabelVisible: count > 0,
+          child: CircleAvatar(
+            backgroundColor: palette.primary.withValues(alpha: .10),
+            child: Icon(icon, color: palette.primary),
           ),
-          const SizedBox(height: 6),
-          Text(
-            t(label),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          t(label),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
+      ],
     ),
   );
   List<Widget> visits() {
@@ -291,7 +307,8 @@ extension _Daily on _HomeState {
         filter,
         (s) => redraw(() => filter = s),
       ),
-      if (list.isEmpty) Text(t('empty')),
+      const SizedBox(height: 12),
+      if (list.isEmpty) panel([Text(t('empty'))]),
       for (final row in list)
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -307,7 +324,9 @@ extension _Daily on _HomeState {
                   ),
                   Icon(
                     row['status'] == 'done' ? Icons.check_circle : Icons.circle,
-                    color: row['status'] == 'done' ? mint : blue,
+                    color: row['status'] == 'done'
+                        ? const Color(0xff138768)
+                        : palette.primary,
                     size: 14,
                   ),
                 ],
@@ -328,7 +347,7 @@ extension _Daily on _HomeState {
       if (featured)
         Text(
           t(r['kind'] == 'spitex' ? 'next' : 'next_meeting'),
-          style: const TextStyle(fontWeight: FontWeight.w700, color: blue),
+          style: TextStyle(fontWeight: FontWeight.w700, color: palette.primary),
         ),
       title(name.isEmpty ? r['title'] : name, size: 20),
       Text(
@@ -419,17 +438,9 @@ extension _Daily on _HomeState {
           Builder(
             builder: (_) {
               final d = monday(today).add(Duration(days: i));
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
-                  children: [
-                    Text(dayLabel(d)),
-                    const Spacer(),
-                    Text(
-                      '${durationText(vm.minutes(d))} / ${durationText(vm.target(d))}',
-                    ),
-                  ],
-                ),
+              return MobileValueRow(
+                dayLabel(d),
+                '${durationText(vm.minutes(d))} / ${durationText(vm.target(d))}',
               );
             },
           ),
@@ -445,11 +456,13 @@ extension _Daily on _HomeState {
       if (account != null)
         panel([
           title(t('accounts')),
-          Text(
-            '${t("vacation")}   ${(vacationGrant(today.year, account["vacation_tenths"], account["employed_from"], account["employed_until"]) + account["carryover_vacation_tenths"]) / 10}',
+          MobileValueRow(
+            t("vacation"),
+            '${(vacationGrant(today.year, account["vacation_tenths"], account["employed_from"], account["employed_until"]) + account["carryover_vacation_tenths"]) / 10}',
           ),
-          Text(
-            '${t("overtime")}   ${durationText(account["carryover_minutes"])}',
+          MobileValueRow(
+            t("overtime"),
+            durationText(account["carryover_minutes"]),
           ),
         ]),
       if (vm.can('finance.write') && vm.can('documents.write'))

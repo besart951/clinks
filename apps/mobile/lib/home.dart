@@ -6,53 +6,26 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'access.dart';
 import 'backend.dart';
-import 'data/device_lock.dart';
-import 'domain/work_time.dart';
-import 'workspace.dart';
-import 'limits.g.dart';
-import 'strings.g.dart';
-import 'scan.dart';
-import 'voice.dart';
-import 'device.dart';
 import 'data/care_repository.dart';
 import 'data/chat_repository.dart';
+import 'data/device_lock.dart';
+import 'device.dart';
+import 'domain/work_time.dart';
 import 'features/chat_model.dart';
+import 'limits.g.dart';
+import 'mobile_theme.dart';
+import 'mobile_widgets.dart';
+import 'scan.dart';
+import 'strings.g.dart';
+import 'voice.dart';
+import 'workspace.dart';
+
 part 'daily.dart';
 part 'chat.dart';
 part 'care.dart';
 part 'organize.dart';
 
 typedef Label = String Function(String);
-const blue = Color(0xff1d61e5),
-    navy = Color(0xff122743),
-    mint = Color(0xff138768);
-ThemeData mobileTheme(Brightness b) {
-  final dark = b == Brightness.dark;
-  final colors = ColorScheme.fromSeed(seedColor: blue, brightness: b).copyWith(
-    primary: dark ? const Color(0xff9fc4ff) : blue,
-    surface: dark ? const Color(0xff172436) : Colors.white,
-  );
-  return ThemeData(
-    useMaterial3: true,
-    brightness: b,
-    colorScheme: colors,
-    scaffoldBackgroundColor: dark
-        ? const Color(0xff0d1827)
-        : const Color(0xfff2f5fa),
-    appBarTheme: AppBarTheme(
-      backgroundColor: colors.surface,
-      scrolledUnderElevation: 0,
-    ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: colors.surface,
-      indicatorColor: colors.primary.withValues(alpha: 0.12),
-      height: 71,
-    ),
-    inputDecorationTheme: const InputDecorationTheme(
-      border: OutlineInputBorder(),
-    ),
-  );
-}
 
 class MobileHome extends StatefulWidget {
   final MobileBackend backend;
@@ -235,23 +208,9 @@ class _HomeState extends State<MobileHome> with WidgetsBindingObserver {
           child: build(ctx),
         ),
       );
-  Widget panel(List<Widget> children, {Color? color}) => Container(
-    width: double.infinity,
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: color ?? Theme.of(navigator.currentContext!).colorScheme.surface,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: Colors.blueGrey.withValues(alpha: .12)),
-    ),
-    child: Material(
-      type: MaterialType.transparency,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      ),
-    ),
-  );
+  ColorScheme get palette => Theme.of(navigator.currentContext!).colorScheme;
+  Widget panel(List<Widget> children, {Color? color}) =>
+      MobilePanel(color: color, children: children);
   Widget title(String text, {double size = 18}) => Padding(
     padding: const EdgeInsets.only(bottom: 9, top: 5),
     child: Text(
@@ -271,9 +230,9 @@ class _HomeState extends State<MobileHome> with WidgetsBindingObserver {
     Widget? end,
   }) => ListTile(
     contentPadding: EdgeInsets.zero,
-    leading: Icon(
-      icon,
-      color: Theme.of(navigator.currentContext!).colorScheme.primary,
+    leading: Builder(
+      builder: (context) =>
+          Icon(icon, color: Theme.of(context).colorScheme.primary),
     ),
     title: Text(name),
     subtitle: detail == null ? null : Text(detail),
@@ -305,6 +264,14 @@ class _HomeState extends State<MobileHome> with WidgetsBindingObserver {
       if (vm.can('contacts.read') || vm.care) 'contacts': Icons.people_outline,
       'more': Icons.grid_view_rounded,
     };
+    final dark = Theme.of(ctx).brightness == Brightness.dark;
+    final statusColor = online
+        ? dark
+              ? const Color(0xff75deb6)
+              : const Color(0xff116b51)
+        : dark
+        ? const Color(0xffffc68b)
+        : const Color(0xff984508);
     final active = tabs.keys.toList().indexOf(tab);
     final restricted = locked || expired;
     if (restricted) {
@@ -334,6 +301,10 @@ class _HomeState extends State<MobileHome> with WidgetsBindingObserver {
         ),
       );
     }
+    final unread = vm
+        .rows('notifications')
+        .where((r) => r['is_read'] == 0)
+        .length;
     return PopScope(
       canPop: tab == 'start',
       onPopInvokedWithResult: (ok, _) {
@@ -358,28 +329,24 @@ class _HomeState extends State<MobileHome> with WidgetsBindingObserver {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  vm.grant.tenant.name,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                Tooltip(
+                  message: vm.grant.tenant.name,
+                  child: Text(
+                    vm.grant.tenant.name,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 Row(
                   children: [
-                    Icon(
-                      Icons.circle,
-                      size: 8,
-                      color: online ? mint : Colors.orange.shade800,
-                    ),
+                    Icon(Icons.circle, size: 8, color: statusColor),
                     const SizedBox(width: 5),
                     Text(
                       t(online ? "online" : "cached"),
-                      style: TextStyle(
-                        color: online ? mint : Colors.orange.shade800,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: statusColor, fontSize: 12),
                     ),
                   ],
                 ),
@@ -395,10 +362,9 @@ class _HomeState extends State<MobileHome> with WidgetsBindingObserver {
             IconButton(
               tooltip: t('messages'),
               onPressed: () => go('messages'),
-              icon: Badge(
-                isLabelVisible: vm
-                    .rows('notifications')
-                    .any((r) => r['is_read'] == 0),
+              icon: Badge.count(
+                count: unread,
+                isLabelVisible: unread > 0,
                 child: const Icon(Icons.notifications_none),
               ),
             ),
@@ -429,7 +395,7 @@ class _HomeState extends State<MobileHome> with WidgetsBindingObserver {
                               t('conflict'),
                               () => go('sync'),
                             ),
-                          if (tab != 'start') title(t(tab), size: 25),
+                          if (tab != 'start') title(t(tab), size: 22),
                           ...switch (tab) {
                             'start' => dashboard(),
                             'visits' || 'appointments' => visits(),

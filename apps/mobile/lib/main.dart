@@ -5,14 +5,22 @@ import 'package:material_ui/material_ui.dart';
 
 import 'backend.dart';
 import 'data/device_lock.dart';
-import 'home.dart';
 import 'device.dart';
+import 'home.dart';
+import 'mobile_theme.dart';
+import 'mobile_widgets.dart';
 import 'strings.g.dart';
 
 String partyDisplayName(Map<String, Object?> row) =>
     (row['display_name'] as String? ?? '');
 
-void main() => runApp(const MaterialApp(home: WorkspacePage()));
+void main() => runApp(
+  MaterialApp(
+    theme: mobileTheme(Brightness.light),
+    darkTheme: mobileTheme(Brightness.dark),
+    home: const WorkspacePage(),
+  ),
+);
 
 class WorkspacePage extends StatefulWidget {
   const WorkspacePage({super.key});
@@ -143,17 +151,23 @@ class _WorkspacePageState extends State<WorkspacePage> {
             ),
         ],
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: ListView(
+      body: MobileList(
+        maxWidth: 560,
+        children: [
+          MobilePanel(
+            spacing: 12,
             children: [
-              Column(
-                children: [
-                  if (busy) const LinearProgressIndicator(),
-                  if (error != null) Text(error!, semanticsLabel: error),
-                ],
-              ),
+              if (busy) const LinearProgressIndicator(),
+              if (error != null)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
               if (backend.session != null) ...[
                 TextButton.icon(
                   onPressed: busy
@@ -256,7 +270,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
               ],
             ],
           ),
-        ),
+        ],
       ),
     );
   }

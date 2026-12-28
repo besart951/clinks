@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'dictation.dart';
+import 'mobile_widgets.dart';
 
 class VoicePage extends StatefulWidget {
   final String Function(String) t;
@@ -109,87 +110,86 @@ class _VoiceState extends State<VoicePage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(t('voice'))),
-    body: ListView(
-      padding: const EdgeInsets.all(18),
+    body: MobileList(
       children: [
-        if (widget.destination != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Text(
-              widget.destination!,
-              style: Theme.of(context).textTheme.titleMedium,
+        MobilePanel(
+          spacing: 12,
+          children: [
+            if (widget.destination != null)
+              Text(
+                widget.destination!,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            Text(t('local')),
+            if (!speech)
+              download(false)
+            else
+              FilledButton.icon(
+                onPressed: busy ? null : toggle,
+                icon: Icon(recording ? Icons.stop : Icons.mic),
+                label: Text(t(recording ? 'stop' : 'dictate')),
+              ),
+            if (busy) ...[
+              const LinearProgressIndicator(),
+              if (mb > 0) Text('$mb MB'),
+            ],
+            if (error != null) Text(error!, semanticsLabel: error),
+            TextField(
+              controller: text,
+              minLines: 5,
+              maxLines: 14,
+              enabled: !busy && !recording,
+              autocorrect: false,
+              enableSuggestions: false,
+              onChanged: (_) => setState(() => proposal = null),
+              decoration: InputDecoration(labelText: t('text')),
             ),
-          ),
-        Text(t('local')),
-        const SizedBox(height: 14),
-        if (!speech)
-          download(false)
-        else
-          FilledButton.icon(
-            onPressed: busy ? null : toggle,
-            icon: Icon(recording ? Icons.stop : Icons.mic),
-            label: Text(t(recording ? 'stop' : 'dictate')),
-          ),
-        if (busy) ...[
-          const LinearProgressIndicator(),
-          if (mb > 0) Text('$mb MB'),
-        ],
-        if (error != null) Text(error!, semanticsLabel: error),
-        const SizedBox(height: 15),
-        TextField(
-          controller: text,
-          minLines: 5,
-          maxLines: 14,
-          enabled: !busy && !recording,
-          autocorrect: false,
-          enableSuggestions: false,
-          onChanged: (_) => setState(() => proposal = null),
-          decoration: InputDecoration(labelText: t('text')),
-        ),
-        if (ai)
-          OutlinedButton(
-            onPressed: busy || recording || text.text.trim().isEmpty
-                ? null
-                : () => work(() async {
-                    final original = text.text;
-                    final result = await recorder.correct(original);
-                    if (mounted) proposal = result;
+            if (ai)
+              OutlinedButton(
+                onPressed: busy || recording || text.text.trim().isEmpty
+                    ? null
+                    : () => work(() async {
+                        final original = text.text;
+                        final result = await recorder.correct(original);
+                        if (mounted) proposal = result;
+                      }),
+                child: Text(t('correct')),
+              )
+            else
+              download(true),
+            if (proposal != null) ...[
+              Text(t('proposal')),
+              SelectableText(proposal!),
+              if (safeSuggestion(text.text, proposal!))
+                OutlinedButton(
+                  onPressed: () => setState(() {
+                    text.text = proposal!;
+                    proposal = null;
                   }),
-            child: Text(t('correct')),
-          )
-        else
-          download(true),
-        if (proposal != null) ...[
-          Text(t('proposal')),
-          SelectableText(proposal!),
-          if (safeSuggestion(text.text, proposal!))
-            OutlinedButton(
-              onPressed: () => setState(() {
-                text.text = proposal!;
-                proposal = null;
-              }),
+                  child: Text(t('confirm')),
+                )
+              else
+                Text(t('blocked')),
+            ],
+            Text(t('review_text')),
+            FilledButton(
+              onPressed: busy || recording || text.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(context, text.text.trim()),
               child: Text(t('confirm')),
-            )
-          else
-            Text(t('blocked')),
-        ],
-        Text(t('review_text')),
-        FilledButton(
-          onPressed: busy || recording || text.text.trim().isEmpty
-              ? null
-              : () => Navigator.pop(context, text.text.trim()),
-          child: Text(t('confirm')),
+            ),
+            if (ai || speech)
+              TextButton(
+                onPressed: busy || recording
+                    ? null
+                    : () => work(() async {
+                        await recorder.remove();
+                        await load();
+                      }),
+                child: Text(t('remove')),
+              ),
+          ],
         ),
-        if (ai || speech)
-          TextButton(
-            onPressed: busy || recording
-                ? null
-                : () => work(() async {
-                    await recorder.remove();
-                    await load();
-                  }),
-            child: Text(t('remove')),
-          ),
       ],
     ),
   );

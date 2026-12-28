@@ -39,19 +39,36 @@ extension _Organize on _HomeState {
           prefixIcon: const Icon(Icons.search),
         ),
       ),
-      if (roles.isNotEmpty)
+      if (roles.isNotEmpty) ...[
+        const SizedBox(height: 8),
         chips(
           ['all', 'clients', 'team', 'doctors', 'insurers'],
           role,
           (s) => redraw(() => role = s),
         ),
-      if (list.isEmpty && repo.hasSynced) Text(t('ui.ws.contacts.empty_title')),
+      ],
+      const SizedBox(height: 16),
+      if (list.isEmpty && repo.hasSynced)
+        panel([Text(t('ui.ws.contacts.empty_title'))]),
       for (final p in list)
-        item(
-          Icons.person_outline,
-          p['display_name'],
-          () => openFile(p['id']),
-          detail: vm.address(p['id']),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 8,
+            ),
+            leading: ContactAvatar(p['display_name']),
+            title: Text(
+              p['display_name'],
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: vm.address(p['id']).isEmpty
+                ? null
+                : Text(vm.address(p['id'])),
+            onTap: () => openFile(p['id']),
+            trailing: const Icon(Icons.chevron_right),
+          ),
         ),
     ];
   }
@@ -66,12 +83,14 @@ extension _Organize on _HomeState {
         : (v) => run(() => repo.tasks.complete(r['id'], v == true)),
   );
   List<Widget> tasks() => [
-    if (vm.can('planner.write'))
+    if (vm.can('planner.write')) ...[
       FilledButton.icon(
         onPressed: () => newTask(),
         label: Text(t('task')),
         icon: const Icon(Icons.add),
       ),
+      const SizedBox(height: 14),
+    ],
     for (final done in [false, true])
       panel([
         title(t(done ? 'done' : 'pending')),
@@ -88,14 +107,15 @@ extension _Organize on _HomeState {
       (ctx) => StatefulBuilder(
         builder: (ctx, update) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
           children: [
             title(t('task')),
-            TextFormField(
+            MobileTitleField(
               initialValue: value,
               autofocus: true,
               maxLength: 200,
               onChanged: (v) => update(() => value = v),
-              decoration: InputDecoration(labelText: t('title')),
+              label: t('title'),
             ),
             DropdownButtonFormField<String>(
               initialValue: assignee,
@@ -221,8 +241,8 @@ extension _Organize on _HomeState {
   }
 
   List<Widget> messages() => [
-    if (vm.rows('notifications').isEmpty) Text(t('empty')),
-    for (final row in vm.rows('notifications').reversed) notice(row),
+    if (vm.rows('notifications').isEmpty) panel([Text(t('empty'))]),
+    for (final row in vm.rows('notifications').reversed) panel([notice(row)]),
   ];
   List<Widget> syncPage() => [
     panel([
