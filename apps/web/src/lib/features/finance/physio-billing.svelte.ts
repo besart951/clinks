@@ -24,7 +24,6 @@ import type { Prescription } from '@clinks/domain/physio';
 import { physioBillingFrom } from '../../data/physio-billing.ts';
 import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
 import type { Person } from '../../data/workspace-api.ts';
-import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 import type { PhysioTariffSettings } from '@clinks/domain/physio-tariff';
 import type { EmployeeFacet } from '@clinks/domain/party-facets';
@@ -96,52 +95,55 @@ export const issueTargets = {
 	lines: { anchor: 'invoice-lines' },
 } as const satisfies Record<PhysioIssue['field'], { path: string } | { anchor: string } | { contact: true }>;
 
-type Sources = {
+export type BillingSources = {
 	settings: PhysioTariffSettings | undefined;
 	employees: EmployeeFacet[];
 	people: Person[];
-	parties: PartyView[];
+	contacts: PartyView[];
 	links: PartyLink[];
 	prescriptions: Prescription[];
 	invoices: Invoice[];
 };
+
+export const billingTables = [
+	...partyTableNames,
+	'invoices',
+	'physioTariffSettings',
+	'prescriptions',
+	'partyLinks',
+] as const;
+
+/** One snapshot for the document and the editor. An empty catalogue is meaningful only after a successful read. */
+export async function loadBillingSources(workspace: Workspace): Promise<BillingSources> {
+	const { api, session } = workspace;
+	const physio = session.hasModule('physio');
+	const [contacts, invoices, settings, employees, people, links, prescriptions] = await Promise.all([
+		session.can('contacts.read') ? loadPartyViews(workspace) : [],
+		api.invoices.list(),
+		physio ? api.physioTariffSettings.list() : [],
+		physio ? api.employeeFacets.list().catch(() => []) : [],
+		physio ? api.people() : [],
+		physio ? api.partyLinks.list().catch(() => []) : [],
+		physio && session.can('physio.read') ? api.prescriptions.list() : [],
+	]);
+	return { contacts, invoices, settings: settings[0], employees, people, links, prescriptions };
+}
 
 /**
  * Physio billing by tariff on an invoice: the tariff lines of an appointment, the case data's defaults, the check
  * before sending, and the generalInvoice XML and Rückforderungsbeleg to download.
  */
 export class PhysioBilling {
-	readonly resource: Resource<Sources>;
 	#workspace: Workspace;
+	#sources: () => BillingSources | null;
 
-	constructor(workspace: Workspace) {
+	constructor(workspace: Workspace, sources: () => BillingSources | null) {
 		this.#workspace = workspace;
-		const { api, session } = workspace;
-		this.resource = new Resource(
-			workspace.db,
-			['physioTariffSettings', 'employeeFacets', 'prescriptions', 'invoices', 'partyLinks', ...partyTableNames],
-			async () => {
-				const [settings, employees, people, parties, links, prescriptions, invoices] = await Promise.all([
-					api.physioTariffSettings.list(),
-					api.employeeFacets.list().catch(() => []),
-					api.people(),
-					session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
-					api.partyLinks.list().catch(() => []),
-					session.can('physio.read') ? api.prescriptions.list() : Promise.resolve([]),
-					api.invoices.list(),
-				]);
-				return { settings: settings[0], employees, people, parties, links, prescriptions, invoices };
-			},
-		);
-	}
-
-	/** Physio is booked and the practice bills by tariff. */
-	get enabled() {
-		return this.#workspace.session.hasModule('physio');
+		this.#sources = sources;
 	}
 
 	get settings() {
-		return this.resource.data?.settings;
+		return this.#sources()?.settings;
 	}
 
 	/** The point value of the practice's canton on a day; null without a catalog. */
@@ -179,14 +181,14 @@ export class PhysioBilling {
 	}
 
 	prescriptionsOf(partyId: PartyId | null): Prescription[] {
-		return (this.resource.data?.prescriptions ?? [])
+		return (this.#sources()?.prescriptions ?? [])
 			.filter((row) => row.partyId === partyId)
 			.sort((a, b) => b.issuedOn.localeCompare(a.issuedOn));
 	}
 
 	/** The case of a new invoice: the patient's billing mode and latest prescription, KVG and disease. */
 	defaultCase(partyId: PartyId): PhysioCase {
-		const party = this.resource.data?.parties.find((view) => view.id === partyId);
+		const party = this.#sources()?.contacts.find((view) => view.id === partyId);
 		const prescription = this.prescriptionsOf(partyId)[0] ?? null;
 		const gender = party?.aggregate.identity.kind === 'person' ? party.aggregate.identity.person.gender : '';
 		return {
@@ -204,10 +206,11 @@ export class PhysioBilling {
 	data(
 		invoice: Parameters<typeof physioBillingFrom>[0]['invoice'] & { partyId: PartyId | null },
 	): PhysioBillingData | null {
-		const sources = this.resource.data;
+		const sources = this.#sources();
 		const tenant = this.#workspace.session.tenant;
 		if (!sources || !tenant || !invoice.physioCase) return null;
-		const view = (id: string | undefined | null) => sources.parties.find((party) => party.id === id)?.aggregate ?? null;
+		const view = (id: string | undefined | null) =>
+			sources.contacts.find((party) => party.id === id)?.aggregate ?? null;
 		const insurerId = sources.links.find(
 			(link) => link.partyId === invoice.partyId && link.kind === 'insurer',
 		)?.linkedPartyId;
@@ -246,7 +249,7 @@ export class PhysioBilling {
 		]);
 		const t = (key: string, params?: Record<string, string | number>) => this.#workspace.t(key, params);
 		const reclaim = physioReclaim(data, t, (value) => this.#workspace.i18n.date(value));
-		const party = this.resource.data?.parties.find((view) => view.id === invoice.partyId);
+		const party = this.#sources()?.contacts.find((view) => view.id === invoice.partyId);
 		const bytes = await renderInvoicePdf(
 			{
 				tenant,

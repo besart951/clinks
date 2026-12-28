@@ -4,6 +4,7 @@ Source of truth for the phases. Agents tick a box in the same PR that finishes t
 checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (22.11.2026, not maintained):
 [CLinks – Startplan](https://claude.ai/artifact/KW3EbQXgVVeDmgv4ghtyeH).
 
+- [x] Rechnungen · Beim Öffnen den Tarifkatalog abwarten, den Abruf bei Bedarf wiederholen und eingegebene Beträge beim Abgleich behalten. [#871](https://github.com/besart951/clinks/issues/871)
 - [x] Videothek · Meldungen bleiben beim Bearbeiten einer Übung über der Veröffentlichungsleiste, auch beim Drehen des Handys. [#870](https://github.com/besart951/clinks/issues/870)
 - [x] Mobile App · Lesbare Navigation und einheitliche Karten, Felder und Aktionen bei grosser Schrift. Offene Akten folgen dem Farbmodus. Der Chat bleibt im Querformat und während des Abgleichs mit Tastatur bedienbar. Beim Wechsel zwischen Medikation und Berichten wartet jede Ansicht auf ihre eigenen Daten. [#865](https://github.com/besart951/clinks/issues/865)
 - [x] Mobile Web-App · Akten mit Rückweg, Hauptaktion und einzelnen Feldzeilen in Karten. Navigation mit bis zu fünf Zielen, Update-Hinweis und durchgängige Abstände auf internen und öffentlichen Seiten. [#863](https://github.com/besart951/clinks/issues/863)

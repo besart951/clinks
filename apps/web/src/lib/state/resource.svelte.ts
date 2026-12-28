@@ -16,11 +16,18 @@ export class Resource<T> {
 	#tables: readonly TableName[];
 	#db: WorkspaceCache;
 	#request = 0;
+	#initialize: (() => void) | undefined;
 
-	constructor(db: WorkspaceCache, tables: readonly TableName[], load: () => Promise<T>) {
+	constructor(
+		db: WorkspaceCache,
+		tables: readonly TableName[],
+		load: () => Promise<T>,
+		initialize?: (data: T) => void,
+	) {
 		this.#db = db;
 		this.#tables = tables;
 		this.#load = load;
+		if (initialize) this.#initialize = () => initialize(this.value);
 	}
 
 	get value(): T {
@@ -42,6 +49,9 @@ export class Resource<T> {
 			await settle();
 			if (request !== this.#request) return;
 			this.data = data;
+			// Only the first accepted response may seed editable fields. Superseded loads and later syncs must not.
+			this.#initialize?.();
+			this.#initialize = undefined;
 			this.status = 'ready';
 		} catch (error) {
 			await settle();

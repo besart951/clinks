@@ -13,16 +13,13 @@ import type { Appointment, PhysioService } from '@clinks/domain/appointments';
 import type { Invoice, InvoiceLine, PhysioCase, VatRate } from '@clinks/domain/invoices';
 import type { CalendarDate } from '@clinks/domain/records';
 import { blocksIssuing } from '@clinks/domain/physio-billing';
-import { PhysioBilling } from './physio-billing.svelte.ts';
-import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
+import { billingTables, loadBillingSources, PhysioBilling, type BillingSources } from './physio-billing.svelte.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace.svelte.ts';
 
 type Preset = { partyId: PartyId | null; appointmentId: AppointmentId | null; visits?: AppointmentId[] };
 
-export interface EditorData {
-	contacts: PartyView[];
-	invoices: Invoice[];
+export interface EditorData extends BillingSources {
 	appointments: Appointment[];
 	invoice: Invoice | null;
 }
@@ -48,38 +45,26 @@ export class InvoiceEditorModel {
 	#initial = $state('');
 	#workspace: Workspace;
 
-	dirty = $derived(
-		JSON.stringify([
-			this.partyId,
-			this.issueDate,
-			this.paymentDays,
-			this.lines,
-			this.notes,
-			this.serviceFrom,
-			this.serviceTo,
-			this.physioCase,
-		]) !== this.#initial,
-	);
+	dirty = $derived(this.#initial !== '' && this.#snapshot() !== this.#initial);
 	totals = $derived(invoiceTotals({ lines: this.lines, payments: [] }));
 
 	constructor(workspace: Workspace, id: InvoiceId | null, preset: Preset) {
 		this.#workspace = workspace;
-		this.physio = new PhysioBilling(workspace);
+		this.physio = new PhysioBilling(workspace, () => this.resource.data);
 		this.resource = new Resource(
 			workspace.db,
-			[...partyTableNames, 'appointments', 'invoices', 'visitServices'],
+			[...billingTables, 'appointments', 'visitServices'],
 			async () => {
 				const spitex = canReviewVisits(workspace.session) && workspace.session.can('finance.write');
-				const [contacts, invoices, candidates, invoice, services] = await Promise.all([
-					workspace.session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
-					workspace.api.invoices.list(),
+				const [billing, candidates, invoice, services] = await Promise.all([
+					loadBillingSources(workspace),
 					workspace.session.can('calendar.read')
 						? workspace.api.appointments.list(invoiceCandidate)
 						: Promise.resolve([]),
 					id ? workspace.api.invoices.get(id) : Promise.resolve(null),
 					spitex ? workspace.api.visitServices.list() : [],
 				]);
-				const linked = visitInvoices(invoices, id);
+				const linked = visitInvoices(billing.invoices, id);
 				const proofs = new Map(services.map((s) => [s.appointmentId, s.partyId]));
 				const now = new Date();
 				const appointments = candidates.filter(
@@ -87,9 +72,9 @@ export class InvoiceEditorModel {
 						row.kind !== 'spitex' ||
 						(spitex && unbilledVisit(row, now) && proofs.get(row.id) === row.partyId && !linked.has(row.id)),
 				);
-				if (this.#initial === '') this.#prepare(invoice, preset, appointments);
-				return { contacts, invoices, appointments, invoice };
+				return { ...billing, appointments, invoice };
 			},
+			({ invoice, appointments }) => this.#prepare(invoice, preset, appointments),
 		);
 	}
 
@@ -144,6 +129,7 @@ export class InvoiceEditorModel {
 	}
 
 	get suggestions(): LineSuggestion[] {
+		if (this.resource.status !== 'ready') return [];
 		const { session } = this.#workspace;
 		const { tenantId } = session;
 		const standards = session.hasModule('physio') ? this.#tariffSuggestions() : [];
@@ -200,7 +186,7 @@ export class InvoiceEditorModel {
 	}
 
 	addAppointment(appointment: Appointment) {
-		if (this.appointmentIds.includes(appointment.id)) return;
+		if (this.resource.status !== 'ready' || this.appointmentIds.includes(appointment.id)) return;
 		this.appointmentIds = [...this.appointmentIds, appointment.id];
 		for (const line of this.#linesFor(appointment)) this.addLine(line);
 		this.#followAppointments();

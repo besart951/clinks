@@ -6,7 +6,13 @@
 	import type { Invoice } from '@clinks/domain/invoices';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Card from '@clinks/ui/components/ui/card';
-	import { PhysioBilling, treatmentReasonLabels } from '#lib/features/finance/physio-billing.svelte';
+	import { Resource } from '#lib/state/resource.svelte';
+	import {
+		billingTables,
+		loadBillingSources,
+		PhysioBilling,
+		treatmentReasonLabels,
+	} from '#lib/features/finance/physio-billing.svelte';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import PhysioCheckCard from './PhysioCheckCard.svelte';
@@ -18,7 +24,8 @@
 	 */
 	let { invoice, sent }: { invoice: Invoice; sent: boolean } = $props();
 	const workspace = useWorkspace();
-	const physio = new PhysioBilling(workspace);
+	const resource = new Resource(workspace.db, billingTables, () => loadBillingSources(workspace));
+	const physio = new PhysioBilling(workspace, () => resource.data);
 	const data = $derived(physio.data(invoice));
 	const issues = $derived(physio.issues(data));
 	const prescription = $derived(
@@ -52,7 +59,7 @@
 		];
 	});
 	let busy = $state(false);
-	onMount(() => physio.resource.connect());
+	onMount(() => resource.connect());
 
 	async function download(kind: 'xml' | 'reclaim') {
 		if (!data) return;

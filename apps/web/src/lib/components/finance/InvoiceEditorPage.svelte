@@ -47,10 +47,7 @@
 	/** A numbered invoice can be paid once an IBAN or a QR-IBAN is on file. */
 	const payable = $derived(!workspace.session.tenant || paymentDetails(workspace.session.tenant, '1') !== null);
 	const heading = 'flex items-center gap-2 text-sm font-semibold';
-	onMount(() => {
-		const stops = [model.resource.connect(), model.physio.resource.connect()];
-		return () => stops.forEach((stop) => stop());
-	});
+	onMount(() => model.resource.connect());
 
 	let editingPeriod = $state(false);
 	let periodStart = $state<HTMLInputElement | null>(null);
