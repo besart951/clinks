@@ -103,3 +103,49 @@ test(
 		await expect(page.getByText(number).first()).toBeVisible();
 	},
 );
+
+test.describe('opening a figure on the phone', () => {
+	test.use({ hasTouch: true });
+
+	for (const [width, height, font] of [
+		[640, 320, 16],
+		[320, 640, 20],
+	] as const) {
+		test(
+			`reveals the selected value and its heading between the bars at ${width}px`,
+			{ tag: ['@insights', '@layout'] },
+			async ({ page }) => {
+				await page.setViewportSize({ width, height });
+				await signIn(page);
+				await page.goto('/#/insights');
+				const card = page.getByRole('link', { name: /Umsatz verrechnet/ });
+				await expect(card).toBeVisible();
+				await page
+					.locator('html')
+					.evaluate((el, size) => el.style.setProperty('font-size', size + 'px', 'important'), font);
+
+				const detail = page.getByRole('region', { name: 'Umsatz verrechnet', exact: true });
+				const heading = detail.getByRole('heading', { name: 'Umsatz verrechnet', exact: true });
+				const back = detail.getByRole('link', { name: 'Zur Übersicht' });
+				for (const input of ['touch', 'keyboard']) {
+					if (input === 'touch') await card.tap();
+					else await card.press('Enter');
+					await expect(heading).toBeFocused();
+					// Intersection with the viewport alone misses the fixed navigation covering the text.
+					for (const item of [heading, back, detail.getByText(/CHF/).first()]) {
+						await expect
+							.poll(() =>
+								item.evaluate((el) => {
+									const { x, width, top, bottom } = el.getBoundingClientRect();
+									return [top + 1, bottom - 1].every((y) => el.contains(document.elementFromPoint(x + width / 2, y)));
+								}),
+							)
+							.toBe(true);
+					}
+					await back.tap();
+					await expect(card).toBeVisible();
+				}
+			},
+		);
+	}
+});
