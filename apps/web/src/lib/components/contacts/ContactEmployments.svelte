@@ -12,7 +12,7 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import ContactPicker from '#lib/components/common/ContactPicker.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import type { PartyView } from '#lib/data/parties';
+	import type { PartyView } from '#lib/data/parties/directory';
 	import {
 		addEmployment,
 		employmentCandidates,
@@ -103,18 +103,20 @@
 				<FormField
 					id="{uid}-party"
 					label={workspace.t(person ? 'ui.ws.employment.organization' : 'ui.ws.employment.person')}
-					error={editor.fields.other}
+					feedback={{ error: editor.fields.other }}
 				>
 					<ContactPicker
-						id="{uid}-party"
+						field={{
+							id: `${uid}-party`,
+							allowEmpty: false,
+							invalid: !!editor.fields.other,
+							placeholder: workspace.t(
+								person ? 'ui.ws.employment.choose_organization' : 'ui.ws.employment.choose_person',
+							),
+						}}
 						bind:value={editor.draft.other}
 						contacts={candidates}
-						allowEmpty={false}
-						invalid={!!editor.fields.other}
 						onchange={() => editor.clear('other')}
-						placeholder={workspace.t(
-							person ? 'ui.ws.employment.choose_organization' : 'ui.ws.employment.choose_person',
-						)}
 					/>
 				</FormField>
 				{#if showTitle}

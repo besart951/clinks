@@ -14,7 +14,7 @@
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import FinanceNav from '#lib/components/finance/FinanceNav.svelte';
 	import { PaymentsModel } from '#lib/features/finance/payments.svelte';
 	import type { BankEntryView } from '@clinks/contracts/finance';
@@ -145,11 +145,13 @@
 												{/if}
 												<div class="flex flex-wrap items-center gap-2">
 													<Choice
-														searchable
-														class="w-full max-w-full sm:w-80"
-														size="sm"
-														label={workspace.t('ui.ws.payments.other_invoice')}
-														placeholder={workspace.t('ui.ws.payments.other_invoice')}
+														field={{
+															searchable: true,
+															class: 'w-full max-w-full sm:w-80',
+															size: 'sm',
+															label: workspace.t('ui.ws.payments.other_invoice'),
+															placeholder: workspace.t('ui.ws.payments.other_invoice'),
+														}}
 														options={invoices.map((invoice) => ({ value: invoice.id, label: invoice.label }))}
 														onchange={(value) => value && model.assign(entry, value)}
 													/>

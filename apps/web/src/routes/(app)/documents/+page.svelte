@@ -5,23 +5,23 @@
 	import DocumentFiles from '#lib/components/documents/DocumentFiles.svelte';
 	import DocumentFolderTiles from '#lib/components/documents/DocumentFolderTiles.svelte';
 	import DocumentStorage from '#lib/components/documents/DocumentStorage.svelte';
-	import { documentKinds } from '#lib/features/documents/documents.svelte';
+	import DocumentFilterBar from '#lib/components/documents/DocumentFilterBar.svelte';
+	import { shortcutLabels } from '#lib/features/documents/document-browser.svelte';
 	import Link2 from '@lucide/svelte/icons/link-2';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import FolderPlus from '@lucide/svelte/icons/folder-plus';
 	import Upload from '@lucide/svelte/icons/upload';
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import RowActions from '#lib/components/common/RowActions.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
-	import SearchInput from '#lib/components/common/SearchInput.svelte';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import { DocumentsModel } from '#lib/features/documents/documents.svelte';
-	import ViewToggle, { type ListView } from '#lib/components/common/ViewToggle.svelte';
+	import { type ListView } from '#lib/state/view-types';
 	import ShareDialog from '#lib/components/documents/ShareDialog.svelte';
 	import ScanDialog from '#lib/components/documents/ScanDialog.svelte';
 	import SharedFilesDialog from '#lib/components/documents/SharedFilesDialog.svelte';
@@ -31,23 +31,22 @@
 	import Pin from '@lucide/svelte/icons/pin';
 	import Clock from '@lucide/svelte/icons/clock';
 	import { documentList } from '#lib/features/documents/document-list.svelte';
-	import { combineKeys, commandKeys } from '#lib/features/shell/page-keys';
+	import { combineKeys, commandKeys } from '#lib/state/page-keys';
 	import { printKey } from '#lib/features/list/list-model.svelte';
 	import FolderTree, { type FolderTreeActions } from '#lib/components/documents/FolderTree.svelte';
-	import { carriesFiles, carriesItem, readItem } from '#lib/features/documents/drag-item';
+	import { carriesFiles } from '#lib/features/documents/drag-item';
 	import DocumentPreviewDialog from '#lib/components/documents/DocumentPreviewDialog.svelte';
 	import DocumentLinkDialog from '#lib/components/documents/DocumentLinkDialog.svelte';
 	import DocumentVersionsDialog from '#lib/components/documents/DocumentVersionsDialog.svelte';
 	import NameDialog from '#lib/components/common/NameDialog.svelte';
 	import type { Folder as FolderRecord, StoredDocument } from '@clinks/domain/documents';
-	import type { FolderId } from '@clinks/domain/ids';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();
 	const model = new DocumentsModel(workspace);
 	const shortcuts = [
-		{ key: 'recent', label: 'ui.ws.documents.recent', icon: Clock },
-		{ key: 'linked', label: 'ui.ws.documents.linked_contacts', icon: Link2 },
+		{ key: 'recent', label: shortcutLabels.recent, icon: Clock },
+		{ key: 'linked', label: shortcutLabels.linked, icon: Link2 },
 	] as const;
 	const heading = 'text-muted-foreground px-1 text-xs font-semibold tracking-wider uppercase';
 	const quick =
@@ -58,14 +57,16 @@
 	let linkDialog: DocumentLinkDialog;
 	let nameDialog: NameDialog;
 	async function showPreview(doc: StoredDocument) {
-		model.opened(doc);
+		model.preferences.opened(doc);
 		await previewDialog.show(() => workspace.documentFiles.preview(doc));
 	}
 	const list = documentList(workspace, model, {
 		preview: showPreview,
 		versions: (document) => versionsDialog.show(document),
 		rename: (document) =>
-			nameDialog.ask(workspace.t('ui.ws.documents.rename'), document.name, (name) => model.rename(document, name)),
+			nameDialog.ask(workspace.t('ui.ws.documents.rename'), document.name, (name) =>
+				model.actions.rename(document, name),
+			),
 		link: (document) => linkDialog.show(document),
 		share: (document) => (sharing = document),
 	});
@@ -73,25 +74,12 @@
 	let scanning = $state(false);
 	/** Files another app shared into CLinks, waiting for a folder. */
 	let shared = $state<File[]>([]);
-	list.layout = model.view === 'cards' ? 'tiles' : 'rows';
+	list.layout = model.preferences.view === 'cards' ? 'tiles' : 'rows';
 	function setView(view: ListView) {
-		model.setView(view);
+		model.preferences.setView(view);
 		list.layout = view === 'cards' ? 'tiles' : 'rows';
 	}
-	/** The path step a dragged file or folder is over. */
-	let overCrumb = $state<string | null>(null);
-	function allowCrumb(event: DragEvent, target: string) {
-		if (!canWrite || !carriesItem(event)) return;
-		event.preventDefault();
-		overCrumb = target;
-	}
-	function dropOnCrumb(event: DragEvent, folderId: FolderId | null) {
-		const item = readItem(event);
-		overCrumb = null;
-		if (!item) return;
-		event.preventDefault();
-		void model.dropInto(item, folderId);
-	}
+
 	let confirm = $state<ConfirmRequest | null>(null);
 	let dragging = $state(false);
 	let fileInput = $state<HTMLInputElement | null>(null);
@@ -110,13 +98,13 @@
 	}
 
 	onMount(() => {
-		const stop = model.resource.connect();
-		const stopUsage = model.capacity.connect();
-		const stopShortcut = workspace.registerNewAction(() => canWrite && fileInput?.click());
+		const stop = model.catalog.resource.connect();
+		const stopUsage = model.catalog.capacity.connect();
+		const stopShortcut = workspace.shortcuts.registerNewAction(() => canWrite && fileInput?.click());
 		// Opened by «Teilen → CLinks» (manifest share_target) or returning focus with pending shares.
 		void checkInbox();
 		window.addEventListener('focus', checkInbox);
-		const stopKeys = workspace.registerPageKeys(
+		const stopKeys = workspace.shortcuts.registerPageKeys(
 			combineKeys(
 				list,
 				commandKeys([
@@ -124,8 +112,8 @@
 						key: 'Backspace',
 						shown: printKey('Backspace', (key) => workspace.t(key)),
 						label: workspace.t('ui.ws.documents.parent_folder'),
-						when: () => model.folderId !== null,
-						run: () => model.open(model.path.at(-2)?.id ?? null),
+						when: () => model.browser.folderId !== null,
+						run: () => model.browser.open(model.browser.path.at(-2)?.id ?? null),
 					},
 				]),
 			),
@@ -144,9 +132,11 @@
 	const showsTree = new MediaQuery('min-width: 64rem');
 
 	function newFolder() {
-		if (tree && showsTree.current) tree.startCreate(model.folderId);
+		if (tree && showsTree.current) tree.startCreate(model.browser.folderId);
 		else
-			nameDialog.ask(workspace.t('ui.ws.documents.new_folder'), '', (name) => model.createFolder(name, model.folderId));
+			nameDialog.ask(workspace.t('ui.ws.documents.new_folder'), '', (name) =>
+				model.folders.create(name, model.browser.folderId),
+			);
 	}
 
 	const treeActions: FolderTreeActions = {
@@ -158,7 +148,7 @@
 			description: workspace.t('ui.ws.documents.delete_folder_text'),
 			confirmLabel: workspace.t('ui.ws.delete'),
 			destructive: true,
-			onConfirm: () => model.deleteFolder(folder),
+			onConfirm: () => model.folders.remove(folder),
 		};
 	}
 
@@ -192,7 +182,7 @@
 						]}
 					/>
 				</div>
-				<Button onclick={() => fileInput?.click()} disabled={model.uploading}>
+				<Button onclick={() => fileInput?.click()} disabled={model.uploads.busy}>
 					<Upload class="size-4" />{workspace.t('ui.ws.documents.upload')}
 				</Button>
 				<input
@@ -210,32 +200,33 @@
 	</PageHeader>
 
 	<DocumentTransfers uploads={model.uploads} />
-	<AsyncView resource={model.resource}>
+	<AsyncView resource={model.catalog.resource}>
 		<div class="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
 			<aside class="hidden min-w-0 grid-cols-1 gap-4 lg:sticky lg:top-4 lg:grid">
 				<div class="bg-card grid min-w-0 grid-cols-1 gap-4 rounded-xl border p-2.5">
 					<nav aria-labelledby="docs-quick">
 						<h2 id="docs-quick" class="{heading} pb-1.5">{workspace.t('ui.ws.documents.quick_access')}</h2>
 						{#each shortcuts as entry (entry.key)}
-							{@const count = entry.key === 'recent' ? model.recentFiles.length : model.linkedFiles.length}
+							{@const count =
+								entry.key === 'recent' ? model.browser.recentFiles.length : model.browser.linkedFiles.length}
 							<button
 								type="button"
 								class={quick}
-								aria-current={model.shortcut === entry.key ? 'true' : undefined}
-								onclick={() => model.show(entry.key)}
+								aria-current={model.browser.shortcut === entry.key ? 'true' : undefined}
+								onclick={() => model.browser.show(entry.key)}
 							>
 								<entry.icon class="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
 								<span class="min-w-0 flex-1 truncate">{workspace.t(entry.label)}</span>
 								<span class="text-muted-foreground text-[11px] tabular-nums">{count}</span>
 							</button>
 						{/each}
-						{#each model.pinnedFolders as folder (folder.id)}
+						{#each model.browser.pinnedFolders as folder (folder.id)}
 							<button
 								type="button"
 								class={quick}
-								aria-current={!model.shortcut && model.folderId === folder.id ? 'true' : undefined}
+								aria-current={!model.browser.shortcut && model.browser.folderId === folder.id ? 'true' : undefined}
 								title={workspace.t('ui.ws.documents.pinned')}
-								onclick={() => model.open(folder.id)}
+								onclick={() => model.browser.open(folder.id)}
 							>
 								<Pin class="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
 								<span class="min-w-0 flex-1 truncate">{folder.name}</span>
@@ -250,78 +241,7 @@
 				<DocumentStorage {model} />
 			</aside>
 			<div class="grid min-w-0 grid-cols-1 gap-4">
-				<div class="bg-card grid min-w-0 grid-cols-1 gap-3 rounded-xl border p-3 sm:p-3.5">
-					<div class="flex flex-wrap items-center gap-2">
-						<nav
-							aria-label={workspace.t('ui.ws.documents.path')}
-							class="flex min-w-0 flex-wrap items-center gap-1 text-sm max-md:[&>button]:min-h-11 max-md:[&>button]:min-w-11"
-						>
-							<!-- Each step of the path takes dropped files and folders, to move them up quickly. -->
-							<button
-								class="rounded px-1 hover:underline {model.folderId === null && !model.shortcut
-									? 'font-semibold'
-									: ''} {overCrumb === 'root' ? 'bg-primary/10 ring-primary/40 ring-1' : ''}"
-								onclick={() => model.open(null)}
-								ondragover={(event) => allowCrumb(event, 'root')}
-								ondragleave={() => (overCrumb = null)}
-								ondrop={(event) => dropOnCrumb(event, null)}
-							>
-								{workspace.t('ui.ws.documents.all_files')}
-							</button>
-							{#if model.shortcut}
-								<ChevronRight class="text-muted-foreground size-3.5" aria-hidden="true" />
-								<span class="px-1 font-semibold" aria-current="page">
-									{workspace.t(shortcuts.find((entry) => entry.key === model.shortcut)!.label)}
-								</span>
-							{/if}
-							{#each model.path as folder (folder.id)}
-								<ChevronRight class="text-muted-foreground size-3.5" />
-								<button
-									class="min-w-0 max-w-full rounded px-1 text-start wrap-anywhere hover:underline {folder.id ===
-									model.folderId
-										? 'font-semibold'
-										: ''} {overCrumb === folder.id ? 'bg-primary/10 ring-primary/40 ring-1' : ''}"
-									onclick={() => model.open(folder.id)}
-									ondragover={(event) => allowCrumb(event, folder.id)}
-									ondragleave={() => (overCrumb = null)}
-									ondrop={(event) => dropOnCrumb(event, folder.id)}
-								>
-									{folder.name}
-								</button>
-							{/each}
-						</nav>
-						<div class="flex-1"></div>
-						<SearchInput
-							bind:value={model.search}
-							label={workspace.t('ui.ws.documents.search')}
-							class="w-full sm:w-64"
-						/>
-						<ViewToggle view={model.view} onchange={setView} />
-					</div>
-					<div class="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-						<div class="flex flex-wrap gap-1.5" role="group" aria-label={workspace.t('ui.ws.documents.type_filter')}>
-							{#each documentKinds as kind (kind)}
-								<button
-									type="button"
-									class="bg-muted text-muted-foreground hover:text-foreground aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-foreground min-h-7 rounded-lg border border-transparent px-2.5 text-xs font-medium pointer-coarse:min-h-11"
-									aria-pressed={model.kind === kind}
-									onclick={() => (model.kind = kind)}
-								>
-									{workspace.t(`ui.ws.documents.type_${kind}`)}
-								</button>
-							{/each}
-						</div>
-						<p class="text-muted-foreground text-xs tabular-nums" aria-live="polite">
-							{workspace.t('ui.ws.documents.summary', {
-								folders: model.tiles.length,
-								files:
-									model.files.length === 1
-										? workspace.t('ui.ws.documents.file_count_one')
-										: workspace.t('ui.ws.documents.file_count', { count: model.files.length }),
-							})}
-						</p>
-					</div>
-				</div>
+				<DocumentFilterBar {model} {setView} />
 
 				<section
 					class="space-y-4 rounded-xl {dragging ? 'ring-primary ring-2 ring-offset-4' : ''}"
@@ -334,12 +254,12 @@
 					ondragleave={() => (dragging = false)}
 					ondrop={drop}
 				>
-					{#key model.folderId}
+					{#key model.browser.folderId}
 						<DocumentFolderTiles
 							{model}
 							rename={(folder) =>
 								nameDialog.ask(workspace.t('ui.ws.documents.rename'), folder.name, (name) =>
-									model.renameFolder(folder, name),
+									model.folders.rename(folder, name),
 								)}
 							remove={deleteFolder}
 						/>
@@ -382,15 +302,15 @@
 
 <DocumentPreviewDialog
 	bind:this={previewDialog}
-	current={(id) => model.resource.data?.documents.find((doc) => doc.id === id)}
-	versions={(doc) => versionsDialog.show(doc)}
-	remove={canWrite ? (doc) => model.remove([doc]) : undefined}
+	current={(id) => model.data.documents.find((doc) => doc.id === id)}
+	versions={workspace.documentFiles.history ? (doc) => versionsDialog.show(doc) : undefined}
+	remove={canWrite ? (doc) => model.actions.remove([doc]) : undefined}
 />
 
 <NameDialog bind:this={nameDialog} />
 <DocumentLinkDialog bind:this={linkDialog} {model} />
-<DocumentVersionsDialog bind:this={versionsDialog} {canWrite} oncommit={model.versionCommitted} />
+<DocumentVersionsDialog bind:this={versionsDialog} {canWrite} oncommit={model.catalog.versionCommitted} />
 <ConfirmDialog bind:request={confirm} />
 <ShareDialog bind:document={sharing} />
-<ScanDialog bind:open={scanning} folderId={model.folderId} />
+<ScanDialog bind:open={scanning} folderId={model.browser.folderId} />
 <SharedFilesDialog bind:files={shared} {model} />

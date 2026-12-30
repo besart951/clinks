@@ -1,4 +1,4 @@
-import 'package:clinks_mobile/domain/work_time.dart';
+import 'package:clinks_mobile/domain/time/work_time.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

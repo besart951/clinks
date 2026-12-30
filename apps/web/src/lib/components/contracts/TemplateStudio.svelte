@@ -1,8 +1,3 @@
-<script lang="ts" module>
-	/** How a new template starts: from the dialog «Neue Vorlage». */
-	export type StudioStart = { kind: 'editor' | 'pdf_overlay'; file?: File };
-</script>
-
 <script lang="ts">
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 
@@ -20,13 +15,14 @@
 	import { Studio, studioTabs, type StudioMode, type StudioTab } from '#lib/features/contracts/studio.svelte';
 	import { fieldLabel, scopeLabel } from '#lib/features/contracts/access';
 	import { signerToneDots } from '#lib/features/contracts/signer-tones';
-	import type { TemplateDetail } from '#lib/data/contracts/repositories';
+	import type { TemplateOrigin } from '#lib/features/contracts/template-origin';
 	import RichDocument from './RichDocument.svelte';
 	import FileDrop from './FileDrop.svelte';
 	import PdfSurface from './PdfSurface.svelte';
 	import OverlayField from './OverlayField.svelte';
-	import PdfPreview from '../documents/PdfPreview.svelte';
-	import ConfirmDialog, { type ConfirmRequest } from '../common/ConfirmDialog.svelte';
+	import PdfPreview from '../common/PdfPreview.svelte';
+	import ConfirmDialog from '../common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
 	import StudioSigners from './studio/StudioSigners.svelte';
 	import StudioFields from './studio/StudioFields.svelte';
 	import StudioSettings from './studio/StudioSettings.svelte';
@@ -34,17 +30,14 @@
 
 	let {
 		scope,
-		original,
-		duplicate = false,
-		start,
+		origin,
 		done,
 	}: {
 		scope: ContractScope;
-		original?: TemplateDetail;
-		duplicate?: boolean;
-		start?: StudioStart;
+		origin: TemplateOrigin;
 		done: () => void;
 	} = $props();
+	const { original, duplicate = false, start } = $derived(origin);
 	const workspace = useWorkspace(),
 		studio = untrack(() => new Studio(workspace, scope, original, duplicate)),
 		uid = $props.id();
@@ -232,21 +225,15 @@
 					</Button>
 				</div>
 				{#if studio.meta.kind === 'editor'}{#key studio.epoch}<RichDocument
-							document={studio.sample()}
-							editable={false}
-							fieldCaption={caption}
-							fieldTone={tone}
-							logoUrl={workspace.session.tenant?.logoDataUrl}
+							content={{ document: studio.sample(), logoUrl: workspace.session.tenant?.logoDataUrl }}
+							fields={{ caption, tone }}
 						/>{/key}{:else if studio.file}<PdfPreview load={() => studio.preview()} />{/if}
 			{:else if studio.meta.kind === 'editor'}
 				{#key studio.epoch}{#if studio.version.documentJson}<RichDocument
 							bind:this={editor}
-							document={studio.version.documentJson}
+							content={{ document: studio.version.documentJson, logoUrl: workspace.session.tenant?.logoDataUrl }}
 							onchange={(d) => (studio.version.documentJson = d)}
-							fieldCaption={caption}
-							fieldTone={tone}
-							logoUrl={workspace.session.tenant?.logoDataUrl}
-							chooseField={(id) => studio.select(id)}
+							fields={{ caption, tone, choose: (id) => studio.select(id) }}
 						>
 							{#snippet toolbarEnd()}
 								<DropdownMenu.Root>
@@ -281,7 +268,11 @@
 						</RichDocument>{/if}{/key}
 			{:else if studio.file}
 				{#key studio.file}<div class="pt-4">
-						<PdfSurface file={studio.file} thumbnails bind:pageIndex={page} ondropfield={drop}>
+						<PdfSurface
+							source={{ file: studio.file, thumbnails: true }}
+							bind:pageIndex={page}
+							events={{ ondropfield: drop }}
+						>
 							{#snippet layer(at)}
 								{#each studio.version.fields.filter((f) => f.overlay?.pageIndex === at) as f (f.id)}<OverlayField
 										field={f}

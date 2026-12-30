@@ -6,10 +6,10 @@ import {
 	labelSuggestions,
 	labelSuggestionsFor,
 	matchesLabels,
-} from '../src/contact-labels.ts';
-import { partyRoles } from '../src/party-roles.ts';
-import { industries } from '../src/modules.ts';
-import type { LabelGroupId, LabelId } from '../src/ids.ts';
+} from '../src/contacts/contact-labels.ts';
+import { partyRoles } from '../src/contacts/party-roles.ts';
+import { industries } from '../src/access/modules.ts';
+import type { LabelGroupId, LabelId } from '../src/shared/ids.ts';
 
 const group = (id: string, multiple: boolean, role: 'client' | null = null, archived = false) => ({
 	id: id as LabelGroupId,
@@ -34,6 +34,13 @@ const known = [
 const ids = (...values: string[]) => values as LabelId[];
 
 describe('contact labels', () => {
+	it('rejects adding another single-choice option before the kept one', () => {
+		const before = ids('biel');
+		for (const next of [ids('lyss', 'biel'), ids('biel', 'lyss')])
+			assert.equal(checkContactLabels({ next, before, known, groups, roles: [] }), 'single');
+		assert.equal(checkContactLabels({ next: ids('lyss'), before, known, groups, roles: [] }), null);
+	});
+
 	it('takes options of the catalog, one per single-choice group, several per multiple-choice group', () => {
 		const check = (next: LabelId[], roles: ('client' | 'patient')[] = ['client']) =>
 			checkContactLabels({ next, before: [], known, groups, roles });

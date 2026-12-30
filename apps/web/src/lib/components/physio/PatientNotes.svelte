@@ -14,7 +14,7 @@
 	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import SoapNote from '#lib/components/kit/SoapNote.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import type { NoteForm } from '#lib/features/physio/physio-forms.svelte';
+	import type { NoteForm } from '#lib/features/physio/note-form.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let { id, notes, form, people }: { id: PartyId; notes: ClinicalNote[]; form: NoteForm; people: PeopleDirectory } =

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
+	import { formatBytes } from '#lib/features/documents/size';
 	import FileButton from '#lib/components/common/FileButton.svelte';
-	import type { Transfer } from '#lib/data/document-transfer';
-	import type { CommittedVersion, DocumentVersion } from '#lib/data/document-files';
+	import type { Transfer } from '#lib/data/documents/transfer';
+	import type { CommittedVersion, DocumentVersion } from '#lib/data/documents/files';
 	import type { StoredDocument } from '@clinks/domain/documents';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -17,12 +17,14 @@
 		oncommit: (doc: StoredDocument, next: CommittedVersion, previous: readonly DocumentVersion[]) => Promise<void>;
 	} = $props();
 	const workspace = useWorkspace();
+	const history = workspace.documentFiles.history;
 	let document = $state<StoredDocument | null>(null);
 	let transfer = $state<Transfer | null>(null);
 	let versions = $state<DocumentVersion[]>([]);
 
 	export async function show(doc: StoredDocument) {
-		const list = await workspace.run(() => workspace.documentFiles.versions(doc));
+		if (!history) return;
+		const list = await workspace.run(() => history.list(doc));
 		if (!list) return;
 		versions = list;
 		document = doc;
@@ -35,7 +37,7 @@
 		const list = await workspace.run(async () => {
 			const next = await step();
 			await oncommit(doc, next, previous);
-			return document === doc ? workspace.documentFiles.versions(doc) : null;
+			return document === doc && history ? history.list(doc) : null;
 		});
 		// A late response must not reopen a dismissed dialog or replace another document's history.
 		if (list && document === doc) versions = list;
@@ -45,7 +47,7 @@
 
 <Dialog.Root open={document !== null} onOpenChange={(open) => !open && (document = null)}>
 	<Dialog.Content closeLabel={workspace.t('ui.ws.close')}>
-		{#if document}{@const doc = document}
+		{#if document && history}{@const doc = document}
 			<Dialog.Header>
 				<Dialog.Title>{workspace.t('ui.ws.documents.versions')}</Dialog.Title><Dialog.Description class="wrap-anywhere">
 					{doc.name}
@@ -69,7 +71,7 @@
 						{#if canWrite && !doc.locked && index !== 0}<Button
 								variant="outline"
 								disabled={!!transfer}
-								onclick={() => change(doc, () => workspace.documentFiles.restore(doc, version))}
+								onclick={() => change(doc, () => history.restore(doc, version))}
 							>
 								{workspace.t('ui.ws.documents.restore_version')}
 							</Button>{/if}
@@ -85,7 +87,7 @@
 					onpick={(files) => {
 						const file = files[0];
 						if (file) {
-							void change(doc, () => workspace.documentFiles.replace(doc, file, (state) => (transfer = state)));
+							void change(doc, () => history.replace(doc, file, (state) => (transfer = state)));
 						}
 					}}
 				/>{/if}

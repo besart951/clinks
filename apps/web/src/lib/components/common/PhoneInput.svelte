@@ -32,10 +32,12 @@
 <div class="flex gap-1.5">
 	<SearchPicker
 		value={country}
-		display={`+${callingCodes[country]}`}
-		{options}
-		label={workspace.t('ui.ws.field.phone_country')}
-		class="w-20 shrink-0"
+		field={{
+			display: `+${callingCodes[country]}`,
+			label: workspace.t('ui.ws.field.phone_country'),
+			class: 'w-20 shrink-0',
+		}}
+		source={{ options }}
 		onchange={(next) => {
 			if (isCallingCountry(next)) country = next;
 			normalize();

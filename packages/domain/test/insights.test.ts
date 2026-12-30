@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { calendarDatesIn } from '../src/spitex-release.ts';
-import { effectiveStatus } from '../src/money.ts';
-import { revenueByClient } from '../src/client-revenue.ts';
-import { appointmentCharge } from '../src/billing-rates.ts';
-import type { UserId } from '../src/ids.ts';
+import { calendarDatesIn } from '../src/spitex/spitex-release.ts';
+import { effectiveStatus } from '../src/finance/money.ts';
+import { revenueByClient } from '../src/insights/client-revenue.ts';
+import { appointmentCharge } from '../src/insights/billing-rates.ts';
+import type { UserId } from '../src/shared/ids.ts';
 import {
 	change,
 	compareDelays,
@@ -20,9 +20,9 @@ import {
 	estimatedAmount,
 	unbilled,
 	utilization,
-} from '../src/insights.ts';
-import type { Appointment } from '../src/appointments.ts';
-import type { Invoice } from '../src/invoices.ts';
+} from '../src/insights/insights.ts';
+import type { Appointment } from '../src/calendar/appointments.ts';
+import type { Invoice } from '../src/finance/invoices.ts';
 
 const line = (francs: number) => ({ description: 'x', quantity: 1, unitPrice: francs * 100, vatRate: 0 as const });
 const invoice = (overrides: Partial<Invoice>): Invoice => ({

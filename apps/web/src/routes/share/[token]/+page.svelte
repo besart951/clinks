@@ -11,7 +11,7 @@
 	import SkeletonRows from '#lib/components/common/SkeletonRows.svelte';
 	import PublicCard from '#lib/components/common/PublicCard.svelte';
 	import type { SharedFileDetails } from '@clinks/contracts/documents';
-	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
+	import { formatBytes } from '#lib/features/documents/size';
 	import { bytesOf } from '#lib/data/data-url';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

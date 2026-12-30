@@ -42,7 +42,9 @@
 	const answerTo = $derived(answered.folder === 'sent' ? answered.to : [answered.from]);
 	const canWrite = $derived(workspace.session.can('mail.write') && mail.folder !== 'drafts');
 	/** The phone bar: archive, star and delete; everything else is behind «…». */
-	const bar = $derived(list.actionsFor([mail]).filter((action) => ['archive', 'star', 'delete'].includes(action.id)));
+	const bar = $derived(
+		list.actions.forItems([mail]).filter((action) => ['archive', 'star', 'delete'].includes(action.id)),
+	);
 	const barButton =
 		'flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-[11px] active:bg-muted';
 </script>
@@ -60,7 +62,7 @@
 	>
 		<ArrowLeft class="size-4" />
 	</Button>
-	{#each list.actionsFor([mail]) as action (action.id)}
+	{#each list.actions.forItems([mail]) as action (action.id)}
 		{@const Icon = action.icon([mail])}
 		{@const pressed = action.pressed?.([mail])}
 		{#if action.destructive}<div class="hidden flex-1 md:block"></div>{/if}

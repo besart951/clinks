@@ -8,10 +8,17 @@ export interface Platform {
 	clearAccountPreferences(): void;
 	secure: SecureStorage;
 	files: FileStore;
+	qr: QrImages;
 	notifier: Notifier;
 	updater: Updater;
 	inbox: SharedInbox;
 	offline: OfflineFiles;
+}
+
+export interface QrImages {
+	preview(value: string, margin: number): Promise<string>;
+	png(value: string, width: number): Promise<string>;
+	file(value: string, format: 'svg' | 'png'): Promise<Blob>;
 }
 
 /** Files another app shared into CLinks («Teilen → CLinks»), waiting to be saved; taken once. */

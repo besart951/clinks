@@ -107,21 +107,27 @@
 				<div class="grid gap-3 sm:grid-cols-2">
 					<FormField id="{uid}-kind" label={workspace.t('ui.ws.link.kind')}>
 						<Choice
-							id="{uid}-kind"
+							field={{ id: `${uid}-kind` }}
 							value={editor.draft.kind}
 							onchange={changeKind}
 							options={partyLinkKinds.map((value) => ({ value, label: workspace.t(linkKindLabels[value].to) }))}
 						/>
 					</FormField>
-					<FormField id="{uid}-linked" label={workspace.t('ui.ws.link.choose_contact')} error={editor.fields.linked}>
+					<FormField
+						id="{uid}-linked"
+						label={workspace.t('ui.ws.link.choose_contact')}
+						feedback={{ error: editor.fields.linked }}
+					>
 						<ContactPicker
-							id="{uid}-linked"
+							field={{
+								id: `${uid}-linked`,
+								allowEmpty: false,
+								invalid: !!editor.fields.linked,
+								placeholder: workspace.t('ui.ws.link.choose_contact'),
+							}}
 							bind:value={editor.draft.linked}
 							contacts={model.candidates(editor.draft.kind)}
-							allowEmpty={false}
-							invalid={!!editor.fields.linked}
 							onchange={() => editor.clear('linked')}
-							placeholder={workspace.t('ui.ws.link.choose_contact')}
 						/>
 					</FormField>
 				</div>

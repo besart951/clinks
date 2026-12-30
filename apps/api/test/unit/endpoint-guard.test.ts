@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { lookup } from 'node:dns';
 import { Agent } from 'node:https';
-import { ObjectStore } from '../../src/object-store.ts';
+import { ObjectStore } from '../../src/adapters/documents/s3.ts';
 import { isInternalAddress, publicLookup } from '../../src/endpoint-guard.ts';
 
 describe('isInternalAddress', () => {

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
-import { ObjectStore } from '../../src/object-store.ts';
+import { ObjectStore } from '../../src/adapters/documents/s3.ts';
 import { startApi, type Api } from './harness.ts';
 const store = new ObjectStore({ bucket: 'test', region: 'us-east-1', endpoint: 'https://store.invalid' });
 const put = vi.spyOn(store, 'put').mockResolvedValue('object-a');
@@ -103,4 +103,30 @@ it('rejects disguised files, accounts for retained versions, isolates trash and 
 	expect((await admin.browser.call('POST', recovery, { token })).status).toBe(200);
 	expect((await admin.browser.call('GET', '/documents/trash', { token })).body).toEqual([]);
 	expect((await admin.browser.call('GET', path.slice(0, -1), { token })).body).toHaveLength(2);
+});
+
+it('preserves the visible version on a retry and never acknowledges another file’s version id', async () => {
+	const { tenantId, token, browser } = admin;
+	await api.owner.updateTable('tenants').set({ documentQuotaBytes: '100' }).where('id', '=', tenantId).execute();
+	const first = uuid(),
+		second = uuid(),
+		current = uuid();
+	const commit = (doc: string, id: string, restoreFrom?: string) =>
+		browser.call('POST', '/documents/' + doc + '/versions/' + id + '/commit', { token, body: { restoreFrom } });
+	expect((await write(first, 'version:' + first)).status).toBe(200);
+	expect((await write(second, 'data:text/plain;base64,YWJj')).status).toBe(200);
+	vi.mocked(store.inspect).mockResolvedValueOnce({ size: 4, mimeType: 'text/plain', objectVersion: 'object-c' });
+	expect((await commit(first, current)).status).toBe(200);
+	expect((await commit(first, current)).status).toBe(200);
+	expect((await write(first, 'version:' + first)).status).toBe(200);
+	expect((await write(first, 'data:text/plain;base64,YWJj')).status).toBe(200);
+	const row = await api.owner
+		.selectFrom('documents')
+		.select(['dataUrl', 'size'])
+		.where('id', '=', first)
+		.executeTakeFirstOrThrow();
+	expect(row).toEqual({ dataUrl: 'version:' + current, size: 4 });
+	expect((await commit(second, current, second)).status).toBe(409);
+	expect((await commit(second, uuid(), first)).status).toBe(404);
+	expect((await browser.call('GET', '/documents/' + second + '/versions', { token })).body).toHaveLength(1);
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { userPermissions } from '../src/tenancy/permissions.ts';
 import {
 	blockMinutes,
 	creditedMinutes,
@@ -7,11 +8,11 @@ import {
 	dayTotals,
 	requiredBreakMinutes,
 	weekLocked,
+	weeklyMinutesOf,
 	workDayKinds,
+	workloadPercent,
 	workWeekDates,
-} from '../src/work-time.ts';
-import { weeklyMinutesOf, workloadPercent } from '../src/work-time.ts';
-import { userPermissions } from '../src/permissions.ts';
+} from '../src/time/work-time.ts';
 
 const at = (time: string) => `2026-12-03T${time}:00.000Z`;
 const block = (from: string, to: string | null, kind: 'work' | 'break' = 'work') => ({

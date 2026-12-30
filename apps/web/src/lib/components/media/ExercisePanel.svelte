@@ -71,7 +71,7 @@
 	{/if}
 	{#if clips[0] && !model.record?.blocked}
 		{#key preview ? 'preview' : entry?.entryId}
-			<MediaPlayer bind:this={player} {context} {clips} t={(key) => workspace.t(key)} showTitle={preview} />
+			<MediaPlayer bind:this={player} playlist={{ context, clips }} t={(key) => workspace.t(key)} showTitle={preview} />
 		{/key}
 		{#if !preview && entry}
 			<div class="space-y-2">

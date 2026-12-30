@@ -1,9 +1,3 @@
-import { loadPartyViews } from '../../data/parties.ts';
-import { addDays, today } from '@clinks/domain/dates';
-import type { Workspace } from '../../workspace.svelte.ts';
-import { allNavigationItems, canNavigate } from './navigation-items.ts';
-import { taskBoardPath } from '../calendar/calendar-views.ts';
-
 export interface CommandEntry {
 	id: string;
 	group: 'actions' | 'pages' | 'contacts' | 'appointments' | 'invoices' | 'tasks' | 'mails';
@@ -14,111 +8,33 @@ export interface CommandEntry {
 	create?: 'appointment' | 'task' | 'mail';
 }
 
-/** Collects everything the command palette can jump to; each source respects the caller's rights. */
+export type CommandSource = () => Promise<CommandEntry[]> | CommandEntry[];
+
+/** Only the latest opening of the palette may publish results. A failed
+ * collection has no effect on available actions or other collections. */
 export class CommandSearch {
 	entries = $state.raw<CommandEntry[]>([]);
 	loading = $state(false);
-	#workspace: Workspace;
+	#request = 0;
+	readonly #sources: readonly CommandSource[];
 
-	constructor(workspace: Workspace) {
-		this.#workspace = workspace;
+	constructor(sources: readonly CommandSource[]) {
+		this.#sources = sources;
+	}
+
+	clear() {
+		this.#request++;
+		this.entries = [];
+		this.loading = false;
 	}
 
 	async load() {
+		const request = ++this.#request;
+		this.entries = [];
 		this.loading = true;
-		const w = this.#workspace;
-		const session = w.session;
-		const actions = (
-			[
-				['new-contact', 'ui.ws.command.new_contact', '/contacts?new=1', 'contacts', 'contacts.write', undefined],
-				[
-					'new-appointment',
-					'ui.ws.command.new_appointment',
-					'/calendar?new=1',
-					'calendar',
-					'calendar.write',
-					'appointment',
-				],
-				['new-task', 'ui.ws.command.new_task', `${taskBoardPath}&new=1`, 'planner', 'planner.write', 'task'],
-				['new-mail', 'ui.ws.command.new_mail', '/mail?compose=1', 'mail', 'mail.write', 'mail'],
-				['new-invoice', 'ui.ws.command.new_invoice', '/finance/invoices/new', 'finance', 'finance.write', undefined],
-			] as const
-		)
-			.filter(([, , , module, permission]) => canNavigate({ module, permission }, session))
-			.map(([id, label, path, , , create]) => ({
-				id,
-				group: 'actions' as const,
-				label: w.t(label),
-				detail: '',
-				path,
-				create,
-			}));
-		const pages = allNavigationItems
-			.filter((item) => canNavigate(item, session))
-			.map((item) => ({
-				id: `page-${item.path}`,
-				group: 'pages' as const,
-				label: w.t(item.label),
-				detail: '',
-				path: item.path,
-			}));
-		const optional = async <T>(enabled: boolean, load: () => Promise<T[]>): Promise<T[]> => {
-			if (!enabled) return [];
-			try {
-				return await load();
-			} catch {
-				return [];
-			}
-		};
-		const until = addDays(today(), 30);
-		const [contacts, appointments, invoices, tasks, mails] = await Promise.all([
-			optional(session.can('contacts.read'), () => loadPartyViews(w, (party) => !party.archived)),
-			optional(session.can('calendar.read'), () =>
-				w.api.appointments.list((row) => row.start.slice(0, 10) >= today() && row.start.slice(0, 10) <= until),
-			),
-			optional(session.can('finance.read') && session.hasModule('finance'), () => w.api.invoices.list()),
-			optional(session.can('planner.read') && session.hasModule('planner'), () => w.api.tasks.list()),
-			optional(session.can('mail.read') && session.hasModule('mail'), () => w.api.mails.list()),
-		]);
-		this.entries = [
-			...actions,
-			...pages,
-			...contacts.map((row) => ({
-				id: row.id,
-				group: 'contacts' as const,
-				label: row.name,
-				detail: row.contactable.email || row.contactable.address?.city || '',
-				path: `/contacts/${row.id}`,
-			})),
-			...appointments.slice(0, 60).map((row) => ({
-				id: row.id,
-				group: 'appointments' as const,
-				label: row.title,
-				detail: w.i18n.dateTime(row.start),
-				path: `/calendar?date=${row.start.slice(0, 10)}&appointment=${row.id}`,
-			})),
-			...invoices.map((row) => ({
-				id: row.id,
-				group: 'invoices' as const,
-				label: row.number,
-				detail: w.i18n.date(row.issueDate),
-				path: `/finance/invoices/${row.id}`,
-			})),
-			...tasks.map((row) => ({
-				id: row.id,
-				group: 'tasks' as const,
-				label: row.title,
-				detail: '',
-				path: `/planner/${row.id}`,
-			})),
-			...mails.map((row) => ({
-				id: row.id,
-				group: 'mails' as const,
-				label: row.subject,
-				detail: row.fromName,
-				path: `/mail?message=${row.id}`,
-			})),
-		];
+		const results = await Promise.allSettled(this.#sources.map(async (source) => source()));
+		if (request !== this.#request) return;
+		this.entries = results.flatMap((result) => (result.status === 'fulfilled' ? result.value : []));
 		this.loading = false;
 	}
 }

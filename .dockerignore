@@ -12,5 +12,9 @@ apps/desktop/*
 !apps/desktop/package.json
 docs
 .agents
+.codex-attachments
+data_besmir
+output
+tmp
 **/.terraform
 **/*.tfstate*

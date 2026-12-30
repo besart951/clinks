@@ -1,5 +1,5 @@
-import 'package:clinks_mobile/data/device_lock.dart';
-import 'package:clinks_mobile/strings.g.dart';
+import 'package:clinks_mobile/data/session/device_lock.dart';
+import 'package:clinks_mobile/l10n/strings.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:local_auth/local_auth.dart';
 

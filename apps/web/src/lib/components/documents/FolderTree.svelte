@@ -22,11 +22,17 @@
 	import FolderMoveMenu from './FolderMoveMenu.svelte';
 	import FolderDeviceItems from './FolderDeviceItems.svelte';
 	import { carriesItem, readItem, startItemDrag } from '#lib/features/documents/drag-item';
-	import { formatStorage } from '#lib/features/collaboration/attachments.svelte';
+	import { formatStorage } from '#lib/features/documents/size';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	let { model, actions }: { model: DocumentsModel; actions: FolderTreeActions } = $props();
+	let {
+		model,
+		actions,
+	}: {
+		model: Pick<DocumentsModel, 'browser' | 'data' | 'dropInto' | 'folders' | 'offline' | 'preferences'>;
+		actions: FolderTreeActions;
+	} = $props();
 	const workspace = useWorkspace();
 	const canWrite = $derived(workspace.session.can('documents.write'));
 	/** The folder (or 'root') a dragged item is over. */
@@ -40,7 +46,7 @@
 
 	/** Opens an empty, focused name field where the new folder will appear. */
 	export function startCreate(parentId: FolderId | null) {
-		if (parentId) model.expanded.add(parentId);
+		if (parentId) model.browser.expanded.add(parentId);
 		draft = { kind: 'create', parentId };
 		draftName = '';
 	}
@@ -52,7 +58,7 @@
 
 	function parentName(parentId: FolderId | null) {
 		return parentId
-			? (model.folders.find((folder) => folder.id === parentId)?.name ?? '')
+			? (model.browser.folders.find((folder) => folder.id === parentId)?.name ?? '')
 			: workspace.t('ui.ws.documents.all_files');
 	}
 
@@ -71,8 +77,8 @@
 		saving = true;
 		const saved =
 			draft.kind === 'create'
-				? await model.createFolder(name, draft.parentId)
-				: await model.renameFolder(draft.folder, name);
+				? await model.folders.create(name, draft.parentId)
+				: await model.folders.rename(draft.folder, name);
 		saving = false;
 		// On failure the toast says why and the field stays, so the name can be corrected.
 		if (saved !== null) draft = null;
@@ -130,11 +136,12 @@
 			>
 				<button
 					type="button"
-					class="flex min-w-0 flex-1 items-center gap-2 px-2 text-left {model.folderId === null && !model.shortcut
+					class="flex min-w-0 flex-1 items-center gap-2 px-2 text-left {model.browser.folderId === null &&
+					!model.browser.shortcut
 						? 'font-medium'
 						: ''}"
-					aria-current={model.folderId === null && !model.shortcut ? 'true' : undefined}
-					onclick={() => model.open(null)}
+					aria-current={model.browser.folderId === null && !model.browser.shortcut ? 'true' : undefined}
+					onclick={() => model.browser.open(null)}
 				>
 					<Files class="text-muted-foreground size-4 shrink-0" />
 					<span class="truncate">{workspace.t('ui.ws.documents.all_files')}</span>
@@ -149,7 +156,7 @@
 						<FolderPlus class="size-3.5" />
 					</button>
 				{/if}
-				{@render usageOf(model.usage.total)}
+				{@render usageOf(model.data.usage.total)}
 			</div>
 		</li>
 		{@render branch(null, 0)}
@@ -211,10 +218,10 @@
 			</div>
 		</li>
 	{/if}
-	{#each model.childrenOf(parentId) as folder (folder.id)}
-		{@const children = model.childrenOf(folder.id)}
-		{@const open = model.expanded.has(folder.id)}
-		{@const current = model.folderId === folder.id}
+	{#each model.browser.childrenOf(parentId) as folder (folder.id)}
+		{@const children = model.browser.childrenOf(folder.id)}
+		{@const open = model.browser.expanded.has(folder.id)}
+		{@const current = model.browser.folderId === folder.id}
 		<li>
 			<div
 				class={row}
@@ -235,7 +242,7 @@
 						aria-label={workspace.t(open ? 'ui.ws.documents.collapse_folder' : 'ui.ws.documents.expand_folder', {
 							name: folder.name,
 						})}
-						onclick={() => model.toggle(folder.id)}
+						onclick={() => model.browser.toggle(folder.id)}
 					>
 						<ChevronRight class="size-3.5 transition-transform {open ? 'rotate-90' : ''}" />
 					</button>
@@ -249,7 +256,7 @@
 						type="button"
 						class="flex min-w-0 flex-1 items-center gap-2 text-left {current ? 'font-medium' : ''}"
 						aria-current={current ? 'true' : undefined}
-						onclick={() => model.open(folder.id)}
+						onclick={() => model.browser.open(folder.id)}
 					>
 						{#if current}<FolderOpen class="size-4 shrink-0 text-amber-500" />{:else}<FolderIcon
 								class="size-4 shrink-0 text-amber-500"
@@ -292,7 +299,7 @@
 				{/if}
 				<!-- Beside the button, so the folder keeps its plain name for assistive technology. -->
 				{#if !(draft?.kind === 'rename' && draft.folder.id === folder.id)}{@render usageOf(
-						model.usage.byFolder.get(folder.id) ?? { files: 0, bytes: 0 },
+						model.data.usage.byFolder.get(folder.id) ?? { files: 0, bytes: 0 },
 					)}{/if}
 			</div>
 			{#if open && (children.length > 0 || creatingIn(folder.id))}

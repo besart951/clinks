@@ -3,10 +3,16 @@ import { shiftDate } from '@clinks/domain/swiss-holidays';
 import type { UserId } from '@clinks/domain/ids';
 import { vacationAccount, defaultVacationTenths } from '@clinks/domain/work-time';
 import { vacationDates, vacationPart, type VacationPeriod } from '@clinks/domain/vacations';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
 import type { TimeTracking } from './time-tracking.svelte.ts';
 import type { TimeAccounts } from './time-accounts.svelte.ts';
-import { xlsxWorkbook, type XlsxSheet } from '../export/xlsx.ts';
+import { xlsxBlob, type XlsxSheet } from '../export/xlsx.ts';
+
+type VacationsContext = Pick<Workspace, 't'> & {
+	readonly i18n: Pick<Workspace['i18n'], 'date'>;
+	readonly platform: Pick<Workspace['platform'], 'files'>;
+	readonly session: Pick<Workspace['session'], 'displayName'>;
+};
 
 export const balances = ['annual', 'grant', 'carry', 'taken', 'planned', 'left'] as const;
 export const views = ['overview', 'month', 'year'] as const;
@@ -20,11 +26,11 @@ export class Vacations {
 	department = $state('');
 	selected = $state<UserId>();
 	creating = $state(false);
-	readonly workspace: Workspace;
+	readonly workspace: VacationsContext;
 	readonly model: TimeTracking;
 	readonly accounts: TimeAccounts;
 	today = $derived.by(() => this.model.today);
-	constructor(workspace: Workspace, model: TimeTracking, accounts: TimeAccounts) {
+	constructor(workspace: VacationsContext, model: TimeTracking, accounts: TimeAccounts) {
 		this.workspace = workspace;
 		this.model = model;
 		this.accounts = accounts;
@@ -190,9 +196,6 @@ export class Vacations {
 				),
 			},
 		];
-		await this.workspace.platform.files.save(
-			new Blob([xlsxWorkbook(sheets)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-			label('plan') + '-' + this.year + '.xlsx',
-		);
+		await this.workspace.platform.files.save(xlsxBlob(sheets), label('plan') + '-' + this.year + '.xlsx');
 	}
 }

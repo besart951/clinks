@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import type { PartyId, PartyLinkId, TenantId, UserId } from '../src/ids.ts';
-import { permissionAreas, roleGrants, userPermissions } from '../src/permissions.ts';
+import type { PartyId, PartyLinkId, TenantId, UserId } from '../src/shared/ids.ts';
+import { permissionAreas, roleGrants, userPermissions } from '../src/tenancy/permissions.ts';
 import {
 	changedVisitRecipients,
 	isReleased,
@@ -11,9 +11,9 @@ import {
 	visitWeek,
 	type CareLink,
 	type VisitLinkedParty,
-} from '../src/spitex-release.ts';
-import type { Appointment } from '../src/appointments.ts';
-import type { VisitParty, WeekRelease } from '../src/care.ts';
+} from '../src/spitex/spitex-release.ts';
+import type { Appointment } from '../src/calendar/appointments.ts';
+import type { VisitParty, WeekRelease } from '../src/spitex/care.ts';
 
 const anna = 'anna' as UserId;
 const beat = 'beat' as UserId;

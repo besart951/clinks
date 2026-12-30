@@ -10,7 +10,8 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import Toggletip from '@clinks/ui/kit/Toggletip.svelte';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
 	import RoleRights from './RoleRights.svelte';
 	import RoleMembers from './RoleMembers.svelte';
 	import type { RolesModel } from '#lib/features/settings/roles.svelte';
@@ -21,7 +22,7 @@
 	const workspace = useWorkspace();
 	let confirm = $state<ConfirmRequest | null>(null);
 	/** A new role or a copy, not saved yet. */
-	const draft = $derived(model.editing?.id === null);
+	const draft = $derived(model.editor.editing?.id === null);
 	const shown = $derived(draft ? null : role);
 	const section = $derived(shown ? model.section(shown) : 'custom');
 	const product = $derived(shown ? model.templateProduct(shown) : null);
@@ -38,7 +39,7 @@
 
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
-		await model.save();
+		await model.editor.save();
 	}
 
 	function askDelete(target: Role) {
@@ -47,7 +48,7 @@
 			description: workspace.t('ui.ws.roles.delete_text'),
 			confirmLabel: workspace.t('ui.ws.delete'),
 			destructive: true,
-			onConfirm: () => model.remove(target),
+			onConfirm: () => model.editor.remove(target),
 		};
 	}
 </script>
@@ -56,14 +57,18 @@
 	<header class="space-y-2">
 		<div class="flex flex-wrap items-end gap-3">
 			<div class="min-w-0 flex-[1_1_11rem]">
-				{#if !shown || model.editable(shown)}
-					<FormField id="role-name" label={workspace.t('ui.ws.roles.name')} error={model.fields.name}>
+				{#if !shown || model.editor.editable(shown)}
+					<FormField
+						id="role-name"
+						label={workspace.t('ui.ws.roles.name')}
+						feedback={{ error: model.editor.fields.name }}
+					>
 						<Input
 							id="role-name"
 							class="max-w-sm text-base font-semibold"
-							value={model.nameOf(shown)}
-							oninput={(event) => model.rename(shown, event.currentTarget.value)}
-							aria-invalid={!!model.fields.name}
+							value={model.editor.nameOf(shown)}
+							oninput={(event) => model.editor.rename(shown, event.currentTarget.value)}
+							aria-invalid={!!model.editor.fields.name}
 						/>
 					</FormField>
 				{:else}
@@ -84,14 +89,14 @@
 					<Button
 						variant="outline"
 						size="sm"
-						onclick={() => model.duplicate(shown, workspace.t('ui.ws.roles.copy_name', { name: shown.name }))}
+						onclick={() => model.editor.duplicate(shown, workspace.t('ui.ws.roles.copy_name', { name: shown.name }))}
 					>
 						<Copy class="size-4" />{workspace.t('ui.ws.roles.duplicate')}
 					</Button>
-					{#if shown.template}<Button variant="outline" size="sm" onclick={() => model.reset(shown)}>
+					{#if shown.template}<Button variant="outline" size="sm" onclick={() => model.editor.reset(shown)}>
 							<RotateCcw class="size-4" />{workspace.t('ui.ws.roles.reset')}
 						</Button>{/if}
-					{#if model.editable(shown)}<Button
+					{#if model.editor.editable(shown)}<Button
 							variant="ghost"
 							size="sm"
 							class="text-destructive"
@@ -116,7 +121,7 @@
 					? workspace.t('ui.ws.roles.template', { product: workspace.t(`ui.ws.roles.group_${product}`) })
 					: workspace.t(`ui.ws.roles.kind_${section}`)}
 			</span>
-			{#if shown && !model.editable(shown)}<span class="text-muted-foreground text-xs font-medium">
+			{#if shown && !model.editor.editable(shown)}<span class="text-muted-foreground text-xs font-medium">
 					{workspace.t('ui.ws.access.view_only')}
 				</span>{/if}
 			<span class="text-muted-foreground hidden lg:inline">{about}</span>
@@ -131,7 +136,7 @@
 			</p>{/if}
 	</header>
 
-	{#if shown}<Tabs.Root bind:value={model.tab}>
+	{#if shown}<Tabs.Root bind:value={model.editor.tab}>
 			<Tabs.List class="mobile-segments max-md:flex-wrap max-md:w-full">
 				<Tabs.Trigger value="rights">{workspace.t('ui.ws.roles.tab_rights')}</Tabs.Trigger>
 				<Tabs.Trigger value="members">
@@ -144,7 +149,7 @@
 			<Tabs.Content value="members" class="pt-3"><RoleMembers {model} role={shown} /></Tabs.Content>
 		</Tabs.Root>{:else}<RoleRights {model} role={null} />{/if}
 
-	{#if model.dirty || draft}
+	{#if model.editor.dirty || draft}
 		<div
 			{@attach actionBar}
 			class="bg-background/95 sticky bottom-[calc(var(--mobile-nav-height)+0.75rem)] z-20 md:bottom-3 flex flex-wrap items-center gap-2 rounded-xl border px-4 py-2.5 shadow-lg backdrop-blur"
@@ -156,7 +161,7 @@
 				<Button variant="outline" size="sm" onclick={() => model.discard(roles)}>
 					{workspace.t('ui.ws.roles.discard')}
 				</Button>
-				<Button type="submit" size="sm" disabled={model.busy || (draft && !model.editing?.name.trim())}>
+				<Button type="submit" size="sm" disabled={model.editor.busy || (draft && !model.editor.editing?.name.trim())}>
 					{workspace.t('ui.save')}
 				</Button>
 			</div>

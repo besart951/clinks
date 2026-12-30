@@ -29,17 +29,24 @@
 				<Dialog.Description>{workspace.t(`ui.ws.mail_settings.sender_${draft.kind}_text`)}</Dialog.Description>
 			</Dialog.Header>
 			<form id="mail-sender" class="space-y-4" onsubmit={submit} novalidate>
-				<FormField id="ms-address" label={workspace.t('ui.ws.mail_settings.address')} error={model.draftErrors.address}>
+				<FormField
+					id="ms-address"
+					label={workspace.t('ui.ws.mail_settings.address')}
+					feedback={{ error: model.draftErrors.address }}
+				>
 					<Input id="ms-address" type="email" autocomplete="off" required bind:value={draft.address} />
 				</FormField>
-				<FormField id="ms-name" label={workspace.t('ui.ws.mail_settings.display_name')}>
+				<FormField
+					id="ms-name"
+					label={workspace.t('ui.ws.mail_settings.display_name')}
+					feedback={{ error: model.draftErrors.displayName }}
+				>
 					<Input id="ms-name" required bind:value={draft.displayName} />
 				</FormField>
 				<FormField
 					id="ms-reply"
 					label={workspace.t('ui.ws.mail_settings.reply_to')}
-					hint={workspace.t('ui.ws.mail_settings.reply_to_hint')}
-					error={model.draftErrors.replyTo}
+					feedback={{ hint: workspace.t('ui.ws.mail_settings.reply_to_hint'), error: model.draftErrors.replyTo }}
 				>
 					<Input
 						id="ms-reply"
@@ -48,10 +55,13 @@
 					/>
 				</FormField>
 				{#if draft.kind === 'personal'}
-					<FormField id="ms-user" label={workspace.t('ui.ws.mail_settings.person')} error={model.draftErrors.userId}>
+					<FormField
+						id="ms-user"
+						label={workspace.t('ui.ws.mail_settings.person')}
+						feedback={{ error: model.draftErrors.userId }}
+					>
 						<Choice
-							searchable
-							id="ms-user"
+							field={{ searchable: true, id: 'ms-user' }}
 							bind:value={() => draft.userId ?? '', (value) => (draft.userId = value || null)}
 							options={members.map(({ user }) => ({ value: user.id, label: `${user.firstName} ${user.lastName}` }))}
 						/>

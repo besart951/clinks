@@ -1,6 +1,7 @@
-import { writeValidationIssues } from '@clinks/contracts/schemas';
+import type { CallerIdentity } from './session-scope.ts';
+import { writeValidationIssues } from '@clinks/contracts/forms/validation';
 import type { ZodType } from 'zod';
-import { newId, type TenantId, type UserId } from '@clinks/domain/ids';
+import { newId, type TenantId } from '@clinks/domain/ids';
 import type { AuditEntry } from '@clinks/domain/activity';
 import type { ModuleKey, Permission } from '@clinks/domain/modules';
 import type { TenantOwned } from '@clinks/domain/records';
@@ -15,9 +16,7 @@ export type TenantTable = {
 export type Row<Name extends TableName> = Tables[Name];
 
 /** Who is calling, for the client's checks; the API derives the same from the session cookie. */
-export interface RequestContext {
-	tenantId(): TenantId | null;
-	actorId(): UserId | null;
+export interface RequestContext extends CallerIdentity {
 	can(permission: Permission | null): boolean;
 	/** Whether the caller's workspace has the module booked. */
 	booked(module: ModuleKey): boolean;
@@ -42,6 +41,9 @@ export function validationError(
 }
 
 /** Writes an audit entry into the local cache, as the server does for its own writes. */
-export function appendAudit(db: WorkspaceCache, entry: Draft<AuditEntry> & { tenantId: TenantId; mergedId?: string }) {
+export function appendAudit(
+	db: Pick<WorkspaceCache, 'table'>,
+	entry: Draft<AuditEntry> & { tenantId: TenantId; mergedId?: string },
+) {
 	db.table('audit').push(stamp<AuditEntry>({ ...entry, id: newId() }));
 }

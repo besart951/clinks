@@ -136,3 +136,13 @@ export function xlsxWorkbook(sheets: XlsxSheet[]): Uint8Array<ArrayBuffer> {
 		...sheets.map((sheet, index) => file(`xl/worksheets/sheet${index + 1}.xml`, sheetXml(sheet))),
 	]);
 }
+
+const workbookMediaType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+export function xlsxBlob(sheets: XlsxSheet[]) {
+	return new Blob([xlsxWorkbook(sheets)], { type: workbookMediaType });
+}
+
+export function xlsxFile(sheets: XlsxSheet[], name: string) {
+	return new File([xlsxWorkbook(sheets)], name, { type: workbookMediaType });
+}

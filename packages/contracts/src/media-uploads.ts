@@ -1,7 +1,7 @@
 import { z } from 'zod';
 export { mediaScope } from './media.ts';
 
-export const partBytes = 8 * 1024 * 1024;
+export { partBytes } from '@clinks/domain/media-parts';
 
 export const mediaUploadInput = z
 	.object({

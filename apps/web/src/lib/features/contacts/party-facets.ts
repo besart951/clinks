@@ -8,10 +8,10 @@ import {
 import type { PartyRole, RoleCheck } from '@clinks/domain/party-roles';
 import type { UserId } from '@clinks/domain/ids';
 import type { ProductTranslationKey } from '@clinks/i18n-types';
-import { employeeFacetSchema, financeFacetSchema, referrerFacetSchema } from '@clinks/contracts/schemas';
+import { employeeFacetSchema, financeFacetSchema, referrerFacetSchema } from '@clinks/contracts/forms/facets';
 import type { FieldMode, InlineFieldKind, InlineFieldSpec, InlineOption } from '@clinks/ui/kit/inline-edit';
-import type { PartyView } from '../../data/parties.ts';
-import { writeEmployeeFacet, writeFinanceFacet, writeReferrerFacet } from '../../data/party-writes.ts';
+import type { PartyView } from '../../data/parties/directory.ts';
+import { writeEmployeeFacet, writeFinanceFacet, writeReferrerFacet } from '../../data/parties/facets.ts';
 import type { WorkspaceApi } from '../../data/workspace-api.ts';
 
 const billingLabels = {
@@ -151,7 +151,7 @@ const writers = {
 } satisfies Record<Facet, unknown>;
 
 export async function saveContactFacet(
-	api: WorkspaceApi,
+	api: Pick<WorkspaceApi, 'employeeFacets' | 'financeFacets' | 'referrerFacets'>,
 	party: Pick<PartyView, 'id'>,
 	facet: Facet,
 	key: string,

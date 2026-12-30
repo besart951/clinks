@@ -1,22 +1,19 @@
 import { onMount } from 'svelte';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { UserId } from '@clinks/domain/ids';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Person } from '../../data/workspace-tables.ts';
+import type { Workspace } from '../../workspace-context.ts';
 
-export interface Person {
-	id: UserId;
-	name: string;
-	email: string;
-	avatarColor: string;
-	avatarDataUrl: string | null;
-	jobTitle: string;
-}
+type PeopleContext = Pick<Workspace, 'changes'> & {
+	readonly api: Pick<Workspace['api'], 'people'>;
+};
+
+export type { Person };
 
 /** Staff of the active tenant, including updates arriving after the screen opens. */
 export class PeopleDirectory {
 	readonly #resource: Resource<Person[]>;
-	constructor(workspace: Workspace) {
-		this.#resource = new Resource(workspace.db, ['users', 'memberships'], () => workspace.api.people());
+	constructor(workspace: PeopleContext) {
+		this.#resource = new Resource(workspace.changes, ['users', 'memberships'], () => workspace.api.people());
 		onMount(() => this.#resource.connect());
 	}
 	get people(): Person[] {

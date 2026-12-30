@@ -1,5 +1,6 @@
+import type { VersionInput } from '@clinks/contracts/contracts';
 import type { Tx } from '@clinks/db/scope';
-import { bookingContractSigner } from '@clinks/domain/contracts';
+import { bookingContractSigner, requiredContractTerms } from '@clinks/domain/contracts';
 import { bookingStaff, notifyBookingStaff } from './notifications.ts';
 
 export async function bookingTemplateOptions(tx: Tx) {
@@ -34,7 +35,11 @@ export async function bookingTemplateSigner(tx: Tx, id: string) {
 		.where('id', '=', template.currentVersionId)
 		.where('templateId', '=', id)
 		.executeTakeFirst();
-	return version ? bookingContractSigner(version.signerRoles, version.documentJson) : null;
+	if (!version) return null;
+	const role = bookingContractSigner(version.signerRoles, version.documentJson);
+	return role
+		? { key: role.key, needsCutoff: requiredContractTerms(version.documentJson).includes('booking.cancellationHours') }
+		: null;
 }
 
 export async function detachBookingTemplate(
@@ -61,3 +66,24 @@ export async function detachBookingTemplate(
 		);
 	}
 }
+
+export const bookingTemplateUsage = {
+	async cancellationHours(tx: Tx, tenantId: string) {
+		const config = await tx
+			.selectFrom('bookingSettings')
+			.select('cancellationCutoffHours')
+			.where('tenantId', '=', tenantId)
+			.executeTakeFirst();
+		return config?.cancellationCutoffHours;
+	},
+	retired: detachBookingTemplate,
+	async published(
+		tx: Tx,
+		tenantId: string,
+		templateId: string,
+		version: Pick<VersionInput, 'signerRoles' | 'documentJson'>,
+	) {
+		if (!bookingContractSigner(version.signerRoles, version.documentJson))
+			await detachBookingTemplate(tx, tenantId, templateId);
+	},
+};

@@ -10,7 +10,7 @@ import {
 	vacationAccount,
 	yearLedger,
 	type WorkDay,
-} from '../src/work-time.ts';
+} from '../src/time/work-time.ts';
 
 const day = (date: string, kind: WorkDay['kind'], half = false) => ({ date, kind, half });
 const work = (date: string, from: string, to: string) => ({

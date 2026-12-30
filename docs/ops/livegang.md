@@ -225,7 +225,7 @@ Ohne aktiven Verkauf die drei Werte `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
    Auch Rückerstattungen, Benachrichtigungen bei Streitfällen und die Bearbeitung im Team durchspielen.
 4. **Live-Katalog separat anlegen.** Nach der Preisfreigabe im Live-Dashboard pro Plan ein aktives Produkt und
    zwei wiederkehrende CHF-Preise pro Sitz anlegen. Die Beträge müssen mit
-   [priceFor](../../packages/domain/src/plans.ts) übereinstimmen. Den Plan mit dem richtigen Produkt verbinden.
+   [priceFor](../../packages/domain/src/tenancy/plans.ts) übereinstimmen. Den Plan mit dem richtigen Produkt verbinden.
    Für `starter`, `team` und `business` jeweils `monthly` und `yearly` mit den sechs Live-Preis-IDs belegen.
    Das Sandbox-Skript lehnt Live-Schlüssel ab. Live-Webhook, Schlüssel, Portal und Zahlungsarten separat einrichten.
 5. **Steuern und Zahlungsmittel freigeben.** Produktsteuerkategorie, Preisangabe inklusive oder exklusive Steuern

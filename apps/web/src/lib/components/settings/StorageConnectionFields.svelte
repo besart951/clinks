@@ -29,15 +29,13 @@
 		<FormField
 			id="storage-region"
 			label={workspace.t('ui.ws.storage.datacenter')}
-			hint={model.connection.endpoint}
-			error={model.fields.region}
+			feedback={{ hint: model.connection.endpoint, error: model.fields.region }}
 			class="sm:col-span-2"
 		>
 			<Choice
-				id="storage-region"
+				field={{ id: 'storage-region', invalid: !!model.fields.region }}
 				value={model.connection.region}
 				onchange={(region) => model.selectInfomaniakRegion(region)}
-				invalid={!!model.fields.region}
 				options={infomaniakRegions.map((entry) => ({
 					value: entry.region,
 					label: `${entry.region} · ${entry.endpoint.replace('https://', '')}`,
@@ -48,8 +46,7 @@
 		<FormField
 			id="storage-account"
 			label={workspace.t('ui.ws.storage.cloudflare_account')}
-			hint={workspace.t('ui.ws.storage.cloudflare_account_hint')}
-			error={model.fields.endpoint}
+			feedback={{ hint: workspace.t('ui.ws.storage.cloudflare_account_hint'), error: model.fields.endpoint }}
 		>
 			<Input
 				id="storage-account"
@@ -63,10 +60,10 @@
 		<FormField
 			id="storage-jurisdiction"
 			label={workspace.t('ui.ws.storage.cloudflare_jurisdiction')}
-			hint={model.endpoint}
+			feedback={{ hint: model.endpoint }}
 		>
 			<Choice
-				id="storage-jurisdiction"
+				field={{ id: 'storage-jurisdiction' }}
 				bind:value={model.r2.jurisdiction}
 				options={[
 					{ value: 'eu', label: workspace.t('ui.ws.storage.cloudflare_jurisdiction_eu') },
@@ -78,8 +75,7 @@
 		<FormField
 			id="storage-endpoint"
 			label={workspace.t('ui.ws.storage.endpoint')}
-			hint={workspace.t('ui.ws.storage.endpoint_hint')}
-			error={model.fields.endpoint}
+			feedback={{ hint: workspace.t('ui.ws.storage.endpoint_hint'), error: model.fields.endpoint }}
 			class="sm:col-span-2"
 		>
 			<Input
@@ -94,7 +90,11 @@
 				aria-describedby={describedBy('storage-endpoint', true)}
 			/>
 		</FormField>
-		<FormField id="storage-region" label={workspace.t('ui.ws.storage.region')} error={model.fields.region}>
+		<FormField
+			id="storage-region"
+			label={workspace.t('ui.ws.storage.region')}
+			feedback={{ error: model.fields.region }}
+		>
 			<Input
 				id="storage-region"
 				{...identifier}
@@ -113,8 +113,7 @@
 	<FormField
 		id="storage-bucket"
 		label={workspace.t('ui.ws.storage.bucket')}
-		hint={workspace.t('ui.ws.storage.bucket_hint')}
-		error={model.fields.bucket}
+		feedback={{ hint: workspace.t('ui.ws.storage.bucket_hint'), error: model.fields.bucket }}
 		class="sm:col-span-2"
 	>
 		<Input
@@ -126,7 +125,11 @@
 			aria-describedby={describedBy('storage-bucket', true)}
 		/>
 	</FormField>
-	<FormField id="storage-accessKeyId" label={workspace.t('ui.ws.storage.access_key')} error={model.fields.accessKeyId}>
+	<FormField
+		id="storage-accessKeyId"
+		label={workspace.t('ui.ws.storage.access_key')}
+		feedback={{ error: model.fields.accessKeyId }}
+	>
 		<Input
 			id="storage-accessKeyId"
 			{...identifier}
@@ -139,10 +142,12 @@
 	<FormField
 		id="storage-secretAccessKey"
 		label={workspace.t('ui.ws.storage.secret_key')}
-		hint={model.keepsSecret
-			? workspace.t('ui.ws.storage.secret_kept', { hint: model.stored?.secretHint ?? '' })
-			: workspace.t('ui.ws.storage.secret_hint')}
-		error={model.fields.secretAccessKey}
+		feedback={{
+			hint: model.keepsSecret
+				? workspace.t('ui.ws.storage.secret_kept', { hint: model.stored?.secretHint ?? '' })
+				: workspace.t('ui.ws.storage.secret_hint'),
+			error: model.fields.secretAccessKey,
+		}}
 	>
 		<div class="flex gap-2">
 			<Input

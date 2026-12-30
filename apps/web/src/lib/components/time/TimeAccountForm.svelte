@@ -91,10 +91,8 @@
 	</div>
 	<FormField id="{uid}-canton" label={workspace.t('ui.ws.time.acc_form_canton')}>
 		<Choice
-			id="{uid}-canton"
+			field={{ id: `${uid}-canton`, searchable: true, placeholder: workspace.t('ui.ws.time.acc_form_canton_none') }}
 			bind:value={canton}
-			searchable
-			placeholder={workspace.t('ui.ws.time.acc_form_canton_none')}
 			options={[
 				{ value: '', label: workspace.t('ui.ws.time.acc_form_canton_none') },
 				...swissCantons.map((code) => ({ value: code, label: code })),

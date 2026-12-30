@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { newId, type EmploymentId, type PartyAddressId, type PartyId, type TenantId } from '../src/ids.ts';
+import { newId, type EmploymentId, type PartyAddressId, type PartyId, type TenantId } from '../src/shared/ids.ts';
 import {
 	enforceSinglePrimaryAddress,
 	isAddressContext,
 	primaryAddress,
 	toAddress,
 	type PartyAddress,
-} from '../src/party-addresses.ts';
+} from '../src/contacts/party-addresses.ts';
 
 const tenantId = newId<TenantId>();
 const partyId = newId<PartyId>();

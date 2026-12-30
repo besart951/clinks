@@ -1,7 +1,7 @@
 import { infomaniakGenevaOrigins } from '@clinks/domain/storage';
 import { S3Client } from '@aws-sdk/client-s3';
 import { z } from 'zod';
-import { MediaStore } from './media-store.ts';
+import { MediaStore } from './adapters/media/s3.ts';
 
 const settings = z.object({
 	MEDIA_S3_BUCKET: z.string().min(1),

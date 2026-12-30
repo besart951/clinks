@@ -65,7 +65,7 @@
 
 	onMount(() => {
 		const stop = page.connect();
-		const stopShortcut = workspace.registerNewAction(() => page.newItem());
+		const stopShortcut = workspace.shortcuts.registerNewAction(() => page.newItem());
 		return () => {
 			stop();
 			stopShortcut();

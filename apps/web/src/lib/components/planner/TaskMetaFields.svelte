@@ -7,7 +7,7 @@
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
 	import type { TaskFormModel } from '#lib/features/planner/task-form.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import type { PartyView } from '#lib/data/parties';
+	import type { PartyView } from '#lib/data/parties/directory';
 	import { taskStatuses } from '@clinks/domain/tasks';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -18,14 +18,14 @@
 <div class="grid grid-cols-2 gap-3">
 	<FormField id="t-status" label={workspace.t('ui.ws.status')}>
 		<Choice
-			id="t-status"
+			field={{ id: 't-status' }}
 			bind:value={form.value.status}
 			options={taskStatuses.map((status) => ({ value: status, label: workspace.t(`ui.ws.task.status.${status}`) }))}
 		/>
 	</FormField>
 	<FormField id="t-priority" label={workspace.t('ui.ws.planner.priority')}>
 		<Choice
-			id="t-priority"
+			field={{ id: 't-priority' }}
 			bind:value={form.value.priority}
 			options={(['low', 'medium', 'high', 'urgent'] as const).map((priority) => ({
 				value: priority,
@@ -60,12 +60,20 @@
 	</div>
 </fieldset>
 {#if form.shows('partyId')}
-	<FormField error={form.optionalError('partyId')} id="t-contact" label={workspace.t('ui.ws.calendar.contact')}>
-		<ContactPicker id="t-contact" bind:value={form.value.partyId} {contacts} />
+	<FormField
+		feedback={{ error: form.optionalError('partyId') }}
+		id="t-contact"
+		label={workspace.t('ui.ws.calendar.contact')}
+	>
+		<ContactPicker field={{ id: 't-contact' }} bind:value={form.value.partyId} {contacts} />
 	</FormField>
 {/if}
 {#if form.shows('labels')}
-	<FormField error={form.optionalError('labels')} id="t-labels" label={workspace.t('ui.ws.planner.labels')}>
+	<FormField
+		feedback={{ error: form.optionalError('labels') }}
+		id="t-labels"
+		label={workspace.t('ui.ws.planner.labels')}
+	>
 		<div class="space-y-2">
 			{#if form.value.labels.length > 0}
 				<div class="flex flex-wrap gap-1">

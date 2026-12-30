@@ -3,7 +3,8 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import Count from '@clinks/ui/kit/Count.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
-	import { klvCategoryLabels, type CareMonths } from '#lib/features/care/care-services.svelte';
+	import { klvCategoryLabels } from '#lib/features/care/care-data';
+	import { type CareMonths } from '#lib/features/care/care-months.svelte';
 	import { VisitReports, type ReportEntry } from '#lib/features/care/visit-reports.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import VisitReportSheet from './VisitReportSheet.svelte';

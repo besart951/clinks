@@ -1,27 +1,25 @@
-import { partyContactPointSchema } from '@clinks/contracts/schemas';
+import { partyContactPointSchema } from '@clinks/contracts/forms/parties';
 import type { ContactPointId } from '@clinks/domain/ids';
 import {
 	contactPointChannels,
 	contactPointContexts,
+	contactPointScope as scopeOf,
 	type ContactPointChannel,
 	type ContactPointContext,
 	type PartyContactPoint,
 } from '@clinks/domain/party-contact-points';
-import type { PartyView } from '../../data/parties.ts';
-import { defaultContext } from '../../data/party-writes.ts';
+import type { PartyView } from '../../data/parties/directory.ts';
+import { defaultContext } from '../../data/parties/form.ts';
+import { scopeMates, takesMain } from '../../data/parties/primary-entry.ts';
 import { validationError } from '../../data/repository.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
 import { employerName } from './contact-employments.ts';
 import { EntryEditor, type EntryFields } from './entry-editor.svelte.ts';
-import {
-	entryRows,
-	makeMainEntry,
-	moveEntry,
-	removeEntry,
-	scopeMates,
-	takesMain,
-	type EntryRow,
-} from './main-entry.ts';
+import { entryRows, makeMainEntry, moveEntry, removeEntry, type EntryRow } from './main-entry.ts';
+
+type ContactPointsContext = Pick<Workspace, 'patch' | 'run' | 't'> & {
+	readonly api: Pick<Workspace['api'], 'partyContactPoints'>;
+};
 
 /** The name of each channel; a new channel does not compile without one. */
 export const channelLabels = {
@@ -61,13 +59,6 @@ export type ContactPointDraft = {
 
 export type ContactPointRow = EntryRow<PartyContactPoint>;
 
-type Scoped = Pick<PartyContactPoint, 'channel' | 'context' | 'employmentId'>;
-
-/** One main entry per channel, context and work relationship, as the database keeps it. */
-function scopeOf(point: Scoped): string {
-	return `${point.channel}|${point.context}|${point.employmentId ?? ''}`;
-}
-
 /** Every contact point of a party: by channel and context, the main entry of each first. */
 export function contactPointRows(contact: PartyView, parties: readonly PartyView[]): ContactPointRow[] {
 	const order = (point: PartyContactPoint) =>
@@ -94,11 +85,11 @@ export function contactPointHref(point: Pick<PartyContactPoint, 'channel' | 'val
 /** All contact points of a party: the list, the form for one of them, removing one and choosing the main one. */
 export class ContactPointsModel {
 	readonly editor: EntryEditor<ContactPointId, ContactPointDraft>;
-	#workspace: Workspace;
+	#workspace: ContactPointsContext;
 	#contact: () => PartyView;
 	#parties: () => readonly PartyView[];
 
-	constructor(workspace: Workspace, contact: () => PartyView, parties: () => readonly PartyView[]) {
+	constructor(workspace: ContactPointsContext, contact: () => PartyView, parties: () => readonly PartyView[]) {
 		this.#workspace = workspace;
 		this.#contact = contact;
 		this.#parties = parties;

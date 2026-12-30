@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import Link2 from '@lucide/svelte/icons/link-2';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import LocalePicker from '#lib/components/shell/LocalePicker.svelte';
+	import LocalePicker from '#lib/components/common/LocalePicker.svelte';
 
 	let {
 		title,

@@ -1,8 +1,18 @@
-import { toast } from 'svelte-sonner';
+import { saveTask } from './task-submission.ts';
 import type { UserId } from '@clinks/domain/ids';
 import type { Task } from '@clinks/domain/tasks';
 import type { Draft } from '@clinks/contracts/repository';
-import type { Workspace } from '../../workspace.svelte.ts';
+import { FormSubmission } from '../../state/form-submission.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type TaskFormContext = Pick<Workspace, 'fieldErrors' | 'message' | 'run' | 'sync' | 't'> & {
+	readonly network: Pick<Workspace['network'], 'offline'>;
+	readonly notify: Pick<Workspace['notify'], 'error' | 'success' | 'warning'>;
+	readonly api: Pick<Workspace['api'], 'notify'> & {
+		tasks: Pick<Workspace['api']['tasks'], 'create' | 'update' | 'remove' | 'restore'>;
+	};
+	readonly session: Pick<Workspace['session'], 'tenantId' | 'user'>;
+};
 
 export const optionalTaskFields = [
 	{ key: 'description', id: 't-description', label: 'ui.ws.planner.description' },
@@ -32,18 +42,24 @@ export function emptyTask(): Draft<Task> {
 export class TaskFormModel {
 	value = $state<Draft<Task>>(emptyTask());
 	original = $state.raw<Task | null>(null);
-	busy = $state(false);
-	fields = $state<{ [field: string]: string }>({});
+	readonly #submission: FormSubmission;
+	get busy() {
+		return this.#submission.busy;
+	}
+	get fields() {
+		return this.#submission.fields;
+	}
 	newItem = $state('');
 	newLabel = $state('');
 	#initial = $state('');
 	#shown = $state<OptionalTaskField[]>([]);
-	#workspace: Workspace;
+	#workspace: TaskFormContext;
 
 	dirty = $derived(JSON.stringify(this.value) !== this.#initial);
 
-	constructor(workspace: Workspace) {
+	constructor(workspace: TaskFormContext) {
 		this.#workspace = workspace;
+		this.#submission = new FormSubmission(workspace);
 	}
 
 	start(task: Task | null, preset: Partial<Draft<Task>> = {}) {
@@ -53,7 +69,7 @@ export class TaskFormModel {
 			? structuredClone($state.snapshot(task))
 			: { ...emptyTask(), assigneeIds: me ? [me] : [], ...preset };
 		this.#initial = JSON.stringify(this.value);
-		this.fields = {};
+		this.#submission.clear();
 		this.newItem = '';
 		this.newLabel = '';
 		this.#shown = optionalTaskFields.map(({ key }) => key).filter((key) => !!this.value[key]?.length);
@@ -96,41 +112,16 @@ export class TaskFormModel {
 	}
 
 	async save(): Promise<Task | null> {
-		this.busy = true;
-		this.fields = {};
-		const api = this.#workspace.api;
-		const draft = $state.snapshot(this.value) as Draft<Task>;
-		try {
-			const saved = this.original
-				? await api.tasks.update(this.original.id, this.original.revision, draft)
-				: await api.tasks.create(draft);
-			const added = saved.assigneeIds.filter((id) => !(this.original?.assigneeIds ?? []).includes(id));
-			if (added.length > 0) {
-				await api.notify(
-					added,
-					'assignment',
-					{ key: 'ui.ws.notification.assigned', params: { target: saved.title } },
-					`/planner/${saved.id}`,
-				);
-			}
+		const { network, sync } = this.#workspace;
+		const saved = await this.#submission.record(() =>
+			saveTask(this.#workspace, this.original, $state.snapshot(this.value), !!sync && network.offline),
+		);
+		if (saved) {
 			this.original = saved;
 			this.value = structuredClone(saved);
 			this.#initial = JSON.stringify(this.value);
-			toast.success(
-				this.#workspace.t(
-					this.#workspace.sync && this.#workspace.network.offline
-						? 'ui.ws.planner.saved_offline'
-						: 'ui.ws.planner.saved',
-				),
-			);
-			return saved;
-		} catch (error) {
-			this.fields = this.#workspace.fieldErrors(error);
-			if (Object.keys(this.fields).length === 0) toast.error(this.#workspace.message(error));
-			return null;
-		} finally {
-			this.busy = false;
 		}
+		return saved;
 	}
 
 	async remove(): Promise<boolean> {

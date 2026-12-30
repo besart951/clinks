@@ -11,7 +11,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { connectionChecks } from '../../src/ops-check.ts';
-import { ObjectStore } from '../../src/object-store.ts';
+import { ObjectStore } from '../../src/adapters/documents/s3.ts';
 import { startApi, type Api } from './harness.ts';
 
 const infomaniak = {

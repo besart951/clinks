@@ -1,7 +1,13 @@
 import { newId } from '@clinks/domain/ids';
 import { mediaUploadInput, type MediaUploadView } from '@clinks/contracts/media-uploads';
-import type { MediaUploads } from '../../data/media-upload.ts';
-import type { PlaylistDraft } from './playlist-draft.svelte.ts';
+import type { MediaUploadRepository } from '../../data/media/upload.ts';
+import type { EditorialDetails } from '@clinks/contracts/media-editorial';
+
+interface UploadTarget {
+	readonly draft: Pick<EditorialDetails, 'language'>;
+	readonly uploads: Pick<Map<string, PlaylistUpload>, 'set'>;
+	add(mediaVersionId: string, pendingTitle: string): string;
+}
 
 export class PlaylistUpload {
 	state = $state<'uploading' | 'processing' | 'failed' | 'ready'>('uploading');
@@ -11,7 +17,7 @@ export class PlaylistUpload {
 	private retryProcessing = false;
 	private file?: File;
 	constructor(
-		readonly target: PlaylistDraft,
+		readonly target: UploadTarget,
 		readonly id: string,
 		readonly entryId: string,
 		readonly title: string,
@@ -21,7 +27,7 @@ export class PlaylistUpload {
 		this.file = undefined;
 	}
 	async run(
-		service: Pick<MediaUploads, 'get' | 'send' | 'retry'>,
+		service: Pick<MediaUploadRepository, 'get' | 'send' | 'retry'>,
 		file: File | undefined,
 		refresh: () => Promise<void>,
 		invalid: string,
@@ -77,7 +83,7 @@ export class PlaylistUpload {
 	}
 }
 
-export function enqueueUpload(target: PlaylistDraft, file: File) {
+export function enqueueUpload(target: UploadTarget, file: File) {
 	const id = newId<string>();
 	const title =
 		file.name

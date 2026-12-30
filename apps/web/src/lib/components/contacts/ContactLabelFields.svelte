@@ -20,23 +20,21 @@
 	 */
 	let {
 		catalog,
-		labels,
-		roles,
-		rows = false,
+		assignment,
+		layout,
 		onchange,
-		reveal,
 	}: {
 		catalog: LabelCatalog;
-		labels: readonly LabelId[];
-		roles: readonly PartyRole[];
-		rows?: boolean;
+		assignment: { roles: readonly PartyRole[]; labels: readonly LabelId[] };
+		/** On a record card the section can open directly on its label picker. */
+		layout?: { rows: true; reveal?: SectionReveal };
 		onchange: (labels: LabelId[]) => void;
-		/** With `rows`: the section was just opened from «Feld hinzufügen», so the picker opens at once. */
-		reveal?: SectionReveal;
 	} = $props();
+	const { roles, labels } = $derived(assignment);
+	const rows = $derived(layout?.rows === true);
 	const workspace = useWorkspace();
 	const uid = $props.id();
-	let pending = untrack(() => reveal);
+	let pending = untrack(() => layout?.reveal);
 	let open = $state(!!pending?.start);
 
 	/** The labels saved last; the contact's own arrive only once the save is through. */
@@ -92,11 +90,13 @@
 				<div class={line}>
 					<Label for="{uid}-label-{group.id}" class={caption}>{group.name}</Label>
 					<Choice
-						id="{uid}-label-{group.id}"
-						label={group.name}
-						class={rows ? 'h-8 w-full sm:max-w-72' : 'w-full'}
+						field={{
+							id: `${uid}-label-${group.id}`,
+							label: group.name,
+							class: rows ? 'h-8 w-full sm:max-w-72' : 'w-full',
+							searchable: group.options.length > 8,
+						}}
 						value={group.options.find((option) => labels.includes(option.id))?.id ?? ''}
-						searchable={group.options.length > 8}
 						options={[
 							{ value: '', label: workspace.t('ui.ws.labels.none') },
 							...group.options.map((option) => ({ value: option.id, label: option.name })),

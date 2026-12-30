@@ -2,7 +2,12 @@ import { invoiceTotals } from '@clinks/domain/money';
 import type { PartyId } from '@clinks/domain/ids';
 import type { Appointment } from '@clinks/domain/appointments';
 import type { Invoice } from '@clinks/domain/invoices';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type SenderCardContext = {
+	readonly api: Pick<Workspace['api'], 'appointments' | 'invoices'>;
+	readonly session: Pick<Workspace['session'], 'can' | 'hasModule'>;
+};
 
 /** What the card about a mail's sender shows from the other modules: the next appointment and what is owed. */
 export interface SenderFacts {
@@ -15,10 +20,10 @@ export interface SenderFacts {
 export class SenderCardModel {
 	facts = $state.raw<SenderFacts | null>(null);
 	#loading: Promise<void> | null = null;
-	readonly #workspace: Workspace;
+	readonly #workspace: SenderCardContext;
 	readonly #partyId: PartyId;
 
-	constructor(workspace: Workspace, partyId: PartyId) {
+	constructor(workspace: SenderCardContext, partyId: PartyId) {
 		this.#workspace = workspace;
 		this.#partyId = partyId;
 	}

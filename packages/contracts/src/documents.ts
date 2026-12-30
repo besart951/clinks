@@ -1,6 +1,17 @@
 import { z } from 'zod';
 
 const uuid = z.uuid();
+export const maxDocumentBytes = 1_000_000;
+export const documentMimeType = z
+	.string()
+	.regex(/^[\w.+-]+\/[\w.+-]+$/u)
+	.max(128);
+export const versionUpload = z.object({
+	size: z.int().min(1).max(maxDocumentBytes),
+	mimeType: documentMimeType,
+	checksum: z.string().regex(/^[A-Za-z0-9+/]{43}=$/u),
+});
+export type VersionUpload = z.infer<typeof versionUpload>;
 
 /** How long a «Teilen-Link» works: a day, a week or a month. */
 export const shareDays = [1, 7, 30] as const;

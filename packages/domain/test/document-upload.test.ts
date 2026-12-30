@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { documentProblem } from '../src/documents.ts';
+import { documentProblem } from '../src/documents/documents.ts';
 
 describe('document upload validation', () => {
 	it('checks the format from both the name and the declared type', () => {

@@ -2,7 +2,8 @@
 	import { onMount, untrack } from 'svelte';
 	import UserCog from '@lucide/svelte/icons/user-cog';
 	import Building from '@lucide/svelte/icons/building';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
 	import ResponsiveTable, { type Column } from '#lib/components/common/ResponsiveTable.svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Switch } from '@clinks/ui/components/ui/switch';
@@ -100,7 +101,10 @@
 	</header>
 	<AsyncView resource={model.resource}>
 		{#if model.rows.length}
-			<ResponsiveTable rows={model.rows} key={(row) => row.tenant.id} {columns} label={workspace.t('ui.tenants')} />
+			<ResponsiveTable
+				rows={model.rows}
+				definition={{ key: (row) => row.tenant.id, columns, label: workspace.t('ui.tenants') }}
+			/>
 		{:else}<p role="status" class="text-muted-foreground text-sm">{workspace.t('ui.ws.command.empty')}</p>{/if}
 	</AsyncView>
 </section>

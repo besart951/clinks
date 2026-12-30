@@ -2,7 +2,8 @@
 
 from collections import defaultdict
 
-from operations import canonical, read
+from source_evidence import canonical
+from staff_mapping import resolve_staff
 
 
 def ref(kind, *keys):
@@ -43,28 +44,34 @@ class Rows:
             }
         )
         if client:
-            status = (
-                "ended"
-                if row["archived"]
-                else "inquiry"
-                if "Neueintritt" in row.get("tags", [])
-                else "active"
-            )
-            self.tables["party_roles"].append(
-                {
-                    "id": self.identity("client_role", pid),
-                    "party_id": pid,
-                    "role": "client",
-                    "status": status,
-                }
-            )
-            self.tables["client_facets"].append(
-                {
-                    "id": self.identity("client_facet", pid),
-                    "party_id": pid,
-                    "status": status,
-                }
-            )
+            self.client_role(row, pid)
+        self.contact_details(row, pid)
+
+    def client_role(self, row, pid):
+        status = (
+            "ended"
+            if row["archived"]
+            else "inquiry"
+            if "Neueintritt" in row.get("tags", [])
+            else "active"
+        )
+        self.tables["party_roles"].append(
+            {
+                "id": self.identity("client_role", pid),
+                "party_id": pid,
+                "role": "client",
+                "status": status,
+            }
+        )
+        self.tables["client_facets"].append(
+            {
+                "id": self.identity("client_facet", pid),
+                "party_id": pid,
+                "status": status,
+            }
+        )
+
+    def contact_details(self, row, pid):
         address = row.get("address")
         if address:
             self.tables["party_addresses"].append(
@@ -91,37 +98,6 @@ class Rows:
             channels.add(channel)
 
 
-def resolve_staff(plan, config, members):
-    """Require confirmed source ID/name and the actual tenant membership with the expected role."""
-    by_mail = {
-        m["email"]: m
-        for m in members
-        if m["verified"] and m["status"] == "active" and not m["platform_access"]
-    }
-    bound = {}
-    reserves = {}
-    unresolved = []
-    used = set()
-    for emp in plan["staff"]:
-        key, name = emp["source_id"], emp["name"]
-        if emp["reserve"]:
-            reserves[key] = name
-            continue
-        binding = config.get(key, {})
-        member = by_mail.get(binding.get("email", "").casefold())
-        role = binding.get("role")
-        valid = member and (
-            (role == "administrator" and member["kind"] == "administrator")
-            or (role == "spitex.care" and member["template"] == "spitex.care")
-        )
-        if not valid or binding.get("name") != name or member["user_id"] in used:
-            unresolved.append(key)
-        else:
-            bound[key] = member["user_id"]
-            used.add(member["user_id"])
-    return bound, reserves, unresolved
-
-
 def stage(plan, bindings, members, cutoff):
     rows = Rows()
     assigned, reserve, unresolved = resolve_staff(plan, bindings, members)
@@ -138,10 +114,15 @@ def stage(plan, bindings, members, cutoff):
             }
         )
     eligible_staff = assigned.keys() | reserve.keys()
-    linked_clients = {
-        a["client_id"] for a in plan["appointments"] if a["employee_id"] in eligible_staff
-    }
-    for c in plan["clients"]:
+    linked_clients = {a["client_id"] for a in plan["appointments"] if a["employee_id"] in eligible_staff}
+    add_clients(rows, plan["clients"], linked_clients)
+    add_needs(rows, plan["needs"])
+    add_visits(rows, plan["appointments"], assigned, reserve, exceptions, cutoff)
+    return rows, exceptions
+
+
+def add_clients(rows, clients, linked_clients):
+    for c in clients:
         if c["archived"] and c["source_id"] not in linked_clients:
             continue
         pid = rows.identity("client", c["source_id"])
@@ -159,7 +140,10 @@ def stage(plan, bindings, members, cutoff):
                     "note": rel["label"],
                 }
             )
-    for need in plan["needs"]:
+
+
+def add_needs(rows, needs):
+    for need in needs:
         keep = (
             "title",
             "notes",
@@ -177,7 +161,10 @@ def stage(plan, bindings, members, cutoff):
                 **{k: need[k] for k in keep},
             )
         )
-    for a in plan["appointments"]:
+
+
+def add_visits(rows, appointments, assigned, reserve, exceptions, cutoff):
+    for a in appointments:
         sid, eid = a["source_id"], a["employee_id"]
         if eid not in assigned and eid not in reserve:
             exceptions.append(
@@ -203,9 +190,7 @@ def stage(plan, bindings, members, cutoff):
         )
         if eid in reserve:
             item["reserve_state"] = "open"
-            rows.tables["spitex_visit_reserves"].append(
-                {"id": aid, "source_label": reserve[eid]}
-            )
+            rows.tables["spitex_visit_reserves"].append({"id": aid, "source_label": reserve[eid]})
         rows.tables["appointments"].append(item)
         rows.edges.append(
             {
@@ -215,17 +200,18 @@ def stage(plan, bindings, members, cutoff):
                 "need": a.get("raw_need_id"),
             }
         )
-    return rows, exceptions
 
 
 ID_FIELDS = {"id", "party_id", "linked_party_id", "series_id"}
 
 
-def allocate(rows, registry, box):
+def allocate(rows, registry, new_ids):
     missing = sorted(rows.keys - registry.keys())
     if missing:
-        ids = read(box, f"SELECT uuidv7() FROM generate_series(1,{len(missing)});")
-        registry.update(zip(missing, ids, strict=True))
+        batch = dict(zip(missing, new_ids(len(missing)), strict=True))
+        if len(set(batch.values())) != len(missing) or set(batch.values()) & set(registry.values()):
+            raise ValueError("Reused target ID")
+        registry.update(batch)
     return {k: registry[k] for k in sorted(rows.keys)}
 
 
@@ -237,8 +223,7 @@ def materialize(rows, ids, tenant):
             converted.append(
                 {
                     **{
-                        k: (ids[v] if k in ID_FIELDS and v is not None else v)
-                        for k, v in record.items()
+                        k: (ids[v] if k in ID_FIELDS and v is not None else v) for k, v in record.items()
                     },
                     "tenant_id": tenant,
                 }

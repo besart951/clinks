@@ -462,6 +462,11 @@ it('applies an approved weekday change and recurring assignment only to matching
 	const initial = await load();
 	assert.equal(initial.length, 4);
 	assert.equal(initial[1].visitOrigin?.date, '2032-01-06');
+	await api.owner
+		.updateTable('appointments')
+		.set({ remindedAt: new Date('2032-01-05T08:00:00Z') })
+		.where('id', '=', initial[1].id)
+		.execute();
 	const edit = {
 		kind: 'edit',
 		from: '2032-01-06',
@@ -532,6 +537,8 @@ it('applies an approved weekday change and recurring assignment only to matching
 		.selectAll()
 		.where('id', '=', id)
 		.executeTakeFirstOrThrow();
+	const missing = await post({ revision: need.revision, action: { kind: 'revoke', ruleId: uuid() }, visits: [] });
+	assert.equal(missing.status, 409);
 	const stop = await post({
 		revision: need.revision,
 		action: { kind: 'revoke', ruleId: need.visitRules?.assignments[0].id },

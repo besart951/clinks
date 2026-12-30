@@ -17,7 +17,7 @@
 	import FormField from '#lib/components/common/FormField.svelte';
 	import ReadonlyValue from '#lib/components/common/ReadonlyValue.svelte';
 	import type { TargetTime } from '#lib/features/time/target-times.svelte';
-	import { formatMinutes } from '#lib/features/time/time-tracking.svelte';
+	import { formatMinutes } from '#lib/features/time/time-format';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {
@@ -115,7 +115,7 @@
 					oninput={fromPercent}
 				/>
 			</FormField>
-			<FormField id="{uid}-hours" label={workspace.t('ui.ws.target.hours')} error={problem || undefined}>
+			<FormField id="{uid}-hours" label={workspace.t('ui.ws.target.hours')} feedback={{ error: problem || undefined }}>
 				<Input
 					id="{uid}-hours"
 					inputmode="decimal"

@@ -82,7 +82,11 @@
 				</Button>
 			</div>
 			<div class="grid grid-cols-2 gap-3">
-				<FormField id="a-window-from" label={workspace.t('ui.ws.spitex.window_from')} error={form.fields.windowFrom}>
+				<FormField
+					id="a-window-from"
+					label={workspace.t('ui.ws.spitex.window_from')}
+					feedback={{ error: form.fields.windowFrom }}
+				>
 					<Input
 						id="a-window-from"
 						type="time"
@@ -93,7 +97,11 @@
 						bind:value={form.value.windowFrom}
 					/>
 				</FormField>
-				<FormField id="a-window-to" label={workspace.t('ui.ws.spitex.window_to')} error={form.fields.windowTo}>
+				<FormField
+					id="a-window-to"
+					label={workspace.t('ui.ws.spitex.window_to')}
+					feedback={{ error: form.fields.windowTo }}
+				>
 					<Input
 						id="a-window-to"
 						type="time"

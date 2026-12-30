@@ -1,4 +1,4 @@
-import type { WorkspaceCache } from '../data/database.ts';
+import type { TableRequest } from '../data/database.ts';
 import { repeatWindow, type RecordAccessLog } from '../data/record-access.ts';
 import { appendAudit, type RequestContext } from '../data/repository.ts';
 
@@ -6,7 +6,7 @@ import { appendAudit, type RequestContext } from '../data/repository.ts';
  * The demo's access log: an entry in its own audit table, under the API's rule of one entry per person and file
  * within the repeat window.
  */
-export function demoRecordAccess(db: WorkspaceCache, ctx: RequestContext): RecordAccessLog {
+export function demoRecordAccess(db: TableRequest, ctx: RequestContext): RecordAccessLog {
 	return {
 		opened(partyId) {
 			const [tenantId, actorId] = [ctx.tenantId(), ctx.actorId()];

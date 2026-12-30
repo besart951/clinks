@@ -8,7 +8,7 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** Links a file to a contact, so it also shows in that contact's documents. */
-	let { model }: { model: DocumentsModel } = $props();
+	let { model }: { model: Pick<DocumentsModel, 'actions' | 'data'> } = $props();
 	const workspace = useWorkspace();
 	let document = $state<StoredDocument | null>(null);
 	let contactId = $state<PartyId | null>(null);
@@ -19,8 +19,8 @@
 	}
 
 	async function save() {
-		const contact = model.resource.data?.contacts.find((candidate) => candidate.id === contactId);
-		if (document && contact) await model.link(document, contact);
+		const contact = model.data.contacts.find((candidate) => candidate.id === contactId);
+		if (document && contact) await model.actions.link(document, contact);
 		document = null;
 	}
 </script>
@@ -32,7 +32,7 @@
 				{document?.name}
 			</Dialog.Description>
 		</Dialog.Header>
-		<ContactPicker bind:value={contactId} contacts={model.resource.data?.contacts ?? []} allowEmpty={false} />
+		<ContactPicker bind:value={contactId} contacts={model.data.contacts} field={{ allowEmpty: false }} />
 		<Dialog.Footer>
 			<Button variant="outline" onclick={() => (document = null)}>{workspace.t('ui.ws.cancel')}</Button><Button
 				disabled={!contactId}

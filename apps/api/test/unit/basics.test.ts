@@ -1,3 +1,4 @@
+import { withDocumentStores } from '../../src/adapters/documents/tenant-stores.ts';
 import assert from 'node:assert/strict';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.ts';
@@ -87,15 +88,16 @@ describe('CORS and ALLOWED_ORIGINS', () => {
 		assert.deepEqual(config.ALLOWED_ORIGINS, ['http://tauri.localhost', 'https://desktop.example.ch']);
 		const app = createApp({
 			config,
-			services: {
+			services: withDocumentStores({
 				db: {} as never,
 				secrets: SecretBox.ephemeral(),
 				tokens: await TokenService.create({ issuer: 'http://test', audience: 'clinks' }),
 				mailer: { send: async () => {} },
+				resolveTxt: async () => [],
 				limiter: new RateLimiter(),
 				config,
 				now: () => new Date(),
-			},
+			}),
 		});
 		const allowed = await app.request('/.well-known/jwks.json', { headers: { Origin: 'http://tauri.localhost' } });
 		expect(allowed.headers.get('access-control-allow-origin')).toBe('http://tauri.localhost');

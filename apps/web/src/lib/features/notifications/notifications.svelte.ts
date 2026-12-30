@@ -1,20 +1,26 @@
 import { orderNoticeKey, plansOrders } from '@clinks/domain/order-notice';
-import { sessionRoleCheck } from '../../data/parties.ts';
+import { sessionRoleCheck } from '../../data/parties/directory.ts';
 import type { AppNotification } from '@clinks/domain/activity';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type NotificationsContext = Pick<Workspace, 'changes' | 'orderNotices' | 'run' | 't'> & {
+	readonly api: Pick<Workspace['api'], 'notifications'>;
+	readonly platform: Pick<Workspace['platform'], 'notifier'>;
+	readonly session: Pick<Workspace['session'], 'can' | 'hasModule' | 'tenantId' | 'user'>;
+};
 
 /** The signed-in person's notifications, newest first. */
 export class NotificationsModel {
 	readonly resource: Resource<AppNotification[]>;
-	#workspace: Workspace;
+	#workspace: NotificationsContext;
 	/** Unread notifications already announced; null until the first load, which announces nothing. */
 	#announced: Set<string> | null = null;
 
 	/** `announce: false` for a second view of the same list (the phone's tab bar), so nothing is announced twice. */
-	constructor(workspace: Workspace, { announce = true }: { announce?: boolean } = {}) {
+	constructor(workspace: NotificationsContext, { announce = true }: { announce?: boolean } = {}) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['notifications', 'memberships', 'roles', 'tenants'], async () => {
+		this.resource = new Resource(workspace.changes, ['notifications', 'memberships', 'roles', 'tenants'], async () => {
 			const userId = workspace.session.user?.id;
 			const rows = await workspace.api.notifications.list((row) => row.userId === userId);
 			if (announce) this.#announce(rows.filter((n) => this.#visible(n)));

@@ -8,7 +8,8 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import AuthShell from '#lib/components/auth/AuthShell.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import { PasswordResetForm, passAuthEmail } from '#lib/features/auth/auth-forms.svelte';
+	import { PasswordResetForm } from '#lib/features/auth/codes.svelte';
+	import { passAuthEmail } from '#lib/features/auth/email';
 	import { href, navigate, routeQuery } from '#lib/navigation';
 	import { page } from '$app/state';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -84,8 +85,7 @@
 					<FormField
 						id="code"
 						label={workspace.t('ui.ws.auth.code')}
-						error={form.fields.code}
-						hint={workspace.t('ui.ws.auth.verify_demo_hint')}
+						feedback={{ error: form.fields.code, hint: workspace.t('ui.ws.auth.verify_demo_hint') }}
 					>
 						<Input
 							id="code"
@@ -101,7 +101,11 @@
 						/>
 					</FormField>
 				{/if}
-				<FormField id="password" label={workspace.t('ui.ws.auth.new_password')} error={form.fields.password}>
+				<FormField
+					id="password"
+					label={workspace.t('ui.ws.auth.new_password')}
+					feedback={{ error: form.fields.password }}
+				>
 					<PasswordInput
 						id="password"
 						name="password"

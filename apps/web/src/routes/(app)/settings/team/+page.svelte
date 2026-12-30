@@ -21,10 +21,11 @@
 	import SearchInput from '#lib/components/common/SearchInput.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import { TeamModel } from '#lib/features/settings/team.svelte';
 	import TeamSecurity from '#lib/components/settings/TeamSecurity.svelte';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
 	import DeactivateMemberDialog from '#lib/components/settings/DeactivateMemberDialog.svelte';
 	import MemberAccess from '#lib/components/settings/MemberAccess.svelte';
 	import TeamHistory from '#lib/components/settings/TeamHistory.svelte';
@@ -54,7 +55,7 @@
 		const stop = model.resource.connect();
 		const stopContext = model.context.connect();
 		const stopTargets = targets.resource.connect();
-		const stopShortcut = workspace.registerNewAction(() => (inviteOpen = true));
+		const stopShortcut = workspace.shortcuts.registerNewAction(() => (inviteOpen = true));
 		return () => {
 			stop();
 			stopContext();
@@ -133,10 +134,8 @@
 							{@const roleAccess = model.roleAccess(member)}
 							{#snippet memberRole()}
 								{#if roleAccess.mode === 'edit'}<Choice
-										class="touch-target w-40 max-w-full"
-										size="sm"
+										field={{ class: 'touch-target w-40 max-w-full', size: 'sm', label: workspace.t('ui.role') }}
 										value={member.role.id}
-										label={workspace.t('ui.role')}
 										options={model
 											.assignableRoles(member.role.id)
 											.map((role) => ({ value: role.id, label: role.name }))}
@@ -280,7 +279,7 @@
 								<span class="text-muted-foreground text-xs">
 									{workspace.t('ui.ws.team.expires', { date: workspace.i18n.date(invitation.expiresAt) })}
 								</span>
-								{#if !workspace.remote}<Button
+								{#if workspace.demo}<Button
 										variant="ghost"
 										size="sm"
 										href={href(`/invitation/${invitation.id}`)}
@@ -314,15 +313,17 @@
 			</Dialog.Description>
 		</Dialog.Header>
 		<form id="invite-form" class="space-y-3" onsubmit={invite} novalidate>
-			<FormField id="inv-email" label={workspace.t('ui.email')} error={model.fields.email}>
+			<FormField id="inv-email" label={workspace.t('ui.email')} feedback={{ error: model.fields.email }}>
 				<Input id="inv-email" type="email" bind:value={model.inviteEmail} aria-invalid={!!model.fields.email} />
 			</FormField>
 			<FormField id="inv-role" label={workspace.t('ui.role')}>
 				<Choice
-					searchable
-					id="inv-role"
+					field={{
+						searchable: true,
+						id: 'inv-role',
+						placeholder: model.resource.data?.roles.find((role) => role.kind === 'user')?.name,
+					}}
 					bind:value={model.inviteRole}
-					placeholder={model.resource.data?.roles.find((role) => role.kind === 'user')?.name}
 					options={model.assignableRoles().map((role) => ({ value: role.id, label: role.name }))}
 				/>
 			</FormField>

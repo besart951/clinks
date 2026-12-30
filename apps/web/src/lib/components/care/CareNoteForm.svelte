@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
-	import ConfirmDialog, { confirmDiscard, type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { confirmDiscard, type ConfirmRequest } from '#lib/state/confirmation';
 	import { soapFields, type SoapField } from '#lib/components/kit/SoapNote.svelte';
-	import type { ClientFileModel } from '#lib/features/spitex/clients.svelte';
+	import type { ClientFileModel } from '#lib/features/spitex/client-file.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import ReportPrompt from './ReportPrompt.svelte';
 

@@ -5,7 +5,8 @@ import {
 	type ContractFieldValue,
 } from '@clinks/domain/contracts';
 import type { PublicContract, Submit } from '@clinks/contracts/contracts';
-import { publicContractsRepo, PublicContractError, type PublicContractsRepo } from '../../data/contracts/public.ts';
+import { publicContractsRepo } from '../../composition/contracts.ts';
+import { PublicContractError, type PublicContractsRepo } from '../../data/contracts/public-repository.ts';
 import { PublicBookingLocale } from '../booking/public-locale.svelte';
 import { saveWebFile } from '../../platform/save-file.ts';
 export class GuestSigning {

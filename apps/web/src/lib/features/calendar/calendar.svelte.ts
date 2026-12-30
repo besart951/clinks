@@ -1,14 +1,17 @@
-import { partyVisitLabel } from '@clinks/domain/party';
-import { saveTimes, TimeEdits, type AppointmentTimes } from './retime.ts';
-import type { BoardChange } from './appointment-board.ts';
-import { addDays, minutesBetween, startOfWeek } from '@clinks/domain/dates';
-import { CalendarPeriod } from './calendar-period.svelte.ts';
-import type { AppointmentId, PartyId, UserId } from '@clinks/domain/ids';
 import type { Appointment, AppointmentKind } from '@clinks/domain/appointments';
+import { addDays, minutesBetween, startOfWeek } from '@clinks/domain/dates';
+import type { AppointmentId, UserId } from '@clinks/domain/ids';
+import { partyVisitLabel } from '@clinks/domain/party';
 import type { CalendarDate } from '@clinks/domain/records';
-import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
+import type { PartyReader } from '../../data/parties/directory.ts';
+import { partyTableNames } from '../../data/parties/directory.ts';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+import type { BoardChange } from './appointment-board.ts';
+import { AppointmentEdits, type AppointmentTimes } from './appointment-edits.ts';
+import { appointmentWriter } from './appointment-writes.ts';
+import { CalendarPeriod } from './calendar-period.svelte.ts';
+import { appointmentDays, calendarRows, type CalendarData } from './calendar-queries.ts';
 import {
 	unitFor,
 	unitsOf,
@@ -18,13 +21,12 @@ import {
 	type CalendarUnit,
 } from './calendar-views.ts';
 
-export const dayStartMinutes = 7 * 60;
-export const dayEndMinutes = 20 * 60;
-
-export interface CalendarData {
-	appointments: Appointment[];
-	contacts: Map<PartyId, PartyView>;
-}
+type CalendarContext = PartyReader &
+	Pick<Workspace, 'changes' | 'run' | 't'> & {
+		readonly api: { appointments: Pick<Workspace['api']['appointments'], 'list' | 'get' | 'update'> };
+		readonly platform: Pick<Workspace['platform'], 'preferences'>;
+		readonly session: Pick<Workspace['session'], 'tenantId' | 'user'>;
+	};
 
 /**
  * Calendar state: which view and range are shown (the view here, the range through the shared period), whose
@@ -48,10 +50,11 @@ export class CalendarModel {
 	readonly #onchange: ((state: CalendarState) => void) | undefined;
 	/** Only one's own visits: no month grid. */
 	readonly #ownOnly: boolean;
-	#workspace: Workspace;
+	readonly #edits: AppointmentEdits;
+	#workspace: CalendarContext;
 
 	constructor(
-		workspace: Workspace,
+		workspace: CalendarContext,
 		start: {
 			state: CalendarState;
 			anchor?: CalendarDate;
@@ -60,6 +63,11 @@ export class CalendarModel {
 		},
 	) {
 		this.#workspace = workspace;
+		this.#edits = new AppointmentEdits({
+			save: appointmentWriter(workspace, (row) => this.label(row)),
+			patch: (update) => this.resource.patch((data) => ({ ...data, appointments: data.appointments.map(update) })),
+			reload: () => void this.resource.reload(true),
+		});
 		this.#onchange = start.onchange;
 		this.#ownOnly = start.ownOnly ?? false;
 		this.display = start.state.display;
@@ -81,18 +89,9 @@ export class CalendarModel {
 				if (!this.#loaded || from < this.#loaded[0] || to > this.#loaded[1]) void this.resource.reload(true);
 			},
 		});
-		this.resource = new Resource(workspace.db, [...partyTableNames, 'appointments'], async () => {
-			const [from, to] = (this.#loaded = this.loadedRange);
-			const [appointments, contacts] = await Promise.all([
-				workspace.api.appointments.list(
-					(row) => row.start.slice(0, 10) >= addDays(from, -1) && row.start.slice(0, 10) <= addDays(to, 1),
-				),
-				workspace.session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
-			]);
-			return {
-				appointments: appointments.map(this.#times.display),
-				contacts: new Map(contacts.map((contact) => [contact.id, contact])),
-			};
+		this.resource = new Resource(workspace.changes, [...partyTableNames, 'appointments'], () => {
+			this.#loaded = this.loadedRange;
+			return calendarRows(workspace, this.#loaded, this.#edits.display);
 		});
 	}
 
@@ -147,8 +146,8 @@ export class CalendarModel {
 		};
 	}
 
-	get visible(): Appointment[] {
-		if (!this.shows('appointments')) return [];
+	readonly visible = $derived.by((): Appointment[] => {
+		if (!this.#workspace.session.can('calendar.read') || !this.shows('appointments')) return [];
 		const me = this.#workspace.session.user?.id;
 		return (this.resource.data?.appointments ?? []).filter(
 			(row) =>
@@ -159,14 +158,11 @@ export class CalendarModel {
 						? this.showOpen
 						: !this.hiddenPeople.includes(row.assigneeId)),
 		);
-	}
+	});
+	readonly #onDay = $derived(appointmentDays(this.visible));
 
-	on(date: CalendarDate, assigneeId?: UserId | null): Appointment[] {
-		return this.visible.filter(
-			(row) =>
-				new Date(row.start).toDateString() === new Date(`${date}T12:00:00`).toDateString() &&
-				(assigneeId === undefined || row.assigneeId === assigneeId),
-		);
+	on(date: CalendarDate, assigneeId?: UserId | null) {
+		return this.#onDay(date, assigneeId);
 	}
 
 	togglePerson(id: UserId) {
@@ -219,10 +215,12 @@ export class CalendarModel {
 		this.#report();
 	}
 
-	/** «Anna Meier · Behandlung»: how toasts name an appointment. */
+	contactName(appointment: Appointment) {
+		if (!appointment.partyId || !this.#workspace.session.can('contacts.read')) return null;
+		return this.resource.data?.contacts.get(appointment.partyId)?.name ?? null;
+	}
 	label(appointment: Appointment): string {
-		const party = appointment.partyId ? this.resource.data?.contacts.get(appointment.partyId) : null;
-		return partyVisitLabel(appointment, party?.name);
+		return partyVisitLabel(appointment, this.contactName(appointment));
 	}
 
 	find(id: AppointmentId | string | null): Appointment | null {
@@ -230,70 +228,17 @@ export class CalendarModel {
 	}
 
 	/** Moves an appointment to a new start (and optionally person), keeping its duration. */
-	async move(appointment: Appointment, start: Date, assigneeId: UserId | null = appointment.assigneeId) {
+	move(appointment: Appointment, start: Date, assigneeId: UserId | null = appointment.assigneeId) {
 		const duration = new Date(appointment.end).getTime() - new Date(appointment.start).getTime();
 		const patch = { start: start.toISOString(), end: new Date(start.getTime() + duration).toISOString(), assigneeId };
-		if (patch.start === appointment.start && assigneeId === appointment.assigneeId) return;
-		this.resource.patch((data) => ({
-			...data,
-			appointments: data.appointments.map((row) => (row.id === appointment.id ? { ...row, ...patch } : row)),
-		}));
-		const saved = await this.#workspace.run(
-			() => this.#workspace.api.appointments.update(appointment.id, appointment.revision, patch),
-			{
-				success: 'ui.ws.calendar.moved',
-				successParams: { title: this.label(appointment) },
-				undo: async () => {
-					const current = await this.#workspace.api.appointments.get(appointment.id);
-					return this.#workspace.api.appointments.update(current.id, current.revision, {
-						start: appointment.start,
-						end: appointment.end,
-						assigneeId: appointment.assigneeId,
-					});
-				},
-			},
-		);
-		if (saved === null) void this.resource.reload(true);
+		return this.#edits.submit(appointment, { kind: 'move', patch });
 	}
 
-	/**
-	 * A card dropped in another column of the board: the new status or assignment shows at once and is saved in the
-	 * background, with «Rückgängig». It is saved on the latest revision, so a second move right after the first does
-	 * not conflict with it. The API refuses what may not change (a billed appointment).
-	 */
-	async change(appointment: Appointment, change: BoardChange, column: string) {
-		this.resource.patch((data) => ({
-			...data,
-			appointments: data.appointments.map((row) => (row.id === appointment.id ? { ...row, ...change } : row)),
-		}));
-		const api = this.#workspace.api.appointments;
-		const saved = await this.#workspace.run(
-			async () => {
-				const current = await api.get(appointment.id);
-				return api.update(current.id, current.revision, change);
-			},
-			{
-				success: 'ui.ws.calendar.moved_to',
-				successParams: { title: this.label(appointment), column },
-				undo: async () => {
-					const current = await this.#workspace.api.appointments.get(appointment.id);
-					return this.#workspace.api.appointments.update(current.id, current.revision, {
-						status: appointment.status,
-						assigneeId: appointment.assigneeId,
-					});
-				},
-			},
-		);
-		if (saved === null) void this.resource.reload(true);
+	change(appointment: Appointment, change: BoardChange, column: string) {
+		return this.#edits.submit(appointment, { kind: 'board', patch: change, column });
 	}
-
-	readonly #times = new TimeEdits({
-		save: (row, times) => saveTimes(this.#workspace, row, times, this.label(row)),
-		patch: (update) => this.resource.patch((data) => ({ ...data, appointments: data.appointments.map(update) })),
-		reload: () => void this.resource.reload(true),
-	});
 
 	retime(appointment: Appointment, times: AppointmentTimes) {
-		return this.#times.resize(appointment, times);
+		return this.#edits.resize(appointment, times);
 	}
 }

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { Progress } from '@clinks/ui/components/ui/progress';
 	import { klvCategories } from '@clinks/domain/care-services';
-	import { klvCategoryLabels, type ClientMonthRow } from '#lib/features/care/care-services.svelte';
+	import { klvCategoryLabels } from '#lib/features/care/care-data';
+	import { type ClientMonthRow } from '#lib/features/care/care-months.svelte';
 	import { consumptionStage } from '@clinks/domain/care-budget';
 	import { balanceLabel } from '#lib/features/care/balance-label';
 	import { useWorkspace } from '#lib/workspace.svelte';

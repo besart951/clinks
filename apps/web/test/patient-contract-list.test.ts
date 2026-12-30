@@ -2,19 +2,19 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ContractRepos } from '../src/lib/data/contracts/repositories';
 import { ApiError } from '../src/lib/data/api-error';
 import { ContractListModel } from '../src/lib/features/contracts/list.svelte';
-import type { Workspace } from '../src/lib/workspace.svelte';
+import type { TenantId } from '@clinks/domain/ids';
 
 function chart() {
 	const list = vi.fn<ContractRepos['contractsRepo']['list']>().mockResolvedValue([]);
 	const uploaded = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
 	const pendingCount = vi.fn(async () => 1);
-	const session = { tenantId: 'practice' };
+	const session = { tenantId: 'practice' as TenantId };
 	const workspace = {
-		db: {},
+		changes: { on: () => () => {} },
 		session,
 		sync: { pendingCount, uploaded },
 		contractsRepo: { list },
-	} as unknown as Workspace;
+	};
 	return { list, pendingCount, uploaded, session, model: new ContractListModel(workspace, { partyId: 'patient' }) };
 }
 
@@ -70,7 +70,7 @@ describe('patient contract list during upload', () => {
 		const { list, uploaded, session, model } = chart();
 		list.mockRejectedValueOnce(new ApiError('not_found', 'Patient missing'));
 		uploaded.mockImplementationOnce(async () => {
-			session.tenantId = 'other-practice';
+			session.tenantId = 'other-practice' as TenantId;
 		});
 		await model.list.reload();
 		expect(list).toHaveBeenCalledTimes(1);

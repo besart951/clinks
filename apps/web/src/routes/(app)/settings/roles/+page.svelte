@@ -8,8 +8,9 @@
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import RoleList from '#lib/components/settings/roles/RoleList.svelte';
 	import RoleDetail from '#lib/components/settings/roles/RoleDetail.svelte';
 	import RoleMatrix from '#lib/components/settings/roles/RoleMatrix.svelte';
@@ -28,7 +29,7 @@
 
 	/** Leaving unsaved changes asks first. */
 	function guarded(then: () => void) {
-		if (!model.dirty) return then();
+		if (!model.editor.dirty) return then();
 		confirm = {
 			title: workspace.t('ui.ws.unsaved.title'),
 			description: workspace.t('ui.ws.unsaved.text'),
@@ -40,7 +41,7 @@
 
 	function open(role: Role) {
 		guarded(() => {
-			model.select(role);
+			model.editor.select(role);
 			model.view = 'detail';
 		});
 	}
@@ -71,9 +72,9 @@
 			<Button
 				onclick={() =>
 					guarded(() => {
-						model.edit(null);
+						model.editor.edit(null);
 						model.view = 'detail';
-						model.tab = 'rights';
+						model.editor.tab = 'rights';
 					})}
 			>
 				<Plus class="size-4" />{workspace.t('ui.ws.roles.new')}
@@ -83,7 +84,7 @@
 	<AsyncView resource={model.resource}>
 		{#snippet children(data)}
 			{@const available = model.available(data.roles)}
-			{@const selected = model.editing?.id === null ? null : model.selected(data.roles)}
+			{@const selected = model.editor.editing?.id === null ? null : model.selected(data.roles)}
 			{#if model.view === 'matrix'}
 				<div class="max-md:hidden"><RoleMatrix {model} roles={available} onopen={open} /></div>
 			{/if}
@@ -93,9 +94,8 @@
 					<aside class="hidden @2xl:block"><RoleList {model} roles={data.roles} {selected} onselect={open} /></aside>
 					{#if selected}<div class="@2xl:hidden">
 							<Choice
-								searchable
+								field={{ searchable: true, label: workspace.t('ui.ws.roles.choose') }}
 								value={selected?.id ?? ''}
-								label={workspace.t('ui.ws.roles.choose')}
 								options={available.map((role) => ({ value: role.id, label: role.name }))}
 								onchange={(id) => {
 									const role = available.find((candidate) => candidate.id === id);

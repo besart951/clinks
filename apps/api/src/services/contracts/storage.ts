@@ -1,20 +1,22 @@
-import { sanitizeBasePdf } from '@clinks/contract-pdf';
 import type { Tx } from '@clinks/db/scope';
 import { ApiError } from '../../errors.ts';
-import { tenantStores } from '../storage.ts';
-import type { Services } from '../context.ts';
+import type { ContractPdf } from '../ports/contract-pdf.ts';
+import type { Services, WithSecrets } from '../context.ts';
 import { digest, missing, type ContractRow } from './common.ts';
+
+export type PdfReader = Pick<Services, 'stores'> & WithSecrets<'open'>;
+type PdfWriter = Pick<Services, 'stores'> & WithSecrets<'seal'>;
 
 type ObjectReference = { key: string; storageId: string | null; version: string; sha256: string };
 export async function writePdf(
 	tx: Tx,
-	services: Services,
+	services: PdfWriter,
 	tenantId: string,
 	id: string,
 	kind: 'clean-base' | 'sealed',
 	bytes: Uint8Array,
 ): Promise<ObjectReference> {
-	const { store, storageId } = await tenantStores(services).active(tx, tenantId);
+	const { store, storageId } = await services.stores.active(tx, tenantId);
 	if (!store) throw new ApiError(503, 'error.ws.storage_secret');
 	const sha256 = digest(bytes),
 		key = tenantId + '/contracts/' + id + '/' + kind + '/' + sha256;
@@ -24,20 +26,21 @@ export async function writePdf(
 }
 export async function readPdf(
 	tx: Tx,
-	services: Services,
+	services: PdfReader,
 	ref: { key: string | null; storageId: string | null; version: string | null; sha256: string | null },
 ) {
 	if (!ref.key || !ref.version || !ref.sha256) throw missing();
-	const store = await tenantStores(services).of(tx, ref.storageId);
+	const store = await services.stores.of(tx, ref.storageId);
 	if (!store) throw new ApiError(503, 'error.ws.storage_secret');
 	const encrypted = await store.read(ref.key, ref.version);
 	const bytes = Buffer.from(await services.secrets.open(Buffer.from(encrypted).toString(), ref.key), 'base64');
 	if (digest(bytes) !== ref.sha256) throw new ApiError(500, 'error.internal');
 	return bytes;
 }
+export type BasePdfReader = PdfReader & { pdf: Pick<ContractPdf, 'clean'> };
 export async function basePdf(
 	tx: Tx,
-	services: Services,
+	services: BasePdfReader,
 	row: {
 		basePdfObjectKey: string | null;
 		basePdfStorageId: string | null;
@@ -52,9 +55,9 @@ export async function basePdf(
 		sha256: row.basePdfSha256,
 	});
 	if (row.basePdfObjectKey?.endsWith('/clean-base/' + row.basePdfSha256)) return bytes;
-	return Buffer.from((await sanitizeBasePdf(bytes)).bytes);
+	return Buffer.from((await services.pdf.clean(bytes)).bytes);
 }
-export async function sealedPdf(tx: Tx, services: Services, row: ContractRow) {
+export async function sealedPdf(tx: Tx, services: PdfReader, row: ContractRow) {
 	if (row.status !== 'signed') throw missing();
 	if (row.archivedPdfBytes) {
 		if (digest(row.archivedPdfBytes) !== row.sealedPdfSha256) throw new ApiError(500, 'error.internal');

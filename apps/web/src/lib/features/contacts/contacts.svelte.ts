@@ -2,20 +2,29 @@ import { matchesLabels } from '@clinks/domain/contact-labels';
 import type { LabelId, PartyId } from '@clinks/domain/ids';
 import type { PartyKind } from '@clinks/domain/party';
 import { isPartyRole, type PartyRole } from '@clinks/domain/party-roles';
-import { byPartyName, loadPartyViews, partyTableNames, sessionRoleCheck, type PartyView } from '../../data/parties.ts';
+import type { PartyReader } from '../../data/parties/directory.ts';
 import {
-	checkPartyForm,
-	createParty,
-	emptyPartyForm,
-	removeParty,
-	writeDecidedIdentity,
-	type PartyFormValue,
-} from '../../data/party-writes.ts';
+	byPartyName,
+	loadPartyViews,
+	partyTableNames,
+	sessionRoleCheck,
+	type PartyView,
+} from '../../data/parties/directory.ts';
+import { createParty, writeDecidedIdentity } from '../../data/parties/edit.ts';
+import { checkPartyForm, emptyPartyForm, type PartyFormValue } from '../../data/parties/form.ts';
+import type { PartyRestoration } from '../../data/parties/remove.ts';
+import { removeParty } from '../../data/parties/remove.ts';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
-import { loadLabelCatalog, type LabelCatalog } from './contact-labels.ts';
+import type { Workspace } from '../../workspace-context.ts';
+import { type LabelCatalog } from './contact-labels.ts';
 import { rolesOf, visibleRoles } from './contact-roles.ts';
 import { duplicateKey, type ImportedContact } from './csv.ts';
+import { labelCatalog } from './label-catalog.ts';
+
+type ContactsContext = PartyReader &
+	Pick<Workspace, 'changes' | 'partyMerge' | 'patch' | 'run' | 't'> & {
+		readonly api: PartyRestoration & Pick<Workspace['api'], 'labelGroups' | 'labels' | 'saveContact'>;
+	};
 
 export type ContactSort = 'name' | 'city' | 'created';
 
@@ -33,12 +42,12 @@ export class ContactsModel {
 	showArchived = $state(false);
 	sort = $state<ContactSort>('name');
 	selected = $state<PartyId[]>([]);
-	#workspace: Workspace;
+	#workspace: ContactsContext;
 
-	constructor(workspace: Workspace) {
+	constructor(workspace: ContactsContext) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, partyTableNames, () => loadPartyViews(workspace));
-		this.catalog = new Resource(workspace.db, ['labelGroups', 'labels'], () => loadLabelCatalog(workspace));
+		this.resource = new Resource(workspace.changes, partyTableNames, () => loadPartyViews(workspace));
+		this.catalog = labelCatalog(workspace);
 	}
 
 	/** The roles to filter by: those the caller sees. */

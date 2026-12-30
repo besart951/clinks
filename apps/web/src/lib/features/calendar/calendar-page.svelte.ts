@@ -1,18 +1,14 @@
-import { atTime, isoWeekday, minutesToTime, today } from '@clinks/domain/dates';
-import type { PartyId } from '@clinks/domain/ids';
-import type { Appointment } from '@clinks/domain/appointments';
-import type { CalendarDate } from '@clinks/domain/records';
-import type { Task } from '@clinks/domain/tasks';
-import { personBadge } from '@clinks/ui/kit/avatar';
 import { CalendarBookingHours } from '#lib/features/booking/calendar-availability.svelte';
 import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-import { PlannerModel } from '#lib/features/planner/planner.svelte';
-import { href, routeQuery, setQuery, type RouteUrl } from '#lib/navigation';
+import { PlannerModel, type PlannerContext } from '#lib/features/planner/planner.svelte';
+import { routeQuery, setQuery, type RouteUrl } from '#lib/navigation';
 import type { Resource } from '#lib/state/resource.svelte';
-import type { Workspace } from '#lib/workspace.svelte';
-import { headingOf } from './appointment-heading';
+import type { Workspace } from '#lib/workspace-context.ts';
+import type { Appointment } from '@clinks/domain/appointments';
+import type { PartyId } from '@clinks/domain/ids';
+import type { CalendarDate } from '@clinks/domain/records';
+import type { Task } from '@clinks/domain/tasks';
 import { AxisSetting } from './axis.svelte';
-import { CalendarModel } from './calendar.svelte';
 import {
 	boardType,
 	calendarAccess,
@@ -21,18 +17,23 @@ import {
 	rememberedViewKey,
 	type CalendarAccess,
 } from './calendar-views';
-import type { GridColumn, GridHandlers } from './grid-types';
+import { CalendarModel } from './calendar.svelte';
+import type { GridHandlers } from './grid-types';
 import { GridSelection } from './time-grid.svelte';
 import { CalendarDensity, TimeZoom } from './zoom.svelte';
+import { appointmentDraft, type AppointmentDraft } from './appointment-fields.ts';
+import { dayColumns, staffColumns } from './calendar-columns.ts';
+import { linkedAppointment } from './calendar-queries.ts';
+import { appointmentHandlers } from './grid-handlers.ts';
 
-/** A new appointment's start in the sheet: day, times, who does it and for whom. */
-export interface AppointmentDraft {
-	date: string;
-	startTime: string;
-	endTime: string;
-	assigneeId: Appointment['assigneeId'];
-	partyId: PartyId | null;
-}
+type CalendarPageContext = PlannerContext & {
+	readonly api: Pick<Workspace['api'], 'people'> & {
+		appointments: Pick<Workspace['api']['appointments'], 'list' | 'get' | 'update'>;
+	};
+	readonly booking: Pick<Workspace['booking'], 'inbox' | 'overrides' | 'rules' | 'therapists'>;
+	readonly i18n: Pick<Workspace['i18n'], 'format'>;
+	readonly platform: Pick<Workspace['platform'], 'preferences'>;
+};
 
 /** What the page's panels do; the page hands them in, because the panels are its components. */
 export interface CalendarPanels {
@@ -62,11 +63,11 @@ export class CalendarPage {
 	readonly tasks: PlannerModel | null;
 	/** In a Spitex workspace the team view is the tour plan, with its own day, tools and dialogs. */
 	readonly spitexPlan: boolean;
-	readonly #workspace: Workspace;
+	readonly #workspace: CalendarPageContext;
 	readonly #panels: CalendarPanels;
 	readonly #query: URLSearchParams;
 
-	constructor(workspace: Workspace, route: { readonly url: RouteUrl }, panels: CalendarPanels) {
+	constructor(workspace: CalendarPageContext, route: { readonly url: RouteUrl }, panels: CalendarPanels) {
 		this.#workspace = workspace;
 		this.#panels = panels;
 		this.#query = routeQuery(route.url);
@@ -94,6 +95,13 @@ export class CalendarPage {
 		this.density = new CalendarDensity(preferences);
 		this.people = new PeopleDirectory(workspace);
 		this.hours = new CalendarBookingHours(workspace);
+		this.handlers = appointmentHandlers({
+			model: this.model,
+			people: this.people,
+			t: workspace.t,
+			open: (appointment) => panels.show(appointment),
+			create: (date, minutes, assigneeId) => this.create(date, minutes, assigneeId),
+		});
 		this.spitexPlan = session.hasModule('spitex') && session.can('spitex.read');
 		this.tasks = access.types.includes('tasks') ? new PlannerModel(workspace, () => this.model.onlyMine) : null;
 	}
@@ -191,104 +199,29 @@ export class CalendarPage {
 	);
 
 	/** The grid's columns: one per person on the team's day, else one per day of the period. */
-	readonly columns = $derived.by((): GridColumn[] => (this.team ? this.#staffColumns() : this.#dayColumns()));
-
-	#staffColumns(): GridColumn[] {
-		const { model, people, hours } = this;
-		const date = model.anchor;
-		const staff = people.people.filter((person) => !model.hiddenPeople.includes(person.id));
-		const open: GridColumn = {
-			key: 'open',
-			label: this.#workspace.t('ui.ws.calendar.open'),
-			date,
-			assigneeId: null,
-			appointments: model.on(date, null),
-		};
-		return [
-			...staff.map((person) => ({
-				key: person.id,
-				label: person.name,
-				href: href(`/team/${person.id}?from=${encodeURIComponent('/calendar?view=team')}`),
-				sublabel: person.jobTitle,
-				date,
-				assigneeId: person.id,
-				bands: hours.bands(date, person.id),
-				appointments: model.on(date, person.id),
-			})),
-			...(model.showOpen ? [open] : []),
-		];
-	}
-
-	#dayColumns(): GridColumn[] {
-		const { period, model, hours } = this;
-		const workspace = this.#workspace;
-		const { i18n } = workspace;
-		const week = period.unit === 'week';
-		return period.shownDays.map((day) => ({
-			key: day,
-			label: i18n.format(day, { weekday: 'short', day: 'numeric' }),
-			hide:
-				week && period.shownDays.length > 1
-					? {
-							label: workspace.t('ui.ws.calendar.hide_day', { day: i18n.format(day, { weekday: 'short' }) }),
-							run: () => period.hideWeekday(isoWeekday(day)),
-						}
-					: undefined,
-			sublabel: period.unit === 'day' ? i18n.format(day, { month: 'long', year: 'numeric' }) : undefined,
-			day: week
-				? { weekday: i18n.format(day, { weekday: 'short' }).replace('.', ''), number: Number(day.slice(8)) }
-				: undefined,
-			date: day,
-			appointments: model.on(day),
-			bands: hours.bands(day),
-			highlight: day === today(),
-		}));
-	}
-
-	#nameOf(visit: Appointment) {
-		return visit.partyId ? this.model.resource.data?.contacts.get(visit.partyId)?.name : null;
-	}
-
-	/** How every view names, colours, opens and moves an appointment. */
-	readonly handlers: GridHandlers = {
-		label: (visit) => headingOf(this.#workspace, visit, this.#nameOf(visit)).name,
-		detail: (visit) => headingOf(this.#workspace, visit, this.#nameOf(visit)).detail,
-		open: (appointment) => this.#panels.show(appointment),
-		create: (date, minutes, assigneeId) => this.create(date, minutes, assigneeId),
-		drop: (appointment, date, minutes, assigneeId) =>
-			this.model.move(
-				appointment,
-				new Date(atTime(date, minutesToTime(minutes))),
-				assigneeId === undefined ? appointment.assigneeId : assigneeId,
-			),
-		resize: (appointment, times) => this.model.retime(appointment, times),
-		// The person's colour, as in the design; open appointments are orange and say «Offen».
-		color: (appointment) =>
-			appointment.assigneeId === null
-				? 'var(--label-orange)'
-				: (this.people.get(appointment.assigneeId)?.avatarColor ?? 'var(--label-gray)'),
-		assignee: (appointment) => this.people.get(appointment.assigneeId)?.name ?? null,
-		short: (appointment) => {
-			if (appointment.assigneeId === null) return this.#workspace.t('ui.ws.calendar.open_short');
-			const name = this.people.get(appointment.assigneeId)?.name;
-			return name ? personBadge(name).initials : null;
-		},
-	};
+	readonly columns = $derived.by(() =>
+		this.team
+			? staffColumns(this.model, this.people, this.hours, this.#workspace.t)
+			: dayColumns(this.model, this.hours, this.#workspace),
+	);
+	readonly handlers: GridHandlers;
 
 	/** Loads the calendar (or only one's own released visits), the tasks and the booking hours; returns the cleanup. */
 	connect() {
 		const stopCalendar = this.#session.can('calendar.read') ? this.model.resource.connect() : () => {};
 		const stopTasks = this.tasks ? this.tasks.resource.connect() : () => {};
-		void this.#workspace.run(() => this.hours.load());
-		void this.#openFromQuery();
+		const entry = new AbortController();
+		void this.#workspace.run(() => this.hours.load(entry.signal));
+		void this.#openFromQuery(entry.signal);
 		return () => {
+			entry.abort();
 			stopCalendar();
 			stopTasks();
 		};
 	}
 
 	/** `?new=1` starts something new, `?appointment=…` opens one (from a notification or a link). */
-	async #openFromQuery() {
+	async #openFromQuery(signal: AbortSignal) {
 		const query = this.#query;
 		const appointmentId = query.get('appointment');
 		if (query.get('new') === '1' && this.taskBoard) this.newItem();
@@ -296,22 +229,20 @@ export class CalendarPage {
 			const contact = query.get('contact') as PartyId | null;
 			this.create(this.model.anchor, 9 * 60, this.#session.user?.id, contact);
 		} else if (appointmentId) {
-			const appointment =
-				this.model.find(appointmentId) ??
-				(await this.#workspace.api.appointments.get(appointmentId as Appointment['id']).catch(() => null));
+			const appointment = await linkedAppointment(
+				this.#workspace,
+				appointmentId,
+				this.model.find(appointmentId),
+				signal,
+			);
 			if (appointment) this.#panels.show(appointment);
 		}
 	}
 
 	/** A new appointment of half an hour, for the signed-in person unless another (or nobody) is given. */
 	create(date: string, minutes: number, assigneeId?: Appointment['assigneeId'], partyId: PartyId | null = null) {
-		this.#panels.show(null, {
-			date,
-			startTime: minutesToTime(minutes),
-			endTime: minutesToTime(Math.min(minutes + 30, 23 * 60)),
-			assigneeId: assigneeId === undefined ? (this.#session.user?.id ?? null) : assigneeId,
-			partyId,
-		});
+		const person = assigneeId === undefined ? (this.#session.user?.id ?? null) : assigneeId;
+		this.#panels.show(null, appointmentDraft(date, minutes, person, partyId));
 	}
 
 	/** «Neu» and the N key: a visit in the tour plan, a task on the tasks' board, an appointment everywhere else. */

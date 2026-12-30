@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { type ContractText } from '#lib/features/contracts/translate';
+	import type { EditableValue } from './editable-value';
+	import { type ContractText } from '#lib/components/contracts/translate';
 	import type { ContractFieldDefinition, ContractFieldValue } from '@clinks/domain/contracts';
 	import type { Signature } from '#lib/data/contracts/repositories';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -7,26 +8,21 @@
 	let {
 		t,
 		field,
-		value,
-		change,
-		disabled = false,
+		edit,
 	}: {
 		t?: ContractText;
 		field: ContractFieldDefinition;
-		value: ContractFieldValue | undefined;
-		change: (v: ContractFieldValue) => void;
-		disabled?: boolean;
+		edit: EditableValue<ContractFieldValue>;
 	} = $props();
+	const { value, onchange: change, disabled = false } = $derived(edit);
 	const uid = $props.id();
 </script>
 
 {#if field.type === 'signature'}
 	<SignatureEntry
 		{t}
-		value={typeof value === 'object' ? (value as Signature) : null}
-		onchange={change}
+		edit={{ value: typeof value === 'object' ? (value as Signature) : null, onchange: change, disabled }}
 		label={field.label}
-		{disabled}
 	/>
 {:else if field.type === 'checkbox'}
 	<label class="flex min-h-11 items-center gap-2">

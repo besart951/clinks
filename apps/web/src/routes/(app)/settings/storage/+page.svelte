@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatStorage } from '#lib/features/collaboration/attachments.svelte';
+	import { formatStorage } from '#lib/features/documents/size';
 	import HardDrive from '@lucide/svelte/icons/hard-drive';
 	import Cable from '@lucide/svelte/icons/cable';
 
@@ -12,7 +12,7 @@
 	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
 	import SkeletonRows from '#lib/components/common/SkeletonRows.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import StorageProviderPicker from '#lib/components/settings/StorageProviderPicker.svelte';
 	import StorageConnectionFields from '#lib/components/settings/StorageConnectionFields.svelte';
 	import { StorageSettingsModel } from '#lib/features/settings/storage.svelte';

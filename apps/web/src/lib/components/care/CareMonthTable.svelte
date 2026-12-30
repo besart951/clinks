@@ -12,7 +12,8 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
 	import { klvCategories } from '@clinks/domain/care-services';
-	import { careHours, klvCategoryLabels, type ClientMonthRow } from '#lib/features/care/care-services.svelte';
+	import { careHours, klvCategoryLabels } from '#lib/features/care/care-data';
+	import { type ClientMonthRow } from '#lib/features/care/care-months.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import RowActions from '#lib/components/common/RowActions.svelte';
 	import { href } from '#lib/navigation';

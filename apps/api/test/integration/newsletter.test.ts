@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { inScope } from '@clinks/db/scope';
-import { enqueueMail } from '../../src/services/outbox.ts';
+import { enqueueMail } from '../../src/services/mail/outbox.ts';
 import { uuid, uuidToBase32 } from '../../src/crypto.ts';
-import { expireSignUps } from '../../src/services/newsletter-signup.ts';
+import { expireSignUps } from '../../src/services/newsletter/expiry.ts';
+import { duringChange } from './concurrent-write.ts';
 import { personPartyOps } from './fixtures.ts';
-import { unsubscribeToken } from '../../src/services/unsubscribe.ts';
+import { unsubscribeToken } from '../../src/services/newsletter/unsubscribe.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;
@@ -425,4 +426,123 @@ describe('campaigns', () => {
 			.execute();
 		assert.deepEqual(suppressed, [{ address: 'doppelt@example.ch' }]);
 	});
+});
+
+it('records the wording of each sign-up even when the form changes before confirmation', async () => {
+	const initial = {
+		title: 'Neues aus der Praxis',
+		intro: '',
+		labels: [],
+		active: true,
+		consentText: 'Ich möchte Neuigkeiten per E-Mail erhalten.',
+	};
+	const edited = { ...initial, consentText: 'Ich möchte Sonderangebote per E-Mail erhalten.' };
+	const created = await call('POST', '/mail/newsletter-forms', initial);
+	assert.equal(created.status, 201);
+	const { id, token } = created.body;
+	const request = async (email: string) => {
+		const result = await visitor().call('POST', `/newsletter/forms/${token}`, {
+			body: { firstName: 'Mia', lastName: 'Kuhn', email, consent: true, website: '' },
+		});
+		assert.equal(result.status, 202);
+	};
+	const history = async (email: string) => {
+		const link = encodeURIComponent(confirmToken(email));
+		assert.equal((await visitor().call('POST', `/newsletter/confirm/${link}`)).status, 200);
+		const party = await partyBy(email);
+		assert(party);
+		return (await call('GET', `/parties/${party.id}/newsletter`)).body[0].consentText;
+	};
+	await request('initial@example.ch');
+	assert.equal((await call('POST', `/mail/newsletter-forms/${id}`, edited)).status, 200);
+	await request('edited@example.ch');
+	assert.equal(await history('edited@example.ch'), edited.consentText);
+	assert.equal(await history('initial@example.ch'), initial.consentText);
+});
+
+it('honours a legacy link only while its consent text can still be established', async () => {
+	const path = async (email: string) => {
+		assert.equal((await signUp(email)).status, 202);
+		await api.owner.updateTable('newsletterRequests').set({ consentText: null }).where('email', '=', email).execute();
+		return `/newsletter/confirm/${encodeURIComponent(confirmToken(email))}`;
+	};
+	assert.equal((await visitor().call('POST', await path('legacy@example.ch'))).status, 200);
+	const changed = 'legacy-edited@example.ch';
+	const staleLink = await path(changed);
+	await api.owner
+		.updateTable('newsletterForms')
+		.set({ consentText: 'Anderer Wortlaut', updatedAt: new Date(Date.now() + 1000) })
+		.where('id', '=', form.id)
+		.execute();
+	assert.equal((await visitor().call('POST', staleLink)).status, 410);
+	assert.equal(await partyBy(changed), undefined);
+});
+
+it('confirms two links for the same new address without duplicating the contact', async () => {
+	const email = 'parallel-signups@example.ch';
+	const links: string[] = [];
+	for (let index = 0; index < 2; index++) {
+		assert.equal((await signUp(email)).status, 202);
+		links.push(`/newsletter/confirm/${encodeURIComponent(confirmToken(email))}`);
+	}
+	assert.notEqual(links[0], links[1]);
+	const results = await Promise.all(links.map((link) => visitor().call('POST', link)));
+	assert.deepEqual(
+		results.map(({ status }) => status),
+		[200, 200],
+	);
+	const points = await api.owner
+		.selectFrom('party_contact_points')
+		.select('partyId')
+		.where('value', '=', email)
+		.execute();
+	assert.equal(points.length, 1);
+});
+
+it('keeps a rescheduled campaign if a dispatcher already claimed the earlier date', async () => {
+	const id = uuid();
+	const tenantId = admin.tenantId;
+	const now = new Date(Date.now() + api.clock.offset);
+	const later = new Date(now.getTime() + 60 * 60_000);
+	await api.owner
+		.insertInto('campaigns')
+		.values({
+			id,
+			tenantId,
+			name: 'Rescheduled',
+			subject: 'Update',
+			previewText: '',
+			body: 'News',
+			status: 'scheduled',
+			scheduledAt: now,
+			audienceLabels: JSON.stringify([newsletter]),
+		})
+		.execute();
+	await api.owner.insertInto('auth.campaignQueue').values({ campaignId: id, tenantId, dueAt: now }).execute();
+	await duringChange(
+		api.owner,
+		(tx) => tx.updateTable('campaigns').set({ scheduledAt: later }).where('id', '=', id).execute(),
+		() => api.campaignDispatcher.dispatch(),
+		(tx) =>
+			tx
+				.updateTable('auth.campaignQueue')
+				.set({ dueAt: later, lockedUntil: null })
+				.where('campaignId', '=', id)
+				.execute(),
+	);
+	const campaign = await api.owner
+		.selectFrom('campaigns')
+		.select(['status', 'sentAt'])
+		.where('id', '=', id)
+		.executeTakeFirstOrThrow();
+	assert.deepEqual(campaign, { status: 'scheduled', sentAt: null });
+	assert.deepEqual(
+		await api.owner
+			.selectFrom('auth.campaignQueue')
+			.select(['dueAt', 'lockedUntil'])
+			.where('campaignId', '=', id)
+			.executeTakeFirst(),
+		{ dueAt: later, lockedUntil: null },
+	);
+	assert.deepEqual(await api.owner.selectFrom('mailOutbox').select('id').where('campaignId', '=', id).execute(), []);
 });

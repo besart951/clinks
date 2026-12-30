@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { useWorkspace } from '#lib/workspace.svelte';
 	import { signerToneFrames } from '#lib/features/contracts/signer-tones';
 	import type { Studio } from '#lib/features/contracts/studio.svelte';
 
 	/** Who signs what, at a glance below the document: one framed block per signer in their colour. */
 	let { studio }: { studio: Studio } = $props();
-	const workspace = $derived(studio.workspace),
+	const workspace = useWorkspace(),
 		uid = $props.id();
 	const roles = $derived([...studio.version.signerRoles].sort((a, b) => a.order - b.order));
 </script>

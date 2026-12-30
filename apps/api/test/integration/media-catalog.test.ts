@@ -2,7 +2,7 @@ import { S3Client } from '@aws-sdk/client-s3';
 import { expect, it, beforeAll, afterAll, vi } from 'vitest';
 import { emptyLibrarySettings } from '@clinks/contracts/media-settings';
 import { newEditorialDraft } from '@clinks/contracts/media-editorial';
-import { MediaStore } from '../../src/media-store.ts';
+import { MediaStore } from '../../src/adapters/media/s3.ts';
 import { uuid } from '../../src/crypto.ts';
 import { startApi, type Api } from './harness.ts';
 let api: Api;

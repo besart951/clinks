@@ -1,34 +1,41 @@
-import { sendPushBatch } from '../../src/services/push.ts';
+import { CompactSign, exportSPKI, generateKeyPair } from 'jose';
 import assert from 'node:assert/strict';
-import { CompactSign, generateKeyPair, exportSPKI } from 'jose';
 import { it } from 'vitest';
-import { startApi, password } from './harness.ts';
+import { sendPushBatch } from '../../src/services/messaging/push-delivery.ts';
+import { password, startApi } from './harness.ts';
+import { duringChange } from './concurrent-write.ts';
+
+async function stagedPhone(api: Awaited<ReturnType<typeof startApi>>) {
+	const email = 'phone@example.ch';
+	const { browser, token } = await api.signedUp(email);
+	const { publicKey, privateKey } = await generateKeyPair('RS256', { extractable: true });
+	const proof = (s: string) => new CompactSign(Buffer.from(s)).setProtectedHeader({ alg: 'RS256' }).sign(privateKey);
+	const link = await browser.call('POST', '/me/phones/start', { token, body: { password } });
+	assert.equal(link.status, 200);
+	const body = {
+		token: link.body.token,
+		label: 'Test phone',
+		publicKey: (await exportSPKI(publicKey)).split('\n').slice(1, -1).join(''),
+		proof: await proof('clinks.pair.' + link.body.token),
+	};
+	const pair = await browser.call('POST', '/me/phones/pair', { token, body });
+	assert.equal(pair.status, 200, JSON.stringify(pair.body));
+	assert.equal(pair.body.recoveryCodes.length, 10);
+	assert.equal((await browser.call('POST', '/me/phones/pair', { token, body })).status, 400);
+	const status = async () => (await browser.call('GET', '/me/phones', { token })).body;
+	assert.deepEqual(await status(), { devices: [], requests: [], awaitingConfirmation: true });
+	assert.equal(await api.db.selectFrom('auth.recoveryCodes').select('id').executeTakeFirst(), undefined);
+	const id = pair.body.id;
+	const confirm = (signature: string, access = token) =>
+		browser.call('POST', '/me/phones/confirm', { token: access, body: { id, proof: signature } });
+
+	return { email, browser, token, proof, body, pair, status, id, confirm };
+}
 
 it('pairs once, verifies a device signature and browser secret, spends the request and retains recovery after revocation', async () => {
 	const api = await startApi();
 	try {
-		const email = 'phone@example.ch';
-		const { browser, token } = await api.signedUp(email);
-		const { publicKey, privateKey } = await generateKeyPair('RS256', { extractable: true });
-		const proof = (s: string) => new CompactSign(Buffer.from(s)).setProtectedHeader({ alg: 'RS256' }).sign(privateKey);
-		const link = await browser.call('POST', '/me/phones/start', { token, body: { password } });
-		assert.equal(link.status, 200);
-		const body = {
-			token: link.body.token,
-			label: 'Test phone',
-			publicKey: (await exportSPKI(publicKey)).split('\n').slice(1, -1).join(''),
-			proof: await proof('clinks.pair.' + link.body.token),
-		};
-		const pair = await browser.call('POST', '/me/phones/pair', { token, body });
-		assert.equal(pair.status, 200, JSON.stringify(pair.body));
-		assert.equal(pair.body.recoveryCodes.length, 10);
-		assert.equal((await browser.call('POST', '/me/phones/pair', { token, body })).status, 400);
-		const status = async () => (await browser.call('GET', '/me/phones', { token })).body;
-		assert.deepEqual(await status(), { devices: [], requests: [], awaitingConfirmation: true });
-		assert.equal(await api.db.selectFrom('auth.recoveryCodes').select('id').executeTakeFirst(), undefined);
-		const id = pair.body.id;
-		const confirm = (signature: string, access = token) =>
-			browser.call('POST', '/me/phones/confirm', { token: access, body: { id, proof: signature } });
+		const { email, browser, token, proof, body, pair, status, id, confirm } = await stagedPhone(api);
 		api.clock.offset += 301000;
 		assert.equal((await status()).awaitingConfirmation, false);
 		assert.equal((await confirm(await proof('clinks.confirm.' + id))).status, 400);
@@ -135,3 +142,47 @@ it('pairs once, verifies a device signature and browser secret, spends the reque
 		await api.stop();
 	}
 }, 60000);
+
+it('does not register a phone on a family revoked while confirmation waited for the account', async () => {
+	const api = await startApi();
+	try {
+		const { confirm, proof, id } = await stagedPhone(api);
+		const signature = await proof('clinks.confirm.' + id);
+		const result = await duringChange(
+			api.db,
+			(tx) => tx.selectFrom('auth.credentials').select('userId').forUpdate().execute(),
+			() => confirm(signature),
+			(tx) =>
+				tx.updateTable('auth.refreshTokens').set({ revokedAt: new Date() }).where('revokedAt', 'is', null).execute(),
+		);
+		assert.equal(result.status, 401);
+		assert.deepEqual(await api.db.selectFrom('auth.phoneDevices').select('id').execute(), []);
+		assert.deepEqual(await api.db.selectFrom('auth.recoveryCodes').select('id').execute(), []);
+	} finally {
+		await api.stop();
+	}
+}, 30000);
+
+it('retires a pending number match when the same login finishes with a recovery code', async () => {
+	const api = await startApi();
+	try {
+		const { confirm, proof, id, email, pair, browser, token, status } = await stagedPhone(api);
+		assert.equal((await confirm(await proof('clinks.confirm.' + id))).status, 204);
+		const pc = api.client();
+		const { challengeId, phone } = (await pc.call('POST', '/auth/sign-in', { body: { email, password } })).body;
+		const { nonce } = (await status()).requests[0];
+		const resumed = await pc.call('POST', '/auth/two-factor', {
+			body: { challengeId, code: pair.body.recoveryCodes[0] },
+		});
+		assert.equal(resumed.status, 200);
+		assert.deepEqual((await status()).requests, []);
+		const poll = await pc.call('POST', '/auth/phone', { body: { challengeId, secret: phone.secret } });
+		const answer = await browser.call('POST', '/me/phones/answer', {
+			token,
+			body: { nonce, answer: phone.number, proof: await proof('clinks.login.' + nonce + '.' + phone.number) },
+		});
+		assert.deepEqual([poll.body.status, answer.status], ['denied', 400]);
+	} finally {
+		await api.stop();
+	}
+}, 30000);

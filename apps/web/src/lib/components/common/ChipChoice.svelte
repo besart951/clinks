@@ -3,20 +3,18 @@
 
 	/** A row of chips to pick one item, e.g. a board column or a role on a phone; scrolls sideways when long. */
 	let {
-		items,
-		selected,
-		label,
-		onselect,
+		group,
+		selection,
 		chip,
 		ref = $bindable(),
 	}: {
-		items: readonly Item[];
-		selected: string | null;
-		label: string;
-		onselect: (item: Item, index: number) => void;
+		group: { label: string; items: readonly Item[] };
+		selection: { selected: string | null; onselect: (item: Item, index: number) => void };
 		chip: Snippet<[Item]>;
 		ref?: HTMLElement;
 	} = $props();
+	const { items, label } = $derived(group);
+	const { selected, onselect } = $derived(selection);
 </script>
 
 <div bind:this={ref} class="flex gap-1 overflow-x-auto" role="group" aria-label={label}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PhysioBillingData } from '@clinks/domain/physio-billing';
-import type { InvoiceId, PrescriptionId, TenantId, UserId } from '@clinks/domain/ids';
+import type { InvoiceId, PartyId, PrescriptionId, TenantId, UserId } from '@clinks/domain/ids';
 import { physioGeneralInvoice, physioGeneralInvoiceXml } from '../src/physio.ts';
 
 const address = { street: 'Zentralplatz', houseNumber: '1', zip: '2502', city: 'Biel/Bienne', country: 'CH' };
@@ -81,7 +81,7 @@ export const physioData: PhysioBillingData = {
 		revision: 1,
 		createdAt: '2026-11-01T00:00:00Z',
 		updatedAt: '2026-11-01T00:00:00Z',
-		partyId: 'x' as never,
+		partyId: 'x' as PartyId,
 		doctor: 'Dr. med. Urs Meier',
 		diagnosis: 'Lumbago',
 		tariff: '7301',
@@ -102,6 +102,24 @@ describe('physio generalInvoice', () => {
 		expect(input.law).toEqual({ type: 'KVG', insuredId: '80756000123', caseDate: '2026-11-02' });
 		expect(input.treatment).toMatchObject({ dateBegin: '2026-11-10', dateEnd: '2026-11-12', canton: 'BE' });
 		expect(input.guid).toMatch(/^[0-9a-f]{32}$/);
+	});
+
+	it('keeps the first therapist for each service and falls back to the primary therapist', () => {
+		const other = '01a24b4d-0000-7000-8000-000000000002' as UserId;
+		const missing = '01a24b4d-0000-7000-8000-000000000003' as UserId;
+		const [primary] = physioData.providers;
+		const services = physioGeneralInvoice(
+			{
+				...physioData,
+				providers: [primary, { ...primary, userId: other, gln: '7601000000026' }, { ...primary, gln: '7601000000033' }],
+				invoice: {
+					...physioData.invoice,
+					lines: physioData.invoice.lines.map((line, i) => ({ ...line, providerId: [therapist, other, missing][i] })),
+				},
+			},
+			new Date('2026-11-30T10:00:00Z'),
+		).services;
+		expect(services.map((s) => s.providerGln)).toEqual(['7601000000019', '7601000000026', '7601000000019']);
 	});
 
 	it('bills each line with points and point value in CHF', () => {

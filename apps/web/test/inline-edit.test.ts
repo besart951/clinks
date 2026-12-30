@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-
+import { ageOn } from '@clinks/domain/dates';
 import { InlineEditor, maskValue } from '@clinks/ui/kit/inline-edit';
-import { addressField, readAddress } from '../src/lib/features/contacts/contact-fields.ts';
 import { inlineKinds } from '../src/lib/components/kit/inline-kinds.ts';
+import { addressField, readAddress } from '../src/lib/features/address/address-field.ts';
 import { badgeCounts } from '../src/lib/features/shell/nav-badges.svelte.ts';
 import { visitWeekdays } from '../src/lib/features/spitex/clients.svelte.ts';
-import { ageOn } from '@clinks/domain/dates';
 
 describe('inline editor', () => {
 	it('saves a changed value and leaves edit mode', async () => {
@@ -129,7 +128,7 @@ describe('inline editor', () => {
 
 describe('contact fields', () => {
 	it('edits the address as street, house number, postal code and city', () => {
-		const text = { t: (key: string) => key, date: String };
+		const text = { t: (key: string) => key };
 		const field = addressField({ street: 'Kramgasse', houseNumber: '41', zip: '3011', city: 'Bern' }, text);
 		assert.equal(field.display, 'Kramgasse 41, 3011 Bern');
 		assert.deepEqual(
@@ -150,7 +149,7 @@ describe('contact fields', () => {
 				country: 'GB',
 				extra: 'c/o Front Desk',
 			},
-			{ t: (key) => key, date: String },
+			{ t: (key) => key },
 		);
 		assert.equal(field.validate?.(field.value), null);
 		assert.equal(field.parts?.find((part) => part.key === 'zip')?.inputmode, 'text');

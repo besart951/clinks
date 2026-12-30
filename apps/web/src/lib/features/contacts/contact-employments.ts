@@ -1,7 +1,11 @@
 import type { EmploymentId, PartyId } from '@clinks/domain/ids';
 import type { PartyEmployment } from '@clinks/domain/party-employments';
-import { byPartyName, type PartyView } from '../../data/parties.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import { byPartyName, type PartyView } from '../../data/parties/directory.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type ContactEmploymentsContext = Pick<Workspace, 'run'> & {
+	readonly api: Pick<Workspace['api'], 'partyEmployments'>;
+};
 
 /** A work relationship as a contact's page lists it: with the party at the other end. */
 export type EmploymentRow = { employment: PartyEmployment; other: PartyView | undefined };
@@ -27,7 +31,12 @@ export function employmentCandidates(contact: PartyView, parties: readonly Party
 }
 
 /** Records that a person works for an organisation; a person's first one is their main one. */
-export function addEmployment(workspace: Workspace, contact: PartyView, other: PartyView, roleTitle: string) {
+export function addEmployment(
+	workspace: ContactEmploymentsContext,
+	contact: PartyView,
+	other: PartyView,
+	roleTitle: string,
+) {
 	const [person, organization] = contact.party.kind === 'person' ? [contact, other] : [other, contact];
 	return workspace.run(
 		() =>
@@ -44,7 +53,7 @@ export function addEmployment(workspace: Workspace, contact: PartyView, other: P
 	);
 }
 
-export function removeEmployment(workspace: Workspace, employment: PartyEmployment) {
+export function removeEmployment(workspace: ContactEmploymentsContext, employment: PartyEmployment) {
 	const api = workspace.api.partyEmployments;
 	return workspace.run(() => api.remove(employment.id), {
 		success: 'ui.ws.employment.removed',

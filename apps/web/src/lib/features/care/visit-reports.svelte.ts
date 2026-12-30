@@ -1,11 +1,16 @@
+import type { WorkspaceApi } from '../../data/workspace-api.ts';
 import { missingVisitReports } from '@clinks/domain/missing-services';
 import type { AppointmentId, TenantId } from '@clinks/domain/ids';
 import type { ClinicalNote } from '@clinks/domain/physio';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
-import { careTimeZone, type CareMonths } from './care-services.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+import { careTimeZone } from './care-data.ts';
+import { type CareMonths } from './care-months.svelte.ts';
 
-type ReportWorkspace = Pick<Workspace, 'db' | 'api'> & {
+type ReportWorkspace = Pick<Workspace, 'changes'> & {
+	readonly api: Pick<WorkspaceApi, 'people'> & {
+		readonly spitexNotes: Pick<WorkspaceApi['spitexNotes'], 'list' | 'create'>;
+	};
 	session: Pick<Workspace['session'], 'tenant' | 'user' | 'can'>;
 };
 
@@ -23,7 +28,7 @@ export class VisitReports {
 	constructor(workspace: ReportWorkspace, months: CareMonths) {
 		this.#workspace = workspace;
 		this.#months = months;
-		this.source = new Resource(workspace.db, ['notes', 'memberships', 'users'], async () => {
+		this.source = new Resource(workspace.changes, ['notes', 'memberships', 'users'], async () => {
 			const tenantId = workspace.session.tenant!.id;
 			const [notes, people] = await Promise.all([
 				workspace.api.spitexNotes.list((row) => row.kind === 'spitex' && row.tenantId === tenantId),
@@ -41,17 +46,21 @@ export class VisitReports {
 		const data = this.#months.resource.data;
 		const source = this.source.data;
 		const session = this.#workspace.session;
-		if (!data || !source || source.tenantId !== session.tenant?.id || !session.can('spitex.read')) return [];
-		const { tenantId } = source;
-		const scope = { tenantId, month: this.#months.month, timeZone: this.timeZone };
-		const clients = new Map(data.parties.filter((p) => p.tenantId === tenantId).map((p) => [p.id, p.displayName]));
-		const closed = new Set(
-			data.months.filter((m) => m.tenantId === tenantId && m.month === scope.month).map((m) => m.partyId),
-		);
+		const clients = this.#months.clients;
+		if (
+			!data ||
+			!source ||
+			!clients ||
+			source.tenantId !== clients.tenantId ||
+			source.tenantId !== session.tenant?.id ||
+			!session.can('spitex.read')
+		)
+			return [];
+		const scope = { tenantId: source.tenantId, month: this.#months.month, timeZone: this.timeZone };
 		return missingVisitReports(scope, data.visits, source.notes).flatMap((row) => {
-			const client = clients.get(row.partyId);
+			const client = clients.names.get(row.partyId);
 			const assignee = row.visit.assigneeId && source.names.get(row.visit.assigneeId);
-			return client ? [{ ...row, client, assignee, closed: closed.has(row.partyId) }] : [];
+			return client ? [{ ...row, client, assignee, closed: clients.closed.has(row.partyId) }] : [];
 		});
 	});
 

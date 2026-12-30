@@ -15,9 +15,10 @@
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
-	import { BillingModel } from '#lib/features/settings/settings.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
+	import { BillingModel } from '#lib/features/settings/billing.svelte';
 	import { planFor, planIncludes, plans, priceFor } from '@clinks/domain/plans';
 	import PlanComparison from '#lib/components/settings/PlanComparison.svelte';
 	import { coreModules, moduleKeys, type ModuleKey } from '@clinks/domain/modules';
@@ -243,7 +244,11 @@
 			</Dialog.Description>
 		</Dialog.Header>
 		<form id="card-form" class="space-y-3" onsubmit={saveCard} novalidate>
-			<FormField id="card-number" label={workspace.t('ui.ws.billing.card_number')} error={model.fields.number}>
+			<FormField
+				id="card-number"
+				label={workspace.t('ui.ws.billing.card_number')}
+				feedback={{ error: model.fields.number }}
+			>
 				<Input
 					id="card-number"
 					inputmode="numeric"
@@ -252,7 +257,11 @@
 					placeholder="4242 4242 4242 4242"
 				/>
 			</FormField>
-			<FormField id="card-expires" label={workspace.t('ui.ws.billing.card_expires')} error={model.fields.expires}>
+			<FormField
+				id="card-expires"
+				label={workspace.t('ui.ws.billing.card_expires')}
+				feedback={{ error: model.fields.expires }}
+			>
 				<Input id="card-expires" autocomplete="off" bind:value={model.cardExpires} placeholder="08/28" />
 			</FormField>
 		</form>

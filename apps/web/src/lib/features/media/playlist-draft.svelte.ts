@@ -9,7 +9,7 @@ import {
 	type PlaylistEntry,
 } from '@clinks/contracts/media-editorial';
 import { ApiError } from '../../data/api-error.ts';
-import type { MediaEditorialRepository } from '../../data/media-editorial.ts';
+import type { MediaEditorialRepository } from '../../data/media/editorial.ts';
 import { EditorialCopy } from './editorial-copy.svelte.ts';
 
 type SaveApi = Pick<MediaEditorialRepository, 'get' | 'save' | 'publish'>;

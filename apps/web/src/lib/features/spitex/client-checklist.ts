@@ -1,14 +1,19 @@
 import { billingLink } from '@clinks/domain/client-insurance';
 import { fileChecks } from '@clinks/domain/client-checklist';
 import { canSeeFacet } from '@clinks/domain/party-facets';
-import { sessionRoleCheck } from '../../data/parties.ts';
+import { sessionRoleCheck } from '../../data/parties/directory.ts';
 import { tenantZone } from '../../state/tenant-day.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
 import type { ContactLinksModel } from '../contacts/contact-links.svelte.ts';
-import type { ClientFileModel } from './clients.svelte.ts';
+import type { ClientFileModel } from './client-file.svelte.ts';
+
+type ClientChecklistContext = {
+	readonly session: Pick<Workspace['session'], 'can' | 'hasModule' | 'tenant' | 'tenantId'>;
+	readonly sync: Pick<NonNullable<Workspace['sync']>, 'lastSyncedAt'> | null;
+};
 
 /** All data already belongs to the open file. Do not turn hidden or unsynced information into gaps. */
-export function clientChecklist(workspace: Workspace, model: ClientFileModel, links: ContactLinksModel) {
+export function clientChecklist(workspace: ClientChecklistContext, model: ClientFileModel, links: ContactLinksModel) {
 	const { session, sync } = workspace;
 	const { tenantId } = session;
 	const file = model.resource.data;

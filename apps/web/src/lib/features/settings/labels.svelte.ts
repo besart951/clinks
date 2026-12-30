@@ -1,21 +1,29 @@
+import type { ContactLabel, LabelGroup } from '@clinks/domain/contact-labels';
 import { labelColors, labelSuggestionsFor } from '@clinks/domain/contact-labels';
 import type { LabelGroupId, LabelId } from '@clinks/domain/ids';
 import type { PartyRole } from '@clinks/domain/party-roles';
-import type { ContactLabel, LabelGroup } from '@clinks/domain/contact-labels';
-import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
-import { loadLabelCatalog, type LabelCatalog } from '../contacts/contact-labels.ts';
+import type { PartyReader } from '../../data/parties/directory.ts';
+import type { Resource } from '../../state/resource.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+import { type LabelCatalog } from '../contacts/contact-labels.ts';
 import { visibleRoles } from '../contacts/contact-roles.ts';
+import { labelCatalog } from '../contacts/label-catalog.ts';
+
+type LabelsContext = Pick<PartyReader, 'session'> &
+	Pick<Workspace, 'changes' | 'run'> & {
+		readonly api: { [K in 'labelGroups' | 'labels']: Pick<Workspace['api'][K], 'list' | 'create' | 'update'> };
+		readonly session: Pick<Workspace['session'], 'tenant'>;
+	};
 
 /** The label catalog in Settings › Merkmale: groups and their options, added, renamed, coloured, ordered, archived. */
 export class LabelSettingsModel {
 	readonly catalog: Resource<LabelCatalog>;
 	showArchived = $state(false);
-	#workspace: Workspace;
+	#workspace: LabelsContext;
 
-	constructor(workspace: Workspace) {
+	constructor(workspace: LabelsContext) {
 		this.#workspace = workspace;
-		this.catalog = new Resource(workspace.db, ['labelGroups', 'labels'], () => loadLabelCatalog(workspace));
+		this.catalog = labelCatalog(workspace);
 	}
 
 	connect() {
@@ -34,7 +42,7 @@ export class LabelSettingsModel {
 
 	/** The suggestions for the workspace's industry and modules that the caller may see, offered while empty. */
 	get suggestions() {
-		const tenant = this.#workspace.db.table('tenants').find((row) => row.id === this.#workspace.session.tenantId);
+		const tenant = this.#workspace.session.tenant;
 		if (!tenant) return [];
 		const visible = new Set(visibleRoles(this.#workspace));
 		return labelSuggestionsFor(tenant.industry, tenant.enabledModules).filter(

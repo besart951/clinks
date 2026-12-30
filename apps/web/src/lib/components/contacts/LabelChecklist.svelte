@@ -7,18 +7,18 @@
 	let {
 		catalog,
 		value = $bindable([]),
-		count,
+		audience,
 		singleChoice = false,
-		disabled = false,
 	}: {
 		catalog: LabelCatalog;
 		value: LabelId[];
-		/** How many contacts an option reaches, shown after its name. */
-		count?: (id: LabelId) => number;
-		/** When true, picking an option in a single-choice group replaces any other option in that group. */
+		/** Only the campaign audience shows reach and becomes read-only at approval. */
+		audience?: { count: (id: LabelId) => number; disabled: boolean };
+		/** A signup respects the group's limit. A filter may include several options. */
 		singleChoice?: boolean;
-		disabled?: boolean;
 	} = $props();
+	const disabled = $derived(audience?.disabled ?? false);
+	const count = $derived(audience?.count);
 	const groups = $derived(
 		catalog.groups
 			.filter((group) => !group.archived)

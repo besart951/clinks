@@ -11,7 +11,7 @@
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import Forbidden from '#lib/components/common/Forbidden.svelte';
 	import TariffSettingsForm from '#lib/components/settings/TariffSettingsForm.svelte';
-	import { physioCodeLabels } from '#lib/features/finance/physio-billing.svelte';
+	import { physioCodeLabels } from '#lib/features/finance/billing-labels';
 	import { TariffSettings } from '#lib/features/settings/tariff-settings.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

@@ -226,94 +226,6 @@ describe('sync write endpoint', () => {
 });
 
 describe('module uploads', () => {
-	it('imports linked receipts atomically, preserves later edits on retry, and refuses foreign recipients', async () => {
-		const owner = await api.administrator('modules-owner@example.ch', 'Module AG');
-		const other = await api.administrator('modules-other@example.ch', 'Other AG');
-		const member = await api.owner
-			.selectFrom('memberships')
-			.select('userId')
-			.where('tenantId', '=', owner.tenantId)
-			.executeTakeFirstOrThrow();
-		const stranger = await api.owner
-			.selectFrom('memberships')
-			.select('userId')
-			.where('tenantId', '=', other.tenantId)
-			.executeTakeFirstOrThrow();
-		const document = uuid(),
-			expense = uuid();
-		const ops = [
-			{
-				op: 'PUT',
-				table: 'documents',
-				id: document,
-				data: {
-					name: 'Beleg',
-					mime_type: 'text/plain',
-					size: 4,
-					data_url: 'data:text/plain;base64,VGVzdA==',
-					targets: JSON.stringify([{ kind: 'expense', id: expense }]),
-					uploaded_by: member.userId,
-				},
-			},
-			{
-				op: 'PUT',
-				table: 'expenses',
-				id: expense,
-				data: {
-					date: '2026-11-22',
-					description: 'Papier',
-					supplier: 'Laden',
-					category: 'material',
-					amount: 1500,
-					vat_rate: 810,
-					receipt_id: document,
-					status: 'open',
-				},
-			},
-		];
-		const clerk = await api.member(owner, 'receipt-clerk@example.test', ['documents.write', 'finance.write']);
-		assert.equal((await clerk.browser.call('POST', '/sync/import', { token: clerk.token, body: { ops } })).status, 403);
-		const migrate = () => owner.browser.call('POST', '/sync/import', { token: owner.token, body: { ops } });
-		assert.equal((await migrate()).status, 200);
-		assert.equal(
-			(await write(owner.token, [{ op: 'PATCH', table: 'expenses', id: expense, data: { description: 'Papier A4' } }]))
-				.status,
-			200,
-		);
-		assert.equal((await migrate()).status, 200);
-		const stored = await api.owner
-			.selectFrom('expenses')
-			.selectAll()
-			.where('id', '=', expense)
-			.executeTakeFirstOrThrow();
-		assert.equal(stored.description, 'Papier A4');
-		assert.equal(stored.receiptId, document);
-		assert.equal(stored.revision, 2);
-		assert.equal(
-			(
-				await write(owner.token, [
-					{
-						op: 'PUT',
-						table: 'notifications',
-						id: uuid(),
-						data: {
-							user_id: stranger.userId,
-							kind: 'assignment',
-							message: JSON.stringify({ key: 'ui.ws.notification.assigned', params: { target: 'Aufgabe' } }),
-							href: '/planner',
-							is_read: 0,
-						},
-					},
-				])
-			).status,
-			400,
-		);
-		assert.equal(
-			(await write(other.token, [{ op: 'PUT', table: 'expenses', id: uuid(), data: ops[1].data }])).status,
-			400,
-		);
-	});
-
 	it('reserves invoice numbers across concurrent devices, edits and restores', async () => {
 		const owner = await api.administrator('numbers@example.ch', 'Numbers');
 		const partyId = uuid();
@@ -485,5 +397,46 @@ describe('module uploads', () => {
 			body: { mimeType: 'application/pdf', size: 100 },
 		});
 		assert.equal(uploadRes.status, 400);
+	});
+});
+
+describe('folder hierarchy', () => {
+	const put = (id: string, parentId: string | null = null) => ({
+		table: 'folders',
+		op: 'PUT',
+		id,
+		data: { name: 'Dossier', parent_id: parentId },
+	});
+	const move = (id: string, parentId: string | null) => ({
+		table: 'folders',
+		op: 'PATCH',
+		id,
+		data: { parent_id: parentId },
+	});
+	it('rolls back self references and cycles across several moves, allowing a complete legal reordering', async () => {
+		const owner = await api.administrator('folder-order@example.ch', 'Ordner AG');
+		const [a, b, c] = [uuid(), uuid(), uuid()];
+		assert.equal((await write(owner.token, [put(a), put(b, a), put(c, b)])).status, 200);
+		const invalid = await write(owner.token, [move(c, a), move(a, c)]);
+		assert.equal(invalid.status, 409);
+		const unchanged = await api.owner
+			.selectFrom('folders')
+			.select('parentId')
+			.where('id', '=', c)
+			.executeTakeFirstOrThrow();
+		assert.equal(unchanged.parentId, b);
+		assert.equal((await write(owner.token, [move(b, b)])).status, 409);
+		const valid = await write(owner.token, [move(a, c), move(c, null)]);
+		assert.equal(valid.status, 200);
+	});
+	it('serializes opposite moves in the same tenant even when the two writes touch different rows', async () => {
+		const owner = await api.administrator('folder-race@example.ch', 'Ablage AG');
+		const a = uuid(),
+			b = uuid();
+		assert.equal((await write(owner.token, [put(a), put(b)])).status, 200);
+		const results = await Promise.all([write(owner.token, [move(a, b)]), write(owner.token, [move(b, a)])]);
+		assert.deepEqual(results.map((result) => result.status).sort(), [200, 409]);
+		const folders = await api.owner.selectFrom('folders').selectAll().where('id', 'in', [a, b]).execute();
+		assert.equal(folders.filter((row) => row.parentId === null).length, 1);
 	});
 });

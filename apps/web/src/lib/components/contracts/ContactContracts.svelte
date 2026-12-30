@@ -25,7 +25,7 @@
 {#if areas.length > 1}<label class="mb-3 grid max-w-sm gap-1 text-sm">
 		{workspace.t('ui.ws.contract.scope')}
 		<Choice
-			label={workspace.t('ui.ws.contract.scope')}
+			field={{ label: workspace.t('ui.ws.contract.scope') }}
 			value={scope}
 			options={areas.map((a) => ({ value: a, label: workspace.t(scopeLabel(a)) }))}
 			onchange={(value) => (selected = areas.find((a) => a === value) ?? selected)}

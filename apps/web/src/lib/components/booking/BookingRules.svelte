@@ -86,7 +86,7 @@
 	<div class="grid gap-4">
 		<FormField id="{uid}-approval" label={workspace.t('ui.ws.booking.approval_mode')} class="sm:max-w-sm">
 			<Choice
-				id="{uid}-approval"
+				field={{ id: `${uid}-approval` }}
 				value={form.approvalMode}
 				options={[
 					{ value: 'instant', label: workspace.t('ui.ws.booking.instant') },
@@ -98,7 +98,7 @@
 		<div class="grid gap-3 @lg:grid-cols-2 @3xl:grid-cols-3">
 			<FormField id="{uid}-step" label={workspace.t('ui.ws.booking.slot_step_minutes')}>
 				<Choice
-					id="{uid}-step"
+					field={{ id: `${uid}-step` }}
 					value={String(form.slotStepMinutes)}
 					options={steps.map((minutes) => ({
 						value: String(minutes),
@@ -123,8 +123,10 @@
 					<InputGroup.Addon align="inline-end" class="py-0 pr-0 has-[>button]:mr-0">
 						<Choice
 							value={unit}
-							label={workspace.t('ui.ws.booking.notice_unit')}
-							class="w-28 border-0 bg-transparent shadow-none dark:bg-transparent"
+							field={{
+								label: workspace.t('ui.ws.booking.notice_unit'),
+								class: 'w-28 border-0 bg-transparent shadow-none dark:bg-transparent',
+							}}
 							options={(Object.keys(noticeUnits) as NoticeUnit[]).map((key) => ({
 								value: key,
 								label: workspace.t(unitLabels[key]),
@@ -165,9 +167,8 @@
 			<div class="grid items-end gap-3 @lg:grid-cols-2">
 				<FormField id="{uid}-canton" label={workspace.t('ui.ws.booking.canton')}>
 					<Choice
-						id="{uid}-canton"
+						field={{ id: `${uid}-canton`, placeholder: workspace.t('ui.ws.booking.canton_choose') }}
 						value={form.canton ?? ''}
-						placeholder={workspace.t('ui.ws.booking.canton_choose')}
 						options={bookingCantons.map((code) => ({ value: code, label: code }))}
 						onchange={(value) => {
 							form.canton = bookingCantons.find((code) => code === value) ?? null;

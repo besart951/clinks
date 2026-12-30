@@ -4,6 +4,6 @@
     "sourceMap": true,
     "paths": { "#lib/*": ["./src/lib/*"] }
   },
-  "include": ["src", "test", "*"],
+  "include": ["src", "test", "embed", "*"],
   "exclude": ["src/service-worker"]
 }

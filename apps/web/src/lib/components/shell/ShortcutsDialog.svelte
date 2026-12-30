@@ -22,7 +22,7 @@
 			<Dialog.Title>{workspace.t('ui.ws.shortcuts.title')}</Dialog.Title>
 			<Dialog.Description>{workspace.t('ui.ws.shortcuts.text')}</Dialog.Description>
 		</Dialog.Header>
-		{@const page = workspace.pageKeys?.help() ?? []}
+		{@const page = workspace.shortcuts.pageKeys?.help() ?? []}
 		{#if page.length > 0}
 			<section aria-labelledby="shortcuts-page">
 				<h3 id="shortcuts-page" class="mb-2 text-sm font-semibold">{workspace.t('ui.ws.shortcuts.page')}</h3>

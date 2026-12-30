@@ -9,10 +9,11 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import TemplateList from '#lib/components/contracts/TemplateList.svelte';
-	import ViewToggle, { type ListView } from '#lib/components/common/ViewToggle.svelte';
+	import ViewToggle from '#lib/components/common/ViewToggle.svelte';
+	import { type ListView } from '#lib/state/view-types';
 	import ContractList from '#lib/components/contracts/ContractList.svelte';
-	import TemplateStudio, { type StudioStart } from '#lib/components/contracts/TemplateStudio.svelte';
-	import type { TemplateDetail } from '#lib/data/contracts/repositories';
+	import TemplateStudio from '#lib/components/contracts/TemplateStudio.svelte';
+	import type { TemplateOrigin } from '#lib/features/contracts/template-origin';
 	const viewKey = 'clinks.contracts.template_view';
 	const workspace = useWorkspace(),
 		areas = $derived(contractAreas(workspace.session)),
@@ -25,15 +26,23 @@
 		q = $state(''),
 		creating = $state(false),
 		templateView = $state<ListView>(workspace.platform.preferences.read<ListView>(viewKey, 'table')),
-		editing = $state.raw<{ original?: TemplateDetail; duplicate?: boolean; start?: StudioStart } | null>(null);
+		editing = $state.raw<TemplateOrigin | null>(null);
 	$effect(() => {
 		const value = search.trim();
 		const timer = setTimeout(() => (q = value), 180);
 		return () => clearTimeout(timer);
 	});
 	async function edit(id: string, duplicate = false) {
+		const version = workspace.session.scopeVersion;
 		const original = await workspace.run(() => workspace.contractTemplatesRepo.get(id));
-		if (original) editing = { original, duplicate };
+		if (
+			original &&
+			version === workspace.session.scopeVersion &&
+			templates &&
+			!editing &&
+			writable.includes(original.scope)
+		)
+			editing = { original, duplicate };
 	}
 </script>
 
@@ -41,9 +50,7 @@
 {#if editing}
 	<TemplateStudio
 		scope={scope && writable.includes(scope) ? scope : writable[0]}
-		original={editing.original}
-		duplicate={editing.duplicate}
-		start={editing.start}
+		origin={editing}
 		done={() => (editing = null)}
 	/>
 {:else}
@@ -105,8 +112,7 @@
 				{#if !templates}<label class="flex min-w-0 items-center gap-2 text-sm max-sm:w-full">
 						<span class="text-muted-foreground">{workspace.t('ui.ws.contract.status')}</span>
 						<Choice
-							class="min-w-0 flex-1 sm:w-44 sm:flex-none"
-							label={workspace.t('ui.ws.contract.status')}
+							field={{ class: 'min-w-0 flex-1 sm:w-44 sm:flex-none', label: workspace.t('ui.ws.contract.status') }}
 							bind:value={status}
 							options={[
 								{ value: '', label: workspace.t('ui.ws.contract.all') },
@@ -116,12 +122,10 @@
 					</label>{/if}
 			</div>
 			{#key JSON.stringify( [workspace.session.tenantId, scope, templates, status, templates ? '' : q] )}{#if templates}<TemplateList
-						{scope}
-						{q}
+						filters={{ scope, q }}
 						view={templateView}
 						bind:creating
-						{edit}
-						start={(how) => (editing = { start: how })}
+						studio={{ edit, start: (how) => (editing = { start: how }) }}
 					/>{:else}<ContractList filters={{ scope, status: status || undefined, q }} />{/if}{/key}
 		</div>
 	{:else}<p>{workspace.t('error.forbidden')}</p>{/if}

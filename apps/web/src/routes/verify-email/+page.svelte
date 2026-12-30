@@ -3,7 +3,8 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import AuthShell from '#lib/components/auth/AuthShell.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import { CodeForm, landingPath } from '#lib/features/auth/auth-forms.svelte';
+	import { CodeForm } from '#lib/features/auth/codes.svelte';
+	import { landingPath } from '#lib/features/auth/landing';
 	import { href, navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -38,8 +39,10 @@
 			<FormField
 				id="code"
 				label={workspace.t('ui.ws.auth.code')}
-				error={form.error}
-				hint={workspace.auth.remote ? undefined : workspace.t('ui.ws.auth.verify_demo_hint')}
+				feedback={{
+					error: form.error,
+					hint: workspace.auth.remote ? undefined : workspace.t('ui.ws.auth.verify_demo_hint'),
+				}}
 			>
 				<Input
 					id="code"

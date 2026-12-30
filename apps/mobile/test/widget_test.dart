@@ -1,43 +1,61 @@
 import 'dart:async';
 
+import 'package:clinks_mobile/data/rows.dart';
+import 'package:clinks_mobile/domain/session/tokens.g.dart';
+import 'package:clinks_mobile/features/shared/workspace_exit.dart';
+import 'package:clinks_mobile/features/workspace/home.dart';
 import 'package:clinks_mobile/main.dart';
-import 'package:clinks_mobile/models.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'support/home.dart';
+
+class _FirstSync extends DemoRepository {
+  _FirstSync(super.backend);
+  final changes = StreamController<Map<String, Rows>>(sync: true);
+  @override
+  bool hasSynced = false;
+  @override
+  Stream<Map<String, Rows>> watch() => changes.stream;
+}
 
 void main() {
   testWidgets(
     'waits for the tenant sync before declaring the directory empty',
     (tester) async {
-      final rows = StreamController<List<String>>(sync: true);
-      addTearDown(rows.close);
-      Future<void> show({bool synced = false, bool failed = false}) =>
-          tester.pumpWidget(
-            MaterialApp(
-              home: Scaffold(
-                body: ContactDirectory(
-                  contacts: rows.stream,
-                  synced: synced,
-                  failed: failed,
-                  t: (key) => key,
-                ),
-              ),
-            ),
-          );
-
-      await show();
-      rows.add([]);
-      await tester.pump();
+      final repo = _FirstSync(TestBackend(connected: true));
+      addTearDown(repo.changes.close);
+      await tester.pumpWidget(
+        MobileHome(
+          tools: testTools,
+          backend: repo.backend,
+          repository: repo,
+          translate: (key) => key.split('.').last,
+          onExit: (_) async => WorkspaceExit.completed,
+        ),
+      );
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.text('ui.ws.contacts.empty_title'), findsNothing);
-      await show(failed: true);
-      expect(find.text('ui.ws.state.error_title'), findsOneWidget);
-      await show(synced: true);
-      expect(find.text('ui.ws.contacts.empty_title'), findsOneWidget);
-      rows.add(['Mira Felsen']);
+      repo.changes.add({});
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.people_outline));
+      await tester.pump();
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.text('empty_title'), findsNothing);
+      repo.changes.addError(StateError('offline'));
+      await tester.pump();
+      expect(find.text('error_title'), findsOneWidget);
+      repo.hasSynced = true;
+      repo.changes.add({});
+      await tester.pumpAndSettle();
+      expect(find.text('empty_title'), findsOneWidget);
+      repo.changes.add({
+        'parties': [
+          {'id': 'p', 'display_name': 'Mira Felsen'},
+        ],
+      });
       await tester.pump();
       expect(find.text('Mira Felsen'), findsOneWidget);
-      expect(find.text('ui.ws.contacts.empty_title'), findsNothing);
+      expect(find.text('empty_title'), findsNothing);
     },
   );
 

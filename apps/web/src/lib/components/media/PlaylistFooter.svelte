@@ -40,7 +40,7 @@
 	{#if workspace.session.can('physio.media.publish')}
 		<Button
 			size="sm"
-			class="h-auto min-h-9 whitespace-normal max-md:min-h-11 max-md:w-full max-md:text-sm"
+			class="h-auto min-h-9 whitespace-normal pointer-coarse:min-h-11 max-md:min-h-11 max-md:w-full max-md:text-sm"
 			disabled={waiting ||
 				!!live ||
 				!!model.conflict ||

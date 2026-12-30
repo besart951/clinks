@@ -10,7 +10,8 @@
 	import TimeBlocks from './TimeBlocks.svelte';
 	import TimeDayExtras from './TimeDayExtras.svelte';
 	import TimeTimeline from './TimeTimeline.svelte';
-	import { formatMinutes, type TimeTracking } from '#lib/features/time/time-tracking.svelte';
+	import { formatMinutes } from '#lib/features/time/time-format';
+	import { type TimeTracking } from '#lib/features/time/time-tracking.svelte';
 	import { workBlockKindLabels, workDayKindLabels } from '#lib/features/time/labels';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -88,16 +89,18 @@
 					{workspace.t('ui.ws.time.today')}
 				</Button>{/if}
 			<Choice
-				size="sm"
-				class="w-40"
-				label={workspace.t('ui.ws.time.day_kind')}
+				field={{
+					size: 'sm',
+					class: 'w-40',
+					label: workspace.t('ui.ws.time.day_kind'),
+					disabled: locked || kind === 'vacation',
+				}}
 				value={kind}
-				disabled={locked || kind === 'vacation'}
 				options={workDayKinds
 					.filter((k) => k !== 'vacation' || kind === 'vacation')
 					.map((k) => ({ value: k, label: workspace.t(workDayKindLabels[k]) }))}
 				onchange={(value) => {
-					if (isWorkDayKind(value)) void model.setKind(value);
+					if (isWorkDayKind(value)) void model.days.setKind(value);
 				}}
 			/>
 		</div>
@@ -121,7 +124,7 @@
 				{#if !locked}<Button
 						size="xs"
 						class="bg-amber-600 text-white hover:bg-amber-700"
-						onclick={() => model.completeBreak(model.selected)}
+						onclick={() => model.blocks.completeBreak(model.selected)}
 					>
 						{workspace.t('ui.ws.time.break_fix', { missing: balance.missingBreak })}
 					</Button>{/if}
@@ -145,7 +148,7 @@
 					aria-describedby="{uid}-half-hint"
 					checked={day?.half ?? false}
 					disabled={locked || kind === 'vacation'}
-					onCheckedChange={(half) => model.setHalf(half)}
+					onCheckedChange={(half) => model.days.setHalf(half)}
 				/>
 			</div>
 			<p class="text-muted-foreground px-3 py-3 text-sm">

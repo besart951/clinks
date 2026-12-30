@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { connectionDefaults, dataLocation, needsLocationConsent, parseR2Endpoint, r2Endpoint } from '../src/storage.ts';
+import {
+	connectionDefaults,
+	dataLocation,
+	needsLocationConsent,
+	parseR2Endpoint,
+	r2Endpoint,
+} from '../src/documents/storage.ts';
 
 const account = '0123456789abcdef0123456789abcdef';
 

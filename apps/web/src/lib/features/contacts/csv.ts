@@ -1,9 +1,9 @@
 import { splitStreet } from '@clinks/domain/address';
+import type { LabelGroup } from '@clinks/domain/contact-labels';
 import { uniteLabels } from '@clinks/domain/contact-labels';
 import type { LabelId } from '@clinks/domain/ids';
-import type { LabelGroup } from '@clinks/domain/contact-labels';
-import type { PartyView } from '../../data/parties.ts';
-import { emptyPartyForm, type PartyFormValue } from '../../data/party-writes.ts';
+import type { PartyView } from '../../data/parties/directory.ts';
+import { emptyPartyForm, type PartyFormValue } from '../../data/parties/form.ts';
 
 /** A row of the file: the contact, and for a person the organisation they work for. */
 export type ImportedContact = PartyFormValue & { employer: string };

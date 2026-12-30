@@ -37,6 +37,137 @@ async function base(rotation = 0) {
 	return d;
 }
 describe('contract rendering', () => {
+	it('keeps every line of a field label and its value on the same page', async () => {
+		const field = {
+			id: 'name',
+			type: 'text' as const,
+			roleKey: 'guest',
+			required: true,
+			label: 'Name\nVorname\nPraxis\nOrt\nDatum',
+		};
+		const bytes = await renderEditorContractPdf(
+			{
+				...input,
+				documentJson: {
+					type: 'doc',
+					content: [
+						...Array.from({ length: 35 }, (_, i) => p('Zeile ' + (i + 1))),
+						{ type: 'contractField', attrs: { id: field.id } },
+					],
+				},
+				fields: [field],
+				values: { name: 'Langer Feldinhalt' },
+			},
+			await nodeContractAssets(),
+		);
+		const pages = await text(bytes);
+		expect(pages).toHaveLength(2);
+		expect(pages[0]).toContain('Zeile 35');
+		expect(pages[0]).not.toContain('Vorname');
+		for (const line of [...field.label.split('\n'), 'Langer Feldinhalt']) expect(pages[1]).toContain(line);
+	});
+
+	it('rejects a field block taller than the content area even when just the value fits', async () => {
+		await expect(
+			renderEditorContractPdf(
+				{
+					...input,
+					layout: { margin: 140 },
+					fields: [{ id: 'name', type: 'text', roleKey: 'guest', required: true, label: 'A\n'.repeat(46) + 'B' }],
+					values: { name: 'Test' },
+				},
+				await nodeContractAssets(),
+			),
+		).rejects.toThrow('error.ws.contract_field_overflow');
+	});
+
+	it('walks nested list and inline field blocks in order and appends only missing fields', async () => {
+		const field = { type: 'text' as const, roleKey: 'guest', required: true };
+		const item = {
+			type: 'listItem',
+			content: [
+				{
+					type: 'paragraph',
+					content: [
+						{ type: 'text', text: 'Beginn' },
+						{ type: 'contractField', attrs: { id: 'first' } },
+						{ type: 'text', text: 'Weiter' },
+					],
+				},
+				{ type: 'bulletList', content: [{ type: 'listItem', content: [p('Zusatz')] }] },
+			],
+		};
+		const bytes = await renderEditorContractPdf(
+			{
+				...input,
+				documentJson: {
+					type: 'doc',
+					content: [
+						{ type: 'orderedList', attrs: { start: 3 }, content: [item] },
+						{ type: 'horizontalRule' },
+						{ type: 'pageBreak' },
+						p('Schluss'),
+					],
+				},
+				fields: [
+					{ ...field, id: 'first', label: 'Person' },
+					{ ...field, id: 'last', label: 'Ort' },
+				],
+				values: { first: 'Alex', last: 'Bern' },
+			},
+			await nodeContractAssets(),
+		);
+		const pages = await text(bytes);
+		expect(pages).toHaveLength(2);
+		expect(pages[0]).toMatch(/3\.\s*Beginn.*Person.*Alex.*Weiter.*Zusatz/s);
+		expect(pages[1]).toMatch(/Schluss.*Ort.*Bern/s);
+		expect(pages[1]).not.toContain('Alex');
+	});
+	it('does not leave the header alone if the first row fits on a fresh page', async () => {
+		const row = (type: string, text: string) => ({ type: 'tableRow', content: [{ type, content: [p(text)] }] });
+		const bytes = await renderEditorContractPdf(
+			{
+				...input,
+				documentJson: {
+					type: 'doc',
+					content: [
+						...Array.from({ length: 34 }, (_, i) => p('Zeile ' + (i + 1))),
+						{
+							type: 'table',
+							content: [
+								row('tableHeader', 'Kopfzeile'),
+								row('tableCell', 'Erste\nZweite\nDritte\nVierte\nFünfte\nSechste'),
+							],
+						},
+					],
+				},
+			},
+			await nodeContractAssets(),
+		);
+		const pages = await text(bytes);
+		expect(pages).toHaveLength(2);
+		expect(pages[0]).not.toContain('Kopfzeile');
+		expect(pages[1]).toMatch(/Kopfzeile.*Erste.*Sechste/s);
+	});
+
+	it('continues a single oversize row and repeats its header without duplicating lines', async () => {
+		const row = (type: string, text: string) => ({ type: 'tableRow', content: [{ type, content: [p(text)] }] });
+		const entries = Array.from({ length: 144 }, (_, i) => 'Artikel-' + String(i + 1).padStart(3, '0'));
+		const bytes = await renderEditorContractPdf(
+			{
+				...input,
+				documentJson: {
+					type: 'doc',
+					content: [{ type: 'table', content: [row('tableHeader', 'Leistung'), row('tableCell', entries.join('\n'))] }],
+				},
+			},
+			await nodeContractAssets(),
+		);
+		const pages = await text(bytes);
+		expect(pages.length).toBeGreaterThan(2);
+		expect(pages.every((page) => page.includes('Leistung'))).toBe(true);
+		expect(pages.flatMap((page) => page.match(/Artikel-\d+/g) ?? [])).toEqual(entries);
+	});
 	it('preserves accents and repeats the table header after pagination', async () => {
 		const row = (type: string, s: string) => ({
 			type: 'tableRow',

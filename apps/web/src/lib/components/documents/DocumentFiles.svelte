@@ -11,7 +11,7 @@
 	import DocumentPane from '#lib/components/documents/DocumentPane.svelte';
 	import SelectableList from '#lib/components/list/SelectableList.svelte';
 	import ListBar from '#lib/components/list/ListBar.svelte';
-	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
+	import { formatBytes } from '#lib/features/documents/size';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import type { StoredDocument } from '@clinks/domain/documents';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
@@ -20,8 +20,11 @@
 		model,
 		list,
 		showPreview,
-	}: { model: DocumentsModel; list: ReturnType<typeof documentList>; showPreview: (doc: StoredDocument) => void } =
-		$props();
+	}: {
+		model: Pick<DocumentsModel, 'browser' | 'data' | 'downloads' | 'offline' | 'preferences'>;
+		list: ReturnType<typeof documentList>;
+		showPreview: (doc: StoredDocument) => void;
+	} = $props();
 	const workspace = useWorkspace();
 	const canWrite = $derived(workspace.session.can('documents.write'));
 	/** The one marked file, shown beside the list on wide screens. */
@@ -30,7 +33,7 @@
 	const columns =
 		'grid-cols-[minmax(0,1fr)_5rem] @xl:grid-cols-[minmax(0,1fr)_12rem_5rem] @3xl:grid-cols-[minmax(0,1fr)_12rem_5rem_7rem]';
 	function linkedContacts(document: StoredDocument) {
-		const contacts = model.resource.data?.contacts ?? [];
+		const contacts = model.data.contacts;
 		return document.targets.flatMap((target) =>
 			target.kind === 'party' ? contacts.filter((contact) => contact.id === target.id) : [],
 		);
@@ -38,7 +41,7 @@
 </script>
 
 {#snippet sorter(key: DocumentSortKey, label: string, display = 'inline-flex')}
-	{@const active = model.sort.key === key}
+	{@const active = model.preferences.sort.key === key}
 	<button
 		type="button"
 		class="hover:text-foreground items-center gap-1 rounded px-1 py-0.5 max-md:min-h-11 max-md:min-w-11 @max-[24rem]:shrink-0 {active
@@ -46,15 +49,15 @@
 			: ''} {display}"
 		aria-pressed={active}
 		aria-label={workspace.t('ui.ws.documents.sort_by', { column: workspace.t(label) })}
-		onclick={() => model.setSort(key)}
+		onclick={() => model.preferences.setSort(key)}
 	>
 		{workspace.t(label)}
-		{#if active}{#if model.sort.dir === 'asc'}<ArrowUp class="size-3 shrink-0" />{:else}<ArrowDown
+		{#if active}{#if model.preferences.sort.dir === 'asc'}<ArrowUp class="size-3 shrink-0" />{:else}<ArrowDown
 					class="size-3 shrink-0"
 				/>{/if}{/if}
 	</button>
 {/snippet}
-{#if model.files.length === 0}
+{#if model.browser.files.length === 0}
 	<EmptyState
 		icon={FileText}
 		title={workspace.t('ui.ws.documents.empty_title')}
@@ -64,15 +67,15 @@
 	<ListBar {list} class="mb-2" />
 	<!-- The preview only takes its column while a file is marked; the list adapts to its own width, not the window's. -->
 	<div class="grid items-start gap-4 {marked ? 'xl:grid-cols-[minmax(0,1fr)_18rem]' : ''}">
-		<div class="@container {model.view === 'table' ? 'rounded-xl border' : ''}">
+		<div class="@container {model.preferences.view === 'table' ? 'rounded-xl border' : ''}">
 			<div
-				class="text-muted-foreground text-xs font-medium {model.view === 'table'
+				class="text-muted-foreground text-xs font-medium {model.preferences.view === 'table'
 					? `grid ${columns} gap-3 border-b py-1.5 ps-9 pe-3 @max-[24rem]:flex @max-[24rem]:flex-wrap @max-[24rem]:justify-between @max-[24rem]:gap-1 @max-[24rem]:px-1.5`
 					: 'mb-2 flex flex-wrap items-center gap-1'}"
 				role="group"
 				aria-label={workspace.t('ui.ws.documents.sorting')}
 			>
-				{#if model.view === 'table'}
+				{#if model.preferences.view === 'table'}
 					<span class="flex min-w-0 items-center gap-2 @max-[24rem]:contents">
 						{@render sorter('name', 'ui.ws.contacts.name')}
 						<!-- Without its own column the date sits under the name, and its sorter beside the name's. -->
@@ -89,7 +92,7 @@
 			</div>
 			<SelectableList {list}>
 				{#snippet row(document: StoredDocument)}
-					{#if model.view === 'cards'}
+					{#if model.preferences.view === 'cards'}
 						<span class="flex flex-col">
 							<DocumentPicture {document} {model} class="aspect-[4/3] border-b" />
 							<span class="space-y-0.5 p-2">
@@ -109,14 +112,16 @@
 									/>{:else}<FileText class="text-muted-foreground size-4 shrink-0" />{/if}
 								<span class="min-w-0">
 									<span class="block truncate">{document.name}</span>
-									{#if model.excerptOf(document)}<span class="text-muted-foreground block truncate text-xs font-normal">
-											{model.excerptOf(document)}
+									{#if model.browser.excerptOf(document)}<span
+											class="text-muted-foreground block truncate text-xs font-normal"
+										>
+											{model.browser.excerptOf(document)}
 										</span>{/if}
 									<span class="text-muted-foreground block text-xs font-normal @3xl:hidden">
 										{workspace.i18n.date(document.createdAt)}
 									</span>
 								</span>
-								{#if model.kept(document)}<CloudCheck
+								{#if model.offline.kept(document, model.data)}<CloudCheck
 										class="text-muted-foreground size-3.5 shrink-0"
 										aria-label={workspace.t('ui.ws.documents.offline_kept')}
 									/>{/if}

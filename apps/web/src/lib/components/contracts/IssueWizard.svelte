@@ -105,9 +105,9 @@
 				{#if m.template.kind === 'editor' && m.document}
 					<SwitchRow label={workspace.t('ui.ws.contract.text_adjust')} bind:checked={adjust} />
 					{#if adjust}<RichDocument
-							document={m.document}
+							content={{ document: m.document }}
 							onchange={(d) => (m.document = d)}
-							fieldCaption={(id) => m.template?.version?.fields.find((x) => x.id === id)?.label ?? id}
+							fields={{ caption: (id) => m.template?.version?.fields.find((x) => x.id === id)?.label ?? id }}
 						/>{/if}{/if}
 				{#if m.termKeys.length}<IssueTerms model={m} />{/if}
 				{#each m.signers as s (s.roleKey)}{@const role = m.roleFor(s.roleKey)}
@@ -143,8 +143,7 @@
 							/>{/if}
 						{#each m.template.version?.fields.filter((f) => f.roleKey === m.role?.key && (!m.useSaved || f.type !== 'signature')) ?? [] as f (f.id)}<FieldInput
 								field={f}
-								value={m.practiceValues[f.id]}
-								change={(v) => (m.practiceValues[f.id] = v)}
+								edit={{ value: m.practiceValues[f.id], onchange: (v) => (m.practiceValues[f.id] = v) }}
 							/>{/each}
 					{/if}{/if}
 			{:else if m.step === 3}

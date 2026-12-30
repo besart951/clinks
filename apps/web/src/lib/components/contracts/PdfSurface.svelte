@@ -1,29 +1,27 @@
 <script lang="ts">
-	import { contractText, type ContractText } from '#lib/features/contracts/translate';
+	import { contractText, type ContractText } from '#lib/components/contracts/translate';
 	import { onMount, type Snippet } from 'svelte';
 	import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist';
 
 	import { openContractPdf, paintPdfPage } from '#lib/features/contracts/pdf-canvas';
 	import { Button } from '@clinks/ui/components/ui/button';
 	let {
-		t,
-		file,
+		source,
+		events,
 		layer,
 		pageIndex = $bindable(0),
-		thumbnails = false,
-		ondropfield,
-		onpaint,
-		onerror,
 	}: {
-		t?: ContractText;
-		file: Blob;
+		source: { file: Blob; t?: ContractText; thumbnails?: boolean };
 		pageIndex?: number;
-		thumbnails?: boolean;
 		layer?: Snippet<[number]>;
-		onpaint?: (pageIndex: number) => void;
-		onerror?: () => void;
-		ondropfield?: (kind: string, pageIndex: number, x: number, y: number) => void;
+		events: {
+			onpaint?: (pageIndex: number) => void;
+			onerror?: () => void;
+			ondropfield?: (kind: string, pageIndex: number, x: number, y: number) => void;
+		};
 	} = $props();
+	const { file, t, thumbnails = false } = $derived(source);
+	const { onpaint, onerror, ondropfield } = $derived(events);
 	const translate = contractText(() => t);
 	let pdf = $state.raw<PDFDocumentProxy | null>(null),
 		error = $state(false),

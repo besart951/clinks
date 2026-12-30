@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack, tick } from 'svelte';
-	import ConfirmDialog, { confirmDiscard, type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { confirmDiscard, type ConfirmRequest } from '#lib/state/confirmation';
 	import type { Appointment } from '@clinks/domain/appointments';
 	import type { VisitNeed } from '@clinks/domain/care';
 	import { planCommand, type PlanResult } from '@clinks/contracts/tour';
@@ -8,19 +9,13 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import {
-		newTreatment,
-		draftChanges,
-		draftWeek,
-		visibleRows,
-		changed,
-		totalsByDay,
-		type TreatmentRow,
-	} from '#lib/features/spitex/treatment';
+	import { newTreatment, changed, type TreatmentRow } from '#lib/features/spitex/treatment';
+	import { draftChanges } from '#lib/features/spitex/treatment-changes';
+	import { draftWeek, visibleRows, totalsByDay } from '#lib/features/spitex/treatment-week';
 	import { workHours, visitCount } from '#lib/features/spitex/load';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
 	import TreatmentFields from './TreatmentFields.svelte';
-	import { calendarDateIn } from '@clinks/domain/spitex-release';
+	import { calendarDateIn } from '@clinks/domain/zoned-day';
 	import { selectable } from '@clinks/domain/tour-slots';
 	import { isoWeekday, minutesBetween } from '@clinks/domain/dates';
 	let {

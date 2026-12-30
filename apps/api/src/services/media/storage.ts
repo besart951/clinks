@@ -1,4 +1,4 @@
-import { HeadBucketCommand } from '@aws-sdk/client-s3';
+import type { Area } from '../ports/media-files.ts';
 import { sql } from 'kysely';
 import { asTenantSystem, type Tx } from '@clinks/db/scope';
 import { mediaPermission, type MediaScope } from '@clinks/domain/media';
@@ -8,7 +8,9 @@ import { ApiError } from '../../errors.ts';
 import { audit } from '../audit.ts';
 import type { Services, Caller } from '../context.ts';
 import { requirePermission, withPermission } from '../permissions.ts';
-import { activeTarget, selectStore, unavailable, type Area } from './stores.ts';
+import { activeTarget, selectStore, unavailable } from './stores.ts';
+
+type Dependencies = Pick<Services, 'db' | 'mediaPostgres' | 'mediaStorage'>;
 
 type Version = StorageInventory['versions'][number];
 type Source = Omit<Version, 'files'> & { prefix: string };
@@ -29,7 +31,7 @@ async function sources(tx: Tx, a: Area) {
 	).rows;
 }
 async function inspect(
-	s: Services,
+	s: Dependencies,
 	a: Area,
 	rows: Source[],
 	active: StorageTarget,
@@ -54,20 +56,18 @@ async function inspect(
 	}
 	return { active, available, versions };
 }
-async function canUseS3(s: Services) {
+async function canUseS3(s: Dependencies) {
 	const store = s.mediaStorage;
 	if (!store) return false;
 	try {
-		await store.client.send(new HeadBucketCommand({ Bucket: store.bucket }), {
-			abortSignal: AbortSignal.timeout(4000),
-		});
+		await store.check();
 		return true;
 	} catch {
 		return false;
 	}
 }
 export async function manageStorage(
-	s: Services,
+	s: Dependencies,
 	claims: AccessClaims,
 	scope: MediaScope,
 	caller: Caller,

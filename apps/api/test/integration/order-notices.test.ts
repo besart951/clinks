@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { afterAll, beforeAll, it } from 'vitest';
 import { inScope } from '@clinks/db/scope';
 import { addDays } from '@clinks/domain/dates';
-import { calendarDateIn } from '@clinks/domain/spitex-release';
+import { calendarDateIn } from '@clinks/domain/zoned-day';
 import { orderNoticeKey } from '@clinks/domain/order-notice';
 import { uuid } from '../../src/crypto.ts';
-import { checkOrderNotices } from '../../src/services/order-notices.ts';
+import { checkOrderNotices } from '../../src/services/spitex/order-notices.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;

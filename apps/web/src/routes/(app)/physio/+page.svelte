@@ -13,15 +13,11 @@
 	import Toggletip from '@clinks/ui/kit/Toggletip.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import { canSetRole } from '#lib/features/contacts/contact-roles';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
-	import {
-		PatientsModel,
-		prescriptionAlertLabel,
-		birthdayOf,
-		type PatientRow,
-	} from '#lib/features/physio/physio.svelte';
+	import { PatientsModel, type PatientRow } from '#lib/features/physio/patients.svelte';
+	import { prescriptionAlertLabel, birthdayOf } from '#lib/features/physio/prescriptions';
 	import Initials from '@clinks/ui/kit/Initials.svelte';
 	import ProgressRing from '@clinks/ui/kit/ProgressRing.svelte';
 	import { href, navigate } from '#lib/navigation';
@@ -33,7 +29,7 @@
 	let sheet: ContactFormSheet;
 	onMount(() => {
 		const stop = model.resource.connect();
-		const stopShortcut = workspace.registerNewAction(() => canWrite && sheet.show(null, {}, 'patient'));
+		const stopShortcut = workspace.shortcuts.registerNewAction(() => canWrite && sheet.show(null, {}, 'patient'));
 		return () => {
 			stop();
 			stopShortcut();
@@ -129,14 +125,13 @@
 	<FilterBar
 		bind:search={model.search}
 		searchLabel={workspace.t('ui.ws.physio.search')}
-		active={model.filter === 'all' ? 0 : 1}
-		onreset={() => (model.filter = 'all')}
+		reset={{ active: model.filter === 'all' ? 0 : 1, onreset: () => (model.filter = 'all') }}
 	>
 		{#snippet filters()}
 			<FilterField label={workspace.t('ui.ws.physio.show')}>
 				<Choice
 					value={model.filter}
-					label={workspace.t('ui.ws.physio.show')}
+					field={{ label: workspace.t('ui.ws.physio.show') }}
 					options={[
 						{ value: 'all', label: workspace.t('ui.ws.contacts.kind_all') },
 						{ value: 'scheduledAlerts', label: workspace.t('ui.ws.physio.scheduled_alerts') },
@@ -168,22 +163,24 @@
 		{#snippet empty()}<EmptyState icon={HeartPulse} title={workspace.t('ui.ws.physio.no_patients')} />{/snippet}
 		<ResponsiveTable
 			rows={model.rows}
-			key={(row) => row.patient.id}
-			label={workspace.t('ui.ws.physio.patients')}
+			definition={{
+				key: (row) => row.patient.id,
+				label: workspace.t('ui.ws.physio.patients'),
+				columns: [
+					{ id: 'patient', label: workspace.t('ui.ws.physio.patient'), kind: 'primary', cell: patientCell },
+					{ id: 'next', label: workspace.t('ui.ws.physio.next_appointment'), cell: nextCell },
+					{ id: 'insurer', label: workspace.t('ui.ws.field.insurer'), from: 'md', cell: insurerCell },
+					{ id: 'prescription', label: workspace.t('ui.ws.physio.prescription'), from: 'lg', cell: prescriptionCell },
+					{
+						id: 'alerts',
+						label: workspace.t('ui.ws.physio.alerts'),
+						kind: 'warning',
+						cell: alertCell,
+						empty: (row) => !row.alert,
+					},
+				],
+			}}
 			onrowclick={(row) => navigate(`/physio/${row.patient.id}`)}
-			columns={[
-				{ id: 'patient', label: workspace.t('ui.ws.physio.patient'), kind: 'primary', cell: patientCell },
-				{ id: 'next', label: workspace.t('ui.ws.physio.next_appointment'), cell: nextCell },
-				{ id: 'insurer', label: workspace.t('ui.ws.field.insurer'), from: 'md', cell: insurerCell },
-				{ id: 'prescription', label: workspace.t('ui.ws.physio.prescription'), from: 'lg', cell: prescriptionCell },
-				{
-					id: 'alerts',
-					label: workspace.t('ui.ws.physio.alerts'),
-					kind: 'warning',
-					cell: alertCell,
-					empty: (row) => !row.alert,
-				},
-			]}
 		/>
 	</AsyncView>
 </ModuleGate>

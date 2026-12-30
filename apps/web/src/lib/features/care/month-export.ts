@@ -1,8 +1,14 @@
 import { klvCategories } from '@clinks/domain/care-services';
 import type { CalendarDate } from '@clinks/domain/records';
-import type { Workspace } from '../../workspace.svelte.ts';
-import { xlsxWorkbook, type XlsxSheet } from '../export/xlsx.ts';
-import type { ClientMonthRow } from './care-services.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+import { xlsxBlob, type XlsxSheet } from '../export/xlsx.ts';
+import type { ClientMonthRow } from './care-months.svelte.ts';
+
+type MonthExportContext = Pick<Workspace, 't'> & {
+	readonly platform: Pick<Workspace['platform'], 'files'>;
+	readonly session: Pick<Workspace['session'], 'can' | 'hasModule'>;
+	readonly sync: Pick<NonNullable<Workspace['sync']>, 'lastSyncedAt'> | null;
+};
 
 const filters = {
 	all: 'ui.ws.care.all_clients',
@@ -110,11 +116,8 @@ export function monthWorkbook(t: Workspace['t'], view: MonthView) {
 	return { name: t('ui.ws.care.export_file', { month, filter }) + '.xlsx', sheets: [cases, summary] };
 }
 
-export function exportMonth(workspace: Workspace, view: MonthView) {
+export function exportMonth(workspace: MonthExportContext, view: MonthView) {
 	if (!canExportMonth(workspace, view)) return;
 	const { name, sheets } = monthWorkbook(workspace.t.bind(workspace), view);
-	workspace.platform.files.save(
-		new Blob([xlsxWorkbook(sheets)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-		name,
-	);
+	workspace.platform.files.save(xlsxBlob(sheets), name);
 }

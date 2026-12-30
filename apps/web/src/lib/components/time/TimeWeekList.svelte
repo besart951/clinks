@@ -10,7 +10,8 @@
 	import type { CalendarDate } from '@clinks/domain/records';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
-	import { formatMinutes, type TimeTracking } from '#lib/features/time/time-tracking.svelte';
+	import { formatMinutes } from '#lib/features/time/time-format';
+	import { type TimeTracking } from '#lib/features/time/time-tracking.svelte';
 	import { timeDots, weekStatusTone, workDayKindLabels, workWeekStatusLabels } from '#lib/features/time/labels';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -191,11 +192,11 @@
 					variant="ghost"
 					size="sm"
 					disabled={busy}
-					onclick={() => act(() => model.withdrawWeek())}
+					onclick={() => act(() => model.weeks.withdrawWeek())}
 				>
 					{workspace.t('ui.ws.time.withdraw_week')}
 				</Button>{/if}
-		{:else}<Button variant="outline" size="sm" disabled={busy} onclick={() => act(() => model.submitWeek())}>
+		{:else}<Button variant="outline" size="sm" disabled={busy} onclick={() => act(() => model.weeks.submitWeek())}>
 				{workspace.t('ui.ws.time.submit_week')}
 			</Button>{/if}
 	</div>

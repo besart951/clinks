@@ -14,7 +14,7 @@
 	import FormField from '#lib/components/common/FormField.svelte';
 	import PublicCard from '#lib/components/common/PublicCard.svelte';
 	import SkeletonRows from '#lib/components/common/SkeletonRows.svelte';
-	import { SignUpModel } from '#lib/features/newsletter/public.svelte';
+	import { SignUpModel } from '#lib/features/newsletter/sign-up.svelte';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -71,15 +71,23 @@
 				<FormField
 					id="nl-first"
 					label={workspace.t('ui.ws.newsletter_public.first_name')}
-					error={model.fields.firstName}
+					feedback={{ error: model.fields.firstName }}
 				>
 					<Input id="nl-first" autocomplete="given-name" bind:value={model.value.firstName} />
 				</FormField>
-				<FormField id="nl-last" label={workspace.t('ui.ws.newsletter_public.last_name')} error={model.fields.lastName}>
+				<FormField
+					id="nl-last"
+					label={workspace.t('ui.ws.newsletter_public.last_name')}
+					feedback={{ error: model.fields.lastName }}
+				>
 					<Input id="nl-last" autocomplete="family-name" bind:value={model.value.lastName} />
 				</FormField>
 			</div>
-			<FormField id="nl-email" label={workspace.t('ui.ws.newsletter_public.email')} error={model.fields.email}>
+			<FormField
+				id="nl-email"
+				label={workspace.t('ui.ws.newsletter_public.email')}
+				feedback={{ error: model.fields.email }}
+			>
 				<Input
 					id="nl-email"
 					type="email"

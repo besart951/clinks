@@ -10,7 +10,7 @@ import {
 	invoiceCandidate,
 	visitsToBill,
 } from '../src/lib/features/finance/unbilled-visits.ts';
-import { dashboardHints } from '../src/lib/features/dashboard/dashboard.svelte.ts';
+import { dashboardHints } from '../src/lib/features/dashboard/hints.ts';
 
 const now = new Date('2026-11-23T09:00:00Z');
 const client = 'client' as PartyId;

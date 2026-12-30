@@ -2,7 +2,7 @@
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import UserPlus from '@lucide/svelte/icons/user-plus';
 	import * as HoverCard from '@clinks/ui/components/ui/hover-card';
-	import type { PartyView } from '#lib/data/parties';
+	import type { PartyView } from '#lib/data/parties/directory';
 	import { SenderCardModel } from '#lib/features/mail/sender-card.svelte';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';

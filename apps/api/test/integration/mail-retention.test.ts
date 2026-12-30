@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, it } from 'vitest';
-import { pruneMailOutbox } from '../../src/services/mail-retention.ts';
+import { pruneMailOutbox } from '../../src/services/mail/retention.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;

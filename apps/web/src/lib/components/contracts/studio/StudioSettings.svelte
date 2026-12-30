@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useWorkspace } from '#lib/workspace.svelte';
 	import { untrack } from 'svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -17,7 +18,7 @@
 		setKind: (kind: 'editor' | 'pdf_overlay') => void;
 		layout: (key: string, value: unknown) => void;
 	} = $props();
-	const workspace = $derived(studio.workspace),
+	const workspace = useWorkspace(),
 		uid = $props.id();
 	const areas = $derived(contractAreas(workspace.session, 'write'));
 	const attrs = $derived(studio.version.documentJson?.attrs ?? {});
@@ -40,8 +41,7 @@
 		<div class="grid gap-1.5">
 			<span id="{uid}-scope" class="font-medium">{workspace.t('ui.ws.contract.scope')}</span>
 			<Choice
-				label={workspace.t('ui.ws.contract.scope')}
-				disabled={!studio.isNew}
+				field={{ label: workspace.t('ui.ws.contract.scope'), disabled: !studio.isNew }}
 				value={studio.meta.scope}
 				options={areas.map((a) => ({ value: a, label: workspace.t(scopeLabel(a)) }))}
 				onchange={(value) => {
@@ -52,8 +52,7 @@
 		</div>
 		<label class="grid gap-1.5 font-medium">
 			{workspace.t('ui.ws.contract.format_kind')}<Choice
-				label={workspace.t('ui.ws.contract.format_kind')}
-				disabled={!studio.isNew}
+				field={{ label: workspace.t('ui.ws.contract.format_kind'), disabled: !studio.isNew }}
 				value={studio.meta.kind}
 				options={[
 					{ value: 'editor', label: workspace.t('ui.ws.contract.kind_editor') },
@@ -67,7 +66,7 @@
 			</p>{/if}
 		<label class="grid gap-1.5 font-medium">
 			{workspace.t('ui.ws.contract.locale')}<Choice
-				label={workspace.t('ui.ws.contract.locale')}
+				field={{ label: workspace.t('ui.ws.contract.locale') }}
 				value={studio.meta.locale}
 				options={[
 					{ value: 'de-CH', label: 'Deutsch (Schweiz)' },

@@ -13,8 +13,8 @@ import {
 	type ContractDocument,
 	type ContractFieldDefinition,
 	type ContractSignerRole,
-} from '../src/contracts.ts';
-import { newId, type ContractId } from '../src/ids.ts';
+} from '../src/contracts/contracts.ts';
+import { newId, type ContractId } from '../src/shared/ids.ts';
 it('accepts only templates a booking patient can sign alone, ignoring optional signers', () => {
 	const patient: ContractSignerRole = { key: 'patient', kind: 'external', label: 'Patient', required: true, order: 1 };
 	const practice: ContractSignerRole = { key: 'practice', kind: 'practice', label: 'Praxis', required: true, order: 2 };

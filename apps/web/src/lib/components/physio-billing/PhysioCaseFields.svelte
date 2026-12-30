@@ -9,7 +9,7 @@
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
-	import { physioLawLabels, treatmentReasonLabels } from '#lib/features/finance/physio-billing.svelte';
+	import { physioLawLabels, treatmentReasonLabels } from '#lib/features/finance/billing-labels';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** The case data of a tariff invoice: billing mode, law, reason, prescription, referrer, diagnosis and sex. */
@@ -61,8 +61,7 @@
 	<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3">
 		<FormField id="physio-law" label={workspace.t('ui.ws.reclaim.law')}>
 			<Choice
-				class={choice}
-				id="physio-law"
+				field={{ class: choice, id: 'physio-law' }}
 				value={physioCase.law}
 				options={physioLaws.map((value) => ({ value, label: workspace.t(physioLawLabels[value]) }))}
 				onchange={(value) => isPhysioLaw(value) && (physioCase.law = value)}
@@ -70,8 +69,7 @@
 		</FormField>
 		<FormField id="physio-reason" label={workspace.t('ui.ws.reclaim.reason')}>
 			<Choice
-				class={choice}
-				id="physio-reason"
+				field={{ class: choice, id: 'physio-reason' }}
 				value={physioCase.reason}
 				options={treatmentReasons.map((value) => ({ value, label: workspace.t(treatmentReasonLabels[value]) }))}
 				onchange={(value) => isTreatmentReason(value) && (physioCase.reason = value)}
@@ -81,8 +79,7 @@
 	<div id="physio-prescription" class="scroll-mt-20">
 		<FormField id="physio-prescription-choice" label={workspace.t('ui.ws.physio_billing.prescription')}>
 			<Choice
-				class={choice}
-				id="physio-prescription-choice"
+				field={{ class: choice, id: 'physio-prescription-choice' }}
 				value={physioCase.prescriptionId ?? ''}
 				options={[
 					{ value: '', label: workspace.t('ui.ws.physio_billing.prescription_none') },

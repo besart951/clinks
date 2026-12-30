@@ -2,7 +2,7 @@
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
-	import type { RemovedFile } from '#lib/data/document-files';
+	import type { RemovedFile } from '#lib/data/documents/files';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	const workspace = useWorkspace();
 	let removed = $state<RemovedFile[]>([]);

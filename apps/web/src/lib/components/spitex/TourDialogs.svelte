@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { canPlanNeed } from '@clinks/domain/client-status';
 	import { clientStatusOf } from '#lib/features/contacts/contact-roles';
-	import { calendarDateIn } from '@clinks/domain/spitex-release';
+	import { calendarDateIn } from '@clinks/domain/zoned-day';
 	import type { TourActions } from '#lib/features/spitex/tour-actions.svelte';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
 	import TourEditor from './TourEditor.svelte';

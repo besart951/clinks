@@ -1,17 +1,25 @@
-import { requiredContractTerms, completeContractTerms, type ContractTerms } from '@clinks/domain/contracts';
+import type { IssueRequest, Signature, TemplateDetail } from '#lib/data/contracts/repositories';
+import { receiptUncertain } from '#lib/data/contracts/repositories';
+import type { Workspace } from '#lib/workspace-context.ts';
+import type { TemplateDto } from '@clinks/contracts/contracts';
 import { contractStarterTemplates } from '@clinks/domain/contract-starters';
-import { templatesWithDefaults } from './default-templates.ts';
-import { newId } from '@clinks/domain/ids';
 import type {
 	ContractDocument,
+	ContractFieldValues,
 	ContractScope,
 	ContractSignerRole,
-	ContractFieldValues,
 } from '@clinks/domain/contracts';
-import type { TemplateDto } from '@clinks/contracts/contracts';
-import type { Workspace } from '#lib/workspace.svelte';
-import { receiptUncertain } from '#lib/data/contracts/repositories';
-import type { TemplateDetail, IssueRequest, Signature } from '#lib/data/contracts/repositories';
+import { completeContractTerms, requiredContractTerms, type ContractTerms } from '@clinks/domain/contracts';
+import { newId } from '@clinks/domain/ids';
+import { templatesWithDefaults } from './default-templates.ts';
+
+type IssueContext = Pick<Workspace, 'message' | 'run' | 't'> & {
+	readonly contractTemplatesRepo: Pick<Workspace['contractTemplatesRepo'], 'get' | 'list' | 'seed'>;
+	readonly contractsRepo: Pick<Workspace['contractsRepo'], 'issue'>;
+	readonly i18n: Pick<Workspace['i18n'], 'locale'>;
+	readonly session: Pick<Workspace['session'], 'can' | 'displayName' | 'hasModule' | 'tenantId' | 'user'>;
+	readonly userSignatureRepo: Pick<Workspace['userSignatureRepo'], 'get'>;
+};
 export type Recipient = { id: string; name: string; email?: string | null };
 export class IssueModel {
 	step = $state(1);
@@ -34,7 +42,7 @@ export class IssueModel {
 	attempt = $state.raw<IssueRequest | null>(null);
 	private seq = 0;
 	constructor(
-		readonly workspace: Workspace,
+		readonly workspace: IssueContext,
 		readonly scope: ContractScope,
 		readonly recipient: Recipient,
 	) {}

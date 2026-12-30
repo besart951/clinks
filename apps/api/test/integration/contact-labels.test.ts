@@ -89,6 +89,44 @@ describe('contact labels', () => {
 		);
 	});
 
+	it('commits a contact, profile, role and role-bound choice together or rolls back all four', async () => {
+		const { id, ops } = personPartyOps({ firstName: 'Lena', lastName: 'Neuhaus', email: '' });
+		const spital = await option('Zuweisung durch', 'Spital');
+		const arzt = await option('Zuweisung durch', 'Hausarzt');
+		const role = uuid();
+		const save = (labels: string[]) =>
+			write(admin.token, [
+				...ops,
+				{ op: 'PUT', table: 'party_roles', id: role, data: { party_id: id, role: 'patient', status: null } },
+				{ op: 'PATCH', table: 'parties', id, data: { labels: JSON.stringify(labels) } },
+			]);
+		const fetchContact = () =>
+			inScope(api.db, { tenantId: admin.tenantId, userId: adminId }, async (tx) => {
+				const party = await tx
+					.selectFrom('parties')
+					.select(['labels', 'displayName'])
+					.where('id', '=', id)
+					.executeTakeFirst();
+				const person = await tx
+					.selectFrom('party_people')
+					.select('lastName')
+					.where('partyId', '=', id)
+					.executeTakeFirst();
+				const patient = await tx.selectFrom('party_roles').select('role').where('id', '=', role).executeTakeFirst();
+				return { party, person, patient };
+			});
+		const invalid = await save([arzt, spital]);
+		assert.equal(invalid.status, 400, JSON.stringify(invalid.body));
+		assert.deepEqual(await fetchContact(), { party: undefined, person: undefined, patient: undefined });
+		const saved = await save([spital]);
+		assert.equal(saved.status, 200, JSON.stringify(saved.body));
+		assert.deepEqual(await fetchContact(), {
+			party: { labels: [spital], displayName: 'Lena Neuhaus' },
+			person: { lastName: 'Neuhaus' },
+			patient: { role: 'patient' },
+		});
+	});
+
 	it('take only options of the catalog: one per single-choice group, role-bound only with the role', async () => {
 		const [hausarzt, spital, sport] = [
 			await option('Zuweisung durch', 'Hausarzt'),
@@ -116,6 +154,14 @@ describe('contact labels', () => {
 			{ op: 'PATCH', table: 'parties', id, data: { labels: JSON.stringify([hausarzt, sport]) } },
 		]);
 		assert.equal(fine.status, 200, JSON.stringify(fine.body));
+		const insertedFirst = await write(admin.token, [
+			{ op: 'PATCH', table: 'parties', id, data: { labels: JSON.stringify([spital, hausarzt, sport]) } },
+		]);
+		assert.equal(insertedFirst.status, 400);
+		const saved = await inScope(api.db, { tenantId: admin.tenantId, userId: adminId }, (tx) =>
+			tx.selectFrom('parties').select('labels').where('id', '=', id).executeTakeFirstOrThrow(),
+		);
+		assert.deepEqual(saved.labels, [hausarzt, sport]);
 	});
 
 	it('let only who manages labels change the catalog, and only for roles they see (403 not 500)', async () => {

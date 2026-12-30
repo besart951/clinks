@@ -12,7 +12,7 @@
 	const workspace = useWorkspace();
 	let expanded = $state(untrack(() => model.detail === 'revenue'));
 	let query = $state('');
-	const groups = $derived(expanded ? model.clientRevenue : []);
+	const groups = $derived(expanded ? model.report.clientRevenue : []);
 	const term = $derived(query.trim().toLowerCase());
 	const results = $derived(
 		!term

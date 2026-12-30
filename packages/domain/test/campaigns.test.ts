@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { campaignChecks, mayApprove } from '../src/campaigns.ts';
+import { campaignChecks, mayApprove } from '../src/mail/campaigns.ts';
 
 describe('campaigns', () => {
 	it('blocks campaigns without subject or recipients and warns about spam words', () => {

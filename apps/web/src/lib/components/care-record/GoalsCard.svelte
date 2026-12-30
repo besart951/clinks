@@ -9,12 +9,9 @@
 	import FormField from '#lib/components/common/FormField.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
-	import {
-		careGoalStatusLabels,
-		careGoalStatusTone,
-		type CareRecord,
-		type GoalInput,
-	} from '#lib/features/care/care-record.svelte';
+	import { careGoalStatusLabels, careGoalStatusTone } from '#lib/features/care/record-fields';
+	import { type CareRecord } from '#lib/features/care/care-record.svelte';
+	import { type GoalInput } from '#lib/features/care/record-actions';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** The care plan's goals with their measures and how each stands; planners add and evaluate them. */
@@ -37,10 +34,11 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
+		if (busy) return;
 		if (!draft.title.trim() || !editing) return void (error = workspace.t('error.validation'));
 		busy = true;
 		try {
-			await model.saveGoal(editing === 'new' ? null : editing, { ...draft, title: draft.title.trim() });
+			await model.actions.saveGoal(editing === 'new' ? null : editing, { ...draft, title: draft.title.trim() });
 			editing = null;
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);

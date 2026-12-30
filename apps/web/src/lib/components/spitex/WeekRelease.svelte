@@ -4,7 +4,8 @@
 	import Send from '@lucide/svelte/icons/send';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
 	import type { PlanningModel } from '#lib/features/spitex/planning.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { isoWeek, toCalendarDate } from '@clinks/domain/dates';
@@ -42,22 +43,23 @@
 				{ visits, people: count, open },
 			),
 			confirmLabel: workspace.t('ui.ws.spitex.release.release'),
-			onConfirm: () => model.releaseWeek(week),
+			onConfirm: model.changeRelease(null),
 		};
 	}
 
 	function askWithdraw() {
+		if (!model.release) return;
 		confirm = {
 			title: workspace.t('ui.ws.spitex.release.withdraw_title', { week }),
 			description: workspace.t('ui.ws.spitex.release.withdraw_text'),
 			confirmLabel: workspace.t('ui.ws.spitex.release.withdraw'),
 			destructive: true,
-			onConfirm: () => model.withdrawRelease(week),
+			onConfirm: model.changeRelease(model.release),
 		};
 	}
 </script>
 
-{#if model.resource.data}
+{#if model.currentWeek}
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>
 			{#snippet child({ props })}<Button {...props} variant="outline" size="sm" class="max-md:h-11" aria-label={status}>

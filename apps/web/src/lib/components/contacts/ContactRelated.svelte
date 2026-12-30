@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ContactDetail } from '#lib/features/contacts/contact-detail.svelte';
 	import DeliveryNote from '#lib/components/mail/DeliveryNote.svelte';
-	import NewsletterCard from '#lib/components/newsletter/NewsletterCard.svelte';
+	import NewsletterCard from '#lib/components/contacts/NewsletterCard.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import { invoiceTone } from '#lib/components/common/tones';
 	import SideCard from '#lib/components/contacts/ContactSideCard.svelte';

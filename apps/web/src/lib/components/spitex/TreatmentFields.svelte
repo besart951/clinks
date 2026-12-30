@@ -73,7 +73,7 @@
 	<div class="col-span-full grid gap-1">
 		<label for={uid}>{workspace.t('ui.ws.calendar.service')}</label>
 		<Choice
-			id={uid}
+			field={{ id: uid }}
 			value={v.service ?? 'none'}
 			options={[
 				{ value: 'none', label: workspace.t('ui.ws.tour.none') },
@@ -109,7 +109,7 @@
 		</label>
 		<div class="grid gap-1">
 			<label for="{uid}-unit">{workspace.t('ui.ws.spitex.unit')}</label><Choice
-				id="{uid}-unit"
+				field={{ id: `${uid}-unit` }}
 				value={v.intervalDays !== null ? 'days' : 'weeks'}
 				options={visitIntervalUnits(workspace, v.intervalDays ?? v.intervalWeeks ?? 1)}
 				onchange={unit}

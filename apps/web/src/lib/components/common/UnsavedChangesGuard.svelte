@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { beforeNavigate, goto } from '$app/navigation';
-	import ConfirmDialog, { type ConfirmRequest } from './ConfirmDialog.svelte';
+	import ConfirmDialog from './ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let { dirty }: { dirty: boolean } = $props();

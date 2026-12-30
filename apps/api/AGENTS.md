@@ -2,8 +2,11 @@
 
 Hono 4 on Node with `@hono/zod-openapi`. Owns sign-in, tenants, invitations, tokens and every write.
 
-- Routes are thin: validate with Zod from `@clinks/contracts`, call a service in `src/services`, return the DTO.
-  Business rules (permissions, validation, numbering, audit) live in services, not in routes or clients.
+- Routes are thin: validate with Zod from `@clinks/contracts`, call the injected operations from `src/composition`, return the DTO.
+  Business rules (permissions, validation, numbering, audit) live in `src/services/<domain>`. Use `RouteDeps` in the
+  HTTP layer and select only the service dependencies a use case needs with `Pick`, `WithConfig` and `WithSecrets`.
+- `src/adapters` implements infrastructure ports from `src/services/ports`. Assemble use cases in `src/composition`.
+  Keep HTTP parsing and cookies in `src/routes` and `src/http`, and timers and shutdown in `src/runtime`.
 - Tenant data only inside `inScope(db, { tenantId, userId }, tx => …)` from `@clinks/db`; write an audit entry in
   the same transaction (`services/audit.ts`). The connection role is `clinks_api`; never use the owner URL here.
 - Failures are `new ApiError(status, 'error.…', fields?)` (`src/errors.ts`) with a catalog key; the error handler
@@ -20,9 +23,9 @@ Hono 4 on Node with `@hono/zod-openapi`. Owns sign-in, tenants, invitations, tok
   `GET /platform/client-errors` is for super administrators.
 - Rate limits: `await enforceRateLimit(services.limiter, '<endpoint>:<subject>', limit)`. They are counted in
   Postgres (`PostgresRateLimiter`, `auth.rate_limits`) on connections of their own, so every instance counts together.
-- Sync writes (`POST /sync/write`, `services/sync.ts`): one client transaction applied atomically; the domain schema
-  per table lives in `SyncService`. Cross-tenant references are refused; a unique violation on another tenant's id
-  returns 409.
+- Sync writes (`POST /sync/write`, `services/sync/service.ts`) apply one client transaction atomically. Table policies
+  live in `services/sync/policies.ts` and row validation in `services/sync/validation.ts`. The operation writer locks the current row before authorizing a change. The API rejects cross-tenant
+  references and returns 409 for a duplicate ID owned by another tenant.
 - After changing a route or contract run `pnpm --filter @clinks/api openapi` (CI checks
   `packages/contracts/openapi.json`).
 

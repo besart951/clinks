@@ -1,11 +1,23 @@
 import type { Rappen } from '@clinks/domain/records';
-import { toast } from 'svelte-sonner';
 import { today } from '@clinks/domain/dates';
 import type { Expense, ExpenseCategory, VatRate } from '@clinks/domain/invoices';
 import type { Draft } from '@clinks/contracts/repository';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
-import { uploadDocument } from '../collaboration/attachments.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+import { expenseSchema } from '@clinks/contracts/forms/finance';
+import { expenseReceipt } from '../../data/finance/expense-receipt.ts';
+import { validationError } from '../../data/repository.ts';
+import { sessionScope } from '../../data/session-scope.ts';
+import { prepareDocumentDraft, type FileReaderContext } from '../documents/upload.ts';
+
+type ExpensesContext = FileReaderContext &
+	Pick<Workspace, 'changes' | 'fieldErrors' | 'message' | 'run' | 't'> & {
+		readonly notify: Pick<Workspace['notify'], 'error' | 'success'>;
+		readonly api: Pick<Workspace['api'], 'expenses' | 'saveExpenseReceipt'> & {
+			readonly documents: Pick<Workspace['api']['documents'], 'get'>;
+		};
+		readonly documentFiles: Pick<Workspace['documentFiles'], 'preview'>;
+	};
 
 function emptyExpense(): Draft<Expense> {
 	return {
@@ -34,12 +46,12 @@ export class ExpensesModel {
 	busy = $state(false);
 	#initial = '';
 	#hiddenId = $state<Expense['id'] | null>(null);
-	#workspace: Workspace;
+	#workspace: ExpensesContext;
 
-	constructor(workspace: Workspace) {
+	constructor(workspace: ExpensesContext) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['expenses', 'documents'], async () =>
-			(await workspace.api.expenses.list()).sort((left, right) => right.date.localeCompare(left.date)),
+		this.resource = new Resource(workspace.changes, ['expenses', 'documents'], async () =>
+			(await workspace.api.expenses.list()).toSorted((left, right) => right.date.localeCompare(left.date)),
 		);
 	}
 
@@ -75,6 +87,7 @@ export class ExpensesModel {
 	}
 
 	start(expense: Expense | null) {
+		if (this.busy) return;
 		this.editing = expense;
 		this.value = expense ? structuredClone($state.snapshot(expense)) : emptyExpense();
 		this.amount = expense ? expense.amount : null;
@@ -91,26 +104,34 @@ export class ExpensesModel {
 		if (this.busy) return false;
 		this.busy = true;
 		this.fields = {};
-		const api = this.#workspace.api;
+		const workspace = this.#workspace;
+		const { api } = workspace;
+		const { editing, receipt } = this;
+		let scope: ReturnType<typeof sessionScope> | undefined;
 		try {
-			const draft = {
-				...$state.snapshot(this.value),
-				amount: this.amount ?? 0,
-			} as Draft<Expense>;
-			if (this.receipt) draft.receiptId = (await uploadDocument(this.#workspace, this.receipt, {})).id;
-			const saved = this.editing
-				? await api.expenses.update(this.editing.id, this.editing.revision, draft)
-				: await api.expenses.create(draft);
-			if (this.receipt && draft.receiptId) {
-				const document = await api.documents.get(draft.receiptId);
-				await api.documents.update(document.id, document.revision, { targets: [{ kind: 'expense', id: saved.id }] });
+			scope = sessionScope(workspace, editing?.tenantId);
+			const draft = { ...$state.snapshot(this.value), amount: this.amount ?? 0 };
+			const invalid = validationError(expenseSchema, draft, workspace.t);
+			if (invalid) throw invalid;
+			let saved: Expense;
+			if (receipt) {
+				const read = await prepareDocumentDraft(workspace, receipt);
+				const document = await read();
+				scope.check();
+				saved = await api.saveExpenseReceipt(expenseReceipt(editing, draft, document));
+			} else {
+				saved = editing
+					? await api.expenses.update(editing.id, editing.revision, draft)
+					: await api.expenses.create(draft);
 			}
+			if (!scope.active()) return false;
 			this.#hiddenId = this.#matches(saved) ? null : saved.id;
-			toast.success(this.#workspace.t('ui.ws.expense.saved'));
+			this.#workspace.notify.success(this.#workspace.t('ui.ws.expense.saved'));
 			return true;
 		} catch (error) {
+			if (scope && !scope.active()) return false;
 			this.fields = this.#workspace.fieldErrors(error);
-			if (Object.keys(this.fields).length === 0) toast.error(this.#workspace.message(error));
+			if (Object.keys(this.fields).length === 0) this.#workspace.notify.error(this.#workspace.message(error));
 			return false;
 		} finally {
 			this.busy = false;
@@ -136,7 +157,11 @@ export class ExpensesModel {
 	async receiptPreview(expense: Expense) {
 		const id = expense.receiptId;
 		if (!id) return null;
+		const scope = sessionScope(this.#workspace, expense.tenantId);
 		const document = await this.#workspace.api.documents.get(id);
-		return this.#workspace.documentFiles.preview(document);
+		scope.check();
+		const preview = await this.#workspace.documentFiles.preview(document);
+		scope.check();
+		return preview;
 	}
 }

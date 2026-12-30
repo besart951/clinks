@@ -1,20 +1,22 @@
 import type { MailId } from '@clinks/domain/ids';
-import type { MailFolder, MailMessage, MailTemplate } from '@clinks/domain/mail';
-import { threadKey, threads, waiting, type MailThread } from '@clinks/domain/mail-threads';
+import type { MailFolder, MailMessage } from '@clinks/domain/mail';
 import { emptyQuery, matchesMailQuery, parseMailQuery } from '@clinks/domain/mail-query';
+import { threadKey, threads, waiting, type MailThread } from '@clinks/domain/mail-threads';
+import { partyEmails, type PartyView } from '../../data/parties/directory.ts';
+import { MailActions, type MailActionContext } from './mail-actions.ts';
+import { mailboxData, type MailboxData, type MailboxQueries } from './mailbox-data.ts';
+import type { Resource } from '../../state/resource.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+import { rolesOf } from '../contacts/contact-roles.ts';
 
 /** A folder, or «Zurückgestellt»: the snoozed mails of every folder until their time comes. */
 export type MailView = MailFolder | 'snoozed';
-import { loadPartyViews, partyEmails, partyTableNames, type PartyView } from '../../data/parties.ts';
-import { rolesOf } from '../contacts/contact-roles.ts';
-import { Resource } from '../../state/resource.svelte.ts';
-import type { RunOptions, Workspace } from '../../workspace.svelte.ts';
 
-export interface MailboxData {
-	mails: MailMessage[];
-	contacts: PartyView[];
-	templates: MailTemplate[];
-}
+type MailboxContext = MailboxQueries &
+	MailActionContext & {
+		readonly api: { tasks: Pick<Workspace['api']['tasks'], 'create'> };
+		readonly i18n: Pick<Workspace['i18n'], 'dateTime'>;
+	};
 
 /** Folders, reading pane and the actions on a message. */
 export class MailboxModel {
@@ -24,19 +26,12 @@ export class MailboxModel {
 	now = $state(new Date());
 	selectedId = $state<MailId | null>(null);
 	search = $state('');
-	#workspace: Workspace;
-	#readWrites = new Map<MailId, { from: number; revision: Promise<number> }>();
-
-	constructor(workspace: Workspace) {
+	readonly #workspace: MailboxContext;
+	readonly #actions: MailActions;
+	constructor(workspace: MailboxContext) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['mails', ...partyTableNames, 'templates'], async () => {
-			const [mails, contacts, templates] = await Promise.all([
-				workspace.api.mails.list(),
-				workspace.session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
-				workspace.api.templates.list(),
-			]);
-			return { mails, contacts, templates };
-		});
+		this.#actions = new MailActions(workspace);
+		this.resource = mailboxData(workspace);
 	}
 
 	/** The folder's conversations, newest first; the search finds a conversation by any of its mails. */
@@ -126,35 +121,22 @@ export class MailboxModel {
 			...data,
 			mails: data.mails.map((row) => (ids.has(row.id) ? { ...row, read: true } : row)),
 		}));
-		const writes = unread.map((row) => {
-			const revision = this.#workspace.api.mails.update(row.id, row.revision, { read: true }).then(
-				(saved) => saved.revision,
-				() => row.revision,
-			);
-			const write = { from: row.revision, revision };
-			this.#readWrites.set(row.id, write);
-			return { id: row.id, write };
-		});
-		await Promise.all(writes.map(({ write }) => write.revision));
-		await this.resource.reload(true);
-		for (const { id, write } of writes) {
-			if (this.#readWrites.get(id) === write) this.#readWrites.delete(id);
-		}
+		await this.#actions.markOpened(unread, () => this.resource.reload(true));
 	}
 
 	async setStar(mails: MailMessage[], starred: boolean) {
-		await this.#update(mails, { starred });
+		await this.#actions.update(mails, { starred });
 	}
 
 	async setRead(mails: MailMessage[], read: boolean) {
-		await this.#update(mails, { read });
+		await this.#actions.update(mails, { read });
 		if (!read && mails.some((mail) => mail.id === this.selectedId)) this.selectedId = null;
 	}
 
 	/** «Später erinnern» until then; null brings them back now. */
 	async snooze(mails: MailMessage[], until: Date | null) {
 		if (mails.some((mail) => mail.id === this.selectedId)) this.selectedId = null;
-		await this.#update(
+		await this.#actions.update(
 			mails,
 			{ snoozedUntil: until?.toISOString() ?? null },
 			until
@@ -169,7 +151,7 @@ export class MailboxModel {
 
 	async moveTo(mails: MailMessage[], folder: MailFolder) {
 		if (mails.some((mail) => mail.id === this.selectedId)) this.selectedId = null;
-		await this.#update(
+		await this.#actions.update(
 			mails,
 			{ folder },
 			{
@@ -181,61 +163,8 @@ export class MailboxModel {
 	}
 
 	async remove(mails: MailMessage[]) {
-		const api = this.#workspace.api.mails;
 		if (mails.some((mail) => mail.id === this.selectedId)) this.selectedId = null;
-		await this.#workspace.run(
-			async () => {
-				for (const mail of mails) await api.remove(mail.id);
-			},
-			{
-				success: mails.length > 1 ? 'ui.ws.mail.deleted_many' : 'ui.ws.mail.deleted',
-				successParams: { count: mails.length },
-				undo: async () => {
-					for (const mail of mails) await api.restore(mail);
-				},
-			},
-		);
-	}
-
-	/**
-	 * Changes several mails at once. With `undo`, the toast offers to set the changed fields back to what each
-	 * mail had before.
-	 */
-	async #update(
-		mails: MailMessage[],
-		patch: Partial<Pick<MailMessage, 'read' | 'starred' | 'folder' | 'snoozedUntil'>>,
-		toast: Pick<RunOptions, 'success' | 'successParams'> & { undo?: boolean } = {},
-	) {
-		const api = this.#workspace.api.mails;
-		const changed = mails.filter((mail) =>
-			(Object.keys(patch) as (keyof typeof patch)[]).some((key) => (mail[key] ?? null) !== patch[key]),
-		);
-		if (changed.length === 0) return;
-		await this.#workspace.run(
-			async () => {
-				for (const mail of changed) {
-					// Opening an unread message can still be saving when its next action arrives.
-					const read = this.#readWrites.get(mail.id);
-					const revision = read?.from === mail.revision ? await read.revision : mail.revision;
-					await api.update(mail.id, revision, patch);
-				}
-			},
-			{
-				success: toast.success,
-				successParams: toast.successParams,
-				undo: toast.undo
-					? async () => {
-							for (const mail of changed) {
-								const current = await api.get(mail.id);
-								const before = Object.fromEntries(
-									(Object.keys(patch) as (keyof typeof patch)[]).map((key) => [key, mail[key] ?? null]),
-								);
-								await api.update(current.id, current.revision, before);
-							}
-						}
-					: undefined,
-			},
-		);
+		await this.#actions.remove(mails);
 	}
 
 	async toTask(mail: MailMessage) {

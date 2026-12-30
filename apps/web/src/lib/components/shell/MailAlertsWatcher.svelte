@@ -12,7 +12,7 @@
 		async function start() {
 			if (workspace.sync) {
 				try {
-					await (await workspace.sync.database()).waitForFirstSync(controller.signal);
+					await workspace.sync.waitForFirstSync(controller.signal);
 				} catch (error) {
 					if (!controller.signal.aborted) throw error;
 				}

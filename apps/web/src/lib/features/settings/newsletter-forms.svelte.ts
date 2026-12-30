@@ -1,9 +1,17 @@
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import type { ConsentImportResult, NewsletterFormInput, NewsletterFormView } from '@clinks/contracts/newsletter';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
 import { labelNamed, loadLabelCatalog, namedLabels, type LabelCatalog } from '../contacts/contact-labels.ts';
 import type { LabelId } from '@clinks/domain/ids';
+
+type NewsletterFormsContext = Pick<Workspace, 'changes' | 'fieldErrors' | 'run' | 't'> & {
+	readonly api: Pick<Workspace['api'], 'labelGroups' | 'labels'>;
+	readonly newsletterConsents: Pick<Workspace['newsletterConsents'], 'import'>;
+	readonly newsletterForms: Pick<Workspace['newsletterForms'], 'list' | 'remove' | 'save'>;
+	readonly platform: Pick<Workspace['platform'], 'files'>;
+	readonly session: Pick<Workspace['session'], 'tenant'>;
+};
 
 /** The form being edited. */
 export type FormDraft = Omit<NewsletterFormInput, 'labels'> & { id: string | null; labels: LabelId[] };
@@ -17,12 +25,12 @@ export class NewsletterFormsModel {
 	draftErrors = $state<Record<string, string>>({});
 	importing = $state<{ emails: string; note: string; result: ConsentImportResult | null } | null>(null);
 	busy = $state(false);
-	readonly #workspace: Workspace;
+	readonly #workspace: NewsletterFormsContext;
 
-	constructor(workspace: Workspace) {
+	constructor(workspace: NewsletterFormsContext) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['newsletterForms'], () => workspace.newsletterForms.list());
-		this.catalog = new Resource(workspace.db, ['labelGroups', 'labels'], async () => {
+		this.resource = new Resource(workspace.changes, ['newsletterForms'], () => workspace.newsletterForms.list());
+		this.catalog = new Resource(workspace.changes, ['labelGroups', 'labels'], async () => {
 			const catalog = await loadLabelCatalog(workspace);
 			return { ...catalog, groups: catalog.groups.filter((group) => group.role === null) };
 		});

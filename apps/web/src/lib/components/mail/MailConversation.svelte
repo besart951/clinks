@@ -3,7 +3,7 @@
 	import MailOpen from '@lucide/svelte/icons/mail-open';
 
 	import type { MailMessage } from '@clinks/domain/mail';
-	import type { PartyView } from '#lib/data/parties';
+	import type { PartyView } from '#lib/data/parties/directory';
 	import SenderCard from './SenderCard.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import DeliveryNote from './DeliveryNote.svelte';

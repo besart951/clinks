@@ -94,22 +94,26 @@
 		{#if index.sources.length}<div class="min-w-0 w-full sm:w-80">
 				<SearchPicker
 					value=""
-					size="sm"
-					label={workspace.t('ui.ws.studio.add_source')}
-					placeholder={workspace.t('ui.ws.studio.add_source')}
-					options={index.sources.map((r) => ({
-						value: r.id,
-						label:
-							index.published.find(
-								(v) => v.draft.sourceVersionId === r.id && index.records.some((row) => row.currentVersionId === v.id),
-							)?.draft.title ?? r.title,
-						detail: r.language + ' · ' + r.durationSeconds + ' s',
-					}))}
+					field={{
+						size: 'sm',
+						label: workspace.t('ui.ws.studio.add_source'),
+						placeholder: workspace.t('ui.ws.studio.add_source'),
+					}}
+					source={{
+						options: index.sources.map((r) => ({
+							value: r.id,
+							label:
+								index.published.find(
+									(v) => v.draft.sourceVersionId === r.id && index.records.some((row) => row.currentVersionId === v.id),
+								)?.draft.title ?? r.title,
+							detail: r.language + ' · ' + r.durationSeconds + ' s',
+						})),
+					}}
 					onchange={(id) => choose(id)}
 				/>
 			</div>{/if}
 	</div>
-	{#if workspace.remote}<MediaUpload {scope} onready={async (id) => choose(id, await refresh())} />{/if}
+	{#if workspace.mediaUploads}<MediaUpload {scope} onready={async (id) => choose(id, await refresh())} />{/if}
 	{#if pending}
 		<div class="flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-muted p-3 text-sm">
 			<p class="min-w-0 flex-1 basis-60 wrap-anywhere" role="status">

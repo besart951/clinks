@@ -14,16 +14,19 @@
 	import type { Folder as FolderRecord } from '@clinks/domain/documents';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 	import { carriesItem, readItem, startItemDrag } from '#lib/features/documents/drag-item';
-	import { formatStorage } from '#lib/features/collaboration/attachments.svelte';
+	import { formatStorage } from '#lib/features/documents/size';
 	let {
 		model,
 		rename,
 		remove,
-	}: { model: DocumentsModel; rename: (folder: FolderRecord) => void; remove: (folder: FolderRecord) => void } =
-		$props();
+	}: {
+		model: Pick<DocumentsModel, 'browser' | 'data' | 'dropInto' | 'folders' | 'offline' | 'preferences'>;
+		rename: (folder: FolderRecord) => void;
+		remove: (folder: FolderRecord) => void;
+	} = $props();
 	const workspace = useWorkspace();
 	const listId = $props.id();
-	const many = $derived(model.tiles.length > 3);
+	const many = $derived(model.browser.tiles.length > 3);
 	let expanded = $state(false);
 	const canWrite = $derived(workspace.session.can('documents.write'));
 	/** The folder tile a dragged file or folder is over. */
@@ -46,7 +49,7 @@
 	}
 </script>
 
-{#if model.tiles.length > 0}
+{#if model.browser.tiles.length > 0}
 	<h2 class="text-sm font-semibold">
 		<span class="{many ? 'hidden lg:flex' : 'flex'} items-center gap-2">
 			<Folder class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.documents.folders_heading')}
@@ -60,7 +63,7 @@
 				onclick={() => (expanded = !expanded)}
 			>
 				<Folder class="size-4 shrink-0" aria-hidden="true" />
-				<span>{workspace.t('ui.ws.documents.folders_heading')} ({model.tiles.length})</span>
+				<span>{workspace.t('ui.ws.documents.folders_heading')} ({model.browser.tiles.length})</span>
 				<ChevronDown aria-hidden="true" class="ms-auto size-4 {expanded ? 'rotate-180' : ''}" />
 			</button>
 		{/if}
@@ -72,8 +75,8 @@
 			? 'hidden lg:grid'
 			: 'grid'} min-w-0 grid-cols-[repeat(auto-fill,minmax(min(13rem,100%),1fr))] gap-1.5 lg:gap-3"
 	>
-		{#each model.tiles as folder (folder.id)}
-			{@const usage = model.usage.byFolder.get(folder.id) ?? { files: 0, bytes: 0 }}
+		{#each model.browser.tiles as folder (folder.id)}
+			{@const usage = model.data.usage.byFolder.get(folder.id) ?? { files: 0, bytes: 0 }}
 			<li
 				class="bg-card hover:border-primary/40 flex min-w-0 items-center gap-2 rounded-[var(--detail-radius)] border px-2 py-1 transition-colors lg:gap-3 lg:p-3 {overTile ===
 				folder.id
@@ -90,7 +93,11 @@
 				>
 					<Folder class="size-5" aria-hidden="true" />
 				</span>
-				<button title={folder.name} class="min-h-11 min-w-0 flex-1 text-left" onclick={() => model.open(folder.id)}>
+				<button
+					title={folder.name}
+					class="min-h-11 min-w-0 flex-1 text-left"
+					onclick={() => model.browser.open(folder.id)}
+				>
 					<span class="block text-sm font-medium wrap-anywhere lg:truncate">{folder.name}</span>
 					<span class="text-muted-foreground block truncate text-xs tabular-nums">
 						{[

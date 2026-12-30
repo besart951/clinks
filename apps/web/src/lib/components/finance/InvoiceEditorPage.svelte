@@ -21,10 +21,11 @@
 	import FormField from '#lib/components/common/FormField.svelte';
 	import UnitInput from '#lib/components/common/UnitInput.svelte';
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
 	import ContactPicker from '#lib/components/common/ContactPicker.svelte';
 	import UnsavedChangesGuard from '#lib/components/common/UnsavedChangesGuard.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import { InvoiceEditorModel } from '#lib/features/finance/invoice-editor.svelte';
 	import { paymentDetails } from '@clinks/domain/qr-bill';
 	import type { AppointmentId, InvoiceId, PartyId } from '@clinks/domain/ids';
@@ -67,7 +68,7 @@
 			model.selectRecipient(next);
 			return;
 		}
-		if (id) {
+		if (model.existing) {
 			// The existing draft keeps its case. UnsavedChangesGuard handles any edits before leaving.
 			void navigate('/finance/invoices/new?contact=' + next);
 			return;
@@ -155,15 +156,15 @@
 							<FormField
 								id="inv-contact"
 								label={workspace.t('ui.ws.finance.recipient')}
-								error={model.fields.partyId}
-								hint={id && model.boundRecipient ? workspace.t('ui.ws.invoice.new_recipient_hint') : undefined}
+								feedback={{
+									error: model.fields.partyId,
+									hint: id && model.boundRecipient ? workspace.t('ui.ws.invoice.new_recipient_hint') : undefined,
+								}}
 							>
 								<ContactPicker
-									id="inv-contact"
+									field={{ id: 'inv-contact', allowEmpty: false, invalid: !!model.fields.partyId }}
 									bind:value={() => model.partyId, pickRecipient}
 									contacts={data.contacts}
-									allowEmpty={false}
-									invalid={!!model.fields.partyId}
 								/>
 							</FormField>
 							<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3">
@@ -183,7 +184,7 @@
 							{#if editingPeriod || model.hasExplicitServicePeriod || model.fields.serviceFrom || model.fields.serviceTo}
 								<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3">
 									<FormField
-										error={model.fields.serviceFrom}
+										feedback={{ error: model.fields.serviceFrom }}
 										id="inv-from"
 										label={workspace.t('ui.ws.invoice.service_from')}
 									>
@@ -197,7 +198,11 @@
 											onchange={(event) => model.setService('from', event.currentTarget.value)}
 										/>
 									</FormField>
-									<FormField id="inv-to" label={workspace.t('ui.ws.invoice.service_to')} error={model.fields.serviceTo}>
+									<FormField
+										id="inv-to"
+										label={workspace.t('ui.ws.invoice.service_to')}
+										feedback={{ error: model.fields.serviceTo }}
+									>
 										<Input
 											id="inv-to"
 											type="date"

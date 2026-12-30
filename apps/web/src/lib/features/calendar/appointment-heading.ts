@@ -1,7 +1,7 @@
 import { toCalendarDate } from '@clinks/domain/dates';
 import { appointmentHeading } from '@clinks/domain/party';
 import type { Appointment } from '@clinks/domain/appointments';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
 
 // The summary and the timeline open the same local calendar day, even around midnight.
 export function appointmentPath(appointment: Pick<Appointment, 'id' | 'start'>) {

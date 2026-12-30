@@ -1,5 +1,4 @@
 import { tick } from 'svelte';
-import { dayEndMinutes, dayStartMinutes } from './calendar.svelte';
 import type { TimeAxis } from './grid-types';
 import type { TimeZoom } from './zoom.svelte';
 
@@ -7,11 +6,8 @@ type PointerPosition = Pick<MouseEvent, 'clientX' | 'clientY'>;
 
 /** Moves, drops and resizes snap to this many minutes. */
 export const gridStep = 15;
-
-/** «08:30» for a minute of the day. */
-export function clock(minutes: number) {
-	return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-}
+export const dayStartMinutes = 7 * 60;
+export const dayEndMinutes = 20 * 60;
 
 /** Where a block sits on its track: offset and length along the time axis, its lane across it. */
 export interface Placement {
@@ -150,20 +146,17 @@ export class GridScale {
 		return this.place(start - this.start, Math.min(this.end, to) - start);
 	}
 
-	/** Distance of the pointer from the start of a track, along the time axis. */
-	#along(event: PointerPosition, track: HTMLElement) {
+	/** Fractional position preserves the grab offset when a handle sits between grid lines. */
+	minuteAt(event: PointerPosition, track: HTMLElement) {
 		const rect = track.getBoundingClientRect();
-		return this.horizontal ? event.clientX - rect.left : event.clientY - rect.top;
-	}
-
-	/** The minute of the day under the pointer, snapped to the step (unbounded, for resizing). */
-	snapped(event: PointerPosition, track: HTMLElement, step = this.step) {
-		return this.start + Math.round(this.#along(event, track) / this.pixelsPerMinute / step) * step;
+		const offset = this.horizontal ? event.clientX - rect.left : event.clientY - rect.top;
+		return this.start + offset / this.pixelsPerMinute;
 	}
 
 	/** The start under the pointer for a new or dropped appointment, kept inside the day. */
 	minutesAt(event: PointerPosition, track: HTMLElement, step = this.step) {
-		return Math.max(this.start, Math.min(this.end - step, this.snapped(event, track, step)));
+		const steps = Math.round((this.minuteAt(event, track) - this.start) / step);
+		return Math.max(this.start, Math.min(this.end - step, this.start + steps * step));
 	}
 
 	/**

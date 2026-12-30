@@ -1,6 +1,11 @@
 import { createContext } from 'svelte';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
 import type { QuickCreate } from '../shell/quick-create.svelte.ts';
+
+type WriteMailContext = {
+	readonly platform: Pick<Workspace['platform'], 'files' | 'preferences'>;
+	readonly session: Pick<Workspace['session'], 'can' | 'hasModule'>;
+};
 
 /** Where a mail to an address is written: the device's mail program (mailto) or CLinks' own compose sheet. */
 export type MailWay = 'system' | 'clinks';
@@ -17,10 +22,10 @@ export class WriteMail {
 	asking = $state<string | null>(null);
 	remember = $state(false);
 	preference = $state<MailPreference>('ask');
-	readonly #workspace: Workspace;
+	readonly #workspace: WriteMailContext;
 	readonly #quick: QuickCreate;
 
-	constructor(workspace: Workspace, quick: QuickCreate) {
+	constructor(workspace: WriteMailContext, quick: QuickCreate) {
 		this.#workspace = workspace;
 		this.#quick = quick;
 		this.preference = workspace.platform.preferences.read<MailPreference>(key, 'ask');

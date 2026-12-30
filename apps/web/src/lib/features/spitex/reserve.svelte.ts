@@ -1,5 +1,5 @@
 import type { ReserveView } from '@clinks/contracts/spitex-reserve';
-import type { VisitReserveRepository } from '../../data/spitex-reserve.ts';
+import type { VisitReserveRepository } from '../../data/spitex/reserve.ts';
 
 export class VisitReserveModel {
 	view = $state.raw<ReserveView | null>(null);

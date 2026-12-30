@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'vitest';
-import { nextVisitNeedStart, visitNeedDays } from '../src/visit-needs.ts';
-import { partyVisitLabel } from '../src/party.ts';
+import { nextVisitNeedStart, visitNeedDays } from '../src/spitex/visit-needs.ts';
+import { partyVisitLabel } from '../src/contacts/party.ts';
 
 it('includes the selected local dates across the spring time change', () => {
 	assert.deepEqual(visitNeedDays({ startsOn: '2027-03-27', endsOn: '2027-03-30', weekdays: [1, 7] }), [

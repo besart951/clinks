@@ -8,7 +8,7 @@
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
-	import type { SeriesForm } from '#lib/features/physio/physio-forms.svelte';
+	import type { SeriesForm } from '#lib/features/physio/series-form.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** Start the form with `form.start(…)`, then open the dialog. */
@@ -64,7 +64,7 @@
 			<div class="grid gap-3 @sm:grid-cols-2">
 				<FormField id="s-service" label={workspace.t('ui.ws.calendar.service')}>
 					<Choice
-						id="s-service"
+						field={{ id: 's-service' }}
 						bind:value={form.service}
 						options={physioServices.map((service) => ({
 							value: service,
@@ -74,8 +74,7 @@
 				</FormField>
 				<FormField id="s-assignee" label={workspace.t('ui.ws.calendar.assignee')}>
 					<Choice
-						searchable
-						id="s-assignee"
+						field={{ searchable: true, id: 's-assignee' }}
 						value={form.assigneeId ?? ''}
 						options={people.map((person) => ({ value: person.id, label: person.name }))}
 						onchange={(value) => (form.assigneeId = (value || null) as typeof form.assigneeId)}

@@ -1,5 +1,6 @@
+import { WorkspaceTransition } from '../src/lib/data/workspace-transition.ts';
 import assert from 'node:assert/strict';
-import { afterEach, describe, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AbstractPowerSyncDatabase } from '@powersync/web';
 import type { TenantId, UserId } from '@clinks/domain/ids';
 import { ApiClient } from '../src/lib/data/api-client.ts';
@@ -7,6 +8,7 @@ import { WorkspaceCache, emptySnapshot } from '../src/lib/data/database.ts';
 import { ApiError } from '../src/lib/data/api-error.ts';
 import { demoRowsFor } from '../src/lib/demo/seed.ts';
 import { requestSignOut } from '../src/lib/features/shell/sign-out.ts';
+import { RemoteTenantSession } from '../src/lib/session/tenant-session.ts';
 import { RemoteAuthGateway } from '../src/lib/session/remote-auth.ts';
 import { ApiConnector } from '../src/lib/sync/connector.ts';
 import type { SyncEngine } from '../src/lib/sync/sync-engine.svelte.ts';
@@ -196,8 +198,14 @@ describe('requestSignOut', () => {
 		const confirm = await requestSignOut(
 			{
 				t: (key) => key,
-				sync: { pendingCount: async () => 0 },
-				session: { signOut: async () => void steps.push('signOut') },
+				notify: { error: vi.fn() },
+				session: {
+					scopeVersion: 1,
+					signOut: async (approval) => {
+						assert.deepEqual(approval, { version: 1, discard: 0 });
+						steps.push('signOut');
+					},
+				},
 			},
 			async () => void steps.push('navigate'),
 		);
@@ -210,8 +218,15 @@ describe('requestSignOut', () => {
 		const confirm = await requestSignOut(
 			{
 				t: (key, params) => `${key}:${params?.count ?? ''}`,
-				sync: { pendingCount: async () => 3 },
-				session: { signOut: async () => void steps.push('signOut') },
+				notify: { error: vi.fn() },
+				session: {
+					scopeVersion: 1,
+					signOut: async (approval) => {
+						if (!approval?.discard) return { pending: 3 };
+						assert.deepEqual(approval, { version: 1, discard: 3 });
+						steps.push('signOut');
+					},
+				},
 			},
 			async () => void steps.push('navigate'),
 		);
@@ -221,6 +236,18 @@ describe('requestSignOut', () => {
 		assert.deepEqual(steps, []);
 		await confirm.onConfirm();
 		assert.deepEqual(steps, ['signOut', 'navigate']);
+	});
+	it('does not navigate after a confirmation that no longer covers the queue', async () => {
+		const navigate = vi.fn(async () => {});
+		const error = vi.fn();
+		const signOut = vi.fn().mockResolvedValueOnce({ pending: 1 }).mockResolvedValueOnce({ pending: 2 });
+		const confirm = await requestSignOut(
+			{ t: (key) => key, notify: { error }, session: { scopeVersion: 12, signOut } },
+			navigate,
+		);
+		await confirm?.onConfirm();
+		assert.deepEqual(error.mock.calls, [['error.ws.sync.pending_upload']]);
+		assert.equal(navigate.mock.calls.length, 0);
 	});
 });
 
@@ -236,6 +263,7 @@ describe('RemoteAuthGateway tenant switch & creation safety', () => {
 				return { accessToken: 'tok', expiresAt: new Date(Date.now() + 60_000).toISOString() };
 			}),
 			adopt: vi.fn(),
+			forget: vi.fn(),
 		} as unknown as ApiClient;
 		const cache = new WorkspaceCache({ storage: null, seed: emptySnapshot, localize: (k) => k });
 		const sync = {
@@ -246,13 +274,23 @@ describe('RemoteAuthGateway tenant switch & creation safety', () => {
 			updateScope: async () => {},
 			insert: async () => {},
 			reportImportError: vi.fn(),
-		} as unknown as SyncEngine;
+		} satisfies Pick<
+			SyncEngine,
+			'clear' | 'connect' | 'reconnect' | 'updateScope' | 'insert' | 'pendingCount' | 'reportImportError'
+		>;
 		const prefs = {
 			read: <T>(_k: string, d: T) => d,
 			write: () => {},
 			remove: () => {},
 		};
-		const gateway = new RemoteAuthGateway(client, cache, sync, () => cache, prefs);
+		const tenants = new RemoteTenantSession(
+			client,
+			cache,
+			sync,
+			() => cache,
+			new WorkspaceTransition(() => client.localError('unavailable')),
+		);
+		const gateway = new RemoteAuthGateway(client, tenants, prefs);
 		return {
 			gateway,
 			client,
@@ -262,6 +300,42 @@ describe('RemoteAuthGateway tenant switch & creation safety', () => {
 			},
 		};
 	}
+
+	it('retains the browser session and its cookie until the queue is confirmed', async () => {
+		const { gateway, client, syncCalls } = gatewaySetup(2);
+		assert.deepEqual(await gateway.signOut(0), { pending: 2 });
+		assert.deepEqual(syncCalls, []);
+		assert.equal(vi.mocked(client.request).mock.calls.length, 0);
+		assert.equal(vi.mocked(client.forget).mock.calls.length, 0);
+		await gateway.signOut(2);
+		assert.deepEqual(syncCalls, ['clear']);
+		assert.deepEqual(vi.mocked(client.request).mock.calls, [['POST', '/auth/sign-out', {}]]);
+		assert.equal(vi.mocked(client.forget).mock.calls.length, 1);
+	});
+	it.each(['code', 'phone'] as const)(
+		'closes the refresh cookie from a cancelled %s response before loading the account',
+		async (method) => {
+			const { gateway, client, syncCalls } = gatewaySetup();
+			const request = vi.mocked(client.request);
+			request.mockResolvedValueOnce({
+				status: 'two_factor',
+				challengeId: 'challenge',
+				phone: { number: '12', secret: 'stub' },
+			});
+			await gateway.signIn('test@example.ch', 'pw');
+			const accepted = Promise.withResolvers<unknown>();
+			request.mockReturnValueOnce(accepted.promise);
+			const pending = method === 'code' ? gateway.confirmTwoFactor('test') : gateway.pollPhone();
+			gateway.cancelPhone();
+			const session = { accessToken: 'test', expiresAt: '2030-01-01T12:00:00Z' };
+			accepted.resolve(method === 'code' ? session : { status: 'authenticated', session });
+			expect(await pending).toBe(method === 'code' ? null : 'denied');
+			expect(request).toHaveBeenLastCalledWith('POST', '/auth/sign-out', {});
+			expect(client.adopt).not.toHaveBeenCalled();
+			expect(client.forget).toHaveBeenCalledOnce();
+			expect(syncCalls).toEqual([]);
+		},
+	);
 
 	it('clears and reconnects SQLite when switching to a different tenant with 0 pending writes', async () => {
 		const { gateway, syncCalls } = gatewaySetup(0);
@@ -293,7 +367,7 @@ describe('RemoteAuthGateway tenant switch & creation safety', () => {
 		const { gateway, client, syncCalls, setPending } = gatewaySetup();
 		await gateway.switchTenant('tenant-a' as TenantId);
 		setPending(1);
-		await gateway.loadAccount();
+		await gateway.refreshAccount();
 		await assert.rejects(gateway.switchTenant('tenant-b' as TenantId), /switch_pending/);
 		assert.equal(vi.mocked(client.request).mock.calls.length, 2);
 		assert.deepEqual(syncCalls, ['reconnect']);

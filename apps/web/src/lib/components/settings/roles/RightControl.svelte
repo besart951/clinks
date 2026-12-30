@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Switch } from '@clinks/ui/components/ui/switch';
-	import { isSwitch, type RightArea, type RightLevel } from '#lib/features/settings/roles.svelte';
+	import { isSwitch, type RightArea, type RightLevel } from '#lib/features/settings/role-rights';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/**

@@ -8,7 +8,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { z } from 'zod';
 import { hasDefaultRetention } from './object-lock.ts';
-import { ObjectStore } from './object-store.ts';
+import { ObjectStore } from './adapters/documents/s3.ts';
 
 const env = z
 	.object({

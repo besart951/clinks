@@ -1,3 +1,4 @@
+import { membershipRole } from '@clinks/domain/permissions';
 import type { InvitationId, MembershipId, RoleId, SessionId, TenantId, UserId } from '@clinks/domain/ids';
 import type { StorageCheck, StorageSettingsInput, StorageSettingsView } from '@clinks/domain/storage';
 import type { Permission, PlanCode } from '@clinks/domain/modules';
@@ -65,12 +66,16 @@ export interface TenantOverview {
 	invoices: number;
 }
 
-export function roleFor(db: WorkspaceCache, userId: UserId | null, tenantId: TenantId | null): Role | null {
+export function roleFor(
+	db: Pick<WorkspaceCache, 'table'>,
+	userId: UserId | null,
+	tenantId: TenantId | null,
+): Role | null {
 	if (!userId || !tenantId) return null;
 	const membership = db
 		.table('memberships')
 		.find((row) => row.userId === userId && row.tenantId === tenantId && row.status === 'active');
-	return membership ? (db.table('roles').find((role) => role.id === membership.roleId) ?? null) : null;
+	return membershipRole(db.table('roles'), membership);
 }
 
 /** The signed-in person with the workspaces they belong to. */
@@ -123,36 +128,66 @@ export interface PlatformBackoffice {
 	setFeatureFlag(tenantId: TenantId, flag: string, enabled: boolean): Promise<Tenant>;
 }
 
-/**
- * What the app asks of the account API once someone is signed in. The demo answers it in the browser,
- * `RemoteAccountApi` with the server. What a backend cannot do is `null` here instead of a method that pretends.
- */
-export interface AccountOperations {
+export interface StorageOperations {
+	storageSettings(): Promise<StorageSettingsView | null>;
+	saveStorageSettings(input: StorageSettingsInput): Promise<StorageSettingsView | null>;
+	testStorageConnection(): Promise<StorageCheck>;
+}
+
+export interface ProfileOperations {
+	readonly emailEditable: boolean;
 	snapshotFor(userId: UserId): Promise<AccountSnapshot>;
 	updateProfile(changes: ProfileChanges): Promise<User>;
-	updateTenant(changes: TenantChanges): Promise<Tenant>;
+	/** Deletes the signed-in account; `null` where that is requested from support instead. */
+	readonly deleteAccount: ((password: string) => Promise<void>) | null;
+}
+
+export interface SecurityOperations {
 	changePassword(current: string, next: string): Promise<void>;
 	startTwoFactor(): Promise<{ secret: string }>;
 	/** Resolves with the recovery codes when two-factor sign-in was just switched on. */
 	setTwoFactor(change: TwoFactorChange): Promise<string[]>;
 	sessions(): Promise<BrowserSession[]>;
 	revokeSession(id: SessionId): Promise<void>;
+}
+
+export interface TeamOperations {
 	members(): Promise<{ members: Member[]; invitations: Invitation[]; roles: Role[] }>;
+	changeMember(id: MembershipId, changes: MemberChanges): Promise<Membership>;
+	signOutMember(id: MembershipId): Promise<void>;
+}
+
+export interface InvitationOperations {
 	invite(email: string, roleId: RoleId): Promise<Invitation>;
 	resendInvitation(id: InvitationId): Promise<void>;
 	revokeInvitation(id: InvitationId): Promise<void>;
-	changeMember(id: MembershipId, changes: MemberChanges): Promise<Membership>;
-	signOutMember(id: MembershipId): Promise<void>;
+}
+
+export interface RoleOperations {
 	saveRole(role: RoleInput): Promise<Role>;
 	resetRole(id: RoleId): Promise<Role>;
 	deleteRole(id: RoleId): Promise<void>;
-	storageSettings(): Promise<StorageSettingsView | null>;
-	saveStorageSettings(input: StorageSettingsInput): Promise<StorageSettingsView | null>;
-	testStorageConnection(): Promise<StorageCheck>;
+}
+
+export interface TenantOperations {
+	updateTenant(changes: TenantChanges): Promise<Tenant>;
 	exportTenantData(): Promise<{ [table: string]: unknown[] }>;
+}
+
+/**
+ * What the app asks of the account API once someone is signed in. The demo answers it in the browser,
+ * `remoteAccount` with the server. What a backend cannot do is `null` here instead of a method that pretends.
+ */
+export interface AccountOperations
+	extends
+		StorageOperations,
+		ProfileOperations,
+		SecurityOperations,
+		TeamOperations,
+		InvitationOperations,
+		RoleOperations,
+		TenantOperations {
 	readonly billing: Billing;
-	/** Deletes the signed-in account; `null` where that is requested from support instead. */
-	readonly deleteAccount: ((password: string) => Promise<void>) | null;
 	/** `null` where the backend has no backoffice. */
 	readonly platform: PlatformBackoffice | null;
 }

@@ -7,21 +7,18 @@
 	 * browser's language and is a small target on a phone; this shows our label and the chosen file's name.
 	 */
 	let {
-		id,
 		label,
-		accept,
-		multiple = false,
+		inputOptions = {},
 		disabled = false,
 		onpick,
 	}: {
-		/** With an id, a `<label for>` outside names the field; without one the button's text does. */
-		id?: string;
 		label: string;
-		accept?: string;
-		multiple?: boolean;
+		/** Attributes for the native file input. An external label may point to its id. */
+		inputOptions?: { id?: string; accept?: string; multiple?: boolean };
 		disabled?: boolean;
 		onpick: (files: FileList) => void;
 	} = $props();
+	const { id, accept, multiple = false } = $derived(inputOptions);
 	let input: HTMLInputElement;
 	let chosen = $state('');
 </script>

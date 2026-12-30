@@ -28,11 +28,17 @@ export class PageFlow {
 		this.y = this.top;
 	}
 	reserve(height: number) {
+		if (height > this.top - this.bottom) throw new Error('error.ws.contract_field_overflow');
 		if (this.y - height < this.bottom) this.nextPage();
 	}
-	paragraph(runs: Run[], size: number, indent: number, align: unknown) {
-		for (const line of wrap(runs, size, this.contentWidth - indent)) {
-			this.reserve(size * 1.42);
+	paragraph(runs: Run[], size: number, indent: number, align: unknown, keepWithNext = 0) {
+		const lines = wrap(runs, size, this.contentWidth - indent);
+		const lineHeight = size * 1.42;
+		const spaceAfter = 4;
+		// Ordinary prose flows across pages. A label and the field following it must fit together.
+		if (keepWithNext) this.reserve(lines.length * lineHeight + spaceAfter + keepWithNext);
+		for (const line of lines) {
+			this.reserve(lineHeight);
 			const gap = this.contentWidth - indent - line.width;
 			drawLine(
 				this.page,
@@ -41,8 +47,8 @@ export class PageFlow {
 				this.y - size,
 				size,
 			);
-			this.y -= size * 1.42;
+			this.y -= lineHeight;
 		}
-		this.y -= 4;
+		this.y -= spaceAfter;
 	}
 }

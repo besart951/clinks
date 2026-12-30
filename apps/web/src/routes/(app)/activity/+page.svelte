@@ -10,7 +10,7 @@
 	import FilterBar from '#lib/components/common/FilterBar.svelte';
 	import FilterField from '#lib/components/common/FilterField.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
 	import { ActivityModel, activityPeriods, type ActivityPeriod } from '#lib/features/activity/activity.svelte';
 	import type { ProductTranslationKey } from '@clinks/i18n-types';
@@ -46,15 +46,13 @@
 	<FilterBar
 		bind:search={model.search}
 		searchLabel={workspace.t('ui.ws.activity.search')}
-		active={[model.actor, model.kind, model.period !== 'all'].filter(Boolean).length}
-		onreset={resetFilters}
+		reset={{ active: [model.actor, model.kind, model.period !== 'all'].filter(Boolean).length, onreset: resetFilters }}
 	>
 		{#snippet filters()}
 			<FilterField label={workspace.t('ui.ws.activity.who')}>
 				<Choice
-					searchable
+					field={{ searchable: true, label: workspace.t('ui.ws.activity.who') }}
 					bind:value={model.actor}
-					label={workspace.t('ui.ws.activity.who')}
 					options={[
 						{ value: '', label: workspace.t('ui.ws.activity.everyone') },
 						...people.people.map((person) => ({ value: person.id, label: person.name })),
@@ -64,7 +62,7 @@
 			<FilterField label={workspace.t('ui.ws.activity.what')}>
 				<Choice
 					value={model.kind}
-					label={workspace.t('ui.ws.activity.what')}
+					field={{ label: workspace.t('ui.ws.activity.what') }}
 					options={[
 						{ value: '', label: workspace.t('ui.ws.activity.everything') },
 						...model.kinds.map((kind) => ({ value: kind, label: workspace.t(`ui.ws.activity.kind_${kind}`) })),

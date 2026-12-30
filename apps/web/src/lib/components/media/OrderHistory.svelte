@@ -10,7 +10,7 @@
 	import { publicRoutes } from '@clinks/contracts/public-links';
 	import type { ViewerContext } from '@clinks/contracts/media-viewer';
 	import type { MediaOrderView } from '@clinks/contracts/media-orders';
-	import { mediaOrdersRepository } from '#lib/data/media-orders';
+	import { mediaOrdersRepository } from '#lib/composition/media/orders';
 	import { ApiError } from '#lib/data/api-error';
 	import { href } from '#lib/navigation';
 	import { mediaNotice } from '#lib/features/media/public-language';
@@ -27,7 +27,10 @@
 		failure = null;
 		try {
 			const repo = await mediaOrdersRepository(ctx, { t: lang.t, locale: () => lang.locale });
-			if (cancelId) await repo.cancel(cancelId);
+			if (cancelId) {
+				if (!repo.cancel) throw new Error(lang.t('error.billing.unavailable'));
+				await repo.cancel(cancelId);
+			}
 			rows = await repo.list();
 			confirming = null;
 			signedOut = false;

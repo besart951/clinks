@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { timeOfDay } from '@clinks/domain/dates';
 	import type { WorkBlock } from '@clinks/domain/work-time';
-	import { formatMinutes } from '#lib/features/time/time-tracking.svelte';
+	import { formatMinutes } from '#lib/features/time/time-format';
 	import { workBlockKindLabels } from '#lib/features/time/labels';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

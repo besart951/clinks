@@ -28,7 +28,7 @@
 
 	const lines = $derived.by(() => {
 		if (figure.key === 'owed')
-			return model.balances.map(({ invoice, balance, name }) => ({
+			return model.report.balances.map(({ invoice, balance, name }) => ({
 				id: invoice.id,
 				path: '/finance/invoices/' + invoice.id,
 				title: invoice.number,
@@ -38,7 +38,7 @@
 				value: workspace.i18n.money(balance),
 			}));
 		if (figure.key === 'unbilled')
-			return model.pending.map(({ visit, name, estimate }) => ({
+			return model.report.pending.map(({ visit, name, estimate }) => ({
 				id: visit.id,
 				path: appointmentPath(visit),
 				title:
@@ -68,7 +68,7 @@
 		</div>
 	</div>
 	{#if figure.key === 'revenue'}
-		{#if model.revenue.comparison}<RevenueComparison comparison={model.revenue.comparison} />{/if}
+		{#if model.report.revenue.comparison}<RevenueComparison comparison={model.report.revenue.comparison} />{/if}
 		<ClientRevenue {model} />
 	{:else if figure.key === 'team'}
 		<InsightsTables {model} />
@@ -106,10 +106,10 @@
 				<p class="text-muted-foreground p-4 text-sm">
 					{workspace.t(
 						figure.key === 'owed'
-							? model.hasInvoices
+							? model.report.hasInvoices
 								? 'ui.ws.insights.owed_empty'
 								: 'ui.ws.insights.no_records'
-							: model.hasAppointments
+							: model.report.hasAppointments
 								? 'ui.ws.insights.pending_empty'
 								: 'ui.ws.insights.no_period',
 					)}

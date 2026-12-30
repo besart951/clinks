@@ -4,13 +4,14 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import SideCard from '@clinks/ui/kit/SideCard.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
 	import UnsavedChangesGuard from '#lib/components/common/UnsavedChangesGuard.svelte';
 	import CommentThread from '#lib/components/collaboration/CommentThread.svelte';
 	import AttachmentPanel from '#lib/components/collaboration/AttachmentPanel.svelte';
 	import ObjectTimeline from '#lib/components/collaboration/ObjectTimeline.svelte';
 	import DetailHeader from '#lib/components/kit/DetailHeader.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import TaskMainFields from '#lib/components/planner/TaskMainFields.svelte';
 	import TaskMetaFields from '#lib/components/planner/TaskMetaFields.svelte';
 	import ReportTask from './ReportTask.svelte';
@@ -19,7 +20,7 @@
 	import { fieldMode } from '@clinks/domain/field-mode';
 	import { TaskFormModel } from '#lib/features/planner/task-form.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import { loadPartyViews, partyTableNames } from '#lib/data/parties';
+	import { loadPartyViews, partyTableNames } from '#lib/data/parties/directory';
 	import { Resource } from '#lib/state/resource.svelte';
 	import type { Task } from '@clinks/domain/tasks';
 	import { navigate } from '#lib/navigation';
@@ -33,7 +34,7 @@
 	/** Who may only read the task sees it as text, not as a locked form. */
 	const canWrite = $derived(fieldMode(workspace.session, 'planner.write') === 'edit');
 	let confirm = $state<ConfirmRequest | null>(null);
-	const resource = new Resource(workspace.db, [...partyTableNames, 'tasks'], async () => {
+	const resource = new Resource(workspace.changes, [...partyTableNames, 'tasks'], async () => {
 		const [task, contacts] = await Promise.all([
 			workspace.api.tasks.get(id),
 			workspace.session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),

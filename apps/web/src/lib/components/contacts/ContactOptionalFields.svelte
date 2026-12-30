@@ -11,7 +11,7 @@
 	import { canSetRole, contactRoleLabels } from '#lib/features/contacts/contact-roles';
 	import { groupsFor } from '#lib/features/contacts/contact-labels';
 	import type { ContactFormModel } from '#lib/features/contacts/contact-form.svelte';
-	import { formChannels } from '#lib/data/party-writes';
+	import { formChannels } from '#lib/data/parties/form';
 	import { channelLabels, channelInputTypes } from '#lib/features/contacts/contact-points';
 	import ContactLabelFields from './ContactLabelFields.svelte';
 
@@ -72,7 +72,7 @@
 {#if shown('birthday') && form.value.kind === 'person'}<FormField
 		id="c-birth"
 		label={workspace.t('ui.ws.field.birth_date')}
-		error={form.fields.birthday}
+		feedback={{ error: form.fields.birthday }}
 	>
 		<Input
 			id="c-birth"
@@ -85,7 +85,7 @@
 	</FormField>{/if}
 {#each channels as { key: channel, label, type } (channel)}
 	{#if shown(channel)}
-		<FormField id={'c-' + channel} label={workspace.t(label)} error={form.fields[channel]}>
+		<FormField id={'c-' + channel} label={workspace.t(label)} feedback={{ error: form.fields[channel] }}>
 			{#if type === 'tel'}<PhoneInput
 					id={'c-' + channel}
 					bind:value={form.value[channel]}
@@ -132,13 +132,15 @@
 	<div id="c-labels">
 		<ContactLabelFields
 			catalog={form.catalog}
-			labels={form.value.labels}
-			roles={form.roles}
-			onchange={(labels) => (form.value.labels = labels)}
+			assignment={{ labels: form.value.labels, roles: form.roles }}
+			onchange={(labels) => form.setLabels(labels)}
 		/>
 	</div>
 {/if}
 
+{#if form.fields.labels}
+	<p class="text-destructive text-xs" role="alert">{form.fields.labels}</p>
+{/if}
 {#if shown('notes')}<FormField id="c-notes" label={workspace.t('ui.ws.field.notes')}>
 		<Textarea id="c-notes" rows={3} bind:value={form.value.notes} />
 	</FormField>{/if}

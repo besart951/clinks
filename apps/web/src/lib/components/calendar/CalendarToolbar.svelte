@@ -209,14 +209,7 @@
 	<div class="mb-2 space-y-2 print:hidden">
 		<div class="flex items-center gap-1">
 			<div class="min-w-0 flex-1">
-				<PeriodNav
-					value={period.anchor}
-					label={shortTitle}
-					units={[...period.jumps]}
-					initial={period.unit}
-					onstep={(direction) => period.go(direction)}
-					onpick={(unit, date) => period.pick(unit, date)}
-				/>
+				<PeriodNav {period} label={shortTitle} />
 			</div>
 			{#if !period.showsToday}
 				<Button
@@ -266,12 +259,7 @@
 				<ChevronRight class="size-4" />
 			</Button>
 		</div>
-		<DateJump
-			value={period.anchor}
-			units={[...period.jumps]}
-			initial={period.unit}
-			onpick={(unit, date) => period.pick(unit, date)}
-		/>
+		<DateJump {period} />
 		<h2 class="min-w-0 text-sm font-semibold capitalize" aria-live="polite" aria-label={title} {title}>
 			{#if compactDayTitle && period.unit === 'day'}
 				<!-- The week and month; the day itself is picked beside it (the screen reader hears the whole date). -->

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import CareMonthPage from '#lib/components/care/CareMonthPage.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import SpitexNav from '#lib/components/spitex/SpitexNav.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

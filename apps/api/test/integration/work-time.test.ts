@@ -1,3 +1,4 @@
+import { duringChange } from './concurrent-write.ts';
 import assert from 'node:assert/strict';
 import { sql } from 'kysely';
 import { inScope } from '@clinks/db/scope';
@@ -80,6 +81,15 @@ describe('working time', () => {
 			403,
 		);
 		assert.equal((await write([week(staff.id)], admin.token)).status, 403);
+		assert.equal(
+			(
+				await write(
+					[{ op: 'PATCH', table: 'work_time_weeks', id, data: { status: 'approved', week_start: '2026-12-07' } }],
+					admin.token,
+				)
+			).status,
+			403,
+		);
 		assert.equal(
 			(await write([{ op: 'PATCH', table: 'work_time_weeks', id, data: { status: 'approved' } }], admin.token)).status,
 			200,
@@ -184,6 +194,28 @@ describe('working time', () => {
 			tx.selectFrom('employee_target_times').select('id').execute(),
 		);
 		assert.equal(seen.length, 0);
+	});
+	it('does not withdraw a week approved while the device was waiting to write', async () => {
+		const pending = week(staff.id);
+		pending.data.week_start = '2027-02-01';
+		assert.equal((await write([pending], staff.token)).status, 200);
+		const result = await duringChange(
+			api.owner,
+			(tx) =>
+				tx
+					.updateTable('work_time_weeks')
+					.set({ status: 'approved', decidedBy: sub(admin.token), decidedAt: new Date() })
+					.where('id', '=', pending.id)
+					.execute(),
+			() => write([{ op: 'DELETE', table: pending.table, id: pending.id }], staff.token),
+		);
+		assert.equal(result.status, 403);
+		const saved = await api.owner
+			.selectFrom('work_time_weeks')
+			.select('status')
+			.where('id', '=', pending.id)
+			.executeTakeFirstOrThrow();
+		assert.equal(saved.status, 'approved');
 	});
 });
 

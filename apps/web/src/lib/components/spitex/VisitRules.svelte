@@ -10,7 +10,7 @@
 	import { addDays, isoWeekday, minutesBetween } from '@clinks/domain/dates';
 	import { visitClock, visitFrequency, visitIntervalUnits } from '#lib/features/spitex/visit-plan';
 	import { visitCount } from '#lib/features/spitex/load';
-	import { calendarDatesIn } from '@clinks/domain/spitex-release';
+	import { calendarDatesIn } from '@clinks/domain/zoned-day';
 	import { visitPreview, type RuleAction } from '@clinks/domain/visit-rules';
 	import type { VisitRuleChange } from '@clinks/contracts/visit-rules';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
@@ -239,7 +239,7 @@
 				</label>
 				<Choice
 					bind:value={draft.unit}
-					label={workspace.t('ui.ws.spitex.unit')}
+					field={{ label: workspace.t('ui.ws.spitex.unit') }}
 					options={visitIntervalUnits(workspace, draft.interval)}
 				/>
 			</div>
@@ -282,7 +282,7 @@
 			<div class="grid min-w-0 gap-1">
 				<label for={uid + '-service'}>{workspace.t('ui.ws.calendar.service')}</label>
 				<Choice
-					id={uid + '-service'}
+					field={{ id: uid + '-service' }}
 					bind:value={draft.service}
 					options={[
 						{ value: 'none', label: workspace.t('ui.ws.weekplan.none') },

@@ -1,22 +1,24 @@
-import { partyAddressSchema } from '@clinks/contracts/schemas';
-import type { PartyAddressId } from '@clinks/domain/ids';
-import { addressContexts, type AddressContext, type PartyAddress } from '@clinks/domain/party-addresses';
+import { partyAddressSchema } from '@clinks/contracts/forms/parties';
 import type { Address } from '@clinks/domain/address';
-import type { PartyView } from '../../data/parties.ts';
-import { cleanAddress, defaultContext, hasAddress } from '../../data/party-writes.ts';
+import type { PartyAddressId } from '@clinks/domain/ids';
+import {
+	addressContexts,
+	addressScope as scopeOf,
+	type AddressContext,
+	type PartyAddress,
+} from '@clinks/domain/party-addresses';
+import type { PartyView } from '../../data/parties/directory.ts';
+import { cleanAddress, defaultContext, hasAddress } from '../../data/parties/form.ts';
+import { scopeMates, takesMain } from '../../data/parties/primary-entry.ts';
 import { validationError } from '../../data/repository.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
 import { employerName } from './contact-employments.ts';
 import { EntryEditor, type EntryFields } from './entry-editor.svelte.ts';
-import {
-	entryRows,
-	makeMainEntry,
-	moveEntry,
-	removeEntry,
-	scopeMates,
-	takesMain,
-	type EntryRow,
-} from './main-entry.ts';
+import { entryRows, makeMainEntry, moveEntry, removeEntry, type EntryRow } from './main-entry.ts';
+
+type ContactAddressesContext = Pick<Workspace, 'patch' | 'run' | 't'> & {
+	readonly api: Pick<Workspace['api'], 'partyAddresses'>;
+};
 
 /** What an address is used for; a new context does not compile without its name. */
 export const addressContextLabels = {
@@ -32,13 +34,6 @@ export type AddressDraft = Address & { context: AddressContext; employmentId?: P
 
 export type AddressRow = EntryRow<PartyAddress>;
 
-type Scoped = Pick<PartyAddress, 'context' | 'employmentId'>;
-
-/** One main entry per context and work relationship, as the database keeps it. */
-function scopeOf(address: Scoped): string {
-	return `${address.context}|${address.employmentId ?? ''}`;
-}
-
 /** Every address of a party: by context, the main entry of each first. */
 export function addressRows(contact: PartyView, parties: readonly PartyView[]): AddressRow[] {
 	const order = (address: PartyAddress) => addressContexts.indexOf(address.context) * 2 + (address.isPrimary ? 0 : 1);
@@ -50,11 +45,11 @@ export function addressRows(contact: PartyView, parties: readonly PartyView[]): 
 /** All addresses of a party: the list, the form for one of them, removing one and choosing the main one. */
 export class ContactAddressesModel {
 	readonly editor: EntryEditor<PartyAddressId, AddressDraft>;
-	#workspace: Workspace;
+	#workspace: ContactAddressesContext;
 	#contact: () => PartyView;
 	#parties: () => readonly PartyView[];
 
-	constructor(workspace: Workspace, contact: () => PartyView, parties: () => readonly PartyView[]) {
+	constructor(workspace: ContactAddressesContext, contact: () => PartyView, parties: () => readonly PartyView[]) {
 		this.#workspace = workspace;
 		this.#contact = contact;
 		this.#parties = parties;

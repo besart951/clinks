@@ -1,16 +1,23 @@
-import { toast } from 'svelte-sonner';
-import type { CampaignId, LabelId, PartyId } from '@clinks/domain/ids';
-import { partyRoleAccess } from '@clinks/domain/party-roles';
-import { matchesLabels } from '@clinks/domain/contact-labels';
-import { loadLabelCatalog, namedLabels, type LabelCatalog } from '../contacts/contact-labels.ts';
 import type { AudienceView } from '@clinks/contracts/newsletter';
-import type { Campaign, CampaignStats } from '@clinks/domain/mail';
-import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
-import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
-import { newsletterAddress } from '@clinks/domain/party-contactable';
 import { campaignChecks } from '@clinks/domain/campaigns';
+import { matchesLabels } from '@clinks/domain/contact-labels';
+import type { CampaignId, LabelId, PartyId } from '@clinks/domain/ids';
+import type { Campaign } from '@clinks/domain/mail';
+import { newsletterAddress } from '@clinks/domain/party-contactable';
+import { partyRoleAccess } from '@clinks/domain/party-roles';
 import { placeholderRecipient, type PlaceholderRecipient } from '@clinks/domain/placeholders';
+import type { PartyReader } from '../../data/parties/directory.ts';
+import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties/directory.ts';
+import { Resource } from '../../state/resource.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+import { loadLabelCatalog, namedLabels, type LabelCatalog } from '../contacts/contact-labels.ts';
+
+type CampaignContext = PartyReader &
+	Pick<Workspace, 'campaignWorkflow' | 'changes' | 'message' | 'run' | 't'> & {
+		readonly notify: Pick<Workspace['notify'], 'error' | 'success'>;
+		readonly api: Pick<Workspace['api'], 'campaigns' | 'labelGroups' | 'labels' | 'notify' | 'people'>;
+		readonly session: Pick<Workspace['session'], 'callerId' | 'tenantId' | 'user'>;
+	};
 
 type CampaignFields = Pick<Campaign, 'name' | 'subject' | 'previewText' | 'body' | 'audienceLabels'>;
 type WorkflowStep = 'review' | 'withdraw' | 'approve';
@@ -33,28 +40,32 @@ export class CampaignEditorModel {
 	scheduleAt = $state('');
 	busy = $state(false);
 	#initial = $state('');
-	#workspace: Workspace;
+	#workspace: CampaignContext;
 
 	dirty = $derived(JSON.stringify(this.value) !== this.#initial);
 
-	constructor(workspace: Workspace, id: CampaignId) {
+	constructor(workspace: CampaignContext, id: CampaignId) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['campaigns', ...partyTableNames, 'labelGroups', 'labels'], async () => {
-			const [campaign, contacts, audience, rawCatalog] = await Promise.all([
-				workspace.api.campaigns.get(id),
-				loadPartyViews(workspace).catch(() => []),
-				workspace.campaignWorkflow.audience(id).catch(() => ({ count: 0, suppressed: 0 })),
-				loadLabelCatalog(workspace),
-			]);
-			// Health-role labels (client/patient) are never selectable as a campaign audience.
-			const groups = rawCatalog.groups.filter((group) => !group.role || !partyRoleAccess[group.role].health);
-			const catalog: LabelCatalog = {
-				groups,
-				byId: new Map(groups.flatMap((group) => group.options).map((option) => [option.id, option])),
-			};
-			if (!this.dirty || this.#initial === '') this.#reset(campaign);
-			return { campaign, contacts, audience, catalog };
-		});
+		this.resource = new Resource(
+			workspace.changes,
+			['campaigns', ...partyTableNames, 'labelGroups', 'labels'],
+			async () => {
+				const [campaign, contacts, audience, rawCatalog] = await Promise.all([
+					workspace.api.campaigns.get(id),
+					loadPartyViews(workspace).catch(() => []),
+					workspace.campaignWorkflow.audience(id).catch(() => ({ count: 0, suppressed: 0 })),
+					loadLabelCatalog(workspace),
+				]);
+				// Health-role labels (client/patient) are never selectable as a campaign audience.
+				const groups = rawCatalog.groups.filter((group) => !group.role || !partyRoleAccess[group.role].health);
+				const catalog: LabelCatalog = {
+					groups,
+					byId: new Map(groups.flatMap((group) => group.options).map((option) => [option.id, option])),
+				};
+				if (!this.dirty || this.#initial === '') this.#reset(campaign);
+				return { campaign, contacts, audience, catalog };
+			},
+		);
 	}
 
 	/** How many subscribed contacts carry an option; the campaign reaches only those who subscribed. */
@@ -124,7 +135,7 @@ export class CampaignEditorModel {
 		const campaign = this.resource.data?.campaign;
 		if (!campaign) return;
 		if (step === 'review' && this.checks.some((check) => check.level === 'error')) {
-			toast.error(this.#workspace.t('ui.ws.campaign.fix_errors'));
+			this.#workspace.notify.error(this.#workspace.t('ui.ws.campaign.fix_errors'));
 			return;
 		}
 		const { session, api } = this.#workspace;
@@ -148,7 +159,7 @@ export class CampaignEditorModel {
 			);
 		} catch (error) {
 			// Submission already succeeded. Only report delivery errors to the original session.
-			if (sameSession()) toast.error(this.#workspace.message(error));
+			if (sameSession()) this.#workspace.notify.error(this.#workspace.message(error));
 		}
 	}
 
@@ -158,7 +169,7 @@ export class CampaignEditorModel {
 		if (!campaign) return;
 		const date = now ? null : new Date(this.scheduleAt);
 		if (date && !Number.isFinite(date.getTime())) {
-			toast.error(this.#workspace.t('ui.ws.validation.required'));
+			this.#workspace.notify.error(this.#workspace.t('ui.ws.validation.required'));
 			return;
 		}
 		const at = date?.toISOString() ?? null;
@@ -180,10 +191,10 @@ export class CampaignEditorModel {
 		this.busy = true;
 		try {
 			await action();
-			toast.success(this.#workspace.t(success, successParams));
+			this.#workspace.notify.success(this.#workspace.t(success, successParams));
 			return true;
 		} catch (error) {
-			toast.error(this.#workspace.message(error));
+			this.#workspace.notify.error(this.#workspace.message(error));
 			return false;
 		} finally {
 			this.busy = false;
@@ -212,75 +223,5 @@ export class CampaignEditorModel {
 		// datetime-local expects the wall time in the same browser zone used by schedule().
 		const local = campaign.scheduledAt ? new Date(campaign.scheduledAt) : inTwoDays;
 		this.scheduleAt = new Date(local.getTime() - local.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-	}
-}
-
-/** The workflow fields of a new campaign; the server sets them from here on (sync ignores them on upload). */
-const unsent = {
-	status: 'draft' as const,
-	scheduledAt: null,
-	sentAt: null,
-	approvedBy: null,
-	submittedBy: null,
-	stats: { recipients: 0, sent: 0, bounced: 0, unsubscribes: 0 } satisfies CampaignStats,
-};
-
-export class CampaignListModel {
-	readonly resource: Resource<Campaign[]>;
-	/** To name each campaign's audience. */
-	readonly catalog: Resource<LabelCatalog>;
-	#workspace: Workspace;
-
-	constructor(workspace: Workspace) {
-		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['campaigns'], async () =>
-			(await workspace.api.campaigns.list()).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)),
-		);
-		this.catalog = new Resource(workspace.db, ['labelGroups', 'labels'], () => loadLabelCatalog(workspace));
-	}
-
-	connect() {
-		const stops = [this.resource.connect(), this.catalog.connect()];
-		return () => stops.forEach((stop) => stop());
-	}
-
-	/** «Region: Biel, Newsletter», or a dash without labels. */
-	audienceOf(campaign: Campaign): string {
-		const catalog = this.catalog.data;
-		const names = catalog ? namedLabels(catalog, campaign.audienceLabels).map((label) => label.name) : [];
-		return names.join(', ') || '—';
-	}
-
-	create() {
-		return this.#workspace.run(() =>
-			this.#workspace.api.campaigns.create({
-				name: this.#workspace.t('ui.ws.campaign.untitled'),
-				subject: '',
-				previewText: '',
-				body: this.#workspace.t('ui.ws.campaign.default_body'),
-				audienceLabels: [],
-				...unsent,
-			}),
-		);
-	}
-
-	async duplicate(campaign: Campaign) {
-		return this.#workspace.run(
-			() =>
-				this.#workspace.api.campaigns.create({
-					...campaign,
-					name: this.#workspace.t('ui.ws.campaign.copy_of', { name: campaign.name }),
-					...unsent,
-				}),
-			{ success: 'ui.ws.campaign.duplicated' },
-		);
-	}
-
-	async remove(campaign: Campaign) {
-		const api = this.#workspace.api.campaigns;
-		await this.#workspace.run(() => api.remove(campaign.id), {
-			success: 'ui.ws.campaign.deleted',
-			undo: () => api.restore(campaign),
-		});
 	}
 }

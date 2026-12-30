@@ -18,7 +18,7 @@
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import { invoiceTone } from '#lib/components/common/tones';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import FinanceNav from '#lib/components/finance/FinanceNav.svelte';
 	import {
 		InvoiceListModel,
@@ -26,7 +26,7 @@
 		lateFilter,
 		reminderDueFilter,
 		type InvoiceListRow,
-	} from '#lib/features/finance/invoice-detail.svelte';
+	} from '#lib/features/finance/invoice-list.svelte';
 	import FilterBar from '#lib/components/common/FilterBar.svelte';
 	import FilterField from '#lib/components/common/FilterField.svelte';
 	import ResponsiveTable from '#lib/components/common/ResponsiveTable.svelte';
@@ -84,7 +84,9 @@
 	const canWrite = $derived(workspace.session.can('finance.write'));
 	onMount(() => {
 		const stop = model.resource.connect();
-		const stopShortcut = workspace.registerNewAction(() => canWrite && void navigate('/finance/invoices/new'));
+		const stopShortcut = workspace.shortcuts.registerNewAction(
+			() => canWrite && void navigate('/finance/invoices/new'),
+		);
 		return () => {
 			stop();
 			stopShortcut();
@@ -239,17 +241,16 @@
 			<FilterBar
 				bind:search={model.search}
 				searchLabel={workspace.t('ui.ws.finance.search')}
-				active={model.status ? 1 : 0}
-				onreset={() => (model.status = '')}
+				reset={{ active: model.status ? 1 : 0, onreset: () => (model.status = '') }}
 			>
 				{#snippet filters()}
 					<FilterField label={workspace.t('ui.ws.status')}>
-						<Choice bind:value={model.status} label={workspace.t('ui.ws.status')} options={statuses} />
+						<Choice bind:value={model.status} field={{ label: workspace.t('ui.ws.status') }} options={statuses} />
 					</FilterField>
 				{/snippet}
 				<div class="min-w-48 flex-1 @[40rem]:hidden">
 					<Choice
-						label={workspace.t('ui.ws.finance.order')}
+						field={{ label: workspace.t('ui.ws.finance.order') }}
 						value={model.sort}
 						options={orderOptions}
 						onchange={(value) => model.chooseSort(value)}
@@ -273,40 +274,42 @@
 		{:else}
 			<ResponsiveTable
 				rows={model.rows}
-				key={(row) => row.invoice.id}
-				label={workspace.t('ui.ws.command.group_invoices')}
+				definition={{
+					key: (row) => row.invoice.id,
+					label: workspace.t('ui.ws.command.group_invoices'),
+					columns: [
+						{
+							id: 'number',
+							label: workspace.t('ui.ws.finance.number'),
+							kind: 'primary',
+							cell: numberCell,
+							header: numberHeader,
+							sort: model.byDelay ? undefined : direction,
+						},
+						{ id: 'contact', card: false, label: workspace.t('ui.ws.calendar.contact'), cell: contactCell },
+						{ id: 'issued', card: false, label: workspace.t('ui.ws.finance.issue_date'), from: 'md', cell: issuedCell },
+						{
+							id: 'due',
+							card: false,
+							label: workspace.t('ui.ws.finance.due_delay'),
+							from: 'md',
+							cell: dueCell,
+							header: delayHeader,
+							sort: model.byDelay ? direction : undefined,
+						},
+						{ id: 'amount', card: false, label: workspace.t('ui.ws.invoice.amount'), align: 'end', cell: amountCell },
+						{
+							id: 'balance',
+							card: false,
+							label: workspace.t('ui.ws.finance.balance'),
+							align: 'end',
+							from: 'lg',
+							cell: balanceCell,
+						},
+						{ id: 'status', label: workspace.t('ui.ws.status'), kind: 'warning', cell: statusCell },
+					],
+				}}
 				onrowclick={(row) => openInvoice(row)}
-				columns={[
-					{
-						id: 'number',
-						label: workspace.t('ui.ws.finance.number'),
-						kind: 'primary',
-						cell: numberCell,
-						header: numberHeader,
-						sort: model.byDelay ? undefined : direction,
-					},
-					{ id: 'contact', card: false, label: workspace.t('ui.ws.calendar.contact'), cell: contactCell },
-					{ id: 'issued', card: false, label: workspace.t('ui.ws.finance.issue_date'), from: 'md', cell: issuedCell },
-					{
-						id: 'due',
-						card: false,
-						label: workspace.t('ui.ws.finance.due_delay'),
-						from: 'md',
-						cell: dueCell,
-						header: delayHeader,
-						sort: model.byDelay ? direction : undefined,
-					},
-					{ id: 'amount', card: false, label: workspace.t('ui.ws.invoice.amount'), align: 'end', cell: amountCell },
-					{
-						id: 'balance',
-						card: false,
-						label: workspace.t('ui.ws.finance.balance'),
-						align: 'end',
-						from: 'lg',
-						cell: balanceCell,
-					},
-					{ id: 'status', label: workspace.t('ui.ws.status'), kind: 'warning', cell: statusCell },
-				]}
 			/>
 		{/if}
 		{#if model.rows.length >= 6}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { fillPlaceholders } from '../src/placeholders.ts';
+import { fillPlaceholders } from '../src/mail/placeholders.ts';
 
 describe('placeholders', () => {
 	const lea = { kind: 'person', displayName: 'Lea Graf', firstName: 'Lea', lastName: 'Graf' } as const;

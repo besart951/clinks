@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { contractText, type ContractText } from '#lib/features/contracts/translate';
+	import type { EditableValue } from './editable-value';
+	import { contractText, type ContractText } from '#lib/components/contracts/translate';
 	import { tick } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -9,17 +10,14 @@
 	import '@fontsource/caveat/latin-400.css';
 	let {
 		t,
-		value,
-		onchange,
+		edit,
 		label,
-		disabled = false,
 	}: {
 		t?: ContractText;
-		value: Signature | null;
-		onchange: (v: Signature) => void;
 		label?: string;
-		disabled?: boolean;
+		edit: EditableValue<Signature, null>;
 	} = $props();
+	const { value, onchange, disabled = false } = $derived(edit);
 	const translate = contractText(() => t),
 		uid = $props.id();
 	let modal: HTMLDialogElement,

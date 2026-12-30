@@ -3,7 +3,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import type { ClientMonthRow } from '#lib/features/care/care-services.svelte';
+	import type { ClientMonthRow } from '#lib/features/care/care-months.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** Closing the months of one or several clients; those that deviate from their order need a reason first. */
@@ -84,7 +84,11 @@
 					</ul>
 				{/if}
 				{#if !many || deviating > 0}
-					<FormField id="{uid}-reason" label={workspace.t('ui.ws.care.reason')} error={error || undefined}>
+					<FormField
+						id="{uid}-reason"
+						label={workspace.t('ui.ws.care.reason')}
+						feedback={{ error: error || undefined }}
+					>
 						<Textarea
 							id="{uid}-reason"
 							rows={3}

@@ -1,16 +1,19 @@
 import type { TaskId } from '@clinks/domain/ids';
-import { orderAt, orderGap, spacedOrders } from '@clinks/domain/ordering';
+import { orderGap } from '@clinks/domain/ordering';
 import type { CalendarDate } from '@clinks/domain/records';
+import { placeTask, taskColumn } from '@clinks/domain/task-placement';
 import { taskStatuses, type Task, type TaskPriority, type TaskStatus } from '@clinks/domain/tasks';
-import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
+import type { PartyReader } from '../../data/parties/directory.ts';
+import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties/directory.ts';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+import { TaskMoves } from './task-moves.ts';
 
-interface TaskPlacement {
-	id: TaskId;
-	status: TaskStatus;
-	order: number;
-}
+export type PlannerContext = PartyReader &
+	Pick<Workspace, 'changes' | 'run' | 't'> & {
+		readonly api: { tasks: Pick<Workspace['api']['tasks'], 'create' | 'get' | 'list' | 'update'> };
+		readonly session: Pick<Workspace['session'], 'tenantId' | 'user' | 'scopeVersion'>;
+	};
 
 export interface PlannerData {
 	tasks: Task[];
@@ -28,17 +31,22 @@ export class PlannerModel {
 	priority = $state<TaskPriority | ''>('');
 	label = $state('');
 	readonly #mine: () => boolean;
-	#workspace: Workspace;
+	readonly #workspace: PlannerContext;
+	readonly #moves: TaskMoves;
 
-	constructor(workspace: Workspace, mine: () => boolean = () => false) {
+	constructor(workspace: PlannerContext, mine: () => boolean = () => false) {
 		this.#workspace = workspace;
 		this.#mine = mine;
-		this.resource = new Resource(workspace.db, [...partyTableNames, 'tasks'], async () => {
+		this.resource = new Resource(workspace.changes, [...partyTableNames, 'tasks'], async () => {
 			const [tasks, contacts] = await Promise.all([
 				workspace.api.tasks.list(),
 				workspace.session.can('contacts.read') ? loadPartyViews(workspace) : Promise.resolve([]),
 			]);
-			return { tasks, contacts };
+			return { tasks: tasks.map(this.#moves.preview), contacts };
+		});
+		this.#moves = new TaskMoves(workspace, {
+			patch: (change) => this.resource.patch((data) => ({ ...data, tasks: data.tasks.map(change) })),
+			reload: () => void this.resource.reload(true),
 		});
 	}
 
@@ -79,7 +87,7 @@ export class PlannerModel {
 	}
 
 	column(status: TaskStatus): Task[] {
-		return this.filtered.filter((task) => task.status === status).sort((left, right) => left.order - right.order);
+		return taskColumn(this.filtered, status);
 	}
 
 	get columns() {
@@ -90,75 +98,9 @@ export class PlannerModel {
 		return this.resource.data?.tasks.find((task) => task.id === id) ?? null;
 	}
 
-	/**
-	 * Moves a task to `index` among the visible cards of a column. Only the moved task gets a new sort key unless
-	 * no integer fits between its neighbours; then the whole column is renumbered. Shows an undo toast when the
-	 * task changed column.
-	 */
-	async moveTo(task: Task, status: TaskStatus, index: number, announce = true) {
-		if (task.reportVisitId && task.status === 'done' && status !== 'done') return;
-		const from = { status: task.status, index: this.column(task.status).findIndex((row) => row.id === task.id) };
-		const changes = this.#placement(task, status, index);
-		if (changes.every((change) => this.#unchanged(change))) return;
-		this.#apply(changes);
-		const moved = announce && status !== task.status;
-		const result = await this.#workspace.run(() => this.#save(changes), {
-			success: moved ? 'ui.ws.planner.moved_to' : undefined,
-			successParams: { column: this.#workspace.t(`ui.ws.task.status.${status}`) },
-			undo:
-				moved && !(task.reportVisitId && status === 'done')
-					? async () => {
-							const current = this.find(task.id);
-							if (current) await this.moveTo(current, from.status, from.index, false);
-						}
-					: undefined,
-		});
-		if (result === null) void this.resource.reload(true);
-	}
-
-	/** New status and sort key per task for placing `task` at `index` among the visible cards of `status`. */
-	#placement(task: Task, status: TaskStatus, index: number): TaskPlacement[] {
-		const all = (this.resource.data?.tasks ?? [])
-			.filter((row) => row.status === status && row.id !== task.id)
-			.sort((left, right) => left.order - right.order);
-		const visible = this.column(status).filter((row) => row.id !== task.id);
-		// Filters may hide cards: translate the visible position into a position in the whole column.
-		const anchor = visible[index];
-		const last = visible.at(-1);
-		const position = anchor ? all.indexOf(anchor) : last ? all.indexOf(last) + 1 : all.length;
-		const order = orderAt(
-			all.map((row) => row.order),
-			position,
-		);
-		if (order !== null) return [{ id: task.id, status, order }];
-		const ordered = [...all];
-		ordered.splice(position, 0, { ...task, status });
-		const keys = spacedOrders(ordered.length);
-		return ordered.map((row, place) => ({ id: row.id, status, order: keys[place] }));
-	}
-
-	#unchanged(change: TaskPlacement) {
-		const row = this.find(change.id);
-		return row !== null && row.status === change.status && row.order === change.order;
-	}
-
-	#apply(changes: TaskPlacement[]) {
-		this.resource.patch((data) => ({
-			...data,
-			tasks: data.tasks.map((row) => {
-				const change = changes.find((candidate) => candidate.id === row.id);
-				return change ? { ...row, status: change.status, order: change.order } : row;
-			}),
-		}));
-	}
-
-	async #save(changes: TaskPlacement[]) {
-		const api = this.#workspace.api.tasks;
-		for (const change of changes) {
-			const current = await api.get(change.id);
-			if (current.status === change.status && current.order === change.order) continue;
-			await api.update(current.id, current.revision, { status: change.status, order: change.order });
-		}
+	moveTo(task: Task, status: TaskStatus, index: number) {
+		const changes = placeTask(this.resource.data?.tasks ?? [], this.column(status), task, status, index);
+		return this.#moves.move(task, changes);
 	}
 
 	async quickAdd(title: string, status: TaskStatus) {

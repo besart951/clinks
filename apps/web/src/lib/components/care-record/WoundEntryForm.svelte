@@ -5,7 +5,7 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import type { WoundEntryInput } from '#lib/features/care/care-record.svelte';
+	import type { WoundEntryInput } from '#lib/features/care/record-actions';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** A dressing change: size in mm, condition, material, how often it is changed and optionally a photo. */
@@ -31,6 +31,7 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
+		if (busy) return;
 		const numbers = [whole(length), whole(width), whole(every)];
 		if (numbers.some((value) => value !== null && !Number.isInteger(value)))
 			return void (error = workspace.t('error.validation'));
@@ -76,10 +77,10 @@
 		<FormField
 			id="{uid}-photo"
 			label={workspace.t('ui.ws.record.wound_photo')}
-			hint={workspace.t('ui.ws.record.wound_photo_hint')}
+			feedback={{ hint: workspace.t('ui.ws.record.wound_photo_hint') }}
 		>
 			<Choice
-				id="{uid}-photo"
+				field={{ id: `${uid}-photo` }}
 				bind:value={photo}
 				options={[
 					{ value: '', label: workspace.t('ui.ws.record.wound_photo_none') },

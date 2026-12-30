@@ -15,7 +15,7 @@
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import LabelGroupCard from '#lib/components/settings/labels/LabelGroupCard.svelte';
 	import { contactRoleLabels } from '#lib/features/contacts/contact-roles';
 	import { LabelSettingsModel } from '#lib/features/settings/labels.svelte';
@@ -109,9 +109,8 @@
 				<div class="grid gap-4 sm:grid-cols-2">
 					<FormField id="new-group-kind" label={workspace.t('ui.ws.labels.kind')}>
 						<Choice
-							id="new-group-kind"
+							field={{ id: 'new-group-kind', label: workspace.t('ui.ws.labels.kind') }}
 							bind:value={kind}
-							label={workspace.t('ui.ws.labels.kind')}
 							options={[
 								{ value: 'single', label: workspace.t('ui.ws.labels.kind_single') },
 								{ value: 'multiple', label: workspace.t('ui.ws.labels.kind_multiple') },
@@ -120,9 +119,8 @@
 					</FormField>
 					<FormField id="new-group-role" label={workspace.t('ui.ws.labels.role')}>
 						<Choice
-							id="new-group-role"
+							field={{ id: 'new-group-role', label: workspace.t('ui.ws.labels.role') }}
 							bind:value={role}
-							label={workspace.t('ui.ws.labels.role')}
 							options={[
 								{ value: '', label: workspace.t('ui.ws.labels.role_all') },
 								...model.roleOptions.map((option) => ({

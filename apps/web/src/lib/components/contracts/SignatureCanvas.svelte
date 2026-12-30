@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { contractText, type ContractText } from '#lib/features/contracts/translate';
+	import { contractText, type ContractText } from '#lib/components/contracts/translate';
 	import { Button } from '@clinks/ui/components/ui/button';
 
 	type Point = { x: number; y: number };

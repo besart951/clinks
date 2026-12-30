@@ -1,5 +1,7 @@
+import { normalizeBookingPhone } from '@clinks/domain/booking-patient';
 import { z } from 'zod';
 import { bookingTypeView } from './booking-admin.ts';
+export { normalizeBookingPhone } from '@clinks/domain/booking-patient';
 export * from './booking-admin.ts';
 const id = z.uuid(),
 	instant = z.iso.datetime({ offset: true });
@@ -68,10 +70,6 @@ const cleanText = (value: string) =>
 		.filter((c) => c.charCodeAt(0) >= 32 || c === '\n')
 		.join('')
 		.trim();
-export function normalizeBookingPhone(phone: string) {
-	const digits = phone.replace(/[() .-]/gu, '');
-	return digits.startsWith('00') ? '+' + digits.slice(2) : /^0\d{9}$/.test(digits) ? '+41' + digits.slice(1) : digits;
-}
 export const holdInput = z.strictObject({
 	typeId: id,
 	slots: z.array(slotSelection).min(1).max(12),

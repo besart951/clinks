@@ -5,7 +5,7 @@
 	import ComposeSheet from '#lib/components/mail/ComposeSheet.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { minutesToTime, today } from '@clinks/domain/dates';
-	import { loadPartyViews, type PartyView } from '#lib/data/parties';
+	import { loadPartyViews, type PartyView } from '#lib/data/parties/directory';
 	import type { Appointment } from '@clinks/domain/appointments';
 	import type { MailTemplate } from '@clinks/domain/mail';
 	import type { QuickCreate } from '#lib/features/shell/quick-create.svelte';

@@ -32,7 +32,7 @@
 			{workspace.t('ui.ws.notifications.mark_all')}
 		</Button>{/snippet}
 </PageHeader>
-{#if workspace.auth.messages}{#key workspace.session.tenantId}<TeamChat />{/key}{/if}
+{#if workspace.teamMessages}{#key workspace.session.tenantId}<TeamChat />{/key}{/if}
 <Tabs.Root bind:value={filter} class="mb-4">
 	<Tabs.List class="mobile-segments max-md:flex-wrap max-md:w-full">
 		<Tabs.Trigger value="all">{workspace.t('ui.ws.contacts.kind_all')}</Tabs.Trigger><Tabs.Trigger value="unread">

@@ -32,7 +32,7 @@ Im Code gibt es dafür kein `extends`; Typen werden zusammengesetzt (`TenantOwne
 | Facetten            | `client_facets`, `patient_facets`, `employee_facets`, `finance_facets`, `referrer_facets` | Felder, die nur mit einer Rolle Sinn ergeben                                        |
 | Beziehungen         | `party_links`                                                                             | Angehörige, Notfallkontakt, Hausärzt:in, Versicherer, Kostenträger, Beistand        |
 
-Regeln und Typen stehen in `packages/domain/src/party*.ts`, die Tabellen in
+Regeln und Typen stehen in `packages/domain/src/contacts/party*.ts`, die Tabellen in
 `packages/db/migrations/0043_party_role_model.sql`.
 
 ## Regeln

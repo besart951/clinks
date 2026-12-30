@@ -6,7 +6,7 @@ import {
 	defaultAppointmentMail,
 	mailable,
 	reminderDue,
-} from '../src/appointment-mail.ts';
+} from '../src/calendar/appointment-mail.ts';
 
 const on = { ...defaultAppointmentMail, confirmation: true, reminder: true };
 const lea = { email: 'lea@example.ch', archived: false, reminders: true };

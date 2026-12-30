@@ -1,107 +1,10 @@
-import { demoPlaceholderContext } from './context.ts';
-import { newId } from '@clinks/domain/ids';
-import { completeContractTerms, resolveContractPlaceholders } from '@clinks/domain/contracts';
-import { contractDto, contractDetail, issueContract } from '@clinks/contracts/contracts';
-import type { ContractRepos, IssueRequest } from '../../data/contracts/repositories.ts';
-import { type MockRecord, ContractDemoStore, audit, token } from './store.ts';
-import { activate, effectiveStatus, openRecord, practiceDemo, mockPdf } from './signing.ts';
-import { publicRoutes, webLink } from '@clinks/contracts/public-links';
-function availableLinks(r: MockRecord) {
-	if (!openRecord(r) || effectiveStatus(r) === 'expired') return [];
-	return r.links.filter((l) => r.signers.some((s) => s.roleKey === l.roleKey && s.status === 'pending'));
-}
+import { contractDetail, contractDto } from '@clinks/contracts/contracts';
+import type { ContractRepos } from '../../data/contracts/repositories.ts';
+import { mockPdf } from './record-pdf.ts';
+import { effectiveStatus, openRecord, practiceDemo } from './signing.ts';
+import { ContractDemoStore, audit } from './store.ts';
+import { availableLinks, issueDemoContract } from './issue.ts';
 export function demoRecords(store: ContractDemoStore): ContractRepos['contractsRepo'] {
-	function newRecord(input: IssueRequest) {
-		const parsed = issueContract.parse(input),
-			s = store.read(),
-			t = store.template(s, input.templateId, 'write'),
-			v = t.version;
-		const { tenantId, userId } = store.caller();
-		const party = store.db.table('parties').find((p) => p.tenantId === tenantId && p.id === input.partyId),
-			practice = store.db.table('tenants').find((p) => p.id === tenantId);
-		if (!party || !practice || !v || t.archived) throw store.error();
-		const id = store.receipt(s, 'issue', input.requestId, JSON.stringify(parsed), () => {
-			const now = new Date();
-			const document = input.documentJsonOverride ?? v.documentJson;
-			if (!completeContractTerms(document, parsed.terms)) throw store.error('validation');
-			const record: MockRecord = {
-				id: newId(),
-				tenantId,
-				creator: userId,
-				partyId: party.id,
-				practice: practice.name,
-				logo: document?.attrs?.showLogo ? practice.logoDataUrl : null,
-				kind: t.kind,
-				scope: t.scope,
-				title: t.title,
-				locale: t.locale,
-				templateId: t.id,
-				templateVersionId: v.id,
-				status: 'pending',
-				createdAt: now.toISOString(),
-				completedAt: null,
-				expiresAt: new Date(now.getTime() + t.defaultExpiryHours * 3600000).toISOString(),
-				fields: v.fields,
-				documentJson: document
-					? resolveContractPlaceholders(document, {
-							...demoPlaceholderContext(store, practice, party.id, t.scope, now),
-							...parsed.terms,
-						})
-					: null,
-				order: t.signingOrder,
-				roles: v.signerRoles,
-				allowDecline: t.allowRecipientDecline,
-				requireOtp: t.requireOtp,
-				declineReason: null,
-				links: [],
-				signers: [],
-				auditEvents: [],
-			};
-			for (const role of v.signerRoles) {
-				const source = input.signers.find((x) => x.roleKey === role.key);
-				if (!source) {
-					if (role.required) throw store.error('validation');
-					continue;
-				}
-				if (role.kind === 'external' && (input.delivery === 'email' || t.requireOtp) && !source.signerEmail)
-					throw store.error('validation');
-				record.signers.push({
-					id: newId(),
-					roleKey: role.key,
-					roleLabel: role.label,
-					kind: role.kind,
-					required: role.required,
-					signingOrder: role.order,
-					signerName: source.signerName,
-					signerEmail: source.signerEmail ?? null,
-					userId: source.userId,
-					partyId: source.partyId,
-					status: 'waiting',
-					place: null,
-					signedAt: null,
-					token: token(),
-					values: {},
-				});
-			}
-			activate(record);
-			audit(record, 'issued');
-			if (input.practiceSignature) practiceDemo(store, record, input.practiceSignature);
-			for (const signer of record.signers.filter((v) => v.kind === 'external' && input.delivery !== 'email')) {
-				record.links.push({
-					roleKey: signer.roleKey,
-					url: webLink(
-						location.href,
-						publicRoutes.contractSign(signer.token) + (input.delivery === 'kiosk' ? '?kiosk=1' : ''),
-					),
-				});
-			}
-			s.contracts.push(record);
-			return record.id;
-		});
-		store.write(s);
-		const r = store.record(s, id, 'read');
-		return { id, links: availableLinks(r) };
-	}
 	return {
 		list: async (f) => {
 			const { tenantId } = store.caller();
@@ -127,7 +30,7 @@ export function demoRecords(store: ContractDemoStore): ContractRepos['contractsR
 				status: effectiveStatus(r),
 			});
 		},
-		issue: async (input) => newRecord(input),
+		issue: async (input) => issueDemoContract(store, input),
 		revoke: async (id) => {
 			const s = store.read(),
 				r = store.record(s, id, 'write');

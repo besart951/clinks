@@ -11,9 +11,9 @@
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import SpitexNav from '#lib/components/spitex/SpitexNav.svelte';
-	import { TimeTrackingModel } from '#lib/features/spitex/clients.svelte';
+	import { TimeTrackingModel } from '#lib/features/spitex/time-entries.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { minutesToTime } from '@clinks/domain/dates';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -123,34 +123,36 @@
 				<div class="bg-card min-w-0 rounded-xl lg:col-start-1 lg:row-start-1">
 					<ResponsiveTable
 						rows={entries.map((entry) => ({ entry, planned: model.plannedMinutes(entry.userId, entry.date) }))}
-						key={(row) => row.entry.id}
-						label={workspace.t('ui.ws.spitex.time_tracking')}
-						columns={[
-							{ id: 'person', label: workspace.t('ui.ws.calendar.people'), cell: person, kind: 'primary' },
-							{ id: 'date', label: workspace.t('ui.ws.calendar.date'), cell: date, card: false },
-							{ id: 'worked', label: workspace.t('ui.ws.spitex.worked'), cell: worked, align: 'end' },
-							{
-								id: 'planned',
-								label: workspace.t('ui.ws.spitex.planned'),
-								cell: planned,
-								card: false,
-								align: 'end',
-							},
-							{
-								id: 'description',
-								label: workspace.t('ui.ws.planner.description'),
-								cell: description,
-								empty: (row) => !row.entry.description,
-							},
-							{
-								id: 'action',
-								label: workspace.t('ui.action'),
-								cell: action,
-								kind: 'warning',
-								header: actionHeader,
-								empty: (row) => !canDelete(row.entry),
-							},
-						]}
+						definition={{
+							key: (row) => row.entry.id,
+							label: workspace.t('ui.ws.spitex.time_tracking'),
+							columns: [
+								{ id: 'person', label: workspace.t('ui.ws.calendar.people'), cell: person, kind: 'primary' },
+								{ id: 'date', label: workspace.t('ui.ws.calendar.date'), cell: date, card: false },
+								{ id: 'worked', label: workspace.t('ui.ws.spitex.worked'), cell: worked, align: 'end' },
+								{
+									id: 'planned',
+									label: workspace.t('ui.ws.spitex.planned'),
+									cell: planned,
+									card: false,
+									align: 'end',
+								},
+								{
+									id: 'description',
+									label: workspace.t('ui.ws.planner.description'),
+									cell: description,
+									empty: (row) => !row.entry.description,
+								},
+								{
+									id: 'action',
+									label: workspace.t('ui.action'),
+									cell: action,
+									kind: 'warning',
+									header: actionHeader,
+									empty: (row) => !canDelete(row.entry),
+								},
+							],
+						}}
 					/>
 				</div>
 			{/snippet}

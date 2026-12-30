@@ -2,7 +2,7 @@ import { ApiError } from '../api-error.ts';
 import type { z } from 'zod';
 import type * as schema from '@clinks/contracts/contracts';
 import type { ContractScope, ContractStatus, TypedSignature, VectorSignatureStrokes } from '@clinks/domain/contracts';
-import type { ApiClient } from '../api-client.ts';
+import type { ApiRequests, Downloads } from '../http.ts';
 export type TemplateDetail = z.infer<typeof schema.templateDetail>;
 export type Version = z.infer<typeof schema.versionDto>;
 export type ContractDetail = z.infer<typeof schema.contractDetail>;
@@ -24,7 +24,7 @@ function query(filters: ContractFilters) {
 	return result.size ? '?' + result : '';
 }
 const segment = encodeURIComponent;
-export function remoteContractRepos(client: ApiClient) {
+export function remoteContractRepos(client: ApiRequests & Downloads) {
 	const template = (id: string) => '/contracts/templates/' + segment(id);
 	const record = (id: string) => '/contracts/' + segment(id);
 	return {

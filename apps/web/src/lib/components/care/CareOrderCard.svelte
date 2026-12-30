@@ -11,7 +11,8 @@
 	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 	import CareOrderStatus from './CareOrderStatus.svelte';
 	import type { CareOrder } from '@clinks/domain/care-services';
-	import { type CareOrders, klvCategoryLabels, type CareOrderInput } from '#lib/features/care/care-services.svelte';
+	import { type CareOrders, type CareOrderInput } from '#lib/features/care/care-orders.svelte';
+	import { klvCategoryLabels } from '#lib/features/care/care-data';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import CareOrderForm from './CareOrderForm.svelte';
 

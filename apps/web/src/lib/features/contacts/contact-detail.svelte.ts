@@ -1,17 +1,31 @@
-import { canSetFacet } from '@clinks/domain/party-facets';
-import type { LabelId, PartyId, UserId } from '@clinks/domain/ids';
-import type { PartyRole } from '@clinks/domain/party-roles';
 import type { Appointment } from '@clinks/domain/appointments';
+import type { LabelId, PartyId, UserId } from '@clinks/domain/ids';
 import type { Invoice } from '@clinks/domain/invoices';
 import type { MailMessage } from '@clinks/domain/mail';
+import { canSetFacet } from '@clinks/domain/party-facets';
+import type { PartyRole } from '@clinks/domain/party-roles';
 import type { Task } from '@clinks/domain/tasks';
-import { loadPartyView, partyEmails, partyTableNames, sessionRoleCheck, type PartyView } from '../../data/parties.ts';
-import { removeParty } from '../../data/party-writes.ts';
+import type { PartyReader } from '../../data/parties/directory.ts';
+import {
+	loadPartyView,
+	partyEmails,
+	partyTableNames,
+	sessionRoleCheck,
+	type PartyView,
+} from '../../data/parties/directory.ts';
+import type { PartyRestoration } from '../../data/parties/remove.ts';
+import { removeParty } from '../../data/parties/remove.ts';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
-import { savePartyField } from './contact-fields.ts';
+import type { Workspace } from '../../workspace-context.ts';
 import { loadLabelCatalog, type LabelCatalog } from './contact-labels.ts';
 import { rolesOf } from './contact-roles.ts';
+import { savePartyField } from './contact-writes.ts';
+
+type ContactDetailContext = PartyReader &
+	Pick<Workspace, 'changes' | 'patch' | 'run' | 't'> & {
+		readonly api: PartyRestoration &
+			Pick<Workspace['api'], 'appointments' | 'invoices' | 'labelGroups' | 'labels' | 'mails' | 'tasks'>;
+	};
 
 export interface ContactDetail {
 	contact: PartyView;
@@ -38,13 +52,13 @@ async function optional<T>(enabled: boolean, load: () => Promise<T[]>): Promise<
 /** One contact with everything the other modules hold about them. */
 export class ContactDetailModel {
 	readonly resource: Resource<ContactDetail>;
-	#workspace: Workspace;
+	#workspace: ContactDetailContext;
 
-	constructor(workspace: Workspace, id: PartyId) {
+	constructor(workspace: ContactDetailContext, id: PartyId) {
 		this.#workspace = workspace;
 		const { api, session } = workspace;
 		this.resource = new Resource(
-			workspace.db,
+			workspace.changes,
 			[...partyTableNames, 'labelGroups', 'labels', 'appointments', 'invoices', 'mails', 'tasks'],
 			async () => {
 				const contact = await loadPartyView(workspace, id);

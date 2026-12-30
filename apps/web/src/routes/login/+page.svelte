@@ -7,7 +7,9 @@
 	import AuthShell from '#lib/components/auth/AuthShell.svelte';
 	import DemoAccounts from '#lib/components/auth/DemoAccounts.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import { LoginForm, landingPath, passAuthEmail } from '#lib/features/auth/auth-forms.svelte';
+	import { LoginForm } from '#lib/features/auth/login.svelte';
+	import { landingPath } from '#lib/features/auth/landing';
+	import { passAuthEmail } from '#lib/features/auth/email';
 	import { href, navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

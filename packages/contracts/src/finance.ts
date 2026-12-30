@@ -1,3 +1,4 @@
+import { mailDeliveryStatuses } from '@clinks/domain/mail';
 import { z } from 'zod';
 
 const uuid = z.uuid();
@@ -23,7 +24,7 @@ export const invoiceSendDto = z.object({
 	linkExpiresAt: z.string().nullable(),
 	openedAt: z.string().nullable(),
 	openCount: z.number().int(),
-	delivery: z.enum(['queued', 'sent', 'bounced', 'failed', 'suppressed']),
+	delivery: z.enum(mailDeliveryStatuses),
 });
 
 /** What a secure link shows before the postcode: who sent what, and until when it works. */

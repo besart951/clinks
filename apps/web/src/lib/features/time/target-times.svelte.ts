@@ -4,7 +4,12 @@ import { today } from '@clinks/domain/dates';
 import { fieldAccess, type FieldAccess, type FieldModeOptions } from '@clinks/domain/field-mode';
 import { weeklyTargetOn, type TargetTimeEntry } from '@clinks/domain/work-time';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type TargetTimesContext = Pick<Workspace, 'changes' | 'patch' | 'run' | 't'> & {
+	readonly api: Pick<Workspace['api'], 'targetTimes'>;
+	readonly session: Pick<Workspace['session'], 'can' | 'user'>;
+};
 
 /** A person's target time on one day: whose it is, the weekly minutes in force then and all their entries. */
 export interface TargetTime {
@@ -23,12 +28,14 @@ export interface TargetTime {
  * their own as text and others' only where the plan needs them. The API checks `team.manage` again on every write.
  */
 export class TargetTimes {
-	#workspace: Workspace;
+	#workspace: TargetTimesContext;
 	readonly resource: Resource<TargetTimeEntry[]>;
 
-	constructor(workspace: Workspace) {
+	constructor(workspace: TargetTimesContext) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['targetTimes'], () => workspace.api.targetTimes.list().catch(() => []));
+		this.resource = new Resource(workspace.changes, ['targetTimes'], () =>
+			workspace.api.targetTimes.list().catch(() => []),
+		);
 	}
 
 	/** The person's target in force on `on` (today by default). */

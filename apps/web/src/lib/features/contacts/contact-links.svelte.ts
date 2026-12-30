@@ -9,10 +9,18 @@ import {
 	type PartyLinkView,
 } from '@clinks/domain/party-links';
 import type { PartyRole } from '@clinks/domain/party-roles';
-import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties.ts';
+import type { PartyReader } from '../../data/parties/directory.ts';
+import { loadPartyViews, partyTableNames, type PartyView } from '../../data/parties/directory.ts';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
 import { canSetRole } from './contact-roles.ts';
+
+type ContactLinksContext = PartyReader &
+	Pick<Workspace, 'changes' | 'run'> & {
+		readonly api: {
+			readonly partyLinks: Pick<Workspace['api']['partyLinks'], 'list' | 'create' | 'remove' | 'restore'>;
+		};
+	};
 
 /** The label of each kind, and the reverse one («Hausärzt:in von …»); a new kind does not compile without both. */
 export const linkKindLabels = {
@@ -35,12 +43,12 @@ export function organizationOnly(kind: PartyLinkKind): boolean {
 /** A party's relationships both ways, with the parties at the other end; adding and removing links. */
 export class ContactLinksModel {
 	readonly resource: Resource<{ links: PartyLink[]; parties: PartyView[] }>;
-	#workspace: Workspace;
+	#workspace: ContactLinksContext;
 	#partyId: PartyId;
 	#roles: () => readonly PartyRole[];
 
 	constructor(
-		workspace: Workspace,
+		workspace: ContactLinksContext,
 		partyId: PartyId,
 		/** The party's roles, which decide the role a new link goes with. */
 		roles: () => readonly PartyRole[],
@@ -48,7 +56,7 @@ export class ContactLinksModel {
 		this.#workspace = workspace;
 		this.#partyId = partyId;
 		this.#roles = roles;
-		this.resource = new Resource(workspace.db, ['partyLinks', ...partyTableNames], async () => {
+		this.resource = new Resource(workspace.changes, ['partyLinks', ...partyTableNames], async () => {
 			const [links, parties] = await Promise.all([
 				workspace.api.partyLinks.list((link) => link.partyId === partyId || link.linkedPartyId === partyId),
 				loadPartyViews(workspace),

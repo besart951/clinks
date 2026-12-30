@@ -1,5 +1,11 @@
-import type { LocalTableName } from '@clinks/sync-schema/tables';
-import type { TableName } from './database.ts';
+import type { SaveContact } from './contact-write.ts';
+import type { SaveExpenseReceipt } from './finance/expense-receipt.ts';
+import type { RemoveFolder } from './documents/folders.ts';
+import type { Repository } from '@clinks/contracts/repository';
+import type { MyVisits } from '@clinks/domain/care';
+import type { UserId } from '@clinks/domain/ids';
+import type { LocalTableName, SyncedTableName } from '@clinks/sync-schema/tables';
+import type { TableName, Tables } from './database.ts';
 
 const sharedTableNames = {
 	physio_notes: 'notes',
@@ -44,7 +50,14 @@ const sharedTableNames = {
 	contact_comments: 'comments',
 	task_comments: 'comments',
 	invoice_comments: 'comments',
-} as const;
+	// These projections have no rows in the workspace snapshot. Access changes refresh the session.
+	sync_access: null,
+	booking_settings: null,
+	booking_types: null,
+	booking_type_assignees: null,
+	availability_rules: null,
+	availability_overrides: null,
+} as const satisfies Record<Exclude<LocalTableName, TableName>, TableName | null>;
 
 export type WorkspaceTable<Name extends LocalTableName> = Name extends keyof typeof sharedTableNames
 	? (typeof sharedTableNames)[Name]
@@ -56,3 +69,40 @@ export function workspaceTable<Name extends LocalTableName>(table: Name): Worksp
 		table in sharedTableNames ? sharedTableNames[table as keyof typeof sharedTableNames] : table
 	) as WorkspaceTable<Name>;
 }
+
+export type TableRow<Name extends SyncedTableName> = Tables[WorkspaceTable<Name>];
+
+/** Staff of the tenant that can be assigned or mentioned. */
+export interface Person {
+	firstName: string;
+	lastName: string;
+	id: UserId;
+	name: string;
+	email: string;
+	avatarColor: string;
+	avatarDataUrl: string | null;
+	jobTitle: string;
+}
+
+/**
+ * Where the workspace's tables live: synced through PowerSync with the API (`syncedWorkspaceTables`), or in the
+ * browser in the demo (`DemoWorkspaceTables`, which also plays the server's rules).
+ */
+export interface WorkspaceTables {
+	readonly removeFolder: RemoveFolder;
+	readonly saveContact: SaveContact;
+	readonly saveExpenseReceipt: SaveExpenseReceipt;
+	/** One table; `visible` hides rows the caller may not see, on either backend. */
+	repository<Name extends SyncedTableName>(
+		table: Name,
+		visible?: (row: TableRow<Name>) => boolean,
+	): Repository<TableRow<Name>>;
+	audit: Pick<Repository<Tables['audit']>, 'list'>;
+	/** The caller's own visits in released weeks, with what they need of the clients. */
+	myVisits(): Promise<MyVisits>;
+	people(): Promise<Person[]>;
+	/** The tenant's data for the export, added to what the account API returned. */
+	exportTenantData(accountData: Record<string, unknown[]>): Promise<Record<string, unknown>>;
+}
+
+export type RepositoryFactory = WorkspaceTables['repository'];

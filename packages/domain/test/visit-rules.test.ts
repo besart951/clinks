@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
 	visitPreview,
+	proposedVisit,
+	reviewVisitRule,
+	type RuleAction,
 	confirmedVisits,
 	matchesVisitDate,
 	updateRules,
@@ -8,7 +11,7 @@ import {
 	visitTimesOn,
 	type DayEdit,
 	type Assignment,
-} from '../src/visit-rules.ts';
+} from '../src/spitex/visit-rules.ts';
 const tue = '2032-01-06';
 const edit: DayEdit = {
 	kind: 'edit',
@@ -77,5 +80,37 @@ describe('visit rules', () => {
 		expect(confirmedVisits(items, choices)?.map((i) => i.row.id)).toEqual(['a', 'b']);
 		choices[1].revision = 1;
 		expect(confirmedVisits(items, choices)).toBeNull();
+	});
+});
+
+describe('applying series rules', () => {
+	const row = { start: '2032-01-06T07:00:00.000Z', end: '2032-01-06T08:00:00.000Z', revision: 4, assigneeId: null };
+	it('preserves assigned visits and exposes conflicts on unassigned ones', () => {
+		const request = proposedVisit(row, tue, 'Europe/Zurich', edit, assign);
+		expect(request.wanted).toBe('a');
+		expect(request.resolve(null)).toMatchObject({
+			revision: 5,
+			assigneeId: null,
+			visitOrigin: { date: tue, revision: 5, conflict: true },
+			durationOnly: false,
+			preferredTimes: null,
+		});
+		expect(request.resolve('b')?.assigneeId).toBeNull();
+		expect(request.resolve('a')).toMatchObject({
+			assigneeId: 'a',
+			preferredTimes: { start: request.start, end: request.end },
+			visitOrigin: { conflict: false },
+		});
+		expect(proposedVisit({ ...row, assigneeId: 'b' }, tue, 'Europe/Zurich', edit, assign).resolve(null)).toBeNull();
+		expect(proposedVisit({ ...row, assigneeId: 'b' }, tue, 'Europe/Zurich', edit).resolve(null)).toBeNull();
+	});
+	it('rejects outdated series revisions, past edits and unknown withdrawals', () => {
+		const need = { revision: 4, visitRules: updateRules(null, assign, 'existing') };
+		const review = (action: RuleAction, revision = 4) =>
+			reviewVisitRule(need, { revision, action, visits: [] }, [], (day) => day, tue);
+		expect(review(edit, 3)).toEqual({ error: 'conflict' });
+		expect(review({ ...edit, from: '2032-01-05' })).toEqual({ error: 'past' });
+		expect(review({ kind: 'revoke', ruleId: 'missing' })).toEqual({ error: 'conflict' });
+		expect(review({ kind: 'revoke', ruleId: 'existing' })).toEqual({ selected: [] });
 	});
 });

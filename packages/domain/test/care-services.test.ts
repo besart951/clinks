@@ -1,6 +1,6 @@
-import { orderReview, orderWindow } from '../src/care-order-window.ts';
+import { orderReview, orderWindow } from '../src/spitex/care-order-window.ts';
 import { describe, expect, it } from 'vitest';
-import { affectsClosedVisits } from '../src/closed-care.ts';
+import { affectsClosedVisits } from '../src/spitex/closed-care.ts';
 import {
 	billableMinutes,
 	klvCategoryOf,
@@ -9,9 +9,9 @@ import {
 	orderOn,
 	type CareOrder,
 	type VisitService,
-} from '../src/care-services.ts';
-import { monthBudget } from '../src/care-budget.ts';
-import type { AppointmentId, PartyId } from '../src/ids.ts';
+} from '../src/spitex/care-services.ts';
+import { monthBudget } from '../src/spitex/care-budget.ts';
+import type { AppointmentId, PartyId } from '../src/shared/ids.ts';
 
 const party = 'p1' as PartyId;
 const order = (overrides: Partial<CareOrder> = {}): CareOrder => ({
@@ -112,9 +112,38 @@ describe('care services', () => {
 	});
 
 	it('maps planned services to KLV categories', () => {
-		expect(
-			['assessment', 'treatment_care', 'basic_care', 'housekeeping'].map((s) => klvCategoryOf(s as never)),
-		).toEqual(['a', 'b', 'c', null]);
+		expect((['assessment', 'treatment_care', 'basic_care', 'housekeeping'] as const).map(klvCategoryOf)).toEqual([
+			'a',
+			'b',
+			'c',
+			null,
+		]);
+	});
+
+	it('keeps the allowances of different clients separate on both edges of a month', () => {
+		const second = 'p2' as PartyId;
+		const dates = new Map<AppointmentId, string>([
+			['first' as AppointmentId, '2026-11-01'],
+			['last' as AppointmentId, '2026-11-30'],
+		]);
+		const orders = [
+			order({ validUntil: '2026-11-01' }),
+			order({
+				partyId: second,
+				id: 'o2' as CareOrder['id'],
+				validFrom: '2026-11-30',
+				items: [{ id: 'b', category: 'b', activity: 'Medikamente', minutesPerMonth: 45 }],
+			}),
+			order({ partyId: second, id: 'o3' as CareOrder['id'], validFrom: '2026-12-01' }),
+			order({ id: 'o4' as CareOrder['id'], validUntil: '2026-10-31' }),
+		];
+		const services = [{ ...service('last', 'b', 23), partyId: second }, service('first', 'b', 19)];
+		const actual = monthSummary(orders, services, dates, '2026-11-01');
+		expect(actual).toMatchObject([
+			{ partyId: second, ordered: { b: 45 }, recorded: { b: 25 }, uncoveredVisits: 0 },
+			{ partyId: party, ordered: { b: 300 }, recorded: { b: 20 }, uncoveredVisits: 0 },
+		]);
+		expect(monthSummary(orders.toReversed(), services, dates, '2026-11-01')).toEqual(actual);
 	});
 
 	it('updates the allowance when another line arrives for the same visit', () => {

@@ -1,15 +1,20 @@
-import { findPlacement, nearestVisit, selectable, type Placement } from '@clinks/domain/tour-slots';
-import { calendarDateIn } from '@clinks/domain/spitex-release';
-import { zonedDays } from '@clinks/domain/zoned-day';
-import { atTime, minutesOfDay, minutesToTime, timeToMinutes, minutesBetween } from '@clinks/domain/dates';
 import type { Appointment } from '@clinks/domain/appointments';
+import { atTime, minutesBetween, minutesOfDay, minutesToTime, timeToMinutes } from '@clinks/domain/dates';
 import type { UserId } from '@clinks/domain/ids';
-import type { PlanningModel } from './planning.svelte';
-import type { Workspace } from '../../workspace.svelte';
+import { findPlacement, nearestVisit, selectable, type Placement } from '@clinks/domain/tour-slots';
+import { calendarDateIn, zonedDays } from '@clinks/domain/zoned-day';
+import { SvelteSet } from 'svelte/reactivity';
+import type { Workspace } from '../../workspace-context.ts';
 import type { GridPreview } from '../calendar/grid-types';
 import type { GridSelection } from '../calendar/time-grid.svelte';
-import { toast } from 'svelte-sonner';
-import { SvelteSet } from 'svelte/reactivity';
+import type { PlanningModel } from './planning.svelte';
+
+type TourActionsContext = Pick<Workspace, 'run' | 't'> & {
+	readonly notify: Pick<Workspace['notify'], 'error'>;
+	readonly capacity: Pick<Workspace['capacity'], 'place'>;
+	readonly i18n: Pick<Workspace['i18n'], 'time'>;
+	readonly session: Pick<Workspace['session'], 'tenant'>;
+};
 
 export class TourActions {
 	editing = $state.raw<Appointment[] | null>(null);
@@ -21,7 +26,7 @@ export class TourActions {
 	canMove = (v: Appointment) =>
 		v.status !== 'done' && v.status !== 'cancelled' && !v.billedInvoiceId && !this.pending.has(v.id);
 	constructor(
-		readonly workspace: Workspace,
+		readonly workspace: TourActionsContext,
 		readonly model: PlanningModel,
 		readonly selection: GridSelection,
 	) {}
@@ -96,7 +101,7 @@ export class TourActions {
 	}
 	drop(preview?: GridPreview | null) {
 		if (preview?.kind !== 'place' || !preview.placement) {
-			toast.error(this.describe(null));
+			this.workspace.notify.error(this.describe(null));
 			void this.model.resource.reload(true);
 			return;
 		}

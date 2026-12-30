@@ -1,14 +1,19 @@
 import { today } from '@clinks/domain/dates';
 import type { UserId } from '@clinks/domain/ids';
 import { daysOverdue } from '@clinks/domain/insights';
-import { calendarDateIn } from '@clinks/domain/spitex-release';
+import { calendarDateIn } from '@clinks/domain/zoned-day';
 import { tenantZone } from '../../state/tenant-day.svelte.ts';
 import type { Appointment } from '@clinks/domain/appointments';
 import type { Invoice } from '@clinks/domain/invoices';
 import type { MailMessage } from '@clinks/domain/mail';
 import type { Task } from '@clinks/domain/tasks';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type NavBadgesContext = Pick<Workspace, 'changes'> & {
+	readonly api: Pick<Workspace['api'], 'appointments' | 'invoices' | 'mails' | 'tasks'>;
+	readonly session: Pick<Workspace['session'], 'can' | 'hasModule' | 'tenant' | 'user'>;
+};
 
 /** `attention` badges are orange (something is late or open), `info` badges blue (something new). */
 export interface NavBadge {
@@ -68,11 +73,11 @@ async function optional<T>(enabled: boolean, load: () => Promise<T[]>): Promise<
 export class NavBadges {
 	readonly resource: Resource<{ [path: string]: NavBadge }>;
 
-	constructor(workspace: Workspace) {
+	constructor(workspace: NavBadgesContext) {
 		const { api, session } = workspace;
 		const enabled = (module: Parameters<typeof session.hasModule>[0], permission: Parameters<typeof session.can>[0]) =>
 			session.hasModule(module) && session.can(permission);
-		this.resource = new Resource(workspace.db, ['tasks', 'mails', 'invoices', 'appointments'], async () => {
+		this.resource = new Resource(workspace.changes, ['tasks', 'mails', 'invoices', 'appointments'], async () => {
 			const [tasks, mails, invoices, appointments] = await Promise.all([
 				optional(enabled('planner', 'planner.read'), () => api.tasks.list()),
 				optional(enabled('mail', 'mail.read'), () => api.mails.list()),

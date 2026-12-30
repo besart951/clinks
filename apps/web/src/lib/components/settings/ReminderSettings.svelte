@@ -8,7 +8,7 @@
 	import FormField from '#lib/components/common/FormField.svelte';
 	import MoneyInput from '#lib/components/common/MoneyInput.svelte';
 	import PercentInput from '#lib/components/common/PercentInput.svelte';
-	import type { CompanySettingsModel } from '#lib/features/settings/settings.svelte';
+	import type { CompanySettingsModel } from '#lib/features/settings/company.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/**

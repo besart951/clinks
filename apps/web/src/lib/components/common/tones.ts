@@ -4,7 +4,7 @@ import type { InvoiceStatus } from '@clinks/domain/invoices';
 import type { CampaignStatus } from '@clinks/domain/mail';
 import type { TaskPriority } from '@clinks/domain/tasks';
 import type { ClientStatus } from '@clinks/domain/client-status';
-import type { Tone } from './StatusBadge.svelte';
+import type { Tone } from '#lib/state/view-types';
 
 /** `null`: a normal state, shown as plain text; only deviations get a badge. */
 type Mark = Tone | null;

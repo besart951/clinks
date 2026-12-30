@@ -1,326 +1,90 @@
-import type { VacationRequest } from '@clinks/domain/vacations';
-import type { ShiftWindow } from '@clinks/domain/spitex-capacity';
-import type { TargetTimeEntry, WorkAccount, WorkBlock, WorkDay, WorkWeek } from '@clinks/domain/work-time';
-import type { CareMonth, CareOrder, VisitService } from '@clinks/domain/care-services';
-import type { PhysioTariffSettings } from '@clinks/domain/physio-tariff';
-import type { CareGoal, Medication, VitalLimits, VitalSign, Wound, WoundEntry } from '@clinks/domain/care-record';
-import type { ReserveCandidate } from '@clinks/domain/spitex-reserve';
+import type { TableChanges } from './table-changes.ts';
 import { ApiError } from './api-error.ts';
-import type { DocumentShareView } from '@clinks/contracts/documents';
-import type { PartyId, TenantId } from '@clinks/domain/ids';
-import type {
-	ClientFacet,
-	EmployeeFacet,
-	FinanceFacet,
-	PatientFacet,
-	ReferrerFacet,
-} from '@clinks/domain/party-facets';
-import type { PartyAddress } from '@clinks/domain/party-addresses';
-import type { PartyContactPoint } from '@clinks/domain/party-contact-points';
-import type { PartyEmployment } from '@clinks/domain/party-employments';
-import type { PartyLink } from '@clinks/domain/party-links';
-import type { PartyRoleEntry } from '@clinks/domain/party-roles';
-import type { OrganizationProfile, Party, PersonProfile } from '@clinks/domain/party';
-import type { BankEntryView, BankImportView } from '@clinks/contracts/finance';
-import type { MailSenderView, StoredMailDomain } from '@clinks/contracts/mail';
-import type { ConsentView, NewsletterFormView } from '@clinks/contracts/newsletter';
-import type { AppNotification, AuditEntry } from '@clinks/domain/activity';
-import type { Appointment } from '@clinks/domain/appointments';
-import type { TimeEntry, VisitNeed, WeekRelease } from '@clinks/domain/care';
-import type { ContactLabel, LabelGroup } from '@clinks/domain/contact-labels';
-import type { Folder, StoredDocument } from '@clinks/domain/documents';
-import type { Expense, Invoice, InvoiceSend } from '@clinks/domain/invoices';
-import type { Campaign, MailMessage, MailTemplate } from '@clinks/domain/mail';
-import type { ClinicalNote, Prescription } from '@clinks/domain/physio';
+import type { TenantId } from '@clinks/domain/ids';
 import type { RecordMeta } from '@clinks/domain/records';
-import type { Comment, Task } from '@clinks/domain/tasks';
-import type { BrowserSession, Invitation, Membership, Role, Tenant, User } from '@clinks/domain/tenancy';
-import type { StorageSettings } from '@clinks/domain/storage';
+import { emptySnapshot, tableNames, type Tables, type TableName, type Snapshot } from './snapshot.ts';
+import { snapshotStorage, type SnapshotStore, type StorageLike } from './snapshot-storage.ts';
+export { emptySnapshot, tableNames } from './snapshot.ts';
+export type * from './snapshot.ts';
+export type { StorageLike } from './snapshot-storage.ts';
 
-/** The demo's send log: the server keeps the link token's hash in its own table, the demo keeps it on the row. */
-export type MockInvoiceSend = InvoiceSend & { token: string | null; attempts: number };
-
-/** The demo's bank files and their credits (apps/api: bank_imports, bank_entries). */
-export type MockBankImport = Omit<BankImportView, 'repeated'> & {
-	tenantId: TenantId;
-	sha256: string;
-	documentId: string;
-};
-export type MockBankEntry = Omit<BankEntryView, 'suggestions'> & { tenantId: TenantId; bankRef: string };
-
-/** The demo's sender domains and senders (apps/api: mail_domains, mail_senders). */
-export type MockMailDomain = StoredMailDomain & { tenantId: TenantId };
-export type MockMailSender = Omit<MailSenderView, 'active'> & { tenantId: TenantId };
-/** The demo's filing address per workspace (apps/api: auth.mail_inbound_addresses). */
-export type MockFilingAddress = { id: string; tenantId: TenantId; address: string };
-/** The demo's «Teilen-Link» (apps/api: document_shares; the server keeps only a hash of the token). */
-export type MockDocumentShare = DocumentShareView & { tenantId: TenantId; documentId: string; token: string };
-/** The demo's newsletter: forms, sign-ups waiting for their link, the consent log and blocked addresses. */
-export type MockNewsletterForm = NewsletterFormView & { tenantId: TenantId };
-export type MockNewsletterRequest = {
-	id: string;
-	tenantId: TenantId;
-	formId: string;
-	firstName: string;
-	lastName: string;
-	email: string;
-	/** The server keeps only a hash in auth.one_time_tokens; the demo keeps the token. */
-	token: string;
-	createdAt: string;
-};
-export type MockNewsletterConsent = ConsentView & { tenantId: TenantId; partyId: PartyId; campaignId: string | null };
-
-export interface Tables {
-	tenants: Tenant;
-	users: User;
-	roles: Role;
-	memberships: Membership;
-	invitations: Invitation;
-	sessions: BrowserSession;
-	parties: Party;
-	partyPeople: PersonProfile;
-	partyOrganizations: OrganizationProfile;
-	partyEmployments: PartyEmployment;
-	partyContactPoints: PartyContactPoint;
-	partyAddresses: PartyAddress;
-	partyRoles: PartyRoleEntry;
-	clientFacets: ClientFacet;
-	patientFacets: PatientFacet;
-	employeeFacets: EmployeeFacet;
-	financeFacets: FinanceFacet;
-	referrerFacets: ReferrerFacet;
-	partyLinks: PartyLink;
-	labelGroups: LabelGroup;
-	labels: ContactLabel;
-	mediaOffers: {
-		id: string;
-		tenantId: TenantId;
-		scope: import('@clinks/domain/media').MediaScope;
-		versions: import('@clinks/contracts/media-offers').OfferView[];
-	};
-	appointments: Appointment;
-	mediaEditorial: {
-		id: string;
-		tenantId: TenantId;
-		scope: import('@clinks/domain/media').MediaScope;
-		records: import('@clinks/contracts/media-editorial').EditorialRecord[];
-		published: (Omit<import('@clinks/contracts/media-editorial').EditorialPublished, 'draft'> & {
-			draft: import('@clinks/contracts/media-editorial').EditorialDetails;
-		})[];
-		sources: import('@clinks/contracts/media-editorial').EditorialIndex['sources'];
-	};
-	mediaSettings: {
-		id: string;
-		scope: import('@clinks/domain/media').MediaScope;
-		tenantId: TenantId;
-		settings: import('@clinks/contracts/media-settings').LibrarySettings;
-		storage?: import('@clinks/contracts/media-settings').StorageInventory;
-	};
-	workWindows: {
-		id: string;
-		tenantId: TenantId;
-		userId: string;
-		weekStart: string;
-		revision: number;
-		windows: ShiftWindow[];
-	};
-	visitReserves: { id: string; tenantId: TenantId; sourceLabel: string | null; candidates: ReserveCandidate[] };
-	folders: Folder;
-	documents: StoredDocument;
-	invoices: Invoice;
-	expenses: Expense;
-	tasks: Task;
-	comments: Comment;
-	mails: MailMessage;
-	templates: MailTemplate;
-	campaigns: Campaign;
-	prescriptions: Prescription;
-	notes: ClinicalNote;
-	timeEntries: TimeEntry;
-	visitNeeds: VisitNeed;
-	weekReleases: WeekRelease;
-	workBlocks: WorkBlock;
-	workDays: WorkDay;
-	workWeeks: WorkWeek;
-	workAccounts: WorkAccount;
-	vacationRequests: VacationRequest;
-	targetTimes: TargetTimeEntry;
-	careOrders: CareOrder;
-	visitServices: VisitService;
-	careMonths: CareMonth;
-	physioTariffSettings: PhysioTariffSettings;
-	careGoals: CareGoal;
-	medications: Medication;
-	vitalLimits: VitalLimits;
-	vitalSigns: VitalSign;
-	wounds: Wound;
-	woundEntries: WoundEntry;
-	notifications: AppNotification;
-	audit: AuditEntry & { mergedId?: string };
-	storageSettings: StorageSettings;
-	invoiceSends: MockInvoiceSend;
-	bankImports: MockBankImport;
-	bankEntries: MockBankEntry;
-	mailDomains: MockMailDomain;
-	mailSenders: MockMailSender;
-	mailFilingAddresses: MockFilingAddress;
-	newsletterForms: MockNewsletterForm;
-	newsletterRequests: MockNewsletterRequest;
-	newsletterConsents: MockNewsletterConsent;
-	documentShares: MockDocumentShare;
-}
-
-export type TableName = keyof Tables;
-export type Snapshot = { [Name in TableName]: Tables[Name][] };
-
-export const tableNames: readonly TableName[] = [
-	'tenants',
-	'users',
-	'roles',
-	'memberships',
-	'invitations',
-	'sessions',
-	'parties',
-	'partyPeople',
-	'partyOrganizations',
-	'partyEmployments',
-	'partyContactPoints',
-	'partyAddresses',
-	'partyRoles',
-	'clientFacets',
-	'patientFacets',
-	'employeeFacets',
-	'financeFacets',
-	'referrerFacets',
-	'partyLinks',
-	'labelGroups',
-	'labels',
-	'mediaOffers',
-	'appointments',
-	'workWindows',
-	'visitReserves',
-	'mediaSettings',
-	'mediaEditorial',
-	'folders',
-	'documents',
-	'invoices',
-	'expenses',
-	'tasks',
-	'comments',
-	'mails',
-	'templates',
-	'campaigns',
-	'prescriptions',
-	'notes',
-	'timeEntries',
-	'visitNeeds',
-	'weekReleases',
-	'workBlocks',
-	'workDays',
-	'workWeeks',
-	'workAccounts',
-	'vacationRequests',
-	'targetTimes',
-	'careOrders',
-	'visitServices',
-	'careMonths',
-	'physioTariffSettings',
-	'careGoals',
-	'medications',
-	'vitalLimits',
-	'vitalSigns',
-	'wounds',
-	'woundEntries',
-	'notifications',
-	'audit',
-	'storageSettings',
-	'invoiceSends',
-	'bankImports',
-	'bankEntries',
-	'mailDomains',
-	'mailSenders',
-	'mailFilingAddresses',
-	'newsletterForms',
-	'newsletterRequests',
-	'newsletterConsents',
-	'documentShares',
-];
-
-export interface NetworkConditions {
-	minLatency: number;
-	maxLatency: number;
-	failureRate: number;
-	offline: boolean;
-}
-
-export interface StorageLike {
-	getItem(key: string): string | null;
-	setItem(key: string, value: string): void;
-	removeItem(key: string): void;
-}
-
-export interface DatabaseOptions {
+export interface CacheOptions {
 	storage: StorageLike | null;
 	seed: () => Snapshot;
-	conditions: () => NetworkConditions;
 	localize: (key: string) => string;
-	random?: () => number;
-	sleep?: (milliseconds: number) => Promise<void>;
 }
-
 const storageKey = 'clinks.workspace.database.v2';
 
-function defaultSleep(milliseconds: number) {
-	return new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
-}
-
-export function emptySnapshot(): Snapshot {
-	return Object.fromEntries(tableNames.map((name) => [name, []])) as unknown as Snapshot;
-}
-
-type CacheOptions = Pick<DatabaseOptions, 'seed' | 'storage' | 'localize'>;
-
 /** What a request goes through before it runs: the demo's simulated network, or the refusal of local writes. */
-type RequestGate = (changed: readonly TableName[]) => Promise<void>;
+type RequestScope = 'workspace' | 'recipient';
+type RequestGate = <T>(changed: readonly TableName[], proceed: () => T, scope: RequestScope) => Promise<T>;
 
 /**
  * Local snapshot and table-change subscriptions. The connected workspace caches its authenticated account here.
  */
-export class WorkspaceCache {
+export class WorkspaceCache implements TableChanges {
 	#data: Snapshot;
 	readonly #options: CacheOptions;
-	readonly #key: string;
+	readonly #store: SnapshotStore;
 	readonly #gate: RequestGate;
 	#listeners = new Set<(table: TableName) => void>();
 	#pending = 0;
 	#pendingListeners = new Set<(pending: number) => void>();
 
 	constructor(options: CacheOptions, key = storageKey, gate?: RequestGate) {
-		this.#key = key;
+		this.#store = snapshotStorage(options.storage, key);
 		this.#options = options;
 		// The connected workspace only caches its account here: its writes go through the API.
 		this.#gate =
 			gate ??
-			(async (changed) => {
+			(async (changed, proceed) => {
 				if (changed.length) throw new ApiError('validation', options.localize('error.ws.unavailable'));
+				return proceed();
 			});
-		this.#data = this.#load() ?? options.seed();
-		this.#persist();
+		this.#data = this.#store.read() ?? options.seed();
+		this.#store.write(this.#data);
 	}
 
 	get pending() {
 		return this.#pending;
 	}
 
-	/** Runs one simulated API call. Reads and writes inside `operation` are synchronous and atomic. */
-	async request<T>(operation: () => T, changed: readonly TableName[] = [], persistRelated?: () => void): Promise<T> {
+	/** A link authorizes a recipient independently of the open workspace. Both share one atomic store. */
+	readonly recipient: TableRequest = {
+		table: (name) => this.table(name),
+		request: (operation, changed, persistRelated) => this.#run('recipient', operation, changed, persistRelated),
+	};
+
+	request<T>(operation: () => T, changed?: readonly TableName[], persistRelated?: () => void): Promise<T> {
+		return this.#run('workspace', operation, changed, persistRelated);
+	}
+	/** Reads and writes inside `operation` are synchronous and atomic. */
+	async #run<T>(
+		scope: RequestScope,
+		operation: () => T,
+		changed: readonly TableName[] = [],
+		persistRelated?: () => void,
+	): Promise<T> {
 		this.#setPending(this.#pending + 1);
 		try {
-			await this.#gate(changed);
-			const before = changed.length > 0 ? structuredClone(this.#pick(changed)) : null;
-			const result = operation();
-			if (changed.length > 0) this.#commit(changed, before, persistRelated);
-			return structuredClone(result);
+			return await this.#gate(
+				changed,
+				() => {
+					if (!changed.length) return structuredClone(operation());
+					// Capture both nested mutations and returned rows before making anything observable.
+					const before = structuredClone(this.#pick(changed));
+					let result: T;
+					try {
+						result = structuredClone(operation());
+					} catch (error) {
+						Object.assign(this.#data, before);
+						throw error;
+					}
+					this.#commit(changed, before, persistRelated);
+					return result;
+				},
+				scope,
+			);
 		} finally {
 			this.#setPending(this.#pending - 1);
 		}
@@ -340,13 +104,14 @@ export class WorkspaceCache {
 	 */
 	merge(rows: Partial<Snapshot>) {
 		const changed = Object.keys(rows) as TableName[];
+		const before = this.#pick(changed);
 		for (const name of changed) {
 			const incoming = rows[name] as { id: string }[];
 			const ids = new Set(incoming.map((row) => row.id));
 			const kept = (this.#data[name] as { id: string }[]).filter((row) => !ids.has(row.id));
 			(this.#data as { [table: string]: unknown })[name] = [...kept, ...incoming];
 		}
-		this.#commit(changed, null);
+		this.#commit(changed, before);
 	}
 
 	removeImported(tenantId: TenantId, imported: ReadonlyMap<TableName, Set<string>>) {
@@ -376,15 +141,23 @@ export class WorkspaceCache {
 		return () => this.#pendingListeners.delete(listener);
 	}
 
+	/** Replace a complete account in one write, including memberships no longer present on the server. */
+	replaceSnapshot(rows: Partial<Snapshot>) {
+		const before = this.#data;
+		this.#data = { ...emptySnapshot(), ...rows };
+		const changed = tableNames.filter((name) => before[name].length > 0 || rows[name] !== undefined);
+		this.#commit(changed, before);
+	}
+
 	reset() {
+		const before = this.#data;
 		this.#data = this.#options.seed();
-		this.#persist();
-		for (const name of tableNames) this.#emit(name);
+		this.#commit(tableNames, before);
 	}
 
 	clear() {
 		this.#data = emptySnapshot();
-		this.#options.storage?.removeItem(this.#key);
+		this.#store.clear();
 	}
 
 	export(): Snapshot {
@@ -395,15 +168,15 @@ export class WorkspaceCache {
 		return Object.fromEntries(names.map((name) => [name, this.#data[name]])) as Partial<Snapshot>;
 	}
 
-	#commit(changed: readonly TableName[], before: Partial<Snapshot> | null, persistRelated?: () => void) {
+	#commit(changed: readonly TableName[], before: Partial<Snapshot>, persistRelated?: () => void) {
 		let persisted = false;
 		try {
-			this.#persist();
+			this.#store.write(this.#data);
 			persisted = true;
 			persistRelated?.();
 		} catch {
-			if (before) for (const name of changed) (this.#data as { [key: string]: unknown })[name] = before[name];
-			if (persisted && before) this.#persist();
+			Object.assign(this.#data, before);
+			if (persisted) this.#store.write(this.#data);
 			throw new ApiError('storage_full', this.#options.localize('error.ws.storage_full'));
 		}
 		for (const name of changed) this.#emit(name);
@@ -417,38 +190,7 @@ export class WorkspaceCache {
 		this.#pending = value;
 		for (const listener of this.#pendingListeners) listener(value);
 	}
-
-	#load(): Snapshot | null {
-		const raw = this.#options.storage?.getItem(this.#key);
-		if (!raw) return null;
-		try {
-			const parsed = JSON.parse(raw) as Partial<Snapshot>;
-			const snapshot = emptySnapshot();
-			for (const name of tableNames)
-				if (Array.isArray(parsed[name])) (snapshot as { [key: string]: unknown })[name] = parsed[name];
-			return snapshot;
-		} catch {
-			return null;
-		}
-	}
-
-	#persist() {
-		this.#options.storage?.setItem(this.#key, JSON.stringify(this.#data));
-	}
 }
-
-/** The demo's database: every request waits like a network would, and fails when the simulation says so. */
-export function mockDatabase(options: DatabaseOptions): WorkspaceCache {
-	return new WorkspaceCache(options, storageKey, async () => {
-		const conditions = options.conditions();
-		const random = options.random ?? Math.random;
-		const latency = conditions.minLatency + random() * Math.max(conditions.maxLatency - conditions.minLatency, 0);
-		await (options.sleep ?? defaultSleep)(latency);
-		if (conditions.offline) throw new ApiError('offline', options.localize('error.ws.offline'));
-		if (random() < conditions.failureRate) throw new ApiError('internal', options.localize('error.internal'));
-	});
-}
-
 export function stamp<T extends RecordMeta>(
 	record: Omit<T, 'revision' | 'createdAt' | 'updatedAt'>,
 	now = new Date(),
@@ -456,3 +198,13 @@ export function stamp<T extends RecordMeta>(
 	const time = now.toISOString();
 	return { ...record, revision: 1, createdAt: time, updatedAt: time } as T;
 }
+
+export function readWorkspace(storage: StorageLike | null): TableReader {
+	const snapshot: Snapshot = snapshotStorage(storage, storageKey).read() ?? emptySnapshot();
+	return { table: (name) => snapshot[name] };
+}
+
+export type TableReader = Pick<WorkspaceCache, 'table'>;
+export type TableRequest = Pick<WorkspaceCache, 'table' | 'request'>;
+export type TableEditor = Pick<WorkspaceCache, 'table' | 'replace'>;
+export type TableTransaction = Pick<WorkspaceCache, 'table' | 'replace' | 'request'>;

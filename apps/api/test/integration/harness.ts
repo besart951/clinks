@@ -1,21 +1,23 @@
-import type { ObjectStore } from '../../src/object-store.ts';
-import type { MediaPaymentGateway } from '../../src/services/media/payment-gateway.ts';
-import type { Billing } from '../../src/services/billing.ts';
 import { createDb, type Db } from '@clinks/db/client';
 import { createTestDatabase, type TestDatabase } from '@clinks/db/testing';
-import { generateHOTP } from '@oslojs/otp';
 import { decodeBase32IgnorePadding } from '@oslojs/encoding';
+import { generateHOTP } from '@oslojs/otp';
+import { withDocumentStores } from '../../src/adapters/documents/tenant-stores.ts';
+import { postgresMedia } from '../../src/adapters/media/postgres.ts';
 import { createApp } from '../../src/app.ts';
-import { MemoryMailer } from '../../src/mailer.ts';
-import { MailWorker } from '../../src/services/mail-worker.ts';
-import { CampaignDispatcher } from '../../src/services/campaigns.ts';
-import { AppointmentReminders } from '../../src/services/appointment-mail.ts';
-import { DocumentText } from '../../src/services/document-text.ts';
-import { InboundMail } from '../../src/services/inbound.ts';
-import { MemoryInbound } from '../../src/inbound-sources.ts';
+import { SecretBox } from '../../src/crypto.ts';
+import { AppointmentReminders } from '../../src/services/appointments/reminders.ts';
+import { incomingMail } from '../../src/composition/inbound.ts';
+import { outboxQueue } from '../../src/services/delivery/queue.ts';
+import { MailWorker } from '../../src/services/delivery/worker.ts';
+import { DocumentText } from '../../src/services/documents/search-text.ts';
+import { CampaignDispatcher } from '../../src/services/newsletter/campaign-dispatcher.ts';
+import type { Billing } from '../../src/services/ports/billing.ts';
+import type { DocumentStore } from '../../src/services/ports/document-stores.ts';
+import type { MediaPaymentGateway } from '../../src/services/ports/media-payments.ts';
 import { PostgresRateLimiter } from '../../src/services/rate-limits.ts';
 import { TokenService } from '../../src/tokens.ts';
-import { SecretBox } from '../../src/crypto.ts';
+import { MemoryInbound, MemoryMailer } from '../support/mail.ts';
 
 export const password = 'correct-horse-battery';
 
@@ -25,9 +27,9 @@ export async function startApi(
 	options: {
 		allowInternalStorage?: boolean;
 		mediaPayments?: MediaPaymentGateway;
-		objects?: ObjectStore;
+		objects?: DocumentStore;
 		mediaPostgres?: boolean;
-		mediaStorage?: import('../../src/media-store.ts').MediaStore;
+		mediaStorage?: import('../../src/services/ports/media-files.ts').MediaBucket;
 		mediaQuotaBytes?: number;
 		webOrigin?: string;
 	} = {},
@@ -43,14 +45,17 @@ export async function startApi(
 	const relay = new MemoryMailer();
 	const dns = new Map<string, string[]>();
 	const clock = { offset: 0 };
-	const services = {
+	const media = {
+		db,
+		mediaStorage: options.mediaStorage,
+		mediaPostgres: options.mediaPostgres ? postgresMedia : undefined,
+	};
+	const services = withDocumentStores({
 		objects: options.objects,
 		mediaPayments: options.mediaPayments,
-		mediaPostgres: options.mediaPostgres,
-		mediaStorage: options.mediaStorage,
+		...media,
 		mediaQuotaBytes: options.mediaQuotaBytes,
 		billing,
-		db,
 		tokens,
 		mailer,
 		relay,
@@ -71,13 +76,13 @@ export async function startApi(
 			INBOUND_DOMAIN: 'in.clinks.test',
 		},
 		now: () => new Date(Date.now() + clock.offset),
-	};
+	});
 	const app = createApp({
 		services,
 		config: { WEB_ORIGIN: options.webOrigin ?? 'http://web.test', COOKIE_SECURE: true, TRUST_PROXY: true },
 	});
 	// The outbox is sent after every request, so tests see the mails a call caused right after it.
-	const mailWorker = new MailWorker(services, { ratePerSecond: 10_000 });
+	const mailWorker = new MailWorker(outboxQueue(services), { ratePerSecond: 10_000 });
 	// Due campaigns are expanded into the outbox after every request too.
 	const campaignDispatcher = new CampaignDispatcher(services);
 	const appointmentReminders = new AppointmentReminders(services);
@@ -85,7 +90,7 @@ export async function startApi(
 	const documentText = new DocumentText(services);
 	// The catch-all mailbox: tests drop raw messages in and read them like the worker does.
 	const mailbox = new MemoryInbound();
-	const inbound = new InboundMail(services, mailbox, 'in.clinks.test');
+	const inbound = incomingMail(services, mailbox, 'in.clinks.test');
 	let nextIp = 1;
 
 	/** A browser: keeps the refresh cookie between calls and has its own address. */
@@ -186,6 +191,7 @@ export async function startApi(
 	return {
 		app,
 		db,
+		media,
 		owner,
 		tokens,
 		mailer,
@@ -194,7 +200,7 @@ export async function startApi(
 		/** What signs the links in mails, for a test that needs a link without sending the mail. */
 		services: { secrets: services.secrets },
 		checkWeeklyPlans: async (now: Date) => {
-			const { checkWeeklyPlans } = await import('../../src/services/weekly-treatments.ts');
+			const { checkWeeklyPlans } = await import('../../src/services/spitex/weekly-treatments.ts');
 			return checkWeeklyPlans({ ...services, now: () => now });
 		},
 		processMediaPayments: async () => {
@@ -204,6 +210,7 @@ export async function startApi(
 		/** The services' settings, for a test that changes one (and sets it back). */
 		config: services.config as typeof services.config & { MAIL_UNDO_SECONDS?: number; FCM_SERVICE_ACCOUNT?: string },
 		mailWorker,
+		mailQueue: outboxQueue(services),
 		campaignDispatcher,
 		appointmentReminders,
 		mailbox,

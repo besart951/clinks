@@ -37,21 +37,23 @@
 
 	import AppointmentRow from '#lib/components/kit/AppointmentRow.svelte';
 	import { personBadge } from '@clinks/ui/kit/avatar';
-	import { insuranceFields, patientMasterFields } from '#lib/features/physio/patient-fields';
+	import { insuranceFields, patientMasterFields } from '#lib/features/contacts/care-fields';
 	import AttachmentPanel from '#lib/components/collaboration/AttachmentPanel.svelte';
 	import PrescriptionDialog from '#lib/components/physio/PrescriptionDialog.svelte';
 	import SeriesDialog from '#lib/components/physio/SeriesDialog.svelte';
 	import PatientNotes from '#lib/components/physio/PatientNotes.svelte';
 	import { AttachmentsModel } from '#lib/features/collaboration/attachments.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
+	import { PatientRecordModel } from '#lib/features/physio/patient-record.svelte';
 	import {
-		PatientRecordModel,
 		activePrescription,
 		prescriptionAlertLabel,
 		birthdayOf,
 		prescriptionProgress,
-	} from '#lib/features/physio/physio.svelte';
-	import { NoteForm, PrescriptionForm, SeriesForm } from '#lib/features/physio/physio-forms.svelte';
+	} from '#lib/features/physio/prescriptions';
+	import { NoteForm } from '#lib/features/physio/note-form.svelte';
+	import { PrescriptionForm } from '#lib/features/physio/prescription-form.svelte';
+	import { SeriesForm } from '#lib/features/physio/series-form.svelte';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { effectiveStatus, invoiceTotals } from '@clinks/domain/money';
 	import { ageOn, today } from '@clinks/domain/dates';

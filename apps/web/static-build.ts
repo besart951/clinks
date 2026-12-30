@@ -12,3 +12,21 @@ export function staticBuild({ command, mode }: Pick<ConfigEnv, 'command' | 'mode
 		pollInterval: standalone ? 0 : 300_000,
 	};
 }
+
+/** Group shared rules by subject. Route-only modules keep their lazy entry point. */
+export function domainChunk(id: string) {
+	const subject = /[/\\]packages[/\\]domain[/\\]src[/\\]([^/\\]+)[/\\]/.exec(id)?.[1];
+	return subject ? 'domain-' + subject : null;
+}
+
+export const clientChunks = {
+	groups: [
+		{
+			name: domainChunk,
+			debugName: 'shared domain rules',
+			test: /[/\\]packages[/\\]domain[/\\]src[/\\]/,
+			minShareCount: 2,
+		},
+		{ name: 'zod', test: /[/\\]node_modules[/\\]zod[/\\]/ },
+	],
+};

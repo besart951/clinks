@@ -66,10 +66,12 @@
 				{#if !draft.freePlayback}<div class="flex min-w-0 items-center gap-1 pe-3">
 						<div class="min-w-0 flex-1">
 							<SearchPicker
-								label={workspace.t('ui.ws.editorial.trailer')}
-								placeholder={workspace.t('ui.ws.editorial.trailer')}
+								field={{
+									label: workspace.t('ui.ws.editorial.trailer'),
+									placeholder: workspace.t('ui.ws.editorial.trailer'),
+								}}
 								value={draft.trailerVersionId ?? ''}
-								options={trailers}
+								source={{ options: trailers }}
 								onchange={(version) => {
 									draft.trailerVersionId = version;
 									changed?.();

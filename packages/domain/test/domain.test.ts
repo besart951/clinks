@@ -1,15 +1,44 @@
-import { CamtError, matchCredit, parseCamt, suggestInvoices } from '../src/camt.ts';
+import { CamtError, matchCredit, parseCamt, paymentSuggestions, suggestInvoices } from '../src/finance/camt.ts';
 import { readFileSync } from 'node:fs';
-import { checkRecords, domainVerified, expectedRecords, normalizeDomain, senderFits } from '../src/mail-domains.ts';
-import { defaultDelivery, defaultInvoiceSettings, nextReminder, samePostcode } from '../src/invoicing.ts';
+import {
+	checkRecords,
+	domainVerified,
+	expectedRecords,
+	normalizeDomain,
+	senderFits,
+} from '../src/mail/mail-domains.ts';
+import {
+	defaultDelivery,
+	defaultInvoiceSettings,
+	nextReminder,
+	samePostcode,
+	needsInvoiceIntermediary,
+	prepareReminder,
+	statutoryInterestRate,
+} from '../src/finance/invoicing.ts';
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { addDays, atTime, isoWeek, isoWeekday, monthGrid, startOfWeek } from '../src/dates.ts';
-import { newId, type AppointmentId, type InvoiceId, type UserId } from '../src/ids.ts';
-import { layoutDay } from '../src/layout.ts';
-import { effectiveStatus, invoiceTotals, nextInvoiceNumber, roundToFiveRappen, vatFromGross } from '../src/money.ts';
-import { moduleBooked, roleGrants } from '../src/permissions.ts';
-import { planFor, priceFor } from '../src/plans.ts';
+import {
+	addDays,
+	atTime,
+	isoWeek,
+	isoWeekday,
+	minutesToTime,
+	monthGrid,
+	startOfWeek,
+	timeToMinutes,
+} from '../src/shared/dates.ts';
+import { newId, type AppointmentId, type InvoiceId, type UserId } from '../src/shared/ids.ts';
+import { layoutDay } from '../src/calendar/layout.ts';
+import {
+	effectiveStatus,
+	invoiceTotals,
+	nextInvoiceNumber,
+	roundToFiveRappen,
+	vatFromGross,
+} from '../src/finance/money.ts';
+import { moduleBooked, roleGrants } from '../src/tenancy/permissions.ts';
+import { planFor, priceFor } from '../src/tenancy/plans.ts';
 import {
 	creditorReference,
 	formatReference,
@@ -20,11 +49,17 @@ import {
 	paymentDetails,
 	qrBillPayload,
 	qrReference,
-} from '../src/qr-bill.ts';
-import { formatAddress, splitStreet, streetLine } from '../src/address.ts';
-import { conflictsFor, firstFreeStart, planAssignments, seriesSlots, withinArrivalWindow } from '../src/scheduling.ts';
-import type { Appointment } from '../src/appointments.ts';
-import type { Invoice } from '../src/invoices.ts';
+} from '../src/finance/qr-bill.ts';
+import { formatAddress, splitStreet, streetLine } from '../src/shared/address.ts';
+import {
+	conflictsFor,
+	firstFreeStart,
+	planAssignments,
+	seriesSlots,
+	withinArrivalWindow,
+} from '../src/calendar/scheduling.ts';
+import type { Appointment } from '../src/calendar/appointments.ts';
+import type { Invoice } from '../src/finance/invoices.ts';
 
 function appointment(overrides: Partial<Appointment>): Appointment {
 	return {
@@ -289,6 +324,14 @@ describe('scheduling', () => {
 		assert.equal(isoWeekday(addDays('2026-11-23', 3)), 4);
 	});
 
+	it('formats grid times with zero padding and keeps the end of the day distinct', () => {
+		assert.equal(minutesToTime(8 * 60 + 5), '08:05');
+		assert.equal(minutesToTime(24 * 60), '24:00');
+		for (let minute = 0; minute <= 24 * 60; minute++) {
+			assert.equal(timeToMinutes(minutesToTime(minute)), minute);
+		}
+	});
+
 	it('assigns open visits inside their window and balances load', () => {
 		const open = [
 			appointment({ arrivalWindow: { from: '08:00', to: '08:30' } }),
@@ -363,6 +406,19 @@ describe('scheduling', () => {
 			'2026-11-23',
 		);
 		assert.equal(plan.length, 0);
+	});
+
+	it('clips an overnight block at midnight while reserving its lane through the end of the day', () => {
+		const night = appointment({ start: atTime('2026-11-23', '22:30'), end: atTime('2026-11-24', '00:45') });
+		const late = appointment({ start: atTime('2026-11-23', '23:00'), end: atTime('2026-11-23', '23:30') });
+		const result = layoutDay([night, late], 0, 1440);
+		assert.deepEqual(
+			result.map((row) => [row.top, row.height, row.lanes]),
+			[
+				[1350, 90, 2],
+				[1380, 30, 2],
+			],
+		);
 	});
 
 	it('lays overlapping appointments side by side', () => {
@@ -446,6 +502,33 @@ describe('reminders', () => {
 			{ days: 10, fee: 2000, text: '' },
 		],
 	};
+
+	it('uses the same level and deadline for the notice and the archived entry', () => {
+		const terms = { ...settings, defaultInterest: true };
+		assert.equal(prepareReminder(invoice, terms, '2026-11-30').status, 'not_due');
+		assert.equal(prepareReminder({ ...invoice, status: 'draft' }, terms, '2026-12-01').status, 'none');
+		const entry = { level: 1, date: '2026-12-01', dueDate: '2026-12-11', fee: 0 };
+		assert.deepEqual(prepareReminder(invoice, terms, '2026-12-01'), {
+			status: 'due',
+			entry,
+			notice: { ...entry, text: '', interest: true, interestRate: statutoryInterestRate },
+		});
+		const custom = prepareReminder(invoice, { ...terms, interestRate: 0 }, '2026-12-01');
+		assert.equal(custom.status === 'due' && custom.notice.interestRate, 0);
+	});
+	it('reserves insurer mail for the intermediary', () => {
+		const details = {
+			law: 'KVG',
+			reason: 'disease',
+			sex: null,
+			diagnosis: '',
+			referrerGln: '',
+			prescriptionId: null,
+		} as const;
+		assert.equal(needsInvoiceIntermediary({}), false);
+		assert.equal(needsInvoiceIntermediary({ physioCase: { ...details, billingMode: 'tiers_garant' } }), false);
+		assert.equal(needsInvoiceIntermediary({ physioCase: { ...details, billingMode: 'tiers_payant' } }), true);
+	});
 
 	it('is due the day after the due date, then after each reminder’s own deadline', () => {
 		assert.equal(nextReminder({ ...invoice, kind: 'credit_note' }, settings, '2026-12-01'), null);
@@ -534,6 +617,16 @@ describe('bank files', () => {
 		);
 	});
 
+	it('accepts a real leap day and the upper bank amount limit, and rejects unbookable credits', () => {
+		const dated = camt.replaceAll('2026-12-05', '2028-02-29');
+		const credit = parseCamt(dated.replace('129.70', '21474836.47')).credits[0];
+		assert.equal(credit.date, '2028-02-29');
+		assert.equal(credit.amount, 2147483647);
+		for (const amount of ['0.00', '21474836.48'])
+			assert.throws(() => parseCamt(camt.replace('129.70', amount)), CamtError);
+		assert.throws(() => parseCamt(dated.replaceAll('2028-02-29', '2026-02-29')), CamtError);
+	});
+
 	it('matches credits by QR or Creditor Reference and suggests invoices by amount and name', () => {
 		const make = (id: string, number: string, unitPrice: number, partyId: string) => ({
 			...invoiceFixture({
@@ -553,8 +646,24 @@ describe('bank files', () => {
 		const [qr, , scor] = parseCamt(camt).credits;
 		assert.equal(matchCredit(qr, invoices)?.id, 'a');
 		assert.equal(matchCredit(scor, invoices)?.id, 'b');
+		const sameReference = make('e', '20260042', 1000, 'anna');
+		assert.equal(matchCredit(qr, [...invoices, sameReference]), null);
+		assert.equal(matchCredit(qr, [...invoices, { ...sameReference, status: 'cancelled' as const }])?.id, 'a');
 		assert.equal(matchCredit({ reference: '' }, invoices), null);
 		const names: Record<string, string> = { bruno: 'Bruno Häfliger', anna: 'Anna Beispiel', other: 'X', lea: 'Lea' };
+		let nameReads = 0;
+		const suggestions = paymentSuggestions(invoices, (invoice) => {
+			nameReads++;
+			return names[invoice.partyId];
+		});
+		assert.deepEqual(suggestions({ amount: 28045, debtor: 'Bruno' }), [
+			{ invoiceId: 'c', number: '2026-0044', recipient: 'Bruno Häfliger', balance: 28045 },
+		]);
+		assert.deepEqual(
+			suggestions({ amount: 5000, debtor: 'Anna Beispiel' }).map((row) => row.invoiceId),
+			['d', 'b'],
+		);
+		assert.equal(nameReads, invoices.length);
 		const suggested = suggestInvoices(
 			{ amount: 28045, debtor: 'Bruno Häfliger & Co' },
 			invoices,

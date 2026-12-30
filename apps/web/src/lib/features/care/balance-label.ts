@@ -1,5 +1,5 @@
 import { consumptionStage, type MinuteBalance } from '@clinks/domain/care-budget';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
 
 /** The same text in the list and the expanded KLV breakdown. */
 export function balanceLabel(workspace: Pick<Workspace, 't'>, value: MinuteBalance) {

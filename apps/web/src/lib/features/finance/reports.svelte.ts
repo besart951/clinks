@@ -3,7 +3,11 @@ import { invoiceTotals, vatFromGross } from '@clinks/domain/money';
 import type { Expense, ExpenseCategory, Invoice, VatRate } from '@clinks/domain/invoices';
 import type { Rappen } from '@clinks/domain/records';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type ReportsContext = Pick<Workspace, 'changes'> & {
+	readonly api: Pick<Workspace['api'], 'expenses' | 'invoices'>;
+};
 
 export interface MonthFigures {
 	month: string;
@@ -77,8 +81,8 @@ export function buildReport(invoices: Invoice[], expenses: Expense[], on: string
 export class ReportsModel {
 	readonly resource: Resource<FinanceReport>;
 
-	constructor(workspace: Workspace) {
-		this.resource = new Resource(workspace.db, ['invoices', 'expenses'], async () => {
+	constructor(workspace: ReportsContext) {
+		this.resource = new Resource(workspace.changes, ['invoices', 'expenses'], async () => {
 			const [invoices, expenses] = await Promise.all([workspace.api.invoices.list(), workspace.api.expenses.list()]);
 			return buildReport(invoices, expenses);
 		});

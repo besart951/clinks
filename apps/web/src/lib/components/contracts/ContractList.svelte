@@ -22,7 +22,7 @@
 		creating = $state(false),
 		expanded = $state(''),
 		kioskUrl = $state('');
-	const detail = new Resource(workspace.db, [], () => workspace.contractsRepo.get(expanded));
+	const detail = new Resource(workspace.changes, [], () => workspace.contractsRepo.get(expanded));
 	const writable = $derived(filters.scope && canAccessContracts(workspace.session, filters.scope, 'write'));
 	onMount(() => model.connect());
 	$effect(() => {

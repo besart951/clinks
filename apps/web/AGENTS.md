@@ -6,14 +6,14 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
 ## Data and backend modes
 
 - The workspace talks to one `Backend` (`src/lib/backend/types.ts`), chosen when the app is built:
-  `backend/remote.ts` with `VITE_API_URL`, `demo/backend.ts` without. `backend/load.ts` loads it with `import()`,
-  so a build for the API ships no demo code. Everything demo-only lives in `src/lib/demo/` (seed, the server's
+  `backend/remote.ts` with `VITE_API_URL`, `demo/backend.ts` without. `composition/workspace.ts` loads it with `import()`,
+  so the API build can keep the mock server out of the initial bundle. Everything demo-only lives in `src/lib/demo/` (seed, the server's
   rules for the demo tables in `DemoWorkspaceTables`, the `Mock…` stand-ins, `MockAuthGateway`); the build fails
   when code outside that folder imports it statically (`demoStaysLazy` in `vite.config.ts`). A demo-only flag or
   value reaches screens as `workspace.demo` (null with the API), never by importing from `demo/`.
 - What only one backend can do is a capability on its interface, `null` where it is missing: `AccountOperations`
   has `billing` (`hosted` or `in_app`), `deleteAccount` and `platform`. Screens ask for the capability and say what
-  applies instead; they do not check `workspace.remote` for it and no backend answers with a stand-in.
+  applies. Keep backend selection in `composition/`.
 - A service with both backends is an interface in `src/lib/data` with its remote implementation next to it
   (`RemoteMailSettings`, `remoteMediaOffers`, `syncedWorkspaceTables`); the demo's twin implements the same shape.
   No `client ? remote : demo` branches inside a service.
@@ -21,7 +21,7 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
   (verify/reset) and `123456` (2FA). The single-file build and `pnpm test:e2e` use this mode.
 - With `VITE_API_URL` sign-in goes through `session/remote-auth.ts` (behind `AuthGateway`), and synced tables go
   through `src/lib/sync` (`@powersync/web`). Writes land in local SQLite first and go up via `POST /sync/write`.
-  The starter data a new tenant can choose is loaded on demand (`data/starter-data.ts`).
+  The starter data a new tenant can choose is loaded on demand (`composition/starter-rows.ts`).
 - Screens and view models depend only on repository methods (`list`, `get`, `create`, `update`, `remove`,
   `restore`, `subscribe`) and platform interfaces (`src/lib/platform`: `FileStore`, `SecureStorage`, `Notifier`,
   `Updater`). Never call `fetch`, `localStorage` or IndexedDB from a screen.
@@ -43,8 +43,10 @@ The app `tsconfig` must extend `$app/tsconfig`. The same rules apply to `package
 - At most 3–4 props or parameters; group related values into one typed object (pass `user: UserProfile`, not
   `name`, `email`, `role`, …).
 - `pnpm verify` holds these rules (`scripts/ci/check-components.mjs`): at most 4 props (`children` and `...rest`
-  aside), 8 `$state` fields and 400 lines per component. What was over them is listed in
-  `scripts/ci/component-limits.json` and may only shrink: after a split, the check with `--update` writes the smaller value down. Never raise an entry; split or group instead.
+  aside), 8 `$state` fields and 400 lines per component. Use a destructured `$props()` declaration. The check reads the
+  module and instance scripts with the Svelte and TypeScript parsers. The exception list
+  (`scripts/ci/component-limits.json`) is empty. Keep it empty by moving workflows into tested feature models
+  and grouping only values that belong together.
 - Prefer `function name() {}` and method syntax; arrow functions for short inline callbacks.
 
 ## UI
@@ -117,11 +119,11 @@ Model and reasons: [docs/product/party-modell.md](../../docs/product/party-model
 
 - A contact is a **party** (`parties`) composed with its profile, contact points, addresses, work relationships, roles
   and role facets. Never `extends`: compose types and records, and pass the narrow projection a module needs.
-- Screens read parties as `PartyView` (`data/parties.ts`: `loadPartyViews`, `loadPartyView`). Modules outside the
+- Screens read parties as `PartyView` (see `loadPartyViews` and `loadPartyView` in `data/parties/directory.ts`). Modules outside the
   contacts only use `id`, `name` and a `Contactable`: `view.contactable` in general, `view.billing` for invoices,
   `view.care` for visits. Do not read e-mail, phone or address from the raw tables in a screen.
-- Writes go through `data/party-writes.ts` (`createParty`, `updateParty`, `removeParty`) and, for one edited row,
-  `savePartyField` (`features/contacts/contact-fields.ts`) or `savePatientField` for a role's facet. A profile is
+- Writes go through `data/parties/edit.ts` and `data/parties/remove.ts`. For a single row use
+  `savePartyField` (`features/contacts/contact-writes.ts`) or `savePatientField` for a role's facet. A profile is
   created under the party's id (`create(draft, party.id)`); the server derives the display name from the profile.
 - A contact is sorted three ways, never by free text: fixed **roles** (`party_roles`, `features/contacts/contact-roles.ts`),
   **labels** from the workspace's catalog (`parties.labels`, Settings › Merkmale) and **relationships**
@@ -139,7 +141,8 @@ Model and reasons: [docs/product/party-modell.md](../../docs/product/party-model
   `ClientStatusBadge`.
 - A list of entries that are edited one at a time in their row is built from `EntryEditor` (the one open form),
   `ContactEntryForm` (focus, Escape, errors at the field) and `ContactEntryActions` (the row's menu); entries with one
-  main one per scope use `main-entry.ts` (`takesMain`, `makeMainEntry`). The contact page lists contact points and
+  main one per scope use `data/parties/primary-entry.ts` (`takesMain`) and `features/contacts/main-entry.ts`
+  (`makeMainEntry`). `data/parties/entry-changes.ts` plans changes for both the full form and inline editors. The contact page lists contact points and
   addresses in their sections, so its master data only holds `identityFields`; the files of patients and clients keep
   `contactFields` with the entry their purpose picks.
 - Every entry row on the contact page is a `ContactEntryRow` (value, caption, `ContactEntryActions` menu). Empty

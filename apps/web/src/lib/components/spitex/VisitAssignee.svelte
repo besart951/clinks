@@ -14,10 +14,13 @@
 <div class="grid min-w-0 grid-cols-1 content-start gap-1">
 	<label for={uid}>{label}</label>
 	<Choice
-		id={uid}
-		class="w-full min-w-0 text-start data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none [&>span]:whitespace-normal [&>span]:wrap-anywhere"
+		field={{
+			id: uid,
+			class:
+				'w-full min-w-0 text-start data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none [&>span]:whitespace-normal [&>span]:wrap-anywhere',
+			placeholder,
+		}}
 		bind:value
-		{placeholder}
 		options={staff.map((p) => ({ value: p.id, label: p.name }))}
 	/>
 </div>

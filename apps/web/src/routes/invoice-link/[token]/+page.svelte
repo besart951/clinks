@@ -59,7 +59,11 @@
 	{:else}
 		<RecipientFile invoice load={() => workspace.invoiceDelivery.open(token, postcode)} onerror={failed}>
 			{#snippet children(error)}
-				<FormField id="link-postcode" label={workspace.t('ui.ws.invoice_link.postcode')} error={error || undefined}>
+				<FormField
+					id="link-postcode"
+					label={workspace.t('ui.ws.invoice_link.postcode')}
+					feedback={{ error: error || undefined }}
+				>
 					<Input
 						id="link-postcode"
 						class="min-h-11"

@@ -1,8 +1,7 @@
 <script lang="ts">
 	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
-	import { page } from '$app/state';
-	import { bookingWidgetUrl, widgetSnippet } from '#lib/features/booking/embed';
-	import QRCode from 'qrcode';
+	import { widgetSnippet } from '#lib/features/booking/embed';
+	import { exportDestination } from '#lib/features/export/destination';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import Share from '@lucide/svelte/icons/share';
@@ -12,17 +11,12 @@
 	import Printer from '@lucide/svelte/icons/printer';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import { publicRoutes, webLink } from '@clinks/contracts/public-links';
-	import type { BookingSettingsView } from '@clinks/contracts/booking-admin';
 	import QrCode from '#lib/components/common/QrCode.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	/** The booking link to hand out: as a QR code for print and as a widget for the practice's website. */
-	let { settings }: { settings: BookingSettingsView } = $props();
+	let { live, widget }: { live: string; widget: URL } = $props();
 	const workspace = useWorkspace();
 	const uid = $props.id();
-	const link = (key: string) => webLink(page.url.href, publicRoutes.booking(key));
-	const live = $derived(link(settings.slug || settings.publicToken));
-	const widget = $derived(bookingWidgetUrl(page.url.href, settings.slug || settings.publicToken));
 	const snippet = $derived(widgetSnippet(widget, workspace.t('ui.ws.booking.title')));
 	let showPreview = $state(false);
 	let embedding = $state(false);
@@ -31,16 +25,9 @@
 	const formats = ['svg', 'png'] as const;
 	async function save(format: 'svg' | 'png') {
 		await workspace.run(async () => {
-			let blob: Blob;
-			if (format === 'svg')
-				blob = new Blob([await QRCode.toString(live, { type: 'svg', margin: 4 })], { type: 'image/svg+xml' });
-			else {
-				const canvas = await QRCode.toCanvas(live, { margin: 4, width: 600 });
-				blob = await new Promise<Blob>((resolve, reject) =>
-					canvas.toBlob((b) => (b ? resolve(b) : reject(new Error())), 'image/png'),
-				);
-			}
-			files.save(blob, 'booking-qr.' + format);
+			const destination = exportDestination(workspace);
+			const blob = await workspace.platform.qr.file(live, format);
+			destination.save(blob, 'booking-qr.' + format);
 		});
 	}
 	function copy(value: string) {

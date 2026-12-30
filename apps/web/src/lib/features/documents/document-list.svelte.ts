@@ -11,9 +11,14 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
 import type { DocumentId } from '@clinks/domain/ids';
 import type { StoredDocument } from '@clinks/domain/documents';
 import { ListModel, type ListAction } from '../list/list-model.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
 import type { DocumentsModel } from './documents.svelte.ts';
 import { startItemDrag } from './drag-item.ts';
+
+type DocumentListContext = Pick<Workspace, 't'> & {
+	readonly documentFiles: Pick<Workspace['documentFiles'], 'history'>;
+	readonly session: Pick<Workspace['session'], 'can'>;
+};
 
 /** The dialogs the page owns: preview, versions, rename and linking to a contact. */
 export interface DocumentListHandlers {
@@ -28,7 +33,11 @@ export interface DocumentListHandlers {
  * The file list, as in Explorer: a click marks a file, a double click or Enter opens its preview, Ctrl and
  * Shift pick several. Swiping right downloads, swiping left deletes (with undo).
  */
-export function documentList(workspace: Workspace, documents: DocumentsModel, handlers: DocumentListHandlers) {
+export function documentList(
+	workspace: DocumentListContext,
+	documents: Pick<DocumentsModel, 'downloads' | 'actions' | 'browser'>,
+	handlers: DocumentListHandlers,
+) {
 	const t = workspace.t.bind(workspace);
 	const writes = () => workspace.session.can('documents.write');
 	const unlocked = (files: StoredDocument[]) => files.every((file) => !file.locked);
@@ -46,14 +55,14 @@ export function documentList(workspace: Workspace, documents: DocumentsModel, ha
 			icon: () => Download,
 			inline: true,
 			label: (files) => t(files.length > 1 ? 'ui.ws.documents.download_zip' : 'ui.ws.documents.download'),
-			run: (files) => documents.download(files),
+			run: (files) => documents.downloads.download(files, documents.browser.path.at(-1)),
 		},
 		{
 			id: 'versions',
 			label: () => t('ui.ws.documents.versions'),
 			icon: () => History,
 			single: true,
-			when: (files) => files[0].dataUrl.startsWith('version:'),
+			when: (files) => !!workspace.documentFiles.history && files[0].dataUrl.startsWith('version:'),
 			run: (files) => handlers.versions(files[0]),
 		},
 		{
@@ -86,13 +95,12 @@ export function documentList(workspace: Workspace, documents: DocumentsModel, ha
 			label: () => t('ui.ws.documents.move_to'),
 			icon: () => FolderInput,
 			when: writes,
-			run: () => undefined,
 			choices: (files) =>
-				documents.moveTargets({ documents: files }).map((target) => ({
+				documents.browser.moveTargets({ documents: files }).map((target) => ({
 					id: target.id ?? 'root',
 					label: target.label,
 					icon: target.id === null ? Files : FolderIcon,
-					run: () => documents.moveAll(files, target.id),
+					run: () => documents.actions.moveAll(files, target.id),
 				})),
 		},
 		{
@@ -103,14 +111,14 @@ export function documentList(workspace: Workspace, documents: DocumentsModel, ha
 			key: 'Delete',
 			destructive: true,
 			when: (files) => writes() && unlocked(files),
-			run: (files) => documents.remove(files),
+			run: (files) => documents.actions.remove(files),
 		},
 	];
 
 	return new ListModel<StoredDocument, DocumentId>({
 		t,
 		name: () => t('ui.ws.documents.file_list'),
-		items: () => documents.files,
+		items: () => documents.browser.files,
 		id: (file) => file.id,
 		label: (file) => file.name,
 		actions,

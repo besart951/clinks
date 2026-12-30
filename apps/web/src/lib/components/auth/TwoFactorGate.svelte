@@ -8,7 +8,7 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import AuthShell from '#lib/components/auth/AuthShell.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import { ProfileModel } from '#lib/features/settings/settings.svelte';
+	import { ProfileModel } from '#lib/features/settings/profile.svelte';
 	import { navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -50,7 +50,7 @@
 		</div>
 	{:else if open}
 		<form class="space-y-4" onsubmit={confirm} novalidate>
-			{#if workspace.remote}
+			{#if workspace.auth.remote}
 				<div class="space-y-1 text-sm">
 					<p>{workspace.t('ui.ws.auth.two_factor_gate_secret')}</p>
 					<p class="bg-muted rounded-lg p-3 font-mono break-all select-all">{model.twoFactorSecret}</p>
@@ -61,8 +61,10 @@
 			<FormField
 				id="gate-code"
 				label={workspace.t('ui.ws.auth.code')}
-				error={model.fields.code}
-				hint={workspace.remote ? undefined : workspace.t('ui.ws.auth.two_factor_demo_hint')}
+				feedback={{
+					error: model.fields.code,
+					hint: workspace.auth.remote ? undefined : workspace.t('ui.ws.auth.two_factor_demo_hint'),
+				}}
 			>
 				<Input
 					id="gate-code"
@@ -82,7 +84,7 @@
 			{workspace.t('ui.ws.auth.two_factor_gate_start')}
 		</Button>
 	{/if}
-	{#if workspace.auth.linkPhone}<PhoneLink />{/if}
+	{#if workspace.phones}{#key workspace.session.user?.id + '/' + workspace.session.tenantId}<PhoneLink />{/key}{/if}
 	{#if !enabled}
 		<Button variant="ghost" class="mt-2 w-full" onclick={leave}>{workspace.t('ui.sign_out')}</Button>
 	{/if}

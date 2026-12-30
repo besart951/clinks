@@ -1,9 +1,15 @@
+import type { ListQueries } from '../../data/workspace-api.ts';
 import type { PartyId } from '@clinks/domain/ids';
 import { canSeePartyRole } from '@clinks/domain/party-roles';
-import { sessionRoleCheck } from '../../data/parties.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import { sessionRoleCheck } from '../../data/parties/directory.ts';
+import type { Workspace } from '../../workspace-context.ts';
 
-function access(workspace: Workspace) {
+type RevenueDirectoryContext = {
+	readonly api: ListQueries<'parties' | 'partyRoles'>;
+	readonly session: Pick<Workspace['session'], 'can' | 'hasModule' | 'tenantId'>;
+};
+
+function access(workspace: RevenueDirectoryContext) {
 	const { session } = workspace;
 	if (
 		!session.tenantId ||
@@ -22,7 +28,7 @@ function access(workspace: Workspace) {
 }
 
 /** Use only the directory and visible role assignments. No medical records or facets. */
-export async function revenueDirectory(workspace: Workspace) {
+export async function revenueDirectory(workspace: RevenueDirectoryContext) {
 	const scope = access(workspace);
 	if (!scope) return null;
 	const { api } = workspace;
@@ -42,7 +48,7 @@ export async function revenueDirectory(workspace: Workspace) {
 export type RevenueDirectory = Awaited<ReturnType<typeof revenueDirectory>>;
 
 /** A permission change can precede a quiet data refresh. Hide the previous result immediately. */
-export function currentDirectory(workspace: Workspace, directory?: RevenueDirectory) {
+export function currentDirectory(workspace: RevenueDirectoryContext, directory?: RevenueDirectory) {
 	const scope = access(workspace);
 	if (
 		!scope ||

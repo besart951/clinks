@@ -1,4 +1,4 @@
-import { reserveCandidateStatuses } from '@clinks/domain/spitex-reserve';
+import { reserveCandidateStatuses, type ReserveSnapshot } from '@clinks/domain/spitex-reserve';
 import { z } from 'zod';
 
 export const reserveCandidate = z.object({
@@ -23,3 +23,20 @@ export const reserveDecisionInput = z.object({ revision: z.int().positive(), use
 export type ReserveView = z.infer<typeof reserveView>;
 export type ReserveSaveInput = z.infer<typeof reserveSaveInput>;
 export type ReserveDecisionInput = z.infer<typeof reserveDecisionInput>;
+
+type ReserveSelection = Pick<
+	ReserveSnapshot,
+	'revision' | 'sourceLabel' | 'assigneeId' | 'reserveState' | 'candidates'
+>;
+
+/** The same public response after reading, editing or claiming a visit. */
+export function projectReserve(selection: ReserveSelection, team: readonly string[]): ReserveView {
+	const { revision, sourceLabel, candidates, assigneeId, reserveState } = selection;
+	return {
+		revision,
+		sourceLabel,
+		candidates: candidates.map(({ userId, status }) => ({ userId, status })),
+		confirmedUserId: reserveState === 'confirmed' ? assigneeId : null,
+		eligibleUserIds: team.filter((id) => id !== assigneeId),
+	};
+}

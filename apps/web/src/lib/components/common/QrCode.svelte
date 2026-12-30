@@ -1,21 +1,33 @@
 <script lang="ts">
-	import QRCode from 'qrcode';
+	import { useWorkspace } from '#lib/workspace.svelte';
+	import type { Snippet } from 'svelte';
 
-	/** A QR code for a link, drawn as SVG in the browser (nothing is sent anywhere). */
-	let { value, label }: { value: string; label: string } = $props();
-	let svg = $state('');
-
-	// The library draws asynchronously: a code for an older value must not replace a newer one.
-	$effect(() => {
-		let current = true;
-		void QRCode.toString(value, { type: 'svg', errorCorrectionLevel: 'M', margin: 1 }).then((code) => {
-			if (current) svg = code;
-		});
-		return () => (current = false);
-	});
+	let {
+		value,
+		label,
+		margin = 1,
+		class: className = 'size-24 bg-white p-1',
+		children,
+	}: {
+		value: string;
+		label: string;
+		margin?: number;
+		class?: string;
+		children?: Snippet;
+	} = $props();
+	const workspace = useWorkspace();
+	const image = $derived(workspace.platform.qr.preview(value, margin));
 </script>
 
-<div class="size-24 bg-white p-1 [&>svg]:size-full" role="img" aria-label={label}>
-	<!-- eslint-disable-next-line svelte/no-at-html-tags -- SVG generated locally by the qrcode library -->
-	{@html svg}
+<!-- Change the image and its optional overlay together. Never display an older
+     link or payment code while the next image is being generated. -->
+<div class={className}>
+	{#key image}
+		{#await image then url}
+			<img src={url} alt={label} width="96" height="96" class="size-full" />
+			{@render children?.()}
+		{:catch}
+			<span role="alert" class="text-destructive text-xs">{workspace.t('error.internal')}</span>
+		{/await}
+	{/key}
 </div>

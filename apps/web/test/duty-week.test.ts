@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
 import { createSeed } from '../src/lib/demo/seed.ts';
-import { demoWeek } from '../src/lib/demo/duty-week.ts';
-import { mockDatabase, stamp } from '../src/lib/data/database.ts';
-import { eligibleTeam } from '../src/lib/demo/spitex-reserve.ts';
+import { demoWeek } from '../src/lib/demo/spitex/duty-week.ts';
+import { mockDatabase } from '../src/lib/demo/database.ts';
+import { stamp } from '../src/lib/data/database.ts';
+import { eligibleTeam } from '../src/lib/demo/spitex/planning-team.ts';
 import { newId } from '@clinks/domain/ids';
 import type { VacationRequest } from '@clinks/domain/vacations';
 

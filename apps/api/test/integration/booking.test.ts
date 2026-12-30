@@ -1,3 +1,5 @@
+import { bookingPatient } from '../../src/services/booking/patient.ts';
+import { duringChange } from './concurrent-write.ts';
 import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import { inScope } from '@clinks/db/scope';
 import { shiftDate } from '@clinks/domain/swiss-holidays';
@@ -263,6 +265,28 @@ describe('online booking', () => {
 		} finally {
 			api.clock.offset = 0;
 		}
+
+		// The initial link lookup succeeds. Revocation commits while the appointment lock is held.
+		const revoked = await duringChange(
+			api.owner,
+			(tx) =>
+				tx.selectFrom('appointments').select('id').where('id', '=', firstId).forUpdate().executeTakeFirstOrThrow(),
+			() => call('POST', manage + '/cancel', { appointmentId: firstId }),
+			(tx) =>
+				tx
+					.updateTable('auth.oneTimeTokens')
+					.set({ usedAt: new Date() })
+					.where('purpose', '=', 'booking_manage')
+					.where('appointmentId', '=', firstId)
+					.execute(),
+		);
+		expect(revoked.status).toBe(404);
+		const unchanged = await api.owner
+			.selectFrom('appointments')
+			.select('status')
+			.where('id', '=', firstId)
+			.executeTakeFirstOrThrow();
+		expect(unchanged.status).toBe('confirmed');
 	});
 	it('holds manual requests until staff approval and returns conflicts before saving absences', async () => {
 		await setSettings({ approvalMode: 'manual' });
@@ -532,5 +556,35 @@ describe('online booking', () => {
 		}
 		expect(api.mailer.sent.filter((m) => m.to === email)).toHaveLength(before + 1);
 		expect(api.mailer.sent.filter((m) => m.to === primary)).toHaveLength(0);
+	});
+});
+
+it('keeps bookings on a family mailbox isolated and does not restore archived patients', async () => {
+	const { tenantId } = admin;
+	await inScope(api.db, { tenantId, userId: null }, async (tx) => {
+		const book = (firstName: string, birthday?: string) =>
+			bookingPatient(tx, tenantId, {
+				typeId,
+				slots: [{ startsAt: day(8) + 'T11:00:00Z', assigneeId: staffId }],
+				firstName,
+				lastName: 'Müller',
+				birthday,
+				email: 'family-isolation@example.ch',
+				phone: '079 123 45 67',
+				address: { street: 'Gasse', houseNumber: '1', city: 'Zürich', zip: '8000' },
+				privacyAccepted: true,
+				cancellationPolicyAccepted: true,
+			});
+		const first = await book('Lea', '1980-01-01');
+		const other = await book('Anna');
+		expect(other.partyId).not.toBe(first.partyId);
+		expect(other.addressMismatchWarning).toBe(true);
+		expect(await book('anna')).toEqual({ partyId: other.partyId, addressMismatchWarning: false });
+		const namesake = await book('Lea', '2010-01-01');
+		const unclear = await book('Lea');
+		expect(new Set([first, other, namesake, unclear].map((p) => p.partyId)).size).toBe(4);
+		expect(unclear.addressMismatchWarning).toBe(true);
+		await tx.updateTable('parties').set({ archived: true }).where('id', '=', other.partyId).execute();
+		expect((await book('Anna')).partyId).not.toBe(other.partyId);
 	});
 });

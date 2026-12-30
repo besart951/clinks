@@ -1,10 +1,10 @@
 import { addDays, daysBetween, isoWeekday } from '@clinks/domain/dates';
-import { visitTimes } from '@clinks/domain/tour-changes';
 import { nextVisitNeedStart } from '@clinks/domain/visit-needs';
-import type { Appointment } from '@clinks/domain/appointments';
 import type { VisitNeed } from '@clinks/domain/care';
 import type { CalendarDate } from '@clinks/domain/records';
-import type { Workspace } from '../../workspace.svelte';
+import type { Workspace } from '../../workspace-context.ts';
+
+export { openVisit } from '@clinks/domain/open-visit';
 
 export function visitFrequency(workspace: Pick<Workspace, 't'>, unit: 'days' | 'weeks', count: number) {
 	if (count === 1) return workspace.t(unit === 'days' ? 'ui.ws.spitex.daily' : 'ui.ws.spitex.weekly');
@@ -51,31 +51,4 @@ export function visitPeriod(draft: ReturnType<typeof visitPlan>) {
 
 export function visitClock(timeZone: string) {
 	return new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-}
-
-type VisitDetails = Pick<
-	VisitNeed,
-	'title' | 'notes' | 'partyId' | 'durationOnly' | 'durationMinutes' | 'startTime' | 'arrivalWindow'
->;
-
-export function openVisit(
-	details: VisitDetails,
-	date: CalendarDate,
-	seriesId: Appointment['seriesId'],
-	timeZone: string,
-) {
-	return {
-		title: details.title,
-		kind: 'spitex' as const,
-		status: 'planned' as const,
-		partyId: details.partyId,
-		seriesId,
-		notes: details.notes,
-		location: '',
-		assigneeId: null,
-		...visitTimes(details, date, timeZone),
-		arrivalWindow: details.arrivalWindow,
-		service: null,
-		billedInvoiceId: null,
-	};
 }

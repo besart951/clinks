@@ -1,8 +1,6 @@
 <script lang="ts">
-	import { page } from '$app/state';
-	import type { BookingSettingsInput } from '@clinks/contracts/booking-admin';
-	import { bookingSlug } from '@clinks/contracts/booking-admin';
-	import { publicRoutes, webLink } from '@clinks/contracts/public-links';
+	import { useWorkspace } from '#lib/workspace.svelte';
+	import type { PublicBookingLinks } from '#lib/features/booking/embed';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as InputGroup from '@clinks/ui/components/ui/input-group';
 	import { Switch } from '@clinks/ui/components/ui/switch';
@@ -11,32 +9,22 @@
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import type { BookingPractice } from '#lib/features/booking/practice.svelte';
-	import { editableSettings } from '#lib/features/booking/settings-form';
 
 	/** Whether patients can book, and the public link they book under. */
 	let {
 		model,
-		form = $bindable(),
-		slug = $bindable(),
-	}: { model: BookingPractice; form: BookingSettingsInput; slug: string } = $props();
-	const workspace = $derived(model.workspace);
+		links,
+	}: {
+		model: Pick<BookingPractice, 'settings' | 'draft' | 'busy' | 'setEnabled'>;
+		links: Pick<PublicBookingLinks, 'prefix' | 'live' | 'fallback' | 'preview'>;
+	} = $props();
+	const workspace = useWorkspace();
 	const uid = $props.id();
 	const settings = $derived(model.settings!);
-	const link = (key: string) => webLink(page.url.href, publicRoutes.booking(key));
-	const prefix = $derived(link('').replace(/^https?:\/\//, ''));
-	const live = $derived(link(settings.slug || settings.publicToken));
-	const fallback = $derived(link(settings.publicToken));
-	const slugError = $derived(slug !== '' && !bookingSlug.safeParse(slug).success);
+	const draft = $derived(model.draft!);
+	const { slug, slugError } = $derived(draft);
+	const { prefix, live, fallback, preview } = $derived(links);
 	const unsaved = $derived(!slugError && slug !== '' && slug !== settings.slug);
-
-	// Switching takes effect at once, from what is saved, so half-edited rules elsewhere stay unsaved.
-	async function setEnabled(on: boolean) {
-		form.enabled = on;
-		const saved = await model.act(() => model.repo.saveSettings({ ...editableSettings(settings), enabled: on }));
-		if (!saved) form.enabled = !on;
-		// The save bumped the revision; the form's next save builds on it.
-		else if (model.settings) form.revision = model.settings.revision;
-	}
 
 	function copy(value: string) {
 		return workspace.run(() => workspace.platform.files.copyText(value), { success: 'ui.ws.booking.copied' });
@@ -57,10 +45,10 @@
 			</span>
 			<Switch
 				id="{uid}-enabled"
-				checked={form.enabled}
+				checked={draft.form.enabled}
 				disabled={model.busy}
 				aria-describedby="{uid}-enabled-hint"
-				onCheckedChange={setEnabled}
+				onCheckedChange={(enabled) => void model.setEnabled(enabled)}
 			/>
 		</label>
 
@@ -72,7 +60,7 @@
 				</InputGroup.Addon>
 				<InputGroup.Input
 					id="{uid}-slug"
-					bind:value={slug}
+					bind:value={draft.slug}
 					maxlength={48}
 					autocomplete="off"
 					spellcheck={false}
@@ -91,7 +79,7 @@
 			>
 				{#if slugError || !slug}{workspace.t('ui.ws.booking.slug_hint')}{:else if unsaved}{workspace.t(
 						'ui.ws.booking.link_preview',
-					)} · {link(slug)}{:else}{workspace.t('ui.ws.booking.slug_valid')}{/if}
+					)} · {preview(slug)}{:else}{workspace.t('ui.ws.booking.slug_valid')}{/if}
 			</p>
 		</div>
 

@@ -8,6 +8,10 @@
   `physio`, `care`, `activity`, and next to their rules where they have them (`address`, `contact-labels`). Import
   from the subject (`@clinks/domain/appointments`). Modules never import each other in a circle, type imports
   included; `pnpm verify` checks it (`scripts/ci/check-cycles.mjs`).
+- Keep pure rules together in a subject directory under `src`. Expose each public module explicitly in
+  `package.json`, preserving its import path for callers. Private modules can stay inside the directory.
+  The import graph between subjects must also be acyclic. Values in `shared` may only depend on `shared`.
+  Cross-subject features import the smallest module that owns the values they need.
 - Money is integer Rappen, never floats. Prefer branded/domain types over raw `string` IDs.
 - Every rule has a Vitest test in `test/`.
 - Fixed sets (roles, statuses, kinds) are `as const` string arrays with a derived union type, never TypeScript

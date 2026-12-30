@@ -16,7 +16,9 @@
 	import TargetTimeValue from './TargetTimeValue.svelte';
 	import type { TargetTimes } from '#lib/features/time/target-times.svelte';
 	import type { TimeAccounts } from '#lib/features/time/time-accounts.svelte';
-	import { formatMinutes, type TeamWeek, type TimeTracking } from '#lib/features/time/time-tracking.svelte';
+	import { formatMinutes } from '#lib/features/time/time-format';
+	import { type TeamWeek } from '#lib/features/time/time-data';
+	import { type TimeTracking } from '#lib/features/time/time-tracking.svelte';
 	import { teamFilterLabels, weekStatusTone, workWeekStatusLabels } from '#lib/features/time/labels';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import FileDown from '@lucide/svelte/icons/file-down';
@@ -104,7 +106,7 @@
 		<Button variant="outline" onclick={() => (payrollOpen = true)}>
 			<FileDown />{workspace.t('ui.ws.time.export_open')}
 		</Button>
-		<Button disabled={!pending || busy} onclick={() => act(() => model.approveAll())}>
+		<Button disabled={!pending || busy} onclick={() => act(() => model.weeks.approveAll())}>
 			{workspace.t('ui.ws.time.approve_all', { count: pending })}
 		</Button>
 	</div>
@@ -198,7 +200,7 @@
 										size="sm"
 										aria-label={workspace.t('ui.ws.time.approve', { name: row.person.name })}
 										disabled={busy}
-										onclick={() => act(() => model.approve(week))}
+										onclick={() => act(() => model.weeks.approve(week))}
 									>
 										<Check />
 										{workspace.t('ui.ws.time.approve_short')}
@@ -213,7 +215,7 @@
 										aria-label={label}
 										title={label}
 										disabled={busy}
-										onclick={() => act(() => model.handBack(week))}
+										onclick={() => act(() => model.weeks.handBack(week))}
 									>
 										<RotateCcw />
 									</Button>
@@ -229,12 +231,13 @@
 
 <TimeTeamSheet
 	bind:open={() => opened !== null, (open) => !open && (opened = null)}
-	{model}
-	{accounts}
+	tracking={{ model, accounts }}
 	row={openedRow}
-	{busy}
-	onapprove={(row) => row.week && act(() => model.approve(row.week!))}
-	onhandback={(row) => row.week && act(() => model.handBack(row.week!))}
+	review={{
+		busy,
+		onapprove: (row) => row.week && act(() => model.weeks.approve(row.week!)),
+		onhandback: (row) => row.week && act(() => model.weeks.handBack(row.week!)),
+	}}
 />
 
 <TimePayroll bind:open={payrollOpen} {accounts} />

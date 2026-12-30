@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { contactableSources } from '@clinks/domain/party-contactable';
-	import { addressField, readAddress } from '#lib/features/contacts/contact-fields';
+	import { addressField, readAddress } from '#lib/features/address/address-field';
 	import { postalLines, formatAddress } from '@clinks/domain/address';
 	import { addressContexts, isAddressContext, toAddress } from '@clinks/domain/party-addresses';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -10,7 +10,7 @@
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import InlineField from '#lib/components/kit/InlineField.svelte';
-	import type { PartyView } from '#lib/data/parties';
+	import type { PartyView } from '#lib/data/parties/directory';
 	import {
 		addressContextLabels,
 		ContactAddressesModel,
@@ -37,7 +37,7 @@
 		() => parties,
 	);
 	const editor = model.editor;
-	const text = { t: workspace.t.bind(workspace), date: (value: string) => workspace.i18n.date(value) };
+	const text = { t: workspace.t.bind(workspace) };
 	const rows = $derived(model.rows);
 	const main = $derived(contactableSources(contact.aggregate, 'general').address);
 	const primary = $derived(rows.find((row) => row.entry.id === main?.id));
@@ -72,7 +72,7 @@
 		<div class="grid gap-3 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] sm:items-start">
 			<FormField id="{uid}-context" label={workspace.t('ui.ws.entry.context')}>
 				<Choice
-					id="{uid}-context"
+					field={{ id: `${uid}-context` }}
 					value={editor.draft.context}
 					onchange={(next) => {
 						if (isAddressContext(next)) {
@@ -97,11 +97,13 @@
 			{contact}
 			{parties}
 			bind:draft={editor.draft}
-			kind="address"
-			countryError={editor.fields.country}
-			onCountryChange={() => {
-				editor.clear('country');
-				editor.clear('zip');
+			entry={{
+				kind: 'address',
+				countryError: editor.fields.country,
+				onCountryChange: () => {
+					editor.clear('country');
+					editor.clear('zip');
+				},
 			}}
 		/>
 	</ContactEntryForm>

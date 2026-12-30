@@ -2,8 +2,8 @@
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 
 	import { onMount, tick } from 'svelte';
-	import { publicBookingRepository } from '#lib/data/public-booking-adapter';
-	import type { PublicBookingRepository } from '#lib/data/public-booking';
+	import { publicBookingRepository } from '#lib/composition/booking';
+	import type { PublicBookingRepository } from '#lib/data/booking/public';
 	import { bookingNotice } from '#lib/features/booking/booking-notice';
 	import type { ManageBooking } from '@clinks/contracts/booking';
 	import type { PublicTimeSlot } from '@clinks/domain/booking';

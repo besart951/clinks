@@ -1,6 +1,6 @@
 import { isContactLanguage } from '@clinks/domain/contacts';
-import type { PartyView } from '../../data/parties.ts';
-import { partyFormOf, type PartyFormValue } from '../../data/party-writes.ts';
+import type { PartyView } from '../../data/parties/directory.ts';
+import { partyFormOf, type PartyFormValue } from '../../data/parties/form.ts';
 
 /**
  * The fields a merge decides one by one. Everything else is united by the server: e-mail addresses, phone numbers,

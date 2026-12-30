@@ -1,3 +1,5 @@
+import { mailKinds, mailDeliveryStatuses } from '@clinks/domain/mail';
+import { sql } from 'kysely';
 import assert from 'node:assert/strict';
 import MailComposer from 'nodemailer/lib/mail-composer/index.js';
 import { afterAll, beforeAll, describe, it } from 'vitest';
@@ -24,6 +26,21 @@ const send = (input: Record<string, unknown>, token = admin.token) =>
 	call('POST', '/mail/send', { senderId: null, attachmentIds: [], replyToId: null, draftId: null, ...input }, token);
 
 describe('sending from the mail module', () => {
+	it('keeps the delivery states and supported message kinds in step with both database tables', async () => {
+		for (const [table, column, values] of [
+			['mail_outbox', 'status', mailDeliveryStatuses],
+			['mail_outbox', 'kind', mailKinds],
+			['mails', 'delivery', mailDeliveryStatuses],
+		] as const) {
+			const { rows } = await sql<{ definition: string }>`
+            SELECT pg_get_constraintdef(c.oid) AS definition FROM pg_constraint c
+            JOIN pg_attribute a ON c.conrelid=a.attrelid AND a.attnum=ANY(c.conkey)
+            WHERE c.conrelid=${table}::regclass AND c.contype='c' AND cardinality(c.conkey)=1 AND a.attname=${column}
+            `.execute(api.owner);
+			const choices = rows.flatMap(({ definition }) => [...definition.matchAll(/'(\w+)'/g)].map((m) => m[1]));
+			assert.deepEqual(choices.sort(), [...values].sort(), table + '.' + column);
+		}
+	});
 	it('sends each recipient their own mail with the placeholders filled, filed under «Gesendet»', async () => {
 		const sent = await send({
 			to: ['lea@example.ch', 'unbekannt@example.ch'],
@@ -104,8 +121,8 @@ describe('sending from the mail module', () => {
 						name: 'Merkblatt.pdf',
 						folder_id: null,
 						mime_type: 'application/pdf',
-						size: 3,
-						data_url: 'data:application/pdf;base64,YWJj',
+						size: 8,
+						data_url: 'data:application/pdf;base64,JVBERi1hYmM=',
 						targets: '[]',
 						uploaded_by: (await call('GET', '/me')).body.user.id,
 					},
@@ -125,7 +142,7 @@ describe('sending from the mail module', () => {
 		assert.deepEqual(reply.headers, { 'In-Reply-To': '<frage-1@example.ch>', References: '<frage-1@example.ch>' });
 		assert.deepEqual(
 			reply.attachments?.map((file) => [file.filename, file.contentType, Buffer.from(file.content).toString()]),
-			[['Merkblatt.pdf', 'application/pdf', 'abc']],
+			[['Merkblatt.pdf', 'application/pdf', '%PDF-abc']],
 		);
 		assert.equal(
 			await api.owner.selectFrom('mails').select('id').where('id', '=', draftId).executeTakeFirst(),
@@ -248,20 +265,42 @@ describe('sending from the mail module', () => {
 	});
 
 	it('stops at the daily limit, also for parallel sends', async () => {
-		const sent = await send({
-			to: Array.from({ length: 20 }, (_, index) => `viele-${index}@example.ch`),
-			subject: 's',
-			body: 'b',
-		});
-		assert.equal(sent.status, 201);
-		const many = await Promise.all(
-			Array.from({ length: 24 }, (_, index) =>
-				send({ to: Array.from({ length: 20 }, (_, n) => `l-${index}-${n}@example.ch`), subject: 's', body: 'b' }),
-			),
-		);
-		// 24 earlier + 23 × 20 fit under 500; the 24th batch does not.
-		assert.equal(many.filter((response) => response.status === 429).length, 1);
-		assert.equal(many.find((response) => response.status === 429)!.body.error.code, 'error.ws.mail_limit');
+		const account = await api.administrator('batch@example.ch', 'Praxis Grenzen');
+		const batch = (index: number) =>
+			account.browser.call('POST', '/mail/send', {
+				token: account.token,
+				body: {
+					to: Array.from({ length: 20 }, (_, n) => 'limit-' + index + '-' + n + '@example.ch'),
+					subject: 's',
+					body: 'b',
+					senderId: null,
+					attachmentIds: [],
+					replyToId: null,
+					draftId: null,
+				},
+			});
+		const delay = api.config.MAIL_UNDO_SECONDS;
+		try {
+			// The quota concerns queued mail. Keep the delivery worker out of this race.
+			api.config.MAIL_UNDO_SECONDS = 60;
+			assert.equal((await batch(0)).status, 201);
+			assert.equal((await batch(1)).status, 201);
+			const many = await Promise.all(Array.from({ length: 24 }, (_, i) => batch(i + 2)));
+			assert.equal(many.filter((response) => response.status === 201).length, 23);
+			const refused = many.filter((response) => response.status === 429);
+			assert.equal(refused.length, 1);
+			assert.equal(refused[0].body.error.code, 'error.ws.mail_limit');
+			const rows = await api.owner
+				.selectFrom('mailOutbox')
+				.select('recipient')
+				.where('tenantId', '=', account.tenantId)
+				.where('kind', '=', 'personal')
+				.execute();
+			assert.equal(rows.length, 500);
+			assert.equal(new Set(rows.map((row) => row.recipient)).size, 500);
+		} finally {
+			api.config.MAIL_UNDO_SECONDS = delay;
+		}
 	});
 
 	it('requires documents.read to attach documents and enforces booked module entitlements on REST routes', async () => {

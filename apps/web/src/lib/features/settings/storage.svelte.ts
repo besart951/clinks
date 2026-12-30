@@ -1,5 +1,4 @@
 import { Resource } from '#lib/state/resource.svelte';
-import { toast } from 'svelte-sonner';
 import {
 	connectionDefaults,
 	dataLocation,
@@ -13,8 +12,15 @@ import {
 	type StorageProvider,
 	type StorageSettingsView,
 } from '@clinks/domain/storage';
-import type { Workspace } from '../../workspace.svelte.ts';
-import { SettingsSubmission } from './settings.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+import { type FormFeedback, FormSubmission } from '../../state/form-submission.svelte.ts';
+
+type StorageContext = FormFeedback &
+	Pick<Workspace, 'changes'> & {
+		readonly account: Pick<Workspace['account'], 'saveStorageSettings' | 'storageSettings' | 'testStorageConnection'>;
+		readonly documentFiles: Pick<Workspace['documentFiles'], 'usage'>;
+		readonly session: Pick<Workspace['session'], 'can' | 'tenant'>;
+	};
 
 /** Cloudflare R2 is configured by account id and jurisdiction; the endpoint follows from them. */
 interface R2Fields {
@@ -24,8 +30,8 @@ interface R2Fields {
 
 /** Where the tenant's documents are stored: CLinks storage or the tenant's own S3-compatible bucket. */
 export class StorageSettingsModel {
-	#workspace: Workspace;
-	#saving: SettingsSubmission;
+	#workspace: StorageContext;
+	#saving: FormSubmission;
 	stored = $state.raw<StorageSettingsView | null>(null);
 	loaded = $state(false);
 	/** Set when the current settings could not be read; the form stays hidden so nothing is overwritten blindly. */
@@ -52,12 +58,12 @@ export class StorageSettingsModel {
 	);
 
 	readonly capacity: Resource<{ used: number; limit: number } | undefined> | undefined;
-	constructor(workspace: Workspace) {
-		if (workspace.remote && workspace.session.can('documents.read')) {
-			this.capacity = new Resource(workspace.db, ['documents'], async () => workspace.documentFiles.usage());
+	constructor(workspace: StorageContext) {
+		if (workspace.documentFiles.usage && workspace.session.can('documents.read')) {
+			this.capacity = new Resource(workspace.changes, ['documents'], async () => workspace.documentFiles.usage?.());
 		}
 		this.#workspace = workspace;
-		this.#saving = new SettingsSubmission(workspace);
+		this.#saving = new FormSubmission(workspace);
 	}
 
 	get consentNeeded() {
@@ -129,10 +135,10 @@ export class StorageSettingsModel {
 			const check = await this.#workspace.account.testStorageConnection();
 			this.problems = check.problems ?? [];
 			if (this.stored) this.stored = { ...this.stored, lastCheck: { at: check.at, ok: check.ok } };
-			if (check.ok) toast.success(this.#workspace.t('ui.ws.storage.test_ok'));
-			else toast.error(this.#workspace.t('ui.ws.storage.test_failed'));
+			if (check.ok) this.#workspace.notify.success(this.#workspace.t('ui.ws.storage.test_ok'));
+			else this.#workspace.notify.error(this.#workspace.t('ui.ws.storage.test_failed'));
 		} catch (error) {
-			toast.error(this.#workspace.message(error));
+			this.#workspace.notify.error(this.#workspace.message(error));
 		} finally {
 			this.testing = false;
 		}

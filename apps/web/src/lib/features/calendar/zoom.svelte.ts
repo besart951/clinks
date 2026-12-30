@@ -1,5 +1,7 @@
-import type { TimeAxis } from './grid-types';
 import type { Preferences } from '../../platform/types.ts';
+
+/** Vertical: time runs down, one column per person or day. Horizontal: time runs right, one row each. */
+export type TimeAxis = 'vertical' | 'horizontal';
 
 /** 1 fits the day into the window; zooming in stretches the time axis up to this factor. */
 export const maxZoom = 8;

@@ -4,7 +4,8 @@
 	import FileText from '@lucide/svelte/icons/file-text';
 	import Unlink from '@lucide/svelte/icons/unlink';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import { AttachmentsModel, formatBytes } from '#lib/features/collaboration/attachments.svelte';
+	import { AttachmentsModel } from '#lib/features/collaboration/attachments.svelte';
+	import { formatBytes } from '#lib/features/documents/size';
 	import type { AttachmentTarget } from '@clinks/domain/documents';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

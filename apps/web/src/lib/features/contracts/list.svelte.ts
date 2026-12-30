@@ -2,17 +2,23 @@ import { ApiError } from '../../data/api-error';
 import type { ContractFilters } from '../../data/contracts/repositories';
 import type { ContractDto } from '@clinks/contracts/contracts';
 import { Resource } from '../../state/resource.svelte';
-import type { Workspace } from '../../workspace.svelte';
+import type { Workspace } from '../../workspace-context.ts';
+
+type ListContext = Pick<Workspace, 'changes'> & {
+	readonly contractsRepo: Pick<Workspace['contractsRepo'], 'list'>;
+	readonly session: Pick<Workspace['session'], 'tenantId'>;
+	readonly sync: Pick<NonNullable<Workspace['sync']>, 'pendingCount' | 'uploaded'> | null;
+};
 
 export class ContractListModel {
 	readonly list: Resource<ContractDto[]>;
 	retryOnUpload = $state(false);
 	#disconnected = false;
 	constructor(
-		private readonly workspace: Workspace,
+		private readonly workspace: ListContext,
 		private readonly filters: ContractFilters,
 	) {
-		this.list = new Resource(workspace.db, [], () => this.#loadList());
+		this.list = new Resource(workspace.changes, [], () => this.#loadList());
 	}
 
 	async #loadList() {

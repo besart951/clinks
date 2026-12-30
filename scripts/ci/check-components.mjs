@@ -1,3 +1,5 @@
+import { sourceScripts } from './source-scripts.mjs';
+import ts from 'typescript';
 import { readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -14,54 +16,45 @@ const baselinePath = 'scripts/ci/component-limits.json';
 /** Content and pass-through are not configuration. */
 const exempt = new Set(['children']);
 
-/** Splits `source` at commas outside brackets, braces, parentheses and strings. */
-function splitTopLevel(source) {
-	const parts = [];
-	let depth = 0;
-	let quote = '';
-	let start = 0;
-	for (let i = 0; i < source.length; i++) {
-		const char = source[i];
-		if (quote) {
-			if (char === '\\') i++;
-			else if (char === quote) quote = '';
-		} else if (char === "'" || char === '"' || char === '`') quote = char;
-		else if ('([{'.includes(char)) depth++;
-		else if (')]}'.includes(char)) depth--;
-		else if (char === ',' && depth === 0) {
-			parts.push(source.slice(start, i));
-			start = i + 1;
+function runeCalls(source, file) {
+	const props = [];
+	let state = 0;
+	function visit(node) {
+		if (ts.isCallExpression(node)) {
+			const callee = node.expression;
+			if (ts.isIdentifier(callee) && callee.text === '$props') {
+				const declaration = node.parent;
+				if (!ts.isVariableDeclaration(declaration) || !ts.isObjectBindingPattern(declaration.name))
+					throw new Error(file + ': destructure $props() to make the public interface measurable');
+				for (const binding of declaration.name.elements) {
+					if (binding.dotDotDotToken) continue;
+					const key = binding.propertyName ?? binding.name;
+					const name = ts.isIdentifier(key) || ts.isStringLiteral(key) ? key.text : key.getText();
+					if (!exempt.has(name)) props.push(name);
+				}
+			}
+			if (ts.isIdentifier(callee) && callee.text === '$state') state++;
+			if (
+				ts.isPropertyAccessExpression(callee) &&
+				ts.isIdentifier(callee.expression) &&
+				callee.expression.text === '$state' &&
+				callee.name.text === 'raw'
+			)
+				state++;
 		}
+		ts.forEachChild(node, visit);
 	}
-	parts.push(source.slice(start));
-	return parts.map((part) => part.trim()).filter(Boolean);
+	for (const script of sourceScripts(source, file)) visit(script);
+	return { props, state };
 }
 
-/** The destructured names of `let { … } = $props()`, without `children` and the rest. */
 export function propNames(source) {
-	const call = source.indexOf('$props()');
-	if (call < 0) return [];
-	const open = source.lastIndexOf('let {', call);
-	if (open < 0) return [];
-	let depth = 0;
-	let close = open + 4;
-	for (; close < call; close++) {
-		if (source[close] === '{') depth++;
-		else if (source[close] === '}' && --depth === 0) break;
-	}
-	return splitTopLevel(source.slice(open + 5, close))
-		.filter((entry) => !entry.startsWith('...'))
-		.map((entry) => entry.split(/[=:]/)[0].trim())
-		.filter((name) => name && !exempt.has(name));
+	return runeCalls(source, 'Component.svelte').props;
 }
 
-/** What the rules measure in one component. */
-export function measure(source) {
-	return {
-		props: propNames(source).length,
-		state: source.match(/\$state(?:\.raw)?\s*[(<]/g)?.length ?? 0,
-		lines: source.split('\n').length - (source.endsWith('\n') ? 1 : 0),
-	};
+export function measure(source, file = 'Component.svelte') {
+	const { props, state } = runeCalls(source, file);
+	return { props: props.length, state, lines: source.split('\n').length - (source.endsWith('\n') ? 1 : 0) };
 }
 
 function components(dir) {
@@ -105,7 +98,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 		roots
 			.flatMap(components)
 			.sort()
-			.map((path) => [relative('.', path), measure(readFileSync(path, 'utf8'))]),
+			.map((path) => [relative('.', path), measure(readFileSync(path, 'utf8'), path)]),
 	);
 	const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
 	const { problems, next } = check(measured, baseline);

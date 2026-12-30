@@ -5,7 +5,7 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import { klvCategoryLabels } from '#lib/features/care/care-services.svelte';
+	import { klvCategoryLabels } from '#lib/features/care/care-data';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** A service done beyond the order: its category and what it was. */
@@ -36,8 +36,11 @@
 <form class="mt-3 grid min-w-0 grid-cols-1 gap-3" onsubmit={submit}>
 	<FormField id="{uid}-cat" label={workspace.t('ui.ws.care.category')}>
 		<Choice
-			id="{uid}-cat"
-			class="min-h-8 w-full min-w-0 whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none"
+			field={{
+				id: `${uid}-cat`,
+				class:
+					'min-h-8 w-full min-w-0 whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none',
+			}}
 			bind:value={category}
 			options={klvCategories.map((value) => ({ value, label: workspace.t(klvCategoryLabels[value]) }))}
 		/>

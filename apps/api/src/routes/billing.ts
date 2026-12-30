@@ -1,8 +1,9 @@
+import type { RouteDeps } from '../composition/index.ts';
 import { z } from 'zod';
-import { checkoutRequest } from '../services/billing.ts';
-import { body, json, route, type RouteDeps, type Router } from './helpers.ts';
+import { checkoutRequest } from '@clinks/contracts/billing';
+import { body, json, route, type Router } from './helpers.ts';
 
-export function registerBillingRoutes(app: Router, me: Router, { billing }: RouteDeps) {
+export function registerBillingRoutes(app: Router, me: Router, { billing }: RouteDeps<'billing'>) {
 	app.post('/webhooks/stripe', async (c) => {
 		await billing.webhook(await c.req.text(), c.req.header('Stripe-Signature') ?? '');
 		return c.body(null, 204);

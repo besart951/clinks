@@ -57,10 +57,11 @@
 
 <svelte:window
 	ondragend={() => grid.dragEnd()}
-	onpointermove={(event) => grid.moveResize(event)}
-	onpointerup={(event) => grid.endResize(event)}
-	onpointercancel={(event) => grid.endResize(event, true)}
-	onkeydown={(event) => event.key === 'Escape' && grid.cancelResize()}
+	onpointermove={(event) => grid.resize.move(event)}
+	onpointerup={(event) => grid.resize.finish(event)}
+	onpointercancel={(event) => grid.resize.cancel(event)}
+	onblur={() => grid.resize.cancel()}
+	onkeydown={(event) => event.key === 'Escape' && grid.resize.cancel()}
 />
 
 {#if !view.zoom}<div class="mb-1 flex items-center justify-end gap-1">
@@ -125,15 +126,10 @@
 				{#if view.labelResize}
 					<!-- Down the whole label column, kept beside it while the plan scrolls sideways. -->
 					<ResizeHandle
-						label={view.labelResize.label}
-						controls="{gridId}-rows"
-						value={scale.labelWidth}
-						min={view.labelResize.min}
-						max={view.labelResize.max}
-						onresize={view.labelResize.onresize}
-						oncommit={view.labelResize.oncommit}
-						class="print:hidden"
-						style="height: {rowsHeight}px"
+						panel={{ label: view.labelResize.label, controls: `${gridId}-rows` }}
+						range={{ value: scale.labelWidth, min: view.labelResize.min, max: view.labelResize.max }}
+						events={{ onresize: view.labelResize.onresize, oncommit: view.labelResize.oncommit }}
+						layout={{ class: 'print:hidden', style: `height: ${rowsHeight}px` }}
 					/>
 				{/if}
 			</div>
@@ -218,13 +214,7 @@
 	>
 		{#if grid.touchPeek}
 			<div class="text-sm">
-				<AppointmentPeek
-					appointment={grid.touchPeek}
-					color={handlers.color(grid.touchPeek)}
-					{handlers}
-					titleId="{gridId}-peek-title"
-					hint={false}
-				/>
+				<AppointmentPeek appointment={grid.touchPeek} {handlers} titleId="{gridId}-peek-title" />
 			</div>
 			<Button class="mt-4 min-h-11 w-full" onclick={() => grid.openPeeked()}>
 				{workspace.t('ui.ws.calendar.peek.open')}

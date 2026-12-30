@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { inScope } from '@clinks/db/scope';
-import { calendarDateIn } from '@clinks/domain/spitex-release';
+import { calendarDateIn } from '@clinks/domain/zoned-day';
 import { uuid } from '../../src/crypto.ts';
-import { processReportTasks } from '../../src/services/report-tasks.ts';
+import { processReportTasks } from '../../src/services/spitex/report-tasks.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;

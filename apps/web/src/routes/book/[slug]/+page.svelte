@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { routeQuery } from '#lib/navigation';
-	import { publicBookingRepository } from '#lib/data/public-booking-adapter';
+	import { publicBookingRepository } from '#lib/composition/booking';
 	import PublicBookingPage from '#lib/components/booking/PublicBookingPage.svelte';
 </script>
 

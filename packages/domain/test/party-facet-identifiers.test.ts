@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validFacetIdentifier as valid } from '../src/party-facets.ts';
+import { validFacetIdentifier as valid } from '../src/contacts/party-facets.ts';
 
 describe('optional Swiss facet identifiers', () => {
 	it.each([

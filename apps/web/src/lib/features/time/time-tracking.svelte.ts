@@ -1,118 +1,64 @@
-import type { VacationRequest } from '@clinks/domain/vacations';
-import { addDays, atTime, isoWeek, startOfWeek, today, toCalendarDate } from '@clinks/domain/dates';
-import { newId, type UserId } from '@clinks/domain/ids';
+import { isoWeek, startOfWeek, toCalendarDate, today } from '@clinks/domain/dates';
+import { type UserId } from '@clinks/domain/ids';
 import type { CalendarDate } from '@clinks/domain/records';
 import {
 	dayBalance,
-	dayTotals,
 	missingWorkDays,
-	workAccountStart,
-	type TimeGap,
 	publicHolidays,
-	requiredBreakMinutes,
 	weeklyTargetOn,
+	workAccountStart,
 	workWeekDates,
 	type DayBalance,
 	type TargetSchedule,
-	type TargetTimeEntry,
 	type WorkAccount,
 	type WorkBlock,
-	type WorkBlockKind,
 	type WorkDay,
-	type WorkDayKind,
-	type WorkExtra,
 	type WorkWeek,
 } from '@clinks/domain/work-time';
-import type { Person } from '../../data/workspace-api.ts';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
-
-export type TimeData = {
-	blocks: WorkBlock[];
-	days: WorkDay[];
-	weeks: WorkWeek[];
-	accounts: WorkAccount[];
-	requests: VacationRequest[];
-	departments: Map<string, string>;
-	people: Person[];
-	targetsLoaded: boolean;
-	/** Target times per person, where the caller may see them. */
-	targets: Map<UserId, TargetTimeEntry[]>;
-};
-
-/** One person's week as the approver sees it. */
-export type TeamWeek = {
-	person: Person;
-	worked: number;
-	balance: number;
-	week: WorkWeek | undefined;
-	missingBreaks: number;
-	absences: number;
-};
-
-export type TimeGapRow = TimeGap & { userId: UserId; name: string; status: WorkWeek['status'] | undefined };
-
-export type ClockState = 'work' | 'break' | 'off';
+import { BlockActions } from './block-actions.ts';
+import { ClockActions } from './clock-actions.ts';
+import { DayActions } from './day-actions.ts';
+import {
+	timeResource,
+	type ClockState,
+	type TeamWeek,
+	type TimeData,
+	type TimeGapRow,
+	type TimeState,
+	type TimeTrackingContext,
+} from './time-data.ts';
+import { WeekActions } from './week-actions.ts';
 
 /**
  * Zeiterfassung: the caller's clock, their week and the chosen day; for approvers the team's handed-in weeks.
  * Every write goes through the synced repositories; the API keeps rows personal and closed weeks locked.
  */
-export class TimeTracking {
+export class TimeTracking implements TimeState {
 	readonly resource: Resource<TimeData>;
 	selected = $state<CalendarDate>(today());
 	/** Ticks once a second while the page is open, so running blocks and the clock move. */
 	now = $state(Date.now());
-	#workspace: Workspace;
+	#workspace: TimeTrackingContext;
 	/** Holidays by canton and year; they never change, so they are worked out once. */
 	#holidays = new Map<string, Map<CalendarDate, string>>();
 
-	constructor(workspace: Workspace) {
+	readonly timer: ClockActions;
+	readonly blocks: BlockActions;
+	readonly days: DayActions;
+	readonly weeks: WeekActions;
+	constructor(workspace: TimeTrackingContext) {
 		this.#workspace = workspace;
-		const { api, session } = workspace;
-		this.resource = new Resource(
-			workspace.db,
-			[
-				'workBlocks',
-				'workDays',
-				'workWeeks',
-				'workAccounts',
-				'vacationRequests',
-				'employeeFacets',
-				'targetTimes',
-				'users',
-				'memberships',
-			],
-			async () => {
-				const [blocks, days, weeks, accounts, people, entries, requests, facets] = await Promise.all([
-					api.workBlocks.list(),
-					api.workDays.list(),
-					api.workWeeks.list(),
-					api.workAccounts.list(),
-					session.can('time.approve') ? api.people() : Promise.resolve([]),
-					api.targetTimes.list().catch(() => null),
-					api.vacationRequests.list(),
-					session.can('time.approve') && session.can('contacts.read')
-						? api.employeeFacets.list().catch(() => [])
-						: Promise.resolve([]),
-				]);
-				const targets = new Map<UserId, TargetTimeEntry[]>();
-				for (const entry of entries ?? []) targets.set(entry.userId, [...(targets.get(entry.userId) ?? []), entry]);
-				return {
-					blocks,
-					days,
-					weeks,
-					accounts,
-					people,
-					targets,
-					requests,
-					departments: new Map(facets.filter((f) => f.userId && f.department).map((f) => [f.userId!, f.department])),
-					targetsLoaded: entries !== null,
-				};
-			},
-		);
+		this.resource = timeResource(workspace);
+		const { api } = workspace;
+		this.timer = new ClockActions(this, api.workBlocks);
+		this.blocks = new BlockActions(this, api.workBlocks);
+		this.days = new DayActions(this, api.workDays);
+		this.weeks = new WeekActions(this, api.workWeeks, this.timer);
 	}
-
+	get tenantId() {
+		return this.#workspace.session.tenantId;
+	}
 	get me(): UserId | undefined {
 		return this.#workspace.session.user?.id;
 	}
@@ -121,7 +67,7 @@ export class TimeTracking {
 		return this.#workspace.session.can('time.approve');
 	}
 
-	get #nowIso() {
+	get nowIso() {
 		return new Date(this.now).toISOString();
 	}
 
@@ -204,13 +150,9 @@ export class TimeTracking {
 			this.dayOf(date, userId),
 			this.blocksOf(date, userId),
 			weeklyTargetOn(this.targetsOf(userId), date),
-			this.#nowIso,
+			this.nowIso,
 			holiday,
 		);
-	}
-
-	get nowIso() {
-		return this.#nowIso;
 	}
 
 	get week(): CalendarDate[] {
@@ -249,164 +191,6 @@ export class TimeTracking {
 		);
 	}
 
-	get todayTotals() {
-		return dayTotals(this.blocksOf(this.today), this.#nowIso);
-	}
-
-	// Clock -------------------------------------------------------------------------------------------------------
-
-	async #start(kind: WorkBlockKind, note = '') {
-		const me = this.me;
-		if (!me) return;
-		const at = this.#nowIso;
-		await this.#workspace.api.workBlocks.create({
-			userId: me,
-			date: this.today,
-			startsAt: at,
-			endsAt: null,
-			kind,
-			note,
-		});
-	}
-
-	async #stopRunning() {
-		const running = this.running;
-		if (running) await this.#workspace.api.workBlocks.update(running.id, running.revision, { endsAt: this.#nowIso });
-		return running;
-	}
-
-	async clockIn() {
-		if (this.running) return;
-		await this.#start('work', this.blocksOf(this.today).findLast((b) => b.kind === 'work')?.note ?? '');
-	}
-
-	async startBreak() {
-		await this.#stopRunning();
-		await this.#start('break');
-	}
-
-	async resume() {
-		const last = this.blocksOf(this.today).findLast((b) => b.kind === 'work');
-		await this.#stopRunning();
-		await this.#start('work', last?.note ?? '');
-	}
-
-	async clockOut() {
-		await this.#stopRunning();
-	}
-
-	// Blocks of the selected day ------------------------------------------------------------------------------------
-
-	async addBlock(input: { from: string; to: string; kind: WorkBlockKind; note: string }) {
-		const me = this.me;
-		if (!me) return;
-		await this.#workspace.api.workBlocks.create({
-			userId: me,
-			date: this.selected,
-			startsAt: atTime(this.selected, input.from),
-			endsAt: atTime(input.to < input.from ? addDays(this.selected, 1) : this.selected, input.to),
-			kind: input.kind,
-			note: input.note.trim(),
-		});
-	}
-
-	async updateBlock(block: WorkBlock, input: { from: string; to: string | null; kind: WorkBlockKind; note: string }) {
-		const to = input.to;
-		await this.#workspace.api.workBlocks.update(block.id, block.revision, {
-			startsAt: atTime(block.date, input.from),
-			endsAt: to === null ? null : atTime(to < input.from ? addDays(block.date, 1) : block.date, to),
-			kind: input.kind,
-			note: input.note.trim(),
-		});
-	}
-
-	removeBlock(block: WorkBlock) {
-		return this.#workspace.api.workBlocks.remove(block.id);
-	}
-
-	/** Lengthens the day's first break so it meets the legal minimum. */
-	async completeBreak(date: CalendarDate) {
-		const blocks = this.blocksOf(date);
-		const { work, breaks } = dayTotals(blocks, this.#nowIso);
-		const missing = requiredBreakMinutes(work) - breaks;
-		const pause = blocks.find((b) => b.kind === 'break' && b.endsAt);
-		if (missing <= 0 || !pause?.endsAt) return;
-		const end = new Date(Date.parse(pause.endsAt) + missing * 60_000).toISOString();
-		await this.#workspace.api.workBlocks.update(pause.id, pause.revision, { endsAt: end });
-		const next = blocks.find((b) => b.startsAt === pause.endsAt && b.kind === 'work');
-		if (next) await this.#workspace.api.workBlocks.update(next.id, next.revision, { startsAt: end });
-	}
-
-	// The day ---------------------------------------------------------------------------------------------------------
-
-	async #saveDay(patch: Partial<Pick<WorkDay, 'kind' | 'half' | 'note' | 'extras'>>) {
-		const me = this.me;
-		if (!me) return;
-		const day = this.dayOf(this.selected);
-		if (day) await this.#workspace.api.workDays.update(day.id, day.revision, patch);
-		else
-			await this.#workspace.api.workDays.create({
-				userId: me,
-				date: this.selected,
-				kind: 'work',
-				half: false,
-				note: '',
-				extras: [],
-				...patch,
-			});
-	}
-
-	setKind(kind: WorkDayKind) {
-		return this.#saveDay({
-			kind,
-			half: kind === 'work' || kind === 'off' ? false : (this.dayOf(this.selected)?.half ?? false),
-		});
-	}
-
-	setHalf(half: boolean) {
-		return this.#saveDay({ half });
-	}
-
-	setNote(note: string) {
-		return this.#saveDay({ note: note.trim() });
-	}
-
-	addExtra(extra: Omit<WorkExtra, 'id'>) {
-		const extras = this.dayOf(this.selected)?.extras ?? [];
-		return this.#saveDay({ extras: [...extras, { ...extra, id: newId() }] });
-	}
-
-	removeExtra(id: string) {
-		return this.#saveDay({ extras: (this.dayOf(this.selected)?.extras ?? []).filter((e) => e.id !== id) });
-	}
-
-	// The week ---------------------------------------------------------------------------------------------------------
-
-	async submitWeek() {
-		const me = this.me;
-		if (!me || this.weekOf(this.selected)) return;
-		await this.#stopRunningIfInWeek();
-		await this.#workspace.api.workWeeks.create({
-			userId: me,
-			weekStart: startOfWeek(this.selected),
-			status: 'submitted',
-			decidedBy: null,
-			decidedAt: null,
-		});
-	}
-
-	async #stopRunningIfInWeek() {
-		const running = this.running;
-		if (running && startOfWeek(running.date) === startOfWeek(this.selected)) await this.clockOut();
-	}
-
-	async withdrawWeek() {
-		const week = this.weekOf(this.selected);
-		if (week?.status === 'submitted') await this.#workspace.api.workWeeks.remove(week.id);
-	}
-
-	// Team ---------------------------------------------------------------------------------------------------------
-
 	get team(): TeamWeek[] {
 		const dates = this.week;
 		return (this.resource.data?.people ?? []).map((person) => {
@@ -424,35 +208,4 @@ export class TimeTracking {
 			};
 		});
 	}
-
-	approve(week: WorkWeek) {
-		return this.#workspace.api.workWeeks.update(week.id, week.revision, {
-			status: 'approved',
-			// The API records who decided; the demo keeps what is sent.
-			decidedBy: this.me ?? null,
-			decidedAt: new Date(this.now).toISOString(),
-		});
-	}
-
-	async approveAll() {
-		for (const row of this.team) if (row.week?.status === 'submitted') await this.approve(row.week);
-	}
-
-	handBack(week: WorkWeek) {
-		return this.#workspace.api.workWeeks.remove(week.id);
-	}
-}
-
-/** Minutes as «8:24», with a sign when asked («+0:33», «−1:05»). */
-export function formatMinutes(minutes: number, signed = false): string {
-	const sign = minutes < 0 ? '−' : signed && minutes > 0 ? '+' : '';
-	const abs = Math.abs(Math.round(minutes));
-	return `${sign}${Math.floor(abs / 60)}:${String(abs % 60).padStart(2, '0')}`;
-}
-
-/** Seconds as «05:12:09» for the live clock. */
-export function formatClock(seconds: number): string {
-	const s = Math.floor(seconds);
-	const pad = (n: number) => String(n).padStart(2, '0');
-	return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
 }

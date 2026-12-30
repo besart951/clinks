@@ -13,7 +13,7 @@
 	import AuthShell from '#lib/components/auth/AuthShell.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import { OnboardingModel, onboardingSteps } from '#lib/features/auth/onboarding.svelte';
-	import { landingPath } from '#lib/features/auth/auth-forms.svelte';
+	import { landingPath } from '#lib/features/auth/landing';
 	import type { Industry } from '@clinks/domain/modules';
 	import { navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -74,7 +74,11 @@
 				<Alert.Description>{model.error}</Alert.Description>
 			</Alert.Root>{/if}
 		{#if model.step === 'company'}
-			<FormField id="ob-company" label={workspace.t('ui.tenant_name')} hint={workspace.t('ui.tenant_name_help')}>
+			<FormField
+				id="ob-company"
+				label={workspace.t('ui.tenant_name')}
+				feedback={{ hint: workspace.t('ui.tenant_name_help') }}
+			>
 				<Input id="ob-company" bind:value={model.companyName} autofocus />
 			</FormField>
 		{:else if model.step === 'industry'}
@@ -120,8 +124,10 @@
 			<FormField
 				id="ob-invites"
 				label={workspace.t('ui.ws.onboarding.invites')}
-				hint={workspace.t('ui.ws.onboarding.invites_hint')}
-				error={model.canContinue ? undefined : workspace.t('error.ws.invalid_email')}
+				feedback={{
+					hint: workspace.t('ui.ws.onboarding.invites_hint'),
+					error: model.canContinue ? undefined : workspace.t('error.ws.invalid_email'),
+				}}
 			>
 				<Textarea
 					id="ob-invites"

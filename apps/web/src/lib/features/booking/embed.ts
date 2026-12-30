@@ -1,5 +1,22 @@
+import type { BookingSettingsView } from '@clinks/contracts/booking-admin';
+import { publicRoutes, webLink } from '@clinks/contracts/public-links';
+
+/** Only preview text may refer to the unsaved short name. */
+export function bookingLinks(base: string, settings: Pick<BookingSettingsView, 'slug' | 'publicToken'>) {
+	const preview = (key: string) => webLink(base, publicRoutes.booking(key));
+	const key = settings.slug || settings.publicToken;
+	return {
+		live: preview(key),
+		fallback: preview(settings.publicToken),
+		prefix: preview('').replace(/^https?:\/\//, ''),
+		widget: bookingWidgetUrl(base, key),
+		preview,
+	};
+}
+export type PublicBookingLinks = ReturnType<typeof bookingLinks>;
+
 /** Embed documents are real URL paths so the edge can assign their own framing policy. */
-export function bookingWidgetUrl(base: string, key: string) {
+function bookingWidgetUrl(base: string, key: string) {
 	return new URL('/embed/book#' + encodeURIComponent(key), base);
 }
 function attr(text: string) {

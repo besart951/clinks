@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { newId, type PartyId, type TenantId, type UserId } from '../src/ids.ts';
-import { bestPhone, contactableSources, toContactable, type PartyAggregate } from '../src/party-contactable.ts';
+import { newId, type PartyId, type TenantId, type UserId } from '../src/shared/ids.ts';
+import {
+	bestPhone,
+	contactableSources,
+	toContactable,
+	type PartyAggregate,
+} from '../src/contacts/party-contactable.ts';
 
 const tenantId = newId<TenantId>();
 const partyId = newId<PartyId>();

@@ -6,12 +6,12 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { minutesBetween, addDays, startOfWeek } from '@clinks/domain/dates';
-	import { calendarDatesIn } from '@clinks/domain/spitex-release';
+	import { calendarDatesIn } from '@clinks/domain/zoned-day';
 	import { visitClock } from '#lib/features/spitex/visit-plan';
 	import { canPlanNeed, canPlanVisit } from '@clinks/domain/client-status';
 	import type { Appointment } from '@clinks/domain/appointments';
 	import type { SeriesId } from '@clinks/domain/ids';
-	import type { PartyView } from '#lib/data/parties';
+	import type { PartyView } from '#lib/data/parties/directory';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
 	import { clientStatusOf } from '#lib/features/contacts/contact-roles';
 	import { Resource } from '#lib/state/resource.svelte';
@@ -51,7 +51,7 @@
 	let editing = $state.raw<{ series: SeriesId; visit: Appointment; assign: boolean } | null>(
 		untrack(() => (initial.repeat && first.seriesId ? { series: first.seriesId, visit: first, assign: true } : null)),
 	);
-	const resource = new Resource(workspace.db, ['visitNeeds', 'appointments'], async () => {
+	const resource = new Resource(workspace.changes, ['visitNeeds', 'appointments'], async () => {
 		const [visits, needs] = await Promise.all([
 			workspace.api.appointments.list((v) => v.kind === 'spitex' && v.partyId === partyId),
 			workspace.api.visitNeeds.list((n) => n.partyId === partyId && !n.retired),

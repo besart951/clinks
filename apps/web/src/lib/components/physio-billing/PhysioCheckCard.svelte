@@ -4,7 +4,7 @@
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import type { PhysioIssue } from '@clinks/domain/physio-billing';
-	import { issueTargets, physioCheckLabels } from '#lib/features/finance/physio-billing.svelte';
+	import { issueTargets, physioCheckLabels } from '#lib/features/finance/billing-labels';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

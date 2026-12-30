@@ -6,7 +6,7 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import type { PrescriptionForm } from '#lib/features/physio/physio-forms.svelte';
+	import type { PrescriptionForm } from '#lib/features/physio/prescription-form.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** Start the form with `form.start(…)`, then open the dialog. */
@@ -27,16 +27,20 @@
 			</Dialog.Title>
 		</Dialog.Header>
 		<form id="prescription-form" class="@container space-y-3" onsubmit={save} novalidate>
-			<FormField id="p-doctor" label={workspace.t('ui.ws.physio.doctor')} error={form.fields.doctor}>
+			<FormField id="p-doctor" label={workspace.t('ui.ws.physio.doctor')} feedback={{ error: form.fields.doctor }}>
 				<Input id="p-doctor" bind:value={form.value.doctor} aria-invalid={!!form.fields.doctor} />
 			</FormField>
-			<FormField id="p-diagnosis" label={workspace.t('ui.ws.physio.diagnosis')} error={form.fields.diagnosis}>
+			<FormField
+				id="p-diagnosis"
+				label={workspace.t('ui.ws.physio.diagnosis')}
+				feedback={{ error: form.fields.diagnosis }}
+			>
 				<Input id="p-diagnosis" bind:value={form.value.diagnosis} aria-invalid={!!form.fields.diagnosis} />
 			</FormField>
 			<div class="grid gap-3 @min-[19rem]:grid-cols-2">
 				<FormField id="p-tariff" label={workspace.t('ui.ws.physio.tariff_label')}>
 					<Choice
-						id="p-tariff"
+						field={{ id: 'p-tariff' }}
 						bind:value={form.value.tariff}
 						options={physioTariffs.map((tariff) => ({
 							value: tariff,
@@ -44,7 +48,11 @@
 						}))}
 					/>
 				</FormField>
-				<FormField id="p-sessions" label={workspace.t('ui.ws.physio.sessions')} error={form.fields.sessionsPrescribed}>
+				<FormField
+					id="p-sessions"
+					label={workspace.t('ui.ws.physio.sessions')}
+					feedback={{ error: form.fields.sessionsPrescribed }}
+				>
 					<Input id="p-sessions" type="number" min="1" max="36" bind:value={form.value.sessionsPrescribed} />
 				</FormField>
 				<FormField id="p-issued" label={workspace.t('ui.ws.physio.issued_on')}>

@@ -3,7 +3,7 @@ import { monthBudget } from '@clinks/domain/care-budget';
 import type { PartyId } from '@clinks/domain/ids';
 import { canExportMonth, monthWorkbook } from '../src/lib/features/care/month-export';
 import { xlsxWorkbook } from '../src/lib/features/export/xlsx';
-import type { ClientMonthRow } from '../src/lib/features/care/care-services.svelte';
+import type { ClientMonthRow } from '../src/lib/features/care/care-months.svelte.ts';
 
 function example(name: string, missing = false): ClientMonthRow {
 	const month = {

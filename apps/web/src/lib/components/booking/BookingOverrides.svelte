@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useWorkspace } from '#lib/workspace.svelte';
 	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
@@ -15,14 +16,21 @@
 	import { today, timeToMinutes } from '@clinks/domain/dates';
 	import type { BookingPractice } from '#lib/features/booking/practice.svelte';
 	import { href } from '#lib/navigation';
-	let { model }: { model: BookingPractice } = $props();
-	const workspace = $derived(model.workspace);
+	let {
+		model,
+	}: {
+		model: Pick<
+			BookingPractice,
+			'busy' | 'importHolidays' | 'manage' | 'overrides' | 'removeOverride' | 'saveOverride' | 'settings' | 'staff'
+		>;
+	} = $props();
+	const workspace = useWorkspace();
 	const uid = $props.id();
 	let show = $state(false);
 	let form = $state<AvailabilityOverrideInput>(initial());
 	let times = $state({ partial: false, start: '08:00', end: '12:00' });
 	let conflicts = $state<BookingConflict[]>([]);
-	let pending = $state(false);
+
 	function initialHoliday() {
 		return { canton: model.settings?.canton ?? 'ZH', year: new Date().getFullYear(), preview: false };
 	}
@@ -56,21 +64,10 @@
 		endMinute: times.partial || form.kind === 'custom_hours' ? timeToMinutes(times.end) : null,
 	});
 	async function save(confirm: boolean) {
-		if (pending) return;
-		pending = true;
-		try {
-			const reply = await workspace.run(() => model.repo.saveOverride($state.snapshot(input), confirm));
-			if (!reply) return;
-			if (!reply.override) {
-				conflicts = reply.conflicts;
-				return;
-			}
-			conflicts = [];
-			show = false;
-			await model.load();
-		} finally {
-			pending = false;
-		}
+		const reply = await model.saveOverride($state.snapshot(input), confirm);
+		if (!reply) return;
+		conflicts = reply.conflicts;
+		if (reply.override) show = false;
 	}
 </script>
 
@@ -96,7 +93,7 @@
 			<div class="grid items-end gap-3 sm:grid-cols-2">
 				<FormField id="{uid}-kind" label={workspace.t('ui.ws.booking.override_kind')}>
 					<Choice
-						id="{uid}-kind"
+						field={{ id: `${uid}-kind` }}
 						value={form.kind}
 						options={kinds.map((kind) => ({ value: kind, label: workspace.t('ui.ws.booking.' + kind) }))}
 						onchange={setKind}
@@ -105,7 +102,7 @@
 				{#if model.manage && form.kind !== 'practice_holiday'}
 					<FormField id="{uid}-for" label={workspace.t('ui.ws.booking.schedule_for')}>
 						<Choice
-							id="{uid}-for"
+							field={{ id: `${uid}-for` }}
 							value={form.userId ?? ''}
 							options={[
 								{ value: '', label: workspace.t('ui.ws.booking.whole_practice') },
@@ -148,7 +145,7 @@
 			</FormField>
 			<div class="flex flex-wrap justify-end gap-2">
 				<Button variant="ghost" type="button" onclick={() => (show = false)}>{workspace.t('ui.ws.cancel')}</Button>
-				<Button type="submit" disabled={pending || !availabilityOverrideInput.safeParse(input).success}>
+				<Button type="submit" disabled={model.busy || !availabilityOverrideInput.safeParse(input).success}>
 					{workspace.t('ui.ws.booking.save')}
 				</Button>
 			</div>
@@ -165,7 +162,7 @@
 					</span>{#if model.manage || row.userId === workspace.session.user?.id}<Button
 							variant="ghost"
 							size="sm"
-							onclick={() => model.act(() => model.repo.removeOverride(row.id))}
+							onclick={() => model.removeOverride(row.id)}
 						>
 							{workspace.t('ui.ws.booking.remove')}
 						</Button>{/if}
@@ -178,7 +175,7 @@
 			<div class="grid grid-cols-2 items-end gap-3 sm:max-w-sm">
 				<FormField id="{uid}-canton" label={workspace.t('ui.ws.booking.canton')}>
 					<Choice
-						id="{uid}-canton"
+						field={{ id: `${uid}-canton` }}
 						value={holiday.canton}
 						options={bookingCantons.map((c) => ({ value: c, label: c }))}
 						onchange={(value) => (holiday.canton = bookingCantons.find((c) => c === value) ?? holiday.canton)}
@@ -204,7 +201,7 @@
 				<Button
 					class="justify-self-start"
 					disabled={model.busy}
-					onclick={() => model.act(() => model.repo.importHolidays(holiday.canton, holiday.year))}
+					onclick={() => model.importHolidays(holiday.canton, holiday.year)}
 				>
 					{workspace.t('ui.ws.booking.import_holidays')}
 				</Button>{/if}
@@ -234,7 +231,7 @@
 		</ul>
 		<Dialog.Footer>
 			<Button variant="outline" onclick={() => (conflicts = [])}>{workspace.t('ui.ws.cancel')}</Button><Button
-				disabled={pending}
+				disabled={model.busy}
 				onclick={() => save(true)}
 			>
 				{workspace.t('ui.ws.booking.confirm_conflict')}

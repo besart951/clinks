@@ -1,5 +1,5 @@
-import { it, expect } from 'vitest';
-import { planDelta, type Occurrence } from '../src/tour-changes.ts';
+import { expect, it } from 'vitest';
+import { matchesSeries, planDelta, visitMutationFields, type Occurrence } from '../src/spitex/tour-changes.ts';
 const from = '2027-02-01',
 	zone = 'Europe/Zurich';
 const old = { id: 'series', startsOn: from, endsOn: '2027-02-05', weekdays: [1, 2, 3, 4, 5] };
@@ -67,7 +67,7 @@ it('preserves occurrence identity and rejects a simultaneous edit to its series'
 	expect(planDelta([one], [{ ...row(1), assigneeId: 'u' }], from, zone)).toBeNull();
 });
 
-import { missingWeeklyDates, projectedEnd, scheduledOn } from '../src/visit-needs.ts';
+import { missingWeeklyDates, projectedEnd, scheduledOn } from '../src/spitex/visit-needs.ts';
 it('keeps the weekly calendar rhythm across a year and daylight saving, including the final day', () => {
 	const startsOn = '2026-12-21',
 		until = '2027-03-29';
@@ -112,4 +112,55 @@ it('withdraws one weekday and changes another without touching assigned visits o
 		['2027-02-09', 'Abend'],
 	]);
 	expect(missingWeeklyDates(values, '2027-06-07', '2027-06-13', new Set())).toEqual(['2027-06-08']);
+});
+
+it('prevents a stale or foreign draft from overwriting a current treatment plan', () => {
+	const current = { ...old, tenantId: 'tenant', partyId: 'client', revision: 1, weeklyPlan: { until: null } };
+	const view = { ...change, values: { ...change.values, weeklyPlan: null } };
+	expect(matchesSeries([view], [current], 'tenant', 'client')).toBe(true);
+	expect(matchesSeries([change], [current], 'tenant', 'client')).toBe(false);
+	for (const stored of [
+		{ ...current, revision: 2 },
+		{ ...current, retired: true },
+		{ ...current, tenantId: 'other' },
+		{ ...current, partyId: 'other' },
+	])
+		expect(matchesSeries([view], [stored], 'tenant', 'client')).toBe(false);
+	expect(matchesSeries([view], [], 'tenant', 'client')).toBe(false);
+	expect(matchesSeries([{ ...view, revision: 0 }], [], 'tenant', 'client')).toBe(true);
+	expect(matchesSeries([{ ...change, weekOnly: true }], [current], 'tenant', 'client')).toBe(true);
+});
+
+it('keeps the identity and confirmation of a single visit and marks a withdrawn series separately', () => {
+	const existing = { ...row(1), status: 'confirmed' };
+	const one = { ...change, id: existing.id, single: true, values: { ...change.values, endsOn: from } };
+	const edit = planDelta([one], [existing], from, zone)!.mutations[0];
+	expect(visitMutationFields(edit, zone)).toMatchObject({
+		visitOrigin: existing.visitOrigin,
+		revision: 2,
+		status: 'confirmed',
+		planWithdrawn: false,
+		preferredTimes: null,
+		start: '2027-02-01T08:00:00.000Z',
+		end: '2027-02-01T08:30:00.000Z',
+	});
+	for (const edit of [
+		{ ...change, weekOnly: true },
+		{ ...change, weekOnly: false },
+	]) {
+		const delta = planDelta([{ ...edit, values: null }], [row(1)], from, zone)!;
+		const record = visitMutationFields(delta.mutations[0], zone);
+		expect(record).toMatchObject({
+			status: 'cancelled',
+			revision: 2,
+			planWithdrawn: !edit.weekOnly,
+			visitOrigin: { date: from, revision: edit.weekOnly ? 1 : 2 },
+		});
+	}
+});
+
+it('produces a stable preview token when stores return rows in a different order', () => {
+	const rows = [row(2), row(1)];
+	expect(planDelta([change], rows, from, zone)?.summary.token).toEqual('1.1|2.1');
+	expect(planDelta([change], rows.toReversed(), from, zone)?.summary.token).toEqual('1.1|2.1');
 });

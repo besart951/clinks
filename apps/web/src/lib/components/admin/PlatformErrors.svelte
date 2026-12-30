@@ -15,7 +15,7 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();
-	const resource = new Resource(workspace.db, [], () => workspace.errorLog.list());
+	const resource = new Resource(workspace.changes, [], () => workspace.errorLog.list());
 	onMount(() => resource.connect());
 
 	const columns: Column<ClientErrorGroup>[] = [
@@ -62,9 +62,7 @@
 			{#if groups.length}
 				<ResponsiveTable
 					rows={groups}
-					key={(row) => row.id}
-					{columns}
-					label={workspace.t('ui.ws.admin.errors.title')}
+					definition={{ key: (row) => row.id, columns, label: workspace.t('ui.ws.admin.errors.title') }}
 				/>
 			{:else}
 				<EmptyState icon={CircleCheck} title={workspace.t('ui.ws.admin.errors.none')} />

@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from operations import (
     SANDBOX,
-    digest,
+    allocate_ids,
     ensure_sandbox,
     read,
     target_state,
@@ -12,6 +12,7 @@ from operations import (
     transact,
 )
 from package_rows import allocate, materialize, stage
+from source_evidence import digest
 
 
 def check():
@@ -86,7 +87,7 @@ def check():
     }
     rows, exceptions = stage(plan, {}, [], "2026-01-01")
     assert not exceptions
-    ids = allocate(rows, {}, SANDBOX)
+    ids = allocate(rows, {}, lambda count: allocate_ids(SANDBOX, count))
     tables = materialize(rows, ids, tenant)
     payload = {
         "tenant": tenant,
@@ -127,12 +128,8 @@ def check():
         WHERE a.id='{vid}' AND a.tenant_id='{tenant}' AND a.reserve_state='open'
         AND a.title=n.title AND NOT a.published AND a.assignee_id IS NULL AND p.salutation='Herr';""",
     )
-    assert validated == ["1"], (
-        "Synthetic appointment, reserve, contact and visit need differ"
-    )
-    assert (
-        len(target_state(SANDBOX)["appointments"]) == len(baseline["appointments"]) + 1
-    )
+    assert validated == ["1"], "Synthetic appointment, reserve, contact and visit need differ"
+    assert len(target_state(SANDBOX)["appointments"]) == len(baseline["appointments"]) + 1
     transact(SANDBOX, {**payload, "mode": "rollback"}, lambda: None)
     assert target_state(SANDBOX) == baseline
     print(

@@ -7,7 +7,7 @@
 	import * as D from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import type { StudioStart } from './TemplateStudio.svelte';
+	import type { StudioStart } from '#lib/features/contracts/template-origin';
 
 	/** «Neue Vorlage»: start empty, from a Word file, from a PDF form, or as a copy of an existing template. */
 	let {
@@ -80,10 +80,12 @@
 						<label for="{uid}-copy" class="font-medium">{workspace.t('ui.ws.contract.new_copy')}</label>
 						<div class="flex gap-2">
 							<Choice
-								id="{uid}-copy"
-								class="min-w-0 flex-1"
+								field={{
+									id: `${uid}-copy`,
+									class: 'min-w-0 flex-1',
+									placeholder: workspace.t('ui.ws.contract.choose_template'),
+								}}
 								bind:value={source}
-								placeholder={workspace.t('ui.ws.contract.choose_template')}
 								options={templates.map((t) => ({ value: t.id, label: t.title }))}
 							/>
 							<Button

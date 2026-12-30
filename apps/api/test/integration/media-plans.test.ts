@@ -5,7 +5,7 @@ import { emptyLibrarySettings } from '@clinks/contracts/media-settings';
 import { newEditorialDraft } from '@clinks/contracts/media-editorial';
 import { addDays } from '@clinks/domain/dates';
 import { S3Client } from '@aws-sdk/client-s3';
-import { MediaStore } from '../../src/media-store.ts';
+import { MediaStore } from '../../src/adapters/media/s3.ts';
 import { uuid } from '../../src/crypto.ts';
 import { inScope } from '@clinks/db/scope';
 import { authorizeMediaPlayback } from '../../src/services/media/access.ts';
@@ -233,6 +233,32 @@ for (const scope of ['physio', 'spitex'] as const)
 			).toBe(409);
 			const continued = await guest.call('POST', training, { body: { resumeId: running.body.trainingId } });
 			expect(continued.body.clips[1].repetitions).toBe(2);
+			// A suspension covers every revision, including a different exercise later in the pinned training.
+			const block = async (blocked: boolean, revision: number) => {
+				const result = await w.call('PUT', route + '/blocked', { token, body: { revision, blocked } });
+				expect(result.body.blocked).toBe(blocked);
+			};
+			const resume = () => guest.call('POST', training, { body: { resumeId: running.body.trainingId } });
+			await block(true, 4);
+			expect((await resume()).status).toBe(403);
+			await block(false, 5);
+			expect((await resume()).body.clips[1].repetitions).toBe(2);
+			expect(
+				(
+					await guest.call('PUT', viewer + '/plans/' + extra + '/position', {
+						body: { trainingId: running.body.trainingId, index: 1, seconds: 7 },
+					})
+				).status,
+			).toBe(204);
+			await block(true, 6);
+			const visible = (await programs()).body.find((program: { id: string }) => program.id === extra);
+			expect(visible.clips).toMatchObject([{ versionId: newVersion }]);
+			expect(visible).not.toHaveProperty('resumeClip');
+			expect(visible).not.toHaveProperty('trainingId');
+			expect(visible.position).toBeNull();
+			expect(JSON.stringify(visible)).not.toContain(previous);
+			await block(false, 7);
+			expect((await resume()).body.position).toEqual({ index: 1, seconds: 7 });
 			const updated = await guest.call('POST', training, { body: {} });
 			expect(updated.body).toMatchObject({
 				instruction: body.instruction,

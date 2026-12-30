@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
-import { DocumentText } from '../../src/services/document-text.ts';
+import { DocumentText } from '../../src/services/documents/search-text.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;
@@ -20,35 +20,69 @@ afterAll(async () => {
 	await api?.stop();
 });
 
+function upload(id: string) {
+	return (name: string, type: string, text: string | Buffer, size = Buffer.byteLength(text)) =>
+		admin.browser.call('POST', '/sync/write', {
+			token: admin.token,
+			body: {
+				ops: [
+					{
+						op: 'PUT',
+						table: 'documents',
+						id,
+						data: {
+							name,
+							mime_type: type,
+							size,
+							data_url: `data:${type};base64,${Buffer.from(text).toString('base64')}`,
+							targets: '[]',
+							uploaded_by: userId,
+						},
+					},
+				],
+			},
+		});
+}
+
+it('counts only the retained bytes of an inline file on retry and replacement', async () => {
+	const read = () => admin.browser.call('GET', '/documents/usage', { token: admin.token });
+	const {
+		body: { used, limit },
+	} = await read();
+	const quota = async (value: number) =>
+		api.owner
+			.updateTable('tenants')
+			.set({ documentQuotaBytes: String(value) })
+			.where('id', '=', admin.tenantId)
+			.execute();
+	const put = upload(uuid());
+	await quota(used + 4);
+	try {
+		for (const value of ['abcd', 'abcd', 'xy', 'last'])
+			assert.equal((await put('Note.txt', 'text/plain', value)).status, 200);
+		assert.equal((await put('Note.txt', 'text/plain', 'extra')).status, 400);
+		assert.equal((await read()).body.used, used + 4);
+	} finally {
+		await quota(limit);
+	}
+});
+
 describe('full-text search', () => {
 	it('reads the text of a new file and of its next version, and none from a picture', async () => {
 		const id = uuid();
-		const put = (name: string, type: string, text: string) =>
-			admin.browser.call('POST', '/sync/write', {
-				token: admin.token,
-				body: {
-					ops: [
-						{
-							op: 'PUT',
-							table: 'documents',
-							id,
-							data: {
-								name,
-								mime_type: type,
-								size: Buffer.byteLength(text),
-								data_url: `data:${type};base64,${Buffer.from(text).toString('base64')}`,
-								targets: '[]',
-								uploaded_by: userId,
-							},
-						},
-					],
-				},
-			});
+		const put = upload(id);
 		const text = () =>
 			api.owner.selectFrom('documents').select('searchText').where('id', '=', id).executeTakeFirstOrThrow();
 		assert.equal((await put('Notiz.txt', 'text/plain', 'Kostengutsprache   der  Krankenkasse')).status, 200);
 		assert.equal((await text()).searchText, 'Kostengutsprache der Krankenkasse');
-		await put('Bild.png', 'image/png', 'not really a picture');
+		assert.equal((await put('Bild.png', 'image/png', 'not really a picture')).status, 400);
+		assert.equal((await put('Notiz.txt', 'text/plain', 'other', 1)).status, 400);
+		assert.equal((await text()).searchText, 'Kostengutsprache der Krankenkasse');
+		const pixel = Buffer.from(
+			'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
+			'base64',
+		);
+		assert.equal((await put('Bild.png', 'image/png', pixel)).status, 200);
 		assert.equal((await text()).searchText, null);
 	});
 

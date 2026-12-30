@@ -7,7 +7,8 @@
 	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
-	import { vitalLabels, vitalText, vitalUnit, type CareRecord } from '#lib/features/care/care-record.svelte';
+	import { vitalLabels, vitalText, vitalUnit } from '#lib/features/care/record-fields';
+	import { type CareRecord } from '#lib/features/care/care-record.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import PressureChart from './PressureChart.svelte';
 	import VitalLimitsForm from './VitalLimitsForm.svelte';
@@ -134,7 +135,7 @@
 			<VitalSignsForm
 				warn={(values) => model.warnings(values)}
 				onsave={async (values, note) => {
-					await model.addVital(values, note, null);
+					await model.actions.addVital(values, note, null);
 					recording = false;
 				}}
 			/>
@@ -152,7 +153,7 @@
 			<VitalLimitsForm
 				initial={model.limits}
 				onsave={async (limits) => {
-					await model.saveLimits(limits);
+					await model.actions.saveLimits(limits);
 					limiting = false;
 				}}
 			/>

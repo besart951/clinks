@@ -6,7 +6,8 @@ import { sql } from 'kysely';
 import { inScope } from '@clinks/db/scope';
 import { it, expect, vi } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
-import { MediaStore } from '../../src/media-store.ts';
+import { MediaStore } from '../../src/adapters/media/s3.ts';
+import { fileEncoder } from '../../src/adapters/media/rendition.ts';
 import { runMediaJobs } from '../../src/services/media/worker.ts';
 import { runCopies } from '../../src/services/media/copies.ts';
 import { startApi } from './harness.ts';
@@ -42,8 +43,8 @@ it('uploads in Postgres without S3, rejects corrupt data and isolates versions',
 		expect((await call('PUT', part, new Blob(['example']))).status).toBe(204);
 		expect((await call('POST', 'uploads', input)).body.receivedParts).toEqual([{ n: 1, checksum }]);
 		expect((await call('POST', root + '/finish')).status).toBe(200);
-		await runMediaJobs(api.db, undefined, encode, true);
-		await runMediaJobs(api.db, undefined, encode, true);
+		await runMediaJobs(api.media, fileEncoder(encode));
+		await runMediaJobs(api.media, fileEncoder(encode));
 		const result = await call('GET', 'storage');
 		expect(result.body).toMatchObject({
 			active: 'postgres',
@@ -65,7 +66,7 @@ it('uploads in Postgres without S3, rejects corrupt data and isolates versions',
 it.each(['postgres', 's3'] as const)('copies from %s, recovers a failed job and keeps the source', async (source) => {
 	const store = new MediaStore(new S3Client({ region: 'test' }), 'fake');
 	const objects = new Map<string, Uint8Array<ArrayBuffer>>();
-	vi.spyOn(store.client, 'send').mockResolvedValue(undefined);
+	vi.spyOn(store, 'check').mockResolvedValue();
 	vi.spyOn(store, 'list').mockImplementation(async (prefix) =>
 		[...objects]
 			.filter(([key]) => key.startsWith(prefix))
@@ -121,7 +122,7 @@ it.each(['postgres', 's3'] as const)('copies from %s, recovers a failed job and 
 			.insertInto('auth.mediaSources')
 			.values({ id, tenantId, scope, provider: 'ch-' + source + '-hls', providerRef: prefix })
 			.execute();
-		const backend = { db: api.db, mediaPostgres: true, mediaStorage: store };
+		const backend = api.media;
 		const { selectStore, readRendition } = await import('../../src/services/media/stores.ts');
 		const area = { tenantId, scope } as const;
 		const primary = selectStore(backend, area, source);

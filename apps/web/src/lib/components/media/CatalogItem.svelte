@@ -15,7 +15,8 @@
 	import { useMediaLanguage } from '#lib/features/media/public-language';
 	import MediaDuration from './MediaDuration.svelte';
 	import MediaLanguage from '#lib/components/media/MediaLanguage.svelte';
-	import { publicMediaRepository, type CatalogRepo } from '#lib/data/media-catalog';
+	import { publicMediaRepository } from '#lib/composition/media/catalog';
+	import { type CatalogRepo } from '#lib/data/media/catalog';
 	import MediaPlayer from './MediaPlayer.svelte';
 	let { tenantId, scope, kind, id }: { tenantId: string; scope: MediaScope; kind: EditorialKind; id: string } =
 		$props();
@@ -125,16 +126,18 @@
 				</a>{/if}
 			{#if active}{#key active}
 					<MediaPlayer
-						context={{
-							tenantId,
-							scope,
-							...(kind === 'playlist' && active === 'full' ? { playlistVersionId: id } : {}),
+						playlist={{
+							context: {
+								tenantId,
+								scope,
+								...(kind === 'playlist' && active === 'full' ? { playlistVersionId: id } : {}),
+							},
+							clips: (active === 'trailer' && detail.trailer ? [detail.trailer] : detail.clips).map((c) =>
+								lang.localize(c),
+							),
+							canPreviewDemo: allowed,
 						}}
-						clips={(active === 'trailer' && detail.trailer ? [detail.trailer] : detail.clips).map((c) =>
-							lang.localize(c),
-						)}
 						{t}
-						canPreviewDemo={allowed}
 						showTitle={kind === 'playlist'}
 					/>
 				{/key}{/if}

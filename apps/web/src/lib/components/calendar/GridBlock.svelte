@@ -9,7 +9,7 @@
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import * as HoverCard from '@clinks/ui/components/ui/hover-card';
 	import AppointmentPeek from './AppointmentPeek.svelte';
-	import { clock } from '#lib/features/calendar/grid-scale.svelte';
+	import { minutesToTime } from '@clinks/domain/dates';
 	import type { GridColumn } from '#lib/features/calendar/grid-types';
 	import type { TimeGridModel } from '#lib/features/calendar/time-grid.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -25,7 +25,7 @@
 	const appointment = $derived(item.appointment);
 	const start = $derived(workspace.i18n.time(appointment.start));
 	const color = $derived(handlers.color(appointment));
-	const live = $derived(grid.resizing?.id === appointment.id ? grid.resizing : null);
+	const live = $derived(grid.resize.preview?.id === appointment.id ? grid.resize.preview : null);
 	const mark = $derived(handlers.mark?.(appointment) ?? null);
 	const short = $derived(handlers.short?.(appointment) ?? null);
 	const name = $derived(handlers.label?.(appointment) ?? appointment.title);
@@ -132,9 +132,11 @@
 					{personBadge(name).initials}
 				</span>
 				{#if live}
-					<span class="block truncate font-medium tabular-nums">{clock(live.start)}–{clock(live.end)}</span>
+					<span class="block truncate font-medium tabular-nums">
+						{minutesToTime(live.start)}–{minutesToTime(live.end)}
+					</span>
 				{/if}
-				{#if grid.canMove(appointment) && appointment.status !== 'cancelled'}
+				{#if grid.canMove(appointment)}
 					{#each ['start', 'end'] as const as edge (edge)}
 						<span
 							aria-hidden="true"
@@ -144,7 +146,12 @@
 								: '[@media(hover:none)]:pointer-events-none'} {scale.horizontal
 								? `inset-y-0 w-2 cursor-ew-resize ${edge === 'start' ? 'left-0' : 'right-0'}`
 								: `inset-x-0 h-2 cursor-ns-resize ${edge === 'start' ? 'top-0' : 'bottom-0'}`}"
-							onpointerdown={(event) => grid.startResize(event, appointment, column, edge)}
+							data-grid-handle={edge}
+							onpointerdown={(event) => {
+								grid.peek = null;
+								grid.resize.begin(event, appointment, column, edge);
+							}}
+							onlostpointercapture={(event) => grid.resize.cancel(event)}
 						>
 							<span class="rounded-full bg-current opacity-40 {scale.horizontal ? 'h-6 w-1' : 'mt-0.5 h-1 w-6'}"></span>
 						</span>
@@ -161,7 +168,7 @@
 		class="max-w-[calc(100vw-1rem)]"
 		align="start"
 	>
-		<AppointmentPeek {appointment} {color} {handlers} />
+		<AppointmentPeek {appointment} {handlers} />
 	</HoverCard.Content>
 </HoverCard.Root>
 

@@ -46,14 +46,14 @@
 	{#if attached.length < maxAttachments}
 		<SearchPicker
 			value=""
-			class="w-auto"
-			size="sm"
-			placeholder={workspace.t('ui.ws.mail.attach')}
-			searchLabel={workspace.t('ui.ws.mail.attach_search')}
-			options={documents
-				.filter((doc) => !attached.some((item) => item.id === doc.id))
-				.map((doc) => ({ value: doc.id, label: doc.name }))}
-			onopen={load}
+			field={{ class: 'w-auto', size: 'sm', placeholder: workspace.t('ui.ws.mail.attach') }}
+			source={{
+				searchLabel: workspace.t('ui.ws.mail.attach_search'),
+				options: documents
+					.filter((doc) => !attached.some((item) => item.id === doc.id))
+					.map((doc) => ({ value: doc.id, label: doc.name })),
+				onopen: load,
+			}}
 			onchange={(id) => {
 				const doc = documents.find((item) => item.id === id);
 				if (doc) onattach(doc);

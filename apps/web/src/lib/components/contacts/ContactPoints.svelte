@@ -13,7 +13,7 @@
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import InlineField from '#lib/components/kit/InlineField.svelte';
-	import type { PartyView } from '#lib/data/parties';
+	import type { PartyView } from '#lib/data/parties/directory';
 	import {
 		channelInputTypes,
 		channelLabels,
@@ -81,7 +81,7 @@
 			{#if adding}
 				<FormField id="{uid}-channel" label={workspace.t('ui.ws.contact_point.channel')}>
 					<Choice
-						id="{uid}-channel"
+						field={{ id: `${uid}-channel` }}
 						value={editor.draft.channel}
 						onchange={(next) => {
 							if (isContactPointChannel(next)) editor.draft.channel = next;
@@ -93,7 +93,7 @@
 			{/if}
 			<FormField id="{uid}-context" label={workspace.t('ui.ws.entry.context')}>
 				<Choice
-					id="{uid}-context"
+					field={{ id: `${uid}-context` }}
 					value={editor.draft.context}
 					onchange={(next) => {
 						if (isContactPointContext(next)) {
@@ -104,7 +104,7 @@
 					options={contactPointContexts.map((value) => ({ value, label: workspace.t(pointContextLabels[value]) }))}
 				/>
 			</FormField>
-			<FormField id="{uid}-value" label={workspace.t(channelLabels[editor.draft.channel])} {error}>
+			<FormField id="{uid}-value" label={workspace.t(channelLabels[editor.draft.channel])} feedback={{ error }}>
 				<!-- Someone else's address or number: the browser must not offer the user's own. -->
 				{#if channelInputTypes[editor.draft.channel] === 'tel'}<PhoneInput
 						id="{uid}-value"
@@ -131,7 +131,7 @@
 					/>{/if}
 			</FormField>
 		</div>
-		<ContactEntryDetails {contact} {parties} bind:draft={editor.draft} kind="point" />
+		<ContactEntryDetails {contact} {parties} bind:draft={editor.draft} entry={{ kind: 'point' }} />
 	</ContactEntryForm>
 {/snippet}
 

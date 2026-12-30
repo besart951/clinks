@@ -1,3 +1,4 @@
+import { duringChange } from './concurrent-write.ts';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { emptyLibrarySettings } from '@clinks/contracts/media-settings';
 import { inScope } from '@clinks/db/scope';
@@ -149,4 +150,85 @@ it('accepts a verified existing account, keeps area sessions independent and imm
 		.where('tenantId', '=', admin.tenantId)
 		.execute();
 	expect((await work.call('GET', route('spitex'))).status).toBe(403);
+});
+
+it('only ends the session in the tenant and area named by the sign-out request', async () => {
+	const viewer = api.client();
+	const body = await code(viewer, 'scoped-logout@example.test');
+	const login = await viewer.call('POST', route() + '/confirm', { body });
+	expect(login.status).toBe(200);
+	const cookie = login.headers.get('set-cookie')!.split(';')[0];
+	// Force a cookie onto an unrelated path to test the server independently of the browser's cookie jar.
+	for (const path of [route('physio', other.tenantId), route('spitex')]) {
+		const unrelated = api.client();
+		unrelated.cookie = cookie;
+		expect((await unrelated.call('DELETE', path)).status).toBe(204);
+		expect((await viewer.call('GET', route())).status).toBe(200);
+	}
+	expect((await viewer.call('DELETE', route())).status).toBe(204);
+	viewer.cookie = cookie;
+	expect((await viewer.call('GET', route())).status).toBe(401);
+});
+
+it('checks the verification deadline again after waiting for a ticket lock', async () => {
+	const viewer = api.client();
+	const body = await code(viewer, 'later-code@example.test');
+	try {
+		const response = await duringChange(
+			api.owner,
+			(tx) =>
+				tx
+					.selectFrom('auth.mediaViewerTickets')
+					.select('id')
+					.where('id', '=', body.id)
+					.forUpdate()
+					.executeTakeFirstOrThrow(),
+			() => viewer.call('POST', route() + '/confirm', { body }),
+			async () => {
+				api.clock.offset = 11 * 60_000;
+			},
+		);
+		expect(response.status).toBe(400);
+		expect(response.headers.get('set-cookie')).toBeNull();
+	} finally {
+		api.clock.offset = 0;
+	}
+});
+
+it('cannot consume a parent invitation that expires while a fresh code is checked', async () => {
+	const email = 'late-parent@example.test',
+		partyId = await patient(email);
+	expect((await invite(partyId, email)).status).toBe(204);
+	const invitation = invitedToken(email);
+	const viewer = api.client();
+	try {
+		api.clock.offset = 24 * 60 * 60_000 - 2 * 60_000;
+		const body = await code(viewer, email, invitation);
+		const response = await duringChange(
+			api.owner,
+			(tx) =>
+				tx
+					.selectFrom('auth.mediaViewerTickets')
+					.select('id')
+					.where('partyId', '=', partyId)
+					.where('purpose', '=', 'invite')
+					.forUpdate()
+					.executeTakeFirstOrThrow(),
+			() => viewer.call('POST', route() + '/confirm', { body }),
+			async () => {
+				api.clock.offset += 3 * 60_000;
+			},
+		);
+		expect(response.status).toBe(400);
+		expect(response.headers.get('set-cookie')).toBeNull();
+		const tickets = await api.owner
+			.selectFrom('auth.mediaViewerTickets')
+			.select('usedAt')
+			.where('partyId', '=', partyId)
+			.execute();
+		expect(tickets).toHaveLength(2);
+		expect(tickets.every((t) => t.usedAt === null)).toBe(true);
+	} finally {
+		api.clock.offset = 0;
+	}
 });

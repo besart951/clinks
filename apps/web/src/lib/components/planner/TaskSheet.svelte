@@ -1,14 +1,15 @@
 <script lang="ts">
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import ConfirmDialog, { confirmDiscard, type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { confirmDiscard, type ConfirmRequest } from '#lib/state/confirmation';
 	import TaskMainFields from './TaskMainFields.svelte';
 	import TaskMetaFields from './TaskMetaFields.svelte';
 	import { tick } from 'svelte';
 	import AddFieldMenu from '#lib/components/kit/AddFieldMenu.svelte';
 	import { optionalTaskFields, type OptionalTaskField, TaskFormModel } from '#lib/features/planner/task-form.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import type { PartyView } from '#lib/data/parties';
+	import type { PartyView } from '#lib/data/parties/directory';
 	import type { Task } from '@clinks/domain/tasks';
 	import type { Draft } from '@clinks/contracts/repository';
 	import { useWorkspace } from '#lib/workspace.svelte';

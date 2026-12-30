@@ -4,9 +4,10 @@
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
-	import ConfirmDialog, { confirmDiscard, type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { confirmDiscard, type ConfirmRequest } from '#lib/state/confirmation';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import { klvCategoryLabels } from '#lib/features/care/care-services.svelte';
+	import { klvCategoryLabels } from '#lib/features/care/care-data';
 	import type { ReportEntry, VisitReports } from '#lib/features/care/visit-reports.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -94,8 +95,7 @@
 						<FormField
 							id={uid}
 							label={workspace.t('ui.ws.record.report_title')}
-							{error}
-							hint={workspace.t('ui.ws.care.report_hint')}
+							feedback={{ error, hint: workspace.t('ui.ws.care.report_hint') }}
 						>
 							<Textarea
 								id={uid}

@@ -6,17 +6,17 @@
 	import ResponsiveTable from '#lib/components/common/ResponsiveTable.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import type { Insights } from '#lib/features/insights/insights.svelte';
-	import { formatMinutes } from '#lib/features/time/time-tracking.svelte';
+	import { formatMinutes } from '#lib/features/time/time-format';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** The two lists of the overview: utilization per person (approvers) and the overdue invoices. */
 	let { model }: { model: Insights } = $props();
 	const workspace = useWorkspace();
-	const team = $derived(model.utilization);
-	const late = $derived(model.overdue);
-	type Member = Insights['utilization'][number];
-	type Overdue = Insights['overdue'][number];
+	const team = $derived(model.report.utilization);
+	const late = $derived(model.report.overdue);
+	type Member = Insights['report']['utilization'][number];
+	type Overdue = Insights['report']['overdue'][number];
 	/** Below this share of care time a person is marked. */
 	const low = 0.75;
 </script>
@@ -71,7 +71,7 @@
 	{/if}
 {/snippet}
 
-{#if model.showsTeam}
+{#if model.access.team}
 	<section class="grid min-w-0 grid-cols-1 gap-3">
 		<div class="flex flex-wrap items-baseline gap-x-3">
 			<h2 id="insights-team" class="flex items-center gap-2 text-sm font-semibold">
@@ -82,14 +82,16 @@
 		{#if team.length}
 			<ResponsiveTable
 				rows={team}
-				key={(row) => row.userId}
-				label={workspace.t('ui.ws.insights.utilization_title')}
-				columns={[
-					{ id: 'person', label: workspace.t('ui.ws.insights.col_person'), cell: person, kind: 'primary' },
-					{ id: 'ratio', label: workspace.t('ui.ws.insights.col_ratio'), cell: ratio },
-					{ id: 'care', label: workspace.t('ui.ws.insights.col_care'), cell: care, align: 'end' },
-					{ id: 'worked', label: workspace.t('ui.ws.insights.col_worked'), cell: worked, align: 'end' },
-				]}
+				definition={{
+					key: (row) => row.userId,
+					label: workspace.t('ui.ws.insights.utilization_title'),
+					columns: [
+						{ id: 'person', label: workspace.t('ui.ws.insights.col_person'), cell: person, kind: 'primary' },
+						{ id: 'ratio', label: workspace.t('ui.ws.insights.col_ratio'), cell: ratio },
+						{ id: 'care', label: workspace.t('ui.ws.insights.col_care'), cell: care, align: 'end' },
+						{ id: 'worked', label: workspace.t('ui.ws.insights.col_worked'), cell: worked, align: 'end' },
+					],
+				}}
 			/>
 		{:else}<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.insights.utilization_empty')}</p>{/if}
 	</section>
@@ -103,15 +105,17 @@
 		{#if late.length}
 			<ResponsiveTable
 				rows={late.slice(0, 10)}
-				key={(row) => row.invoice.id}
-				label={workspace.t('ui.ws.insights.overdue_title')}
-				columns={[
-					{ id: 'invoice', label: workspace.t('ui.ws.insights.col_invoice'), cell: invoice, kind: 'primary' },
-					{ id: 'party', label: workspace.t('ui.ws.insights.col_party'), cell: party },
-					{ id: 'days', label: workspace.t('ui.ws.insights.col_days'), cell: days, align: 'end' },
-					{ id: 'amount', label: workspace.t('ui.ws.invoice.amount'), cell: balance, align: 'end' },
-					{ id: 'level', label: workspace.t('ui.ws.insights.col_level'), cell: level },
-				]}
+				definition={{
+					key: (row) => row.invoice.id,
+					label: workspace.t('ui.ws.insights.overdue_title'),
+					columns: [
+						{ id: 'invoice', label: workspace.t('ui.ws.insights.col_invoice'), cell: invoice, kind: 'primary' },
+						{ id: 'party', label: workspace.t('ui.ws.insights.col_party'), cell: party },
+						{ id: 'days', label: workspace.t('ui.ws.insights.col_days'), cell: days, align: 'end' },
+						{ id: 'amount', label: workspace.t('ui.ws.invoice.amount'), cell: balance, align: 'end' },
+						{ id: 'level', label: workspace.t('ui.ws.insights.col_level'), cell: level },
+					],
+				}}
 			/>
 		{:else}<p class="text-muted-foreground text-sm">{workspace.t('ui.ws.insights.overdue_empty')}</p>{/if}
 	</section>

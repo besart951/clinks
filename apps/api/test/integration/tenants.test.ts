@@ -1,3 +1,4 @@
+import { duringChange } from './concurrent-write.ts';
 import assert from 'node:assert/strict';
 import { inScope } from '@clinks/db/scope';
 import { afterAll, beforeAll, describe, it } from 'vitest';
@@ -14,6 +15,27 @@ afterAll(async () => {
 });
 
 describe('tenants', () => {
+	it('keeps a session scope stable across rotations and replaces it on a tenant switch', async () => {
+		const { browser, token } = await api.administrator('renewal-scope@example.ch', 'Praxis West');
+		const refresh = async () => {
+			const result = await browser.call('POST', '/auth/refresh', { body: {} });
+			assert.equal(result.status, 200);
+			assert.equal(typeof result.body.scopeKey, 'string');
+			return result.body.scopeKey;
+		};
+		const first = await refresh();
+		assert.equal(await refresh(), first);
+		const created = await browser.call('POST', '/tenants', {
+			token,
+			body: { name: 'Praxis East', industry: 'physio', modules: ['physio'] },
+		});
+		assert.equal(created.status, 201);
+		const change = await browser.call('POST', '/me/tenant', { token, body: { tenantId: created.body.tenantId } });
+		assert.equal(change.status, 200);
+		assert.notEqual(change.body.scopeKey, first);
+		assert.equal(await refresh(), change.body.scopeKey);
+	});
+
 	it('creates a tenant at onboarding with the caller as administrator', async () => {
 		const { token, tenantId } = await api.administrator('owner@example.ch', 'Praxis Nord');
 		const me = await api.client().call('GET', '/me', { token });
@@ -95,6 +117,18 @@ describe('tenants', () => {
 					p.membership.id === membership.id && p.membership.status === 'inactive',
 			),
 		);
+	});
+
+	it('refuses the tenant switch when the device signs out after the request starts', async () => {
+		const { browser, token, tenantId } = await api.administrator('switch-revoked@example.ch', 'Switch Off');
+		const { sid } = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+		const result = await duringChange(
+			api.owner,
+			(tx) => tx.updateTable('auth.refreshTokens').set({ revokedAt: new Date() }).where('familyId', '=', sid).execute(),
+			() => browser.call('POST', '/me/tenant', { token, body: { tenantId } }),
+		);
+		assert.equal(result.status, 401);
+		assert.equal(result.body.accessToken, undefined);
 	});
 
 	it('refuses to switch into a tenant without membership', async () => {

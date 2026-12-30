@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { PlayerClip } from '#lib/data/media-playback';
+	import type { PlayerClip } from '#lib/data/media/playback';
 	import Play from '@lucide/svelte/icons/play';
 	let { clips, current, select }: { clips: readonly PlayerClip[]; current: number; select: (index: number) => void } =
 		$props();

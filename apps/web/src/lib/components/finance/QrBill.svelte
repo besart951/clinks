@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { emptyAddress, streetLine } from '@clinks/domain/address';
-	import QRCode from 'qrcode';
+	import QrCode from '#lib/components/common/QrCode.svelte';
 	import { formatIban, formatReference, paymentDetails, qrBillPayload } from '@clinks/domain/qr-bill';
 	import type { Contactable } from '@clinks/domain/party-contactable';
 	import type { Rappen } from '@clinks/domain/records';
@@ -10,10 +10,13 @@
 	let {
 		tenant,
 		recipient,
-		amount,
-		number,
-		message,
-	}: { tenant: Tenant; recipient: Contactable | null; amount: Rappen; number: string; message: string } = $props();
+		payment,
+	}: {
+		tenant: Tenant;
+		recipient: Contactable | null;
+		payment: { amount: Rappen; number: string; message: string };
+	} = $props();
+	const { amount, number, message } = $derived(payment);
 	const workspace = useWorkspace();
 	/** A recipient without an address is still named as the debtor, with the address fields left empty. */
 	/** Account and reference: a QR reference with a QR-IBAN, else a creditor reference; a draft has no number yet. */
@@ -31,17 +34,6 @@
 				})
 			: '',
 	);
-	let svg = $state('');
-
-	// The library draws asynchronously: a code for an older payload must not replace a newer one.
-	$effect(() => {
-		if (!valid) return;
-		let current = true;
-		void QRCode.toString(payload, { type: 'svg', errorCorrectionLevel: 'M', margin: 0 }).then((value) => {
-			if (current) svg = value;
-		});
-		return () => (current = false);
-	});
 </script>
 
 <section
@@ -50,17 +42,15 @@
 >
 	<div class="space-y-2">
 		<p class="text-sm font-bold">{workspace.t('ui.ws.invoice.payment_part')}</p>
-		{#if valid && svg}
-			<div class="relative size-44">
-				<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-				{@html svg}
+		{#if valid}
+			<QrCode value={payload} label={workspace.t('ui.ws.invoice.qr_bill')} class="relative size-44" margin={0}>
 				<span
 					class="absolute top-1/2 left-1/2 grid size-8 -translate-1/2 place-items-center border-2 border-white bg-black text-lg font-bold text-white"
 					aria-hidden="true"
 				>
 					+
 				</span>
-			</div>
+			</QrCode>
 		{:else}
 			<p class="text-destructive">{workspace.t('ui.ws.invoice.qr_missing_iban')}</p>
 		{/if}

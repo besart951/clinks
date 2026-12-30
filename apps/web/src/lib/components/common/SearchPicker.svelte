@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { PickerField } from './picker-field.ts';
 	import { onMount, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -9,36 +10,32 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { createOptionSearch, type SearchOption } from './option-search';
 	let {
-		translate,
+		field = {},
+		source,
+		value,
+		onchange,
+	}: {
+		field?: PickerField & { display?: string; focusOnMount?: boolean };
+		source: {
+			options: SearchOption[];
+			translate?: (key: string) => string;
+			searchLabel?: string;
+			onopen?: () => void;
+		};
+		value: string;
+		onchange: (value: string) => void;
+	} = $props();
+	const {
 		id,
 		display,
-		value,
-		options,
 		placeholder = '',
 		label,
-		searchLabel,
 		focusOnMount = false,
 		invalid = false,
 		size = 'default',
 		class: className = 'w-full',
-		onchange,
-		onopen,
-	}: {
-		translate?: (key: string) => string;
-		id?: string;
-		display?: string;
-		value: string;
-		options: SearchOption[];
-		placeholder?: string;
-		label?: string;
-		searchLabel?: string;
-		focusOnMount?: boolean;
-		invalid?: boolean;
-		size?: 'sm' | 'default';
-		class?: string;
-		onchange: (value: string) => void;
-		onopen?: () => void;
-	} = $props();
+	} = $derived(field);
+	const { options, translate, searchLabel, onopen } = $derived(source);
 	let trigger: HTMLButtonElement | null = $state(null);
 	onMount(() => {
 		if (focusOnMount) trigger?.focus();

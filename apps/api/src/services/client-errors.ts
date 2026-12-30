@@ -7,6 +7,8 @@ import { enforceRateLimit } from '../rate-limit.ts';
 import type { AccessClaims } from '../tokens.ts';
 import type { Caller, Services } from './context.ts';
 
+type Dependencies = Pick<Services, 'db' | 'now' | 'limiter'>;
+
 const limits = { message: 500, stack: 4_000, path: 200, version: 64, userAgent: 200 };
 /** How long a fault that no longer occurs stays in the list. */
 const kept = 90 * 24 * 60 * 60_000;
@@ -22,9 +24,9 @@ function fingerprint(message: string, stack: string): Buffer {
  * (errors also happen before sign-in), so reports are limited per address, cut to size and never echo anything back.
  */
 export class ClientErrors {
-	readonly #services: Services;
+	readonly #services: Dependencies;
 
-	constructor(services: Services) {
+	constructor(services: Dependencies) {
 		this.#services = services;
 	}
 

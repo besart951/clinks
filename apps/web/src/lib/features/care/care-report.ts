@@ -1,17 +1,17 @@
-import type { ReportDocument } from '@clinks/invoice-pdf/report';
+import { exportDestination, type ExportHost } from '../export/destination.ts';
+import type { ReportDocument } from '@clinks/pdf/report';
 import { doseTimes, vitalFields } from '@clinks/domain/care-record';
-import {
-	careGoalStatusLabels,
-	medicationHandlingLabels,
-	vitalLabels,
-	vitalText,
-	vitalUnit,
-	type CareRecord,
-} from './care-record.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import { careGoalStatusLabels, medicationHandlingLabels, vitalLabels, vitalText, vitalUnit } from './record-fields.ts';
+import { type CareRecord } from './care-record.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type CareReportContext = Pick<Workspace, 't'> & {
+	readonly i18n: Pick<Workspace['i18n'], 'dateTime'>;
+	readonly session: Pick<Workspace['session'], 'tenant'>;
+};
 
 /** The care report of a client as tables for the PDF renderer: goals, medication, vital signs, wounds, notes. */
-export function careReport(workspace: Workspace, record: CareRecord, client: string): ReportDocument {
+export function careReport(workspace: CareReportContext, record: CareRecord, client: string): ReportDocument {
 	const t = workspace.t.bind(workspace);
 	const { i18n } = workspace;
 	const vitals = record.vitals.slice(0, 15);
@@ -91,15 +91,15 @@ const doseLabelKeys = {
 } as const satisfies Record<(typeof doseTimes)[number], string>;
 
 /** Renders the report and hands it to the platform's file saving. */
-export async function downloadCareReport(workspace: Workspace, record: CareRecord, client: string) {
-	const [{ renderReport }, { browserPdfAssets }] = await Promise.all([
-		import('@clinks/invoice-pdf/report'),
-		import('../../data/invoice-pdf-assets.ts'),
-	]);
-	const bytes = await renderReport(careReport(workspace, record, client), await browserPdfAssets());
+export async function downloadCareReport(
+	workspace: CareReportContext & ExportHost,
+	record: CareRecord,
+	client: string,
+) {
+	const destination = exportDestination(workspace);
+	const report = careReport(workspace, record, client);
 	const name = `${workspace.t('ui.ws.record.report_title')} ${client}`.replace(/[^\p{L}\p{N} ._-]/gu, '-');
-	workspace.platform.files.save(
-		new File([new Uint8Array(bytes)], `${name}.pdf`, { type: 'application/pdf' }),
-		`${name}.pdf`,
-	);
+	const { reportFile } = await import('../../data/pdf/report.ts');
+	const file = await reportFile(report, `${name}.pdf`);
+	destination.save(file, file.name);
 }

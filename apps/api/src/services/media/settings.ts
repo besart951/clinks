@@ -38,7 +38,7 @@ export async function readLibrarySettings(tx: Tx, tenantId: string, scope: Media
 	return { ...record, categories };
 }
 export function manageLibrarySettings(
-	services: Services,
+	services: Pick<Services, 'db' | 'now'>,
 	claims: AccessClaims,
 	scope: MediaScope,
 	caller: Caller,

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useWorkspace } from '#lib/workspace.svelte';
 	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
@@ -9,8 +10,10 @@
 	import FormField from '#lib/components/common/FormField.svelte';
 	import { bookingColors, type BookingTypeInput, type BookingTypeView } from '@clinks/contracts/booking-admin';
 	import type { BookingPractice } from '#lib/features/booking/practice.svelte';
-	let { model }: { model: BookingPractice } = $props();
-	const workspace = $derived(model.workspace);
+	let {
+		model,
+	}: { model: Pick<BookingPractice, 'archiveType' | 'busy' | 'saveType' | 'seedTypes' | 'staff' | 'types'> } = $props();
+	const workspace = useWorkspace();
 	const uid = $props.id();
 	const services = ['initial', 'general', 'complex', 'home'] as const;
 	let previous = $state<BookingTypeView>();
@@ -63,7 +66,7 @@
 		if (!draft) return;
 		const input = $state.snapshot(draft);
 		if (!input.allowSeries) input.maxSeriesCount = 1;
-		if (await model.act(() => model.repo.saveType(input, previous))) draft = null;
+		if (await model.saveType(input, previous)) draft = null;
 	}
 </script>
 
@@ -72,7 +75,7 @@
 		<Button onclick={() => open()}>{workspace.t('ui.ws.booking.add_type')}</Button><Button
 			variant="outline"
 			disabled={model.busy}
-			onclick={() => model.act(() => model.repo.seedTypes())}
+			onclick={() => model.seedTypes()}
 		>
 			{workspace.t('ui.ws.booking.seed_types')}
 		</Button>
@@ -122,7 +125,7 @@
 					{/each}
 					<FormField id="{uid}-color" label={workspace.t('ui.ws.booking.color')}>
 						<Choice
-							id="{uid}-color"
+							field={{ id: `${uid}-color` }}
 							value={draft.color}
 							options={bookingColors.map((c) => ({ value: c, label: workspace.t('ui.ws.booking.color.' + c) }))}
 							onchange={(value) => {
@@ -133,7 +136,7 @@
 					</FormField>
 					<FormField id="{uid}-service" label={workspace.t('ui.ws.booking.service')}>
 						<Choice
-							id="{uid}-service"
+							field={{ id: `${uid}-service` }}
 							value={draft.service ?? ''}
 							options={[
 								{ value: '', label: '—' },
@@ -184,7 +187,7 @@
 							disabled={model.busy}
 							onclick={async () => {
 								const id = previous?.id;
-								if (id && (await model.act(() => model.repo.archiveType(id)))) draft = null;
+								if (id && (await model.archiveType(id))) draft = null;
 							}}
 						>
 							{workspace.t('ui.ws.booking.archive')}

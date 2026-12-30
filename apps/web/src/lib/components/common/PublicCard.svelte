@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Component, Snippet } from 'svelte';
 	import * as Card from '@clinks/ui/components/ui/card';
-	import LocalePicker from '#lib/components/shell/LocalePicker.svelte';
+	import LocalePicker from '#lib/components/common/LocalePicker.svelte';
 
 	/** The frame of a page people open from a mail without an account: invoice links, newsletter sign-up and links. */
 	let {

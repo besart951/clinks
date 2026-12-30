@@ -1,92 +1,47 @@
-import { toast } from 'svelte-sonner';
-import { atTime, minutesToTime, timeOfDay, timeToMinutes, toCalendarDate } from '@clinks/domain/dates';
-import type { PartyId, UserId } from '@clinks/domain/ids';
+import { atTime, minutesToTime, timeToMinutes } from '@clinks/domain/dates';
+import type { PartyId } from '@clinks/domain/ids';
 import { conflictsFor, withinArrivalWindow } from '@clinks/domain/scheduling';
-import type {
-	Appointment,
-	AppointmentKind,
-	AppointmentStatus,
-	PhysioService,
-	SpitexService,
-} from '@clinks/domain/appointments';
-import type { CalendarDate } from '@clinks/domain/records';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Appointment, AppointmentKind } from '@clinks/domain/appointments';
+import { FormSubmission } from '../../state/form-submission.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+import { latestEnd, blankFields, fieldsFrom, windowErrors, type AppointmentFields } from './appointment-fields.ts';
+import { saveAppointment } from './appointment-submission.ts';
 import { withSuggestion } from './title-suggestions.ts';
+
+type AppointmentFormContext = Pick<Workspace, 'fieldErrors' | 'message' | 'run' | 't'> & {
+	readonly notify: Pick<Workspace['notify'], 'error' | 'success' | 'warning'>;
+	readonly api: Pick<Workspace['api'], 'notify'> & {
+		appointments: Pick<Workspace['api']['appointments'], 'create' | 'update' | 'remove' | 'restore'>;
+	};
+	readonly i18n: Pick<Workspace['i18n'], 'dateTime'>;
+	readonly session: Pick<Workspace['session'], 'tenantId' | 'hasModule' | 'tenant' | 'user'>;
+};
 
 /** The quick durations offered beside the times, in minutes. */
 export const durationPresets = [15, 30, 45, 60, 90] as const;
-/** The latest end a quick duration or a moved start sets, so the appointment stays on its day. */
-const latestEnd = 23 * 60 + 55;
-
-export interface AppointmentFields {
-	title: string;
-	kind: AppointmentKind;
-	status: AppointmentStatus;
-	partyId: PartyId | null;
-	assigneeId: UserId | null;
-	date: CalendarDate;
-	startTime: string;
-	endTime: string;
-	location: string;
-	notes: string;
-	service: PhysioService | SpitexService | null;
-	windowFrom: string;
-	windowTo: string;
-}
-
-function blankFields(): AppointmentFields {
-	return {
-		title: '',
-		kind: 'meeting',
-		status: 'planned',
-		partyId: null,
-		assigneeId: null,
-		date: toCalendarDate(new Date()),
-		startTime: '09:00',
-		endTime: '09:30',
-		location: '',
-		notes: '',
-		service: null,
-		windowFrom: '',
-		windowTo: '',
-	};
-}
-
-function fieldsFrom(appointment: Appointment): AppointmentFields {
-	return {
-		title: appointment.title,
-		kind: appointment.kind,
-		status: appointment.status,
-		partyId: appointment.partyId,
-		assigneeId: appointment.assigneeId,
-		date: toCalendarDate(appointment.start),
-		startTime: timeOfDay(appointment.start),
-		endTime: timeOfDay(appointment.end),
-		location: appointment.location,
-		notes: appointment.notes,
-		service: appointment.service,
-		windowFrom: appointment.arrivalWindow?.from ?? '',
-		windowTo: appointment.arrivalWindow?.to ?? '',
-	};
-}
-
 /** Create or edit an appointment, with live conflict and arrival-window checks. */
 export class AppointmentFormModel {
 	value = $state<AppointmentFields>(blankFields());
 	original = $state.raw<Appointment | null>(null);
-	busy = $state(false);
+	readonly #submission: FormSubmission;
+	get busy() {
+		return this.#submission.busy;
+	}
+	get fields() {
+		return this.#submission.fields;
+	}
 	windowEnabled = $state(false);
 	/** The location was filled in from the client's care address, so a different client replaces it. */
 	locationFromClient = $state(false);
 	#services: Partial<Record<AppointmentKind, AppointmentFields['service']>> = {};
-	fields = $state<{ [field: string]: string }>({});
 	#initial = $state('');
-	#workspace: Workspace;
+	#workspace: AppointmentFormContext;
 
 	dirty = $derived(JSON.stringify(this.value) !== this.#initial);
 
-	constructor(workspace: Workspace) {
+	constructor(workspace: AppointmentFormContext) {
 		this.#workspace = workspace;
+		this.#submission = new FormSubmission(workspace);
 	}
 
 	start(appointment: Appointment | null, preset: Partial<AppointmentFields> = {}) {
@@ -101,7 +56,7 @@ export class AppointmentFormModel {
 		this.locationFromClient = false;
 		this.#services = {};
 		this.#initial = JSON.stringify(this.value);
-		this.fields = {};
+		this.#submission.clear();
 	}
 
 	changeKind(kind: AppointmentKind) {
@@ -174,7 +129,7 @@ export class AppointmentFormModel {
 		this.windowEnabled = false;
 		this.value.windowFrom = '';
 		this.value.windowTo = '';
-		this.fields = {};
+		this.#submission.clear();
 	}
 
 	get startIso() {
@@ -193,7 +148,7 @@ export class AppointmentFormModel {
 			assigneeId: this.value.assigneeId,
 			status: this.value.status,
 		};
-		return conflictsFor(candidate, others) as Appointment[];
+		return conflictsFor(candidate, others);
 	}
 
 	get outsideWindow(): boolean {
@@ -203,60 +158,17 @@ export class AppointmentFormModel {
 	}
 
 	async save(): Promise<Appointment | null> {
-		this.fields = {};
+		if (this.busy) return null;
 		const v = $state.snapshot(this.value);
 		const withWindow = v.kind === 'spitex' && this.windowEnabled;
-		if (withWindow) {
-			if (!v.windowFrom) this.fields.windowFrom = this.#workspace.t('ui.ws.calendar.missing_earliest');
-			if (!v.windowTo) this.fields.windowTo = this.#workspace.t('ui.ws.calendar.missing_latest');
-			if (v.windowFrom && v.windowTo && v.windowTo < v.windowFrom)
-				this.fields.windowTo = this.#workspace.t('ui.ws.calendar.window_order');
-			if (Object.keys(this.fields).length) return null;
+		this.#submission.fields = windowErrors(v, withWindow, this.#workspace.t);
+		if (Object.keys(this.fields).length) return null;
+		const saved = await this.#submission.record(() => saveAppointment(this.#workspace, this.original, v, withWindow));
+		if (saved) {
+			this.original = saved;
+			this.#initial = JSON.stringify(v);
 		}
-		this.busy = true;
-		const draft = {
-			title: v.title,
-			kind: v.kind,
-			status: v.status,
-			partyId: v.partyId,
-			assigneeId: v.assigneeId,
-			start: this.startIso,
-			end: this.endIso,
-			location: v.location,
-			notes: v.notes,
-			service: v.service,
-			arrivalWindow: withWindow
-				? { from: v.windowFrom, to: v.windowTo }
-				: this.original && this.original.kind === v.kind && v.kind !== 'spitex'
-					? this.original.arrivalWindow
-					: null,
-		};
-		const api = this.#workspace.api;
-		try {
-			const saved = this.original
-				? await api.appointments.update(this.original.id, this.original.revision, draft)
-				: await api.appointments.create({ ...draft, seriesId: null, billedInvoiceId: null });
-			if (saved.assigneeId && saved.assigneeId !== this.original?.assigneeId) {
-				await api.notify(
-					[saved.assigneeId],
-					'appointment',
-					{
-						key: 'ui.ws.notification.appointment_assigned',
-						params: { target: `${saved.title} (${this.#workspace.i18n.dateTime(saved.start)})` },
-					},
-					`/calendar?date=${toCalendarDate(saved.start)}&appointment=${saved.id}`,
-				);
-			}
-			this.#initial = JSON.stringify(this.value);
-			toast.success(this.#workspace.t('ui.ws.calendar.saved'));
-			return saved;
-		} catch (error) {
-			this.fields = this.#workspace.fieldErrors(error);
-			if (Object.keys(this.fields).length === 0) toast.error(this.#workspace.message(error));
-			return null;
-		} finally {
-			this.busy = false;
-		}
+		return saved;
 	}
 
 	async remove(): Promise<boolean> {

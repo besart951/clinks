@@ -253,13 +253,28 @@ describe('physio billing by tariff', () => {
 
 	it('does not send tiers payant without an intermediary', async () => {
 		const id = uuid();
-		const data = physioInvoice([session('2026-12-01')], {
+		const data = physioInvoice([session('2026-01-05')], {
 			status: 'open',
+			issue_date: '2026-01-05',
+			due_date: '2026-02-04',
 			physio_case: JSON.stringify({ ...physioCase('tiers_payant'), prescriptionId: null, law: 'VVG' }),
 		});
 		assert.equal((await write([{ op: 'PUT', table: 'invoices', id, data }])).status, 200);
 		const sent = await call('POST', `/finance/invoices/${id}/send`, { to: 'anna@example.ch', method: 'attachment' });
 		assert.equal(sent.status, 409);
 		assert.equal(sent.body.error.code, 'error.ws.physio.intermediary_needed');
+		const reminder = await call('POST', `/finance/invoices/${id}/remind`, {
+			to: 'anna@example.ch',
+			method: 'attachment',
+		});
+		assert.equal(reminder.status, 409);
+		assert.equal(reminder.body.error.code, 'error.ws.physio.intermediary_needed');
+		const invoice = await api.owner
+			.selectFrom('invoices')
+			.select('reminderLevel')
+			.where('id', '=', id)
+			.executeTakeFirstOrThrow();
+		assert.equal(invoice.reminderLevel, 0);
+		assert.deepEqual((await call('GET', `/finance/invoices/${id}/sends`)).body, []);
 	});
 });

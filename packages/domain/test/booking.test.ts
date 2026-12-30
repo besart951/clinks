@@ -1,13 +1,24 @@
-import { describe, it, expect } from 'vitest';
-import type { AvailabilityInput, AvailabilityOverride } from '../src/booking.ts';
+import { describe, expect, it } from 'vitest';
 import {
 	computeDaySlots,
 	computeMonthAvailability,
-	suggestSeriesSlots,
 	detectOverrideConflicts,
-} from '../src/availability.ts';
-import { swissPublicHolidays } from '../src/swiss-holidays.ts';
-import { buildAppointmentIcs } from '../src/ics.ts';
+	suggestSeriesSlots,
+} from '../src/booking/availability.ts';
+import type { AvailabilityInput, AvailabilityOverride } from '../src/booking/booking.ts';
+import { bookingRecipients } from '../src/booking/booking.ts';
+import {
+	allowsSeries,
+	canResendCode,
+	canSelfManage,
+	conflictsWithAbsence,
+	cutoffAt,
+	requestedSlots,
+	reservationBounds,
+	reviewBookingChange,
+} from '../src/booking/reservations.ts';
+import { buildAppointmentIcs } from '../src/calendar/ics.ts';
+import { swissPublicHolidays } from '../src/shared/swiss-holidays.ts';
 const type = {
 	durationMinutes: 30,
 	bufferBeforeMinutes: 0,
@@ -151,4 +162,90 @@ it('folds UTF-8 by octet, escapes text and keeps stable UIDs on cancellation', (
 	expect(unfolded).toContain('SEQUENCE:3');
 	expect(unfolded).toContain('UID:abc@clinks.ch');
 	expect(unfolded).toContain('METHOD:CANCEL');
+});
+
+describe('reservations and self-service changes', () => {
+	const first = { assigneeId: 'a', startsAt: '2026-03-30T06:00:00Z' };
+	const second = { assigneeId: 'a', startsAt: '2026-03-30T06:30:00Z' };
+	it('sorts the submitted times, prevents simultaneous visits with different staff, and respects buffers for the same therapist', () => {
+		const selected = [second, first];
+		expect(requestedSlots(input, selected)?.map((v) => v.startsAt)).toEqual([
+			'2026-03-30T06:00:00.000Z',
+			'2026-03-30T06:30:00.000Z',
+		]);
+		expect(selected[0]).toBe(second);
+		expect(requestedSlots(input, [first, { ...first, assigneeId: 'b' }])).toBeNull();
+		const buffered = {
+			...input,
+			type: { ...type, bufferAfterMinutes: 15 },
+			rules: input.rules.map((r) => ({ ...r, endMinute: 600 })),
+		};
+		expect(requestedSlots(buffered, selected)).toBeNull();
+		expect(requestedSlots(buffered, [first, { ...second, assigneeId: 'b' }])).toHaveLength(2);
+		expect(allowsSeries({ ...type, allowSeries: false }, 2)).toBe(false);
+		expect(allowsSeries(type, type.maxSeriesCount + 1)).toBe(false);
+		expect(allowsSeries(type, type.maxSeriesCount)).toBe(true);
+	});
+	it('rechecks approved absences in the exact half-open reservation including buffers', () => {
+		const slot = { ...first, endsAt: second.startsAt };
+		const bounds = {
+			assigneeId: first.assigneeId,
+			...reservationBounds(slot, { bufferBeforeMinutes: 10, bufferAfterMinutes: 10 }),
+		};
+		const away = { ...first, startsAt: second.startsAt, endsAt: '2026-03-30T08:00:00Z' };
+		expect(conflictsWithAbsence([bounds], [away])).toBe(true);
+		expect(conflictsWithAbsence([bounds], [{ ...away, assigneeId: 'b' }])).toBe(false);
+		expect(conflictsWithAbsence([bounds], [{ ...away, startsAt: '2026-03-30T06:40:00Z' }])).toBe(false);
+		expect(
+			conflictsWithAbsence([bounds], [{ ...away, startsAt: '2026-03-30T05:30:00Z', endsAt: '2026-03-30T05:51:00Z' }]),
+		).toBe(true);
+	});
+	it('includes the cutoff instant and excludes the appointment start and cancelled bookings', () => {
+		const visit = { status: 'planned', startsAt: first.startsAt, cutoffAt: cutoffAt(first.startsAt, 1) };
+		const limit = Date.parse(visit.cutoffAt);
+		expect(canSelfManage(visit, limit)).toBe(true);
+		expect(canSelfManage(visit, limit + 1)).toBe(false);
+		expect(canSelfManage({ ...visit, status: 'cancelled' }, limit)).toBe(false);
+		expect(canSelfManage({ ...visit, cutoffAt: first.startsAt }, Date.parse(first.startsAt))).toBe(false);
+		expect(canResendCode(1, 0, 59_999)).toBe(false);
+		expect(canResendCode(1, 0, 60_000)).toBe(true);
+		expect(canResendCode(2, 0, 60_000)).toBe(false);
+	});
+});
+
+describe('online booking changes', () => {
+	const now = Date.parse('2026-03-01T00:00:00Z');
+	const first = { appointmentId: 'one', assigneeId: null, status: 'confirmed', startsAt: '2026-03-02T00:00:00Z' };
+	const next = { ...first, appointmentId: 'two', startsAt: '2026-03-09T00:00:00Z' };
+	it('refuses the whole series at a cutoff and excludes past or cancelled visits', () => {
+		const visits = [next, first, { ...next, appointmentId: 'three', status: 'cancelled' }];
+		expect(reviewBookingChange(visits, { kind: 'cancel' }, 24, now + 1)).toEqual({ error: 'cutoff' });
+		expect(reviewBookingChange(visits, { kind: 'cancel' }, 24, now)).toEqual({
+			appointmentIds: new Set(['one', 'two']),
+		});
+		expect(reviewBookingChange(visits, { kind: 'cancel' }, 24, Date.parse(first.startsAt))).toEqual({
+			appointmentIds: new Set(['two']),
+		});
+	});
+	it('never widens an unknown appointment to the remaining series', () => {
+		expect(reviewBookingChange([first], { kind: 'cancel', appointmentId: 'two' }, 0, now)).toEqual({
+			error: 'missing',
+		});
+	});
+	it('compares instants and staff before retrying a reschedule', () => {
+		const visits = [{ ...first, assigneeId: 'a' }];
+		const move = (assigneeId: string) =>
+			reviewBookingChange(
+				visits,
+				{ kind: 'reschedule', appointmentId: 'one', slot: { assigneeId, startsAt: '2026-03-02T01:00:00+01:00' } },
+				24,
+				now,
+			);
+		expect(move('a')).toEqual({ appointmentIds: new Set() });
+		expect(move('b')).toEqual({ appointmentIds: new Set(['one']) });
+	});
+});
+
+it('addresses a booking notice to each normalized mailbox once in first-seen order', () => {
+	expect(bookingRecipients(['C@example.ch', 'a@EXAMPLE.CH', 'c@example.ch'])).toEqual(['c@example.ch', 'a@example.ch']);
 });

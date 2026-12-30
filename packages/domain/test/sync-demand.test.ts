@@ -1,16 +1,16 @@
-import { newId, type TenantId } from '../src/ids.ts';
+import { newId, type TenantId } from '../src/shared/ids.ts';
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { moduleKeys, type Permission } from '../src/modules.ts';
-import { administratorPermissions } from '../src/permissions.ts';
-import { templateFor } from '../src/products.ts';
+import { moduleKeys, type Permission } from '../src/access/modules.ts';
+import { administratorPermissions } from '../src/tenancy/permissions.ts';
+import { templateFor } from '../src/tenancy/products.ts';
 import {
 	mobileDirectoryStreams,
 	workspaceStreams,
 	syncGroups,
 	syncWorkflows,
 	type SyncScope,
-} from '../src/sync-demand.ts';
+} from '../src/tenancy/sync-demand.ts';
 
 const tenantId = newId<TenantId>();
 const scope = (...permissions: Permission[]): SyncScope => ({

@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { SpitexReportBuilder, type ReportData } from '../src/lib/features/spitex/report.svelte';
+import type { ReportData } from '../src/lib/features/spitex/report-values.ts';
+import { SpitexReportBuilder } from '../src/lib/features/spitex/report-builder.ts';
 import { xlsxWorkbook } from '../src/lib/features/export/xlsx';
 import { reportNames } from '../src/lib/features/report-names';
-import type { Workspace } from '../src/lib/workspace.svelte';
 
 const workspace = {
 	t: (key: string, params?: Record<string, unknown>) => (params ? `${key}${JSON.stringify(params)}` : key),
 	i18n: {
+		locale: 'de-CH' as const,
 		format: (day: string) => day.slice(5),
 		date: (day: string) => day,
 		dateTime: () => 'now',
-		time: (stamp: string) => stamp.slice(11, 16),
 	},
-} as unknown as Workspace;
+	session: { tenant: null },
+};
 
 const visit = (id: string, assigneeId: string | null, day: string, from: string, to: string, extra = {}) => ({
 	id,
@@ -194,4 +195,38 @@ describe('Spitex workbook', () => {
 		expect(client[1].rows.map((row) => row[0])).toEqual(['Fatma']);
 		expect(JSON.stringify(client)).not.toMatch(/Yilmaz|Ruth|Gerber|=1[+]2|col.notes/);
 	});
+});
+
+describe('one workspace day for selection, release and exports', () => {
+	for (const locale of ['de-CH', 'en-US'] as const) {
+		it('shows a Sunday evening visit stored on Monday UTC in ' + locale, () => {
+			const model = new SpitexReportBuilder({
+				...workspace,
+				i18n: { ...workspace.i18n, locale },
+				session: { tenant: { timeZone: 'America/New_York' } },
+			});
+			const sunday = { ...choice('tour'), span: 'day' as const, anchor: '2026-11-29' };
+			const view = {
+				...data,
+				visits: [{ ...data.visits[0], start: '2026-11-30T00:15:00Z', end: '2026-11-30T01:00:00Z' }],
+				releases: [{ weekStart: '2026-11-23' }],
+			} as ReportData;
+			const [details] = model.sheets(sunday, view);
+			expect(details.rows[0]?.slice(0, 5)).toEqual([
+				{ date: '2026-11-29' },
+				'11-29',
+				{ time: '19:15' },
+				{ time: '20:00' },
+				45,
+			]);
+			expect(details.rows[0].at(-1)).toBe('ui.ws.spitex.report.published');
+			expect(model.sheets({ ...sunday, anchor: '2026-11-30' }, view)[0].rows).toHaveLength(0);
+			const document = model.document(sunday, view, 'Test');
+			expect(document.note).toBeUndefined();
+			expect(document.tables[0].rows[0][0]).toBe('11-29');
+			expect(document.tables[0].rows[0][1]).toContain(locale === 'en-US' ? '07:15' : '19:15');
+			const hours = model.document({ ...sunday, template: 'hours' }, view, 'Test');
+			expect(hours.tables[0].rows[0].at(-1)).toBe('0:45');
+		});
+	}
 });

@@ -15,7 +15,7 @@
 	// The sheet re-creates the panel per visit.
 	// svelte-ignore state_referenced_locally
 	const model = new CareRecord(workspace, visit.partyId);
-	onMount(() => model.resource.connect());
+	onMount(() => model.connect());
 </script>
 
 <AsyncView resource={model.resource} skeleton="list">
@@ -26,7 +26,7 @@
 			</h3>
 			<VitalSignsForm
 				warn={(values) => model.warnings(values)}
-				onsave={(values, note) => model.addVital(values, note, visit.id)}
+				onsave={(values, note) => model.actions.addVital(values, note, visit.id)}
 			/>
 		</section>
 		<MedicationCard {model} />

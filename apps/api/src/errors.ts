@@ -27,3 +27,11 @@ export const unauthorized = () => new ApiError(401, 'error.unauthorized');
 export const forbidden = () => new ApiError(403, 'error.forbidden');
 export const invalidCredentials = () => new ApiError(401, 'error.invalid_credentials');
 export const rateLimited = () => new ApiError(429, 'error.rate_limited');
+
+/** Concurrent refresh within the grace window: rejected like 401 without revoking the session or wiping the cookie. */
+export class ConcurrentRefreshError extends ApiError {
+	constructor() {
+		super(401, 'error.unauthorized');
+		this.name = 'ConcurrentRefreshError';
+	}
+}

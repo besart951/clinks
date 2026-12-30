@@ -4,7 +4,8 @@
 	import Keyboard from '@lucide/svelte/icons/keyboard';
 	import LifeBuoy from '@lucide/svelte/icons/life-buoy';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
 	import { requestSignOut } from '#lib/features/shell/sign-out';
 	import { navigate } from '#lib/navigation';

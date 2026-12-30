@@ -1,6 +1,7 @@
 import { viewerContext, type ViewerPortal } from '@clinks/contracts/media-viewer';
-import { mediaViewerRepository, type MediaViewerRepository } from '#lib/data/media-viewer';
-import { forgetMediaCheckouts } from '#lib/data/media-shop';
+import { mediaViewerRepository } from '#lib/composition/media/viewer';
+import { type MediaViewerRepository } from '#lib/data/media/viewer-repository';
+import { forgetMediaCheckouts } from '#lib/composition/media/shop';
 import { ApiError } from '#lib/data/api-error';
 import { mediaNotice } from './public-language';
 import type { PublicBookingLocale } from '../booking/public-locale.svelte';

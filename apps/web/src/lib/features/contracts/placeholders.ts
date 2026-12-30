@@ -1,5 +1,4 @@
 import { contractPlaceholders } from '@clinks/domain/contracts';
-import type { ContractText } from './translate';
 
 type Placeholder = (typeof contractPlaceholders)[number];
 type Source = Placeholder extends `${infer Prefix}.${string}` ? Prefix : never;
@@ -25,6 +24,6 @@ export const placeholderGroups = [...new Set(Object.values(sourceGroup))].map((l
 }));
 
 /** «Vorname» for `party.firstName`. */
-export function placeholderLabel(translate: ContractText, key: string): string {
+export function placeholderLabel(translate: (key: string) => string, key: string): string {
 	return translate(`ui.ws.contract.ph_${key.replace('.', '_').toLowerCase()}`);
 }

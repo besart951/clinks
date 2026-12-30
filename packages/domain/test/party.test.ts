@@ -1,20 +1,20 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { newId, type PartyId, type TenantId } from '../src/ids.ts';
+import { newId, type PartyId, type TenantId } from '../src/shared/ids.ts';
 import {
 	appointmentHeading,
 	computePartyDisplayName,
 	isPartyKind,
 	partyVisitLabel,
 	type PartyIdentity,
-} from '../src/party.ts';
+} from '../src/contacts/party.ts';
 import {
 	activeEmployments,
 	enforceSinglePrimaryEmployment,
 	isEmploymentActive,
 	type PartyEmployment,
-} from '../src/party-employments.ts';
-import { canSeeFacet, canSetFacet, facetKeys, isBillingMode } from '../src/party-facets.ts';
+} from '../src/contacts/party-employments.ts';
+import { canSeeFacet, canSetFacet, facetKeys, isBillingMode } from '../src/contacts/party-facets.ts';
 import {
 	insurerPartyOf,
 	isPartyCareKind,
@@ -22,7 +22,7 @@ import {
 	partyLinkRoleFor,
 	partyLinksOf,
 	type PartyLink,
-} from '../src/party-links.ts';
+} from '../src/contacts/party-links.ts';
 import {
 	canSeePartyRole,
 	canSetPartyRole,
@@ -31,8 +31,8 @@ import {
 	partyRoles,
 	visiblePartyRoles,
 	type RoleCheck,
-} from '../src/party-roles.ts';
-import type { ModuleKey, Permission } from '../src/modules.ts';
+} from '../src/contacts/party-roles.ts';
+import type { ModuleKey, Permission } from '../src/access/modules.ts';
 
 function check(permissions: Permission[], modules: ModuleKey[]): RoleCheck {
 	return { grants: (permission) => permissions.includes(permission), booked: (module) => modules.includes(module) };

@@ -25,6 +25,7 @@
     "@clinks/i18n-types": "workspace:*",
     "@clinks/invoice-pdf": "workspace:*",
     "@clinks/invoice-xml": "workspace:*",
+    "@clinks/pdf": "workspace:*",
     "@clinks/sync-schema": "workspace:*",
     "@clinks/ui": "workspace:*",
     "@fontsource-variable/geist": "5.3.1",

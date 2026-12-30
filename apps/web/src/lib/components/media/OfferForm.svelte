@@ -4,9 +4,9 @@
 
 	import { untrack } from 'svelte';
 	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
-	import type { OfferManagement, OfferView, OfferWrite } from '@clinks/contracts/media-offers';
-	import { offerWrite } from '@clinks/contracts/media-offers';
-	import { newId } from '@clinks/domain/ids';
+	import type { OfferView } from '@clinks/contracts/media-offers';
+	import { offerDraft, parseOffer, type OfferOptions } from '#lib/features/media/offer-draft';
+	import type { OfferManagerModel } from '#lib/features/media/offer-manager.svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
 	import { Input } from '@clinks/ui/components/ui/input';
@@ -16,66 +16,27 @@
 	let {
 		data,
 		value,
-		busy,
-		save,
-		cancel,
-	}: {
-		data: OfferManagement & { version?: string };
-		value: OfferView | null;
-		busy: boolean;
-		save: (input: OfferWrite) => Promise<void>;
-		cancel: () => void;
-	} = $props();
+		editor,
+	}: { data: OfferOptions; value: OfferView | null; editor: Pick<OfferManagerModel, 'busy' | 'save' | 'cancel'> } =
+		$props();
 	const workspace = useWorkspace();
-	function local(value?: string | null) {
-		if (!value) return '';
-		const d = new Date(value);
-		if (!Number.isFinite(d.getTime())) return '';
-		return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-	}
-	function initial(row: OfferView | null) {
-		return {
-			title: row?.title ?? data.choices.find((c) => c.id === data.version)?.title ?? '',
-			terms: row?.terms ?? '',
-			merchantId: row?.merchantId ?? data.merchants[0]?.id ?? '',
-			price: row ? row.amountRappen / 100 : undefined,
-			unit: row?.unit ?? 'day',
-			units: row?.units ?? 1,
-			from: local(row?.startsAt),
-			until: local(row?.endsAt),
-			selected: row?.items.map((i) => i.id) ?? data.choices.filter((c) => c.id === data.version).map((c) => c.id),
-		};
-	}
-	let form = $state(untrack(() => initial(value))),
+	const busy = $derived(editor.busy);
+	let form = $state(untrack(() => offerDraft(data, value))),
 		error = $state('');
 	const choices = $derived([
 		...data.choices,
 		...(value?.items ?? []).filter((i) => !data.choices.some((c) => c.id === i.id)),
 	]);
-	const id = untrack(() => value?.id ?? newId<string>()),
-		versionId = newId<string>();
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
+		if (busy) return;
 		error = '';
-		const parsed = offerWrite.safeParse({
-			id,
-			versionId,
-			revision: value?.revision ?? 0,
-			title: form.title,
-			terms: form.terms,
-			merchantId: form.merchantId,
-			amountRappen: Math.round((form.price ?? 0) * 100),
-			unit: form.unit,
-			units: form.units,
-			startsAt: form.from ? (new Date(form.from).toJSON() ?? '') : null,
-			endsAt: form.until ? (new Date(form.until).toJSON() ?? '') : null,
-			items: choices.filter((i) => form.selected.includes(i.id)).map(({ id, kind }) => ({ id, kind })),
-		});
+		const parsed = parseOffer(form, choices);
 		if (!parsed.success) {
 			error = workspace.t('error.validation');
 			return;
 		}
-		await save(parsed.data);
+		await editor.save(parsed.data);
 	}
 	const billingLabels = {
 		day: { model: 'ui.ws.offers.model_day', units: 'ui.ws.offers.units_day' },
@@ -95,7 +56,7 @@
 		</label>
 		<label class="grid gap-1.5 text-sm font-medium">
 			{workspace.t('ui.ws.offers.seller')}<Choice
-				label={workspace.t('ui.ws.offers.seller')}
+				field={{ label: workspace.t('ui.ws.offers.seller') }}
 				bind:value={form.merchantId}
 				options={data.merchants.map((seller) => ({ value: seller.id, label: seller.seller }))}
 			/>
@@ -114,7 +75,7 @@
 			</label>
 			<label class="grid gap-1.5 text-sm font-medium">
 				{workspace.t('ui.ws.offers.model')}<Choice
-					label={workspace.t('ui.ws.offers.model')}
+					field={{ label: workspace.t('ui.ws.offers.model') }}
 					value={form.unit}
 					options={intervals.map((unit) => ({ value: unit, label: workspace.t(billingLabels[unit].model) }))}
 					onchange={(value) => (form.unit = intervals.find((unit) => unit === value) ?? form.unit)}
@@ -160,9 +121,10 @@
 		</legend>
 		<SearchPicker
 			value=""
-			label={workspace.t('ui.ws.offers.content')}
-			placeholder={workspace.t('ui.ws.offers.content')}
-			options={choices.filter((i) => !form.selected.includes(i.id)).map((i) => ({ value: i.id, label: i.title }))}
+			field={{ label: workspace.t('ui.ws.offers.content'), placeholder: workspace.t('ui.ws.offers.content') }}
+			source={{
+				options: choices.filter((i) => !form.selected.includes(i.id)).map((i) => ({ value: i.id, label: i.title })),
+			}}
 			onchange={(id) => {
 				form.selected = [...form.selected, id];
 			}}
@@ -188,7 +150,7 @@
 			type="button"
 			variant="outline"
 			disabled={busy}
-			onclick={cancel}
+			onclick={() => editor.cancel()}
 		>
 			{workspace.t('ui.ws.offers.cancel')}
 		</Button>

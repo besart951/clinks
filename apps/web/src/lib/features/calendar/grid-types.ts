@@ -3,10 +3,9 @@ import type { Appointment } from '@clinks/domain/appointments';
 import type { CalendarDate } from '@clinks/domain/records';
 import type { Snippet } from 'svelte';
 import type { CalendarBand } from '#lib/features/booking/calendar-availability.svelte';
-import type { Density, TimeZoom } from './zoom.svelte';
+import type { Density, TimeZoom, TimeAxis } from './zoom.svelte';
 
-/** Vertical: time runs down, one column per person or day. Horizontal: time runs right, one row each. */
-export type TimeAxis = 'vertical' | 'horizontal';
+export type { TimeAxis } from './zoom.svelte';
 
 /** One person or day of a time grid: a column (vertical) or a row (horizontal). */
 export interface GridColumn {

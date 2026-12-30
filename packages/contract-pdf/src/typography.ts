@@ -1,4 +1,4 @@
-import fontkit from '@pdf-lib/fontkit';
+import { fontEmbedder } from '@clinks/pdf/embed';
 import { type PDFDocument, type PDFFont, type PDFPage, rgb } from 'pdf-lib';
 import type { ContractPdfAssets } from './assets.ts';
 import type { ContractDocumentNode } from '@clinks/domain/contracts';
@@ -7,8 +7,7 @@ export const ink = rgb(0.1, 0.12, 0.14),
 	gray = rgb(0.32, 0.35, 0.38),
 	lineColor = rgb(0.74, 0.77, 0.8);
 export async function fontsFor(doc: PDFDocument, assets: ContractPdfAssets) {
-	doc.registerFontkit(fontkit);
-	const embed = (bytes: Uint8Array) => doc.embedFont(bytes, { subset: true });
+	const embed = fontEmbedder(doc);
 	const [regular, bold, italic, boldItalic, handwriting] = await Promise.all(
 		[assets.regular, assets.bold, assets.italic, assets.boldItalic, assets.handwriting].map(embed),
 	);

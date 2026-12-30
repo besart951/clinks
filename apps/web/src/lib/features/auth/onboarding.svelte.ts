@@ -1,6 +1,11 @@
 import { coreModules, moduleKeys, type Industry, type ModuleKey } from '@clinks/domain/modules';
-import type { Workspace } from '../../workspace.svelte.ts';
-import { loadStarterRows } from '../../data/starter-data.ts';
+import type { Workspace } from '../../workspace-context.ts';
+import { loadStarterRows } from '../../composition/starter-rows.ts';
+
+type OnboardingContext = Pick<Workspace, 'message'> & {
+	readonly auth: Pick<Workspace['auth'], 'createTenant'>;
+	readonly session: Pick<Workspace['session'], 'refresh' | 'switchTenant'>;
+};
 
 export const onboardingSteps = ['company', 'industry', 'modules', 'team', 'finish'] as const;
 export type OnboardingStep = (typeof onboardingSteps)[number];
@@ -21,9 +26,9 @@ export class OnboardingModel {
 	demoData = $state(true);
 	busy = $state(false);
 	error = $state('');
-	#workspace: Workspace;
+	#workspace: OnboardingContext;
 
-	constructor(workspace: Workspace) {
+	constructor(workspace: OnboardingContext) {
 		this.#workspace = workspace;
 	}
 

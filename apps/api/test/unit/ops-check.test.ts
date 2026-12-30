@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import Stripe from 'stripe';
-import { checkPrices } from '../../src/billing-check.ts';
+import { checkPrices } from '../../src/ops/billing.ts';
 import { billingConfig } from '../../src/billing-config.ts';
 import { describe, expect, it } from 'vitest';
 import { configChecks, report, type EnvFiles } from '../../src/ops-check.ts';

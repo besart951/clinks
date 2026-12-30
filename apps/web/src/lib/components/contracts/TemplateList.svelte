@@ -14,32 +14,31 @@
 	import { canAccessContracts, contractAreas, scopeLabel } from '#lib/features/contracts/access';
 	import type { ContractScope } from '@clinks/domain/contracts';
 	import AsyncView from '../common/AsyncView.svelte';
-	import ConfirmDialog, { type ConfirmRequest } from '../common/ConfirmDialog.svelte';
+	import ConfirmDialog from '../common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
 	import NewTemplateDialog from './NewTemplateDialog.svelte';
 	import StarterLibrary from './StarterLibrary.svelte';
 	import TemplatePreview from './TemplatePreview.svelte';
-	import type { ListView } from '../common/ViewToggle.svelte';
+	import type { ListView } from '#lib/state/view-types';
 	import type { TemplateDto } from '@clinks/contracts/contracts';
-	import type { StudioStart } from './TemplateStudio.svelte';
+	import type { StudioStart } from '#lib/features/contracts/template-origin';
 
 	/** The templates as a table: open one by its name, the rest in the row's menu; «Neue Vorlage» asks how to start. */
 	let {
-		scope,
-		q,
+		filters,
 		view = 'table',
 		creating = $bindable(false),
-		edit,
-		start,
+		studio,
 	}: {
-		scope?: ContractScope;
-		q: string;
+		filters: { scope?: ContractScope; q: string };
 		view?: ListView;
 		creating: boolean;
-		edit: (id: string, duplicate?: boolean) => void;
-		start: (how: StudioStart) => void;
+		studio: { edit: (id: string, duplicate?: boolean) => void; start: (how: StudioStart) => void };
 	} = $props();
+	const { scope, q } = $derived(filters);
+	const { edit, start } = $derived(studio);
 	const workspace = useWorkspace();
-	const list = new Resource(workspace.db, [], () => templatesWithDefaults(workspace, scope));
+	const list = new Resource(workspace.changes, [], () => templatesWithDefaults(workspace, scope));
 	const writable = $derived(
 		contractAreas(workspace.session, 'write').some((a) => a !== 'finance' && (!scope || a === scope)),
 	);
