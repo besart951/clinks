@@ -366,16 +366,11 @@ export function remoteSyncTests(setup: Setup) {
 			await open.click();
 			await expect(panel.getByRole('region', { name: 'Empfohlen' })).toContainText('Praxis Einrichtung', synced);
 			// Someone else books the same person while the panel is open: the server refuses, the list follows.
-			await page.route('**/spitex/tour/assign', async (route) => {
-				await page.unroute('**/spitex/tour/assign');
-				await write([
-					{
-						op: 'PUT',
-						table: 'appointments',
-						id: conflict,
-						data: { ...data, assignee_id: user.id, title: 'Parallel geplant' },
-					},
-				]);
+			const parallel = { ...data, assignee_id: user.id, title: 'Parallel geplant' };
+			let booked = false;
+			await page.route('**' + path, async (route) => {
+				if (!booked) await write([{ op: 'PUT', table: 'appointments', id: conflict, data: parallel }]);
+				booked = true;
 				await route.continue();
 			});
 			await assign.click();

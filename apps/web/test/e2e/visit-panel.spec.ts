@@ -3,6 +3,7 @@ import { signIn } from './helpers.ts';
 import { layoutProblems } from './layout-probe.ts';
 import { seriesFixture, suggestionFixture } from './suggestion-fixture.ts';
 
+test.use({ timezoneId: 'Europe/Zurich' });
 test.skip(!!process.env.VITE_API_URL, 'Uses a synthetic Spitex team.');
 const tag = ['@spitex', '@calendar'];
 async function start(page: Page) {
@@ -80,6 +81,8 @@ test(
 		await panel.getByRole('button', { name: 'Arbeitsfenster prüfen' }).click();
 		const hours = page.getByRole('dialog', { name: /Auslastung der Woche/ });
 		await expect(hours).toContainText('Arbeitsfenster ungeklärt');
+		// Escape belongs to the sheet once it holds the focus; before that it would close the panel.
+		await expect.poll(() => hours.evaluate((node) => node.contains(document.activeElement))).toBe(true);
 		await page.keyboard.press('Escape');
 		await expect(hours).toBeHidden();
 		await panel.getByRole('button', { name: 'Springer-Reserve' }).click();
