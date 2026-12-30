@@ -5,6 +5,7 @@ import { shiftDate } from '@clinks/domain/swiss-holidays';
 import { zurichDate } from '@clinks/domain/availability';
 import type { BookingSettingsView, BookingTypeView, ConfirmedBooking } from '@clinks/contracts/booking';
 import { bookingEdge } from './booking-edge.ts';
+import { openDirectory } from './remote/navigation.ts';
 
 type Api = <T>(method: string, path: string, options?: { body?: unknown; token?: string }) => Promise<T>;
 type Fixtures = {
@@ -82,6 +83,13 @@ async function accessibleCalendar(view: Locator) {
 	});
 	expect(result).toEqual({ fits: true, contrast: true });
 }
+
+async function expectBookedVisit(office: Page, visit: ConfirmedBooking['appointments'][number]) {
+	const block = office.getByRole('grid').locator(`button[data-entry-id="${visit.appointmentId}"]`);
+	await expect(block).toBeVisible({ timeout: 20_000 });
+	await expect(block).toHaveAccessibleName(/Testserie/);
+}
+
 export function remoteBookingTests(f: Fixtures) {
 	test(
 		'a practice receives a verified patient series from its website and an embedded appointment',
@@ -192,19 +200,15 @@ export function remoteBookingTests(f: Fixtures) {
 				} finally {
 					await contractPage.close();
 				}
-				for (const [i, visit] of receipt.appointments.entries()) {
-					if (i) {
-						await office.goto('/#/dashboard');
-						await office.goto('/#/calendar?view=day&date=' + zurichDate(visit.startsAt));
-					}
-					await expect(office.getByRole('grid').getByRole('button', { name: /Testserie/ })).toBeVisible({
-						timeout: 20000,
-					});
-				}
-				await office.goto('/#/contacts');
+				const [first, second] = receipt.appointments;
+				expect(first.appointmentId).not.toBe(second.appointmentId);
+				await expectBookedVisit(office, first);
+				await openDirectory(office, 'Kontakte');
 				await office.getByRole('link', { name: 'Silja Buchungstest', exact: true }).click();
 				await expect(office.getByText(/Testweg 12/).first()).toBeVisible();
 				await expect(office.getByText(/79 000 00 00|790000000/).first()).toBeVisible();
+				await office.goto('/#/calendar?view=day&date=' + zurichDate(second.startsAt));
+				await expectBookedVisit(office, second);
 				await view.getByRole('link', { name: 'Buchung verwalten' }).click();
 				await view.getByRole('button', { name: 'Termin umbuchen' }).first().click();
 				await view.getByRole('button', { name: 'Nächster freier Termin' }).click();

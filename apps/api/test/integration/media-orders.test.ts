@@ -7,13 +7,13 @@ import type { OfferWrite } from '@clinks/contracts/media-offers';
 import { uuid, randomToken, hashSecret } from '../../src/crypto.ts';
 import { authorizeMediaPlayback } from '../../src/services/media/access.ts';
 import { changeMediaGrant } from '../../src/services/media/grants.ts';
-import { stripeMediaSandbox, loadMediaPayments } from '../../src/services/media/stripe-sandbox.ts';
+import { stripeMediaSandbox, loadMediaPayments } from '../../src/adapters/payments/media-stripe.ts';
 import type {
 	MediaPaymentGateway,
 	CheckoutTerms,
 	PaymentSnapshot,
 	PaidPeriod,
-} from '../../src/services/media/payment-gateway.ts';
+} from '../../src/services/ports/media-payments.ts';
 import { startApi, type Api } from './harness.ts';
 import { seedMediaSelling } from './media-commerce-fixture.ts';
 const stripe = new Stripe('sk_test_synthetic'),
@@ -291,7 +291,10 @@ it('recovers missed renewals, handles failure, repayment, cancellation and an ab
 	const assign = (id: string) =>
 		admin.browser.call('PUT', mapping, { token: admin.token, body: { id, revision: 1, enabled: true } });
 	expect((await assign(abandoned.id)).status).toBe(409);
-	expect((await assign(sub.id)).status).toBe(200);
+	const assigned = await assign(sub.id);
+	expect(assigned.status).toBe(200);
+	expect(assigned.body.subscriptions).toContainEqual({ id: sub.id, count: 1 });
+	expect(assigned.body.playlists).toBeInstanceOf(Array);
 	const playlist = uuid(),
 		entryId = uuid();
 	async function publishVersion(repetitions: number, revision: number, inSubscription = true) {

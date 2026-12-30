@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { permissions } from '../src/modules.ts';
+import { permissions } from '../src/access/modules.ts';
 import {
 	dormantProducts,
 	productBooked,
@@ -8,7 +8,7 @@ import {
 	rightGroups,
 	roleAvailable,
 	templatesFor,
-} from '../src/products.ts';
+} from '../src/tenancy/products.ts';
 
 const business = { plan: 'business' as const, enabledModules: ['planner', 'mail', 'finance', 'spitex'] as const };
 const tenant = { ...business, enabledModules: [...business.enabledModules] };

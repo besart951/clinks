@@ -1,8 +1,8 @@
 import { vacationCommand, vacationResult } from '@clinks/contracts/vacations';
-import { decideVacation } from '../services/vacations.ts';
-import { route, body, json, type Router, type RouteDeps } from './helpers.ts';
+import type { RouteDeps } from '../composition/index.ts';
+import { body, json, route, type Router } from './helpers.ts';
 
-export function registerVacations(me: Router, { services, caller }: RouteDeps) {
+export function registerVacations(me: Router, { decideVacation, caller }: RouteDeps<'decideVacation' | 'caller'>) {
 	me.openapi(
 		route(
 			{
@@ -14,6 +14,6 @@ export function registerVacations(me: Router, { services, caller }: RouteDeps) {
 			},
 			true,
 		),
-		async (c) => c.json(await decideVacation(services, c.var.claims, c.req.valid('json'), caller(c)), 200),
+		async (c) => c.json(await decideVacation(c.var.claims, c.req.valid('json'), caller(c)), 200),
 	);
 }

@@ -1,6 +1,6 @@
 import { mount } from 'svelte';
 import PublicBookingPage from '../../src/lib/components/booking/PublicBookingPage.svelte';
-import { remotePublicBooking } from '../../src/lib/data/public-booking.ts';
+import { remotePublicBooking } from '../../src/lib/data/booking/public.ts';
 import '../../src/app.css';
 
 const target = document.getElementById('booking')!;

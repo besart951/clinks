@@ -17,21 +17,19 @@
 	let {
 		search = $bindable(''),
 		searchLabel,
-		active = 0,
-		onreset,
+		reset,
 		filters,
 		children,
 	}: {
 		search?: string;
 		searchLabel: string;
-		/** How many filters differ from their default: shown on the button, and «Zurücksetzen» appears. */
-		active?: number;
-		onreset?: () => void;
-		/** The filter fields, one per row (`FilterField`). */
+		/** A count and its reset action always refer to the same set of filters. */
+		reset?: { active: number; onreset: () => void };
 		filters?: Snippet;
-		/** Actions after the filters, such as «Duplikate». */
 		children?: Snippet;
 	} = $props();
+	const active = $derived(reset?.active ?? 0);
+	const onreset = $derived(reset?.onreset);
 
 	const workspace = useWorkspace();
 	// The kind of overlay follows the screen, not the bar: a sheet where a popover would cover the list anyway.

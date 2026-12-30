@@ -6,7 +6,8 @@
 	import History from '@lucide/svelte/icons/history';
 	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
-	import type { CareRecord, TimelineItem } from '#lib/features/care/care-record.svelte';
+	import type { CareRecord } from '#lib/features/care/care-record.svelte';
+	import type { TimelineItem } from '#lib/features/care/record-timeline';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

@@ -3,7 +3,7 @@
 	import Banknote from '@lucide/svelte/icons/banknote';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { appointmentPath, headingOf } from '#lib/features/calendar/appointment-heading';
-	import type { DashboardData } from '#lib/features/dashboard/dashboard.svelte';
+	import type { DashboardData } from '#lib/features/dashboard/summary';
 	import { visitCount } from '#lib/features/spitex/load';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';

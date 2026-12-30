@@ -1,28 +1,5 @@
-<script lang="ts" module>
-	import type { Workspace } from '#lib/workspace.svelte';
-
-	export function confirmDiscard(workspace: Workspace, onConfirm: () => void): ConfirmRequest {
-		return {
-			title: workspace.t('ui.ws.unsaved.title'),
-			description: workspace.t('ui.ws.unsaved.text'),
-			confirmLabel: workspace.t('ui.ws.unsaved.discard'),
-			destructive: true,
-			onConfirm,
-		};
-	}
-
-	export interface ConfirmRequest {
-		title: string;
-		description: string;
-		confirmLabel: string;
-		destructive?: boolean;
-		/** Offer an explicit discard alongside saving a draft and continuing to edit. */
-		onDiscard?: () => void;
-		onConfirm: () => void | Promise<void>;
-	}
-</script>
-
 <script lang="ts">
+	import type { ConfirmRequest } from '#lib/state/confirmation';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { useWorkspace } from '#lib/workspace.svelte';

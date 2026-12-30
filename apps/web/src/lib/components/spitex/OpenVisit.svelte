@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { canChangeVisit } from '#lib/features/spitex/plan-access';
 	import { canPlanNeed } from '@clinks/domain/client-status';
 	import { clientStatusOf } from '#lib/features/contacts/contact-roles';
 	import { capacityAccess } from '@clinks/domain/spitex-capacity';
@@ -17,7 +18,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 
 	import type { PlanningModel } from '#lib/features/spitex/planning.svelte';
-	import type { PartyView } from '#lib/data/parties';
+	import type { PartyView } from '#lib/data/parties/directory';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	interface OpenVisitTools {
@@ -36,7 +37,7 @@
 		tools,
 	}: { visits: Appointment[]; model: PlanningModel; showGrid: boolean; tools: OpenVisitTools } = $props();
 	const workspace = useWorkspace();
-	const canWrite = $derived(workspace.session.can('spitex.write') && workspace.session.can('calendar.write'));
+	const canWrite = $derived(canChangeVisit(workspace.session));
 	const suggest = $derived(canWrite && capacityAccess((p) => workspace.session.can(p)).write);
 	const selection = $derived(tools.actions.selection);
 	const available = $derived(visits.filter((v) => selectable(v) && !tools.actions.pending.has(v.id)));

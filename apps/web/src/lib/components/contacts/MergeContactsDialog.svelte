@@ -7,8 +7,8 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { contactLanguages } from '@clinks/domain/contacts';
 	import Choice from '#lib/components/common/Choice.svelte';
-	import type { PartyView } from '#lib/data/parties';
-	import type { PartyFormValue } from '#lib/data/party-writes';
+	import type { PartyView } from '#lib/data/parties/directory';
+	import type { PartyFormValue } from '#lib/data/parties/form';
 	import { ContactMergeModel, mergeValue, type MergeField } from '#lib/features/contacts/contact-merge.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -125,11 +125,9 @@
 						<span class="text-muted-foreground block text-xs">{workspace.t('ui.ws.contacts.merge_merged')}</span>
 						{#if model.others.length > 1}
 							<Choice
-								searchable
-								label={workspace.t('ui.ws.contacts.merge_merged')}
+								field={{ searchable: true, label: workspace.t('ui.ws.contacts.merge_merged'), size: 'sm' }}
 								bind:value={model.otherId}
 								options={model.others.map((contact) => ({ value: contact.id, label: contact.name }))}
-								size="sm"
 							/>
 						{:else}
 							<span class="block truncate font-semibold">{other.name}</span>
@@ -146,9 +144,8 @@
 							</label>
 							{#if field === 'language'}
 								<Choice
-									id="merge-{field}"
+									field={{ id: `merge-${field}`, label: workspace.t(labels[field]) }}
 									bind:value={model.values[field]}
-									label={workspace.t(labels[field])}
 									options={[
 										{ value: '', label: '—' },
 										...contactLanguages.map((code) => ({ value: code, label: workspace.t(`ui.ws.language.${code}`) })),

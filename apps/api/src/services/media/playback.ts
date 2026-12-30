@@ -5,12 +5,14 @@ import { inScope } from '@clinks/db/scope';
 import { playbackClip } from '@clinks/contracts/media-playback';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
 import { forbidden, ApiError } from '../../errors.ts';
-import { trainingAccess } from './training.ts';
+import { trainingAccess } from './training-access.ts';
 import { authorizeMediaPlayback } from './access.ts';
 import { resolveMediaViewer } from './viewer-identity.ts';
 import { readPublishedCaptions } from './editorial-reads.ts';
 import { readRendition } from './stores.ts';
-import type { Services } from '../context.ts';
+import type { Services, WithSecrets } from '../context.ts';
+
+type Dependencies = Pick<Services, 'db' | 'now' | 'mediaPostgres' | 'mediaStorage'> & WithSecrets<'open' | 'seal'>;
 
 const claims = playbackClip.extend({ viewerId: z.uuid().nullable(), expiry: z.number().int() });
 type Clip = z.infer<typeof playbackClip>;
@@ -49,7 +51,7 @@ export class RenditionCache {
 		return bytes;
 	}
 }
-export function mediaPlayback(s: Services) {
+export function mediaPlayback(s: Dependencies) {
 	const cache = new RenditionCache();
 	function check(
 		ctx: ViewerContext,

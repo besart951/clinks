@@ -9,13 +9,13 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** "Move to" for a folder; the keyboard alternative to dragging it onto the tree. Files use their list's menu. */
-	let { model, folder }: { model: DocumentsModel; folder: Folder } = $props();
+	let { model, folder }: { model: Pick<DocumentsModel, 'browser' | 'folders'>; folder: Folder } = $props();
 	const workspace = useWorkspace();
 
-	const targets = $derived(model.moveTargets({ folder }));
+	const targets = $derived(model.browser.moveTargets({ folder }));
 
 	function moveTo(id: FolderId | null) {
-		void model.moveFolder(folder, id);
+		void model.folders.move(folder, id);
 	}
 </script>
 

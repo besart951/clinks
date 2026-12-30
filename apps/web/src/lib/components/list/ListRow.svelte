@@ -15,11 +15,11 @@
 	const workspace = useWorkspace();
 	const selected = $derived(list.has(item));
 	const label = $derived(list.label(item));
-	const inline = $derived(list.inline(item));
+	const inline = $derived(list.actions.inline(item));
 	/** Tiles (a grid of cards): the checkbox and the buttons float over the card's corners. */
 	const tiles = $derived(list.layout === 'tiles');
-	const start = $derived(list.swipe('start', item));
-	const end = $derived(list.swipe('end', item));
+	const start = $derived(list.actions.swipe('start', item));
+	const end = $derived(list.actions.swipe('end', item));
 	const gesture = new RowGesture({
 		canSwipe: (side) => (side === 'start' ? start : end) !== null,
 		swiped: (side) => {

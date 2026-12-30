@@ -10,8 +10,8 @@
 	import { publicRoutes, routeHash } from '@clinks/contracts/public-links';
 	import { useMediaLanguage } from '#lib/features/media/public-language';
 	import MediaLanguage from '#lib/components/media/MediaLanguage.svelte';
-	import { mediaViewerRepository } from '#lib/data/media-viewer';
-	import { publicOffers, startMediaCheckout } from '#lib/data/media-shop';
+	import { mediaViewerRepository } from '#lib/composition/media/viewer';
+	import { publicOffers, startMediaCheckout } from '#lib/composition/media/shop';
 	const lang = useMediaLanguage(),
 		t = lang.t;
 	let { ctx }: { ctx: ViewerContext } = $props();

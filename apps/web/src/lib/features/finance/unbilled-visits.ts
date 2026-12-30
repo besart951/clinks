@@ -1,14 +1,21 @@
+import type { ListQueries } from '../../data/workspace-api.ts';
 import type { Appointment } from '@clinks/domain/appointments';
 import { Resource } from '../../state/resource.svelte.ts';
 import { tenantZone } from '../../state/tenant-day.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
 import { occurredCare, estimatedAmount } from '@clinks/domain/insights';
 import type { CareMonth, VisitService } from '@clinks/domain/care-services';
 import type { Invoice } from '@clinks/domain/invoices';
-import { calendarDatesIn } from '@clinks/domain/spitex-release';
+import { calendarDatesIn } from '@clinks/domain/zoned-day';
 import type { AppointmentId, InvoiceId, PartyId } from '@clinks/domain/ids';
 import type { Session } from '../../session/session.svelte.ts';
-import { canNavigate } from '../shell/navigation-items.ts';
+
+type UnbilledVisitsContext = Pick<Workspace, 'changes'> & {
+	readonly api: ListQueries<'appointments' | 'careMonths' | 'invoices' | 'visitServices'> & {
+		readonly parties: Pick<Workspace['api']['parties'], 'get'>;
+	};
+	readonly session: Pick<Workspace['session'], 'can' | 'tenant'>;
+};
 
 type ClientAppointment = Appointment & { partyId: PartyId };
 
@@ -19,8 +26,10 @@ export function invoiceCandidate(row: Appointment): row is ClientAppointment {
 export function canReviewVisits(session: Pick<Session, 'can' | 'hasModule'>) {
 	return (
 		session.can('calendar.read') &&
-		canNavigate({ module: 'spitex', permission: 'spitex.read' }, session) &&
-		canNavigate({ module: 'finance', permission: 'finance.read' }, session)
+		session.hasModule('spitex') &&
+		session.can('spitex.read') &&
+		session.hasModule('finance') &&
+		session.can('finance.read')
 	);
 }
 
@@ -103,10 +112,10 @@ export function billingPeriod(rows: ReturnType<typeof reviewVisits>, from: strin
 	};
 }
 
-export function billingResource(workspace: Workspace, partyId: PartyId) {
+export function billingResource(workspace: UnbilledVisitsContext, partyId: PartyId) {
 	const { api } = workspace;
 	return new Resource(
-		workspace.db,
+		workspace.changes,
 		['parties', 'invoices', 'appointments', 'visitServices', 'careMonths'],
 		async () => {
 			const ofParty = (v: { partyId: PartyId | null }) => v.partyId === partyId;

@@ -1,13 +1,14 @@
 """Database boundaries for the one-way Homecare24 transfer. Runs locally on debi."""
 
 import base64
-import hashlib
 import json
 import os
 import subprocess
 import tempfile
 from pathlib import Path
 from uuid import UUID
+
+from source_evidence import canonical
 
 ROOT = Path("/srv/clinks/admin/homecare24-transfer")
 
@@ -23,26 +24,10 @@ SANDBOX = "clinks-homecare-transfer-rehearsal"
 LEGACY = Path("/srv/clinks/admin/homecare24-preview")
 
 
-def canonical(value):
-    return json.dumps(
-        value,
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-        allow_nan=False,
-    )
-
-
-def digest(value):
-    return hashlib.sha256(canonical(value).encode()).hexdigest()
-
-
 def private_json(path, value):
     """Publish complete, owner-only files, also on interrupted preparations."""
     path = Path(path)
-    with tempfile.NamedTemporaryFile(
-        mode="w", encoding="utf-8", dir=path.parent, delete=False
-    ) as tmp:
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as tmp:
         try:
             json.dump(value, tmp, ensure_ascii=False, indent=2)
             tmp.flush()
@@ -86,17 +71,17 @@ def read(box, sql):
         + sql
         + "\nCOMMIT;\n"
     )
-    res = subprocess.run(
-        psql(box), input=data, capture_output=True, text=True, check=False
-    )
+    res = subprocess.run(psql(box), input=data, capture_output=True, text=True, check=False)
     if res.returncode:
-        raise RuntimeError(
-            "Read-only database query failed: " + res.stderr.strip()[-300:]
-        )
+        raise RuntimeError("Read-only database query failed: " + res.stderr.strip()[-300:])
     rows = res.stdout.splitlines()
     if not rows or rows[0] != "on":
         raise RuntimeError("Database did not confirm read-only mode")
     return rows[1:]
+
+
+def allocate_ids(box, count):
+    return read(box, f"SELECT uuidv7() FROM generate_series(1,{count});")
 
 
 def snapshot():
@@ -175,9 +160,7 @@ def transact(box, payload, source_check):
             process.stdin.write("COMMIT;\n")
             process.stdin.close()
             if process.wait() != 0:
-                raise RuntimeError(
-                    "Commit failed; inspect the target receipt before retrying"
-                )
+                raise RuntimeError("Commit failed; inspect the target receipt before retrying")
         except BaseException as err:
             # Closing a psql session without COMMIT rolls its transaction back.
             if not process.stdin.closed:
@@ -189,7 +172,5 @@ def transact(box, payload, source_check):
             errors.seek(0)
             msg = errors.read().splitlines()
             if msg and process.returncode:
-                raise RuntimeError(
-                    "Transfer failed, database diagnostic: " + msg[-1][:120]
-                ) from err
+                raise RuntimeError("Transfer failed, database diagnostic: " + msg[-1][:120]) from err
             raise

@@ -18,7 +18,7 @@
 	import { useMediaLanguage } from '#lib/features/media/public-language';
 	import MediaDuration from './MediaDuration.svelte';
 	import MediaLanguage from '#lib/components/media/MediaLanguage.svelte';
-	import { publicMediaRepository, catalogPoster } from '#lib/data/media-catalog';
+	import { publicMediaRepository, catalogPoster } from '#lib/composition/media/catalog';
 	let { tenantId, scope }: { tenantId: string; scope: MediaScope } = $props();
 	const lang = useMediaLanguage(),
 		t = lang.t;
@@ -108,14 +108,15 @@
 			</label>
 			{#if catalog.categories.length}<div class="grid min-w-0 gap-1 text-sm">
 					<span>{t('ui.ws.media.categories')}</span><SearchPicker
-						translate={t}
+						source={{
+							translate: t,
+							options: [
+								{ value: 'all', label: t('ui.ws.videos.all') },
+								...catalog.categories.map((c) => ({ value: c.id, label: c.name })),
+							],
+						}}
 						value={category}
-						label={t('ui.ws.media.categories')}
-						options={[
-							{ value: 'all', label: t('ui.ws.videos.all') },
-							...catalog.categories.map((c) => ({ value: c.id, label: c.name })),
-						]}
-						placeholder={t('ui.ws.videos.all')}
+						field={{ label: t('ui.ws.media.categories'), placeholder: t('ui.ws.videos.all') }}
 						onchange={(v) => {
 							category = v === 'all' ? '' : v;
 							page = 1;

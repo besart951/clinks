@@ -357,6 +357,9 @@ importers:
       '@clinks/invoice-xml':
         specifier: workspace:*
         version: link:../../packages/invoice-xml
+      '@clinks/pdf':
+        specifier: workspace:*
+        version: link:../../packages/pdf
       '@clinks/sync-schema':
         specifier: workspace:*
         version: link:../../packages/sync-schema
@@ -469,15 +472,12 @@ importers:
       '@clinks/i18n-types':
         specifier: workspace:*
         version: link:../i18n-types
-      '@clinks/invoice-pdf':
+      '@clinks/pdf':
         specifier: workspace:*
-        version: link:../invoice-pdf
+        version: link:../pdf
       '@fontsource/caveat':
         specifier: 5.3.1
         version: 5.3.1
-      '@pdf-lib/fontkit':
-        specifier: 1.1.1
-        version: 1.1.1
       fflate:
         specifier: 0.8.4
         version: 0.8.4
@@ -561,9 +561,9 @@ importers:
       '@clinks/domain':
         specifier: workspace:*
         version: link:../domain
-      '@pdf-lib/fontkit':
-        specifier: 1.1.1
-        version: 1.1.1
+      '@clinks/pdf':
+        specifier: workspace:*
+        version: link:../pdf
       pdf-lib:
         specifier: 1.17.1
         version: 1.17.1
@@ -601,6 +601,25 @@ importers:
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.3(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/mail-layout:
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.3(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/pdf:
+    dependencies:
+      '@pdf-lib/fontkit':
+        specifier: 1.1.1
+        version: 1.1.1
+      pdf-lib:
+        specifier: 1.17.1
+        version: 1.17.1
     devDependencies:
       '@types/node':
         specifier: 26.6.12

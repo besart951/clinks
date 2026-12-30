@@ -12,9 +12,14 @@ import {
 	type PayrollRow,
 	type WorkAccount,
 } from '@clinks/domain/work-time';
-import type { Person } from '../../data/workspace-api.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Person } from '../../data/workspace-tables.ts';
+import type { Workspace } from '../../workspace-context.ts';
 import type { TimeTracking } from './time-tracking.svelte.ts';
+
+type TimeAccountsContext = Pick<Workspace, 't'> & {
+	readonly api: Pick<Workspace['api'], 'workAccounts'>;
+	readonly platform: Pick<Workspace['platform'], 'files'>;
+};
 
 /** The groups of columns a payroll export can carry, in their order. */
 export const payrollColumns = ['hours', 'absences', 'weekend', 'expenses'] as const;
@@ -40,9 +45,9 @@ export class TimeAccounts {
 	exportMonth = $state<{ year: number; month: number }>({ year: 0, month: 0 });
 	columns = $state<PayrollColumn[]>([...payrollColumns]);
 	#model: TimeTracking;
-	#workspace: Workspace;
+	#workspace: TimeAccountsContext;
 
-	constructor(model: TimeTracking, workspace: Workspace) {
+	constructor(model: TimeTracking, workspace: TimeAccountsContext) {
 		this.#model = model;
 		this.#workspace = workspace;
 		const [year, month] = model.today.split('-').map(Number);

@@ -279,11 +279,9 @@
 		<div data-field-value class="-ml-1.5 flex min-w-0 items-center gap-1.5 text-sm [overflow-wrap:anywhere]">
 			{#if searchable}
 				<SearchPicker
-					id={partId}
-					size="sm"
-					options={field.options ?? []}
+					field={{ id: partId, size: 'sm', focusOnMount: autostart }}
+					source={{ options: field.options ?? [] }}
 					value={field.value}
-					focusOnMount={autostart}
 					onchange={(value) => onsave(value)}
 				/>
 			{:else if readonly}

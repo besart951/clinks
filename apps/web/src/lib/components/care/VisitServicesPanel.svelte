@@ -5,7 +5,8 @@
 	import type { Appointment } from '@clinks/domain/appointments';
 	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
-	import { klvCategoryLabels, VisitServices, type ChecklistLine } from '#lib/features/care/care-services.svelte';
+	import { klvCategoryLabels } from '#lib/features/care/care-data';
+	import { VisitServices, type ChecklistLine } from '#lib/features/care/visit-services.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import MinuteStepper from './MinuteStepper.svelte';
 	import OutsideServiceForm from './OutsideServiceForm.svelte';

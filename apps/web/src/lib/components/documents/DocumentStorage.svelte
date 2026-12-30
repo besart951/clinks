@@ -1,26 +1,26 @@
 <script lang="ts">
 	import type { FolderId } from '@clinks/domain/ids';
-	import { formatStorage } from '#lib/features/collaboration/attachments.svelte';
+	import { formatStorage } from '#lib/features/documents/size';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 
 	import DocumentTrash from './DocumentTrash.svelte';
-	let { model }: { model: DocumentsModel } = $props();
+	let { model }: { model: Pick<DocumentsModel, 'browser' | 'catalog' | 'data'> } = $props();
 	const workspace = useWorkspace(),
 		uid = $props.id();
 	const size = (bytes: number) => formatStorage(bytes, (value) => workspace.i18n.number(value));
-	const total = $derived(model.usage.total);
-	const capacity = $derived(model.capacity.data);
+	const total = $derived(model.data.usage.total);
+	const capacity = $derived(model.catalog.capacity.data);
 	type Row = { key: string; name: string; bytes: number; folderId?: FolderId | null };
 	const rows = $derived.by(() => {
-		const folders: Row[] = model
+		const folders: Row[] = model.browser
 			.childrenOf(null)
 			.map((folder) => ({
 				key: folder.id,
 				name: folder.name,
-				bytes: model.usage.byFolder.get(folder.id)?.bytes ?? 0,
+				bytes: model.data.usage.byFolder.get(folder.id)?.bytes ?? 0,
 				folderId: folder.id,
 			}))
 			.filter((row) => row.bytes > 0)
@@ -28,11 +28,11 @@
 		const shown = folders.slice(0, 4);
 		const rest = folders.slice(4).reduce((sum, row) => sum + row.bytes, 0);
 		if (rest > 0) shown.push({ key: 'other', name: workspace.t('ui.ws.documents.storage_other'), bytes: rest });
-		if (model.usage.loose.bytes > 0)
+		if (model.data.usage.loose.bytes > 0)
 			shown.push({
 				key: 'loose',
 				name: workspace.t('ui.ws.documents.storage_loose'),
-				bytes: model.usage.loose.bytes,
+				bytes: model.data.usage.loose.bytes,
 				folderId: null,
 			});
 		return shown;
@@ -99,7 +99,7 @@
 								<button
 									type="button"
 									class="hover:bg-muted -mx-1.5 block w-[calc(100%+0.75rem)] rounded-md px-1.5 py-1 text-left pointer-coarse:min-h-11"
-									onclick={() => model.open(row.folderId ?? null)}
+									onclick={() => model.browser.open(row.folderId ?? null)}
 								>
 									{@render label()}
 								</button>

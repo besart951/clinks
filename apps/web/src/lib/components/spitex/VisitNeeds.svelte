@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { canChangeVisit } from '#lib/features/spitex/plan-access';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import { canPlanNeed, canPlanVisit, defaultClientStatus, type ClientStatus } from '@clinks/domain/client-status';
 	import { addDays } from '@clinks/domain/dates';
-	import { calendarDateIn } from '@clinks/domain/spitex-release';
+	import { calendarDateIn } from '@clinks/domain/zoned-day';
 	import { activeWeekdays } from '@clinks/domain/visit-needs';
 	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
@@ -39,9 +40,7 @@
 	const zone = workspace.session.tenant?.timeZone ?? 'Europe/Zurich';
 	const uid = $props.id();
 	const today = () => calendarDateIn(new Date().toISOString(), zone);
-	const canPlan = $derived(
-		workspace.session.can('spitex.write') && workspace.session.can('calendar.write') && canPlanVisit(status),
-	);
+	const canPlan = $derived(canChangeVisit(workspace.session) && canPlanVisit(status));
 	const canRepeat = $derived(canPlan && canPlanNeed(status));
 	const weekdays = [1, 2, 3, 4, 5, 6, 7];
 	function dayLabel(day: number, weekday: 'short' | 'long' = 'short') {

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { dutyDays, type DutyWeek, type ShiftWindow } from '../src/spitex-capacity.ts';
-import type { ReserveSnapshot } from '../src/spitex-reserve.ts';
-import { suggestStaff, matchesSuggestion, visitPeriod, visitWeeks } from '../src/spitex-suggestions.ts';
+import { dutyDays, type DutyWeek, type ShiftWindow } from '../src/spitex/spitex-capacity.ts';
+import type { ReserveSnapshot } from '../src/spitex/spitex-reserve.ts';
+import { suggestStaff, matchesSuggestion, visitPeriod, visitWeeks } from '../src/spitex/spitex-suggestions.ts';
 
 const weekStart = '2026-11-23',
 	timeZone = 'Europe/Zurich';

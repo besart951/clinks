@@ -10,7 +10,7 @@
 	import { newId } from '@clinks/domain/ids';
 	import type { MediaScope } from '@clinks/domain/media';
 	import { mediaUploadInput } from '@clinks/contracts/media-uploads';
-	import { MediaUploads, type RecentMediaUpload } from '../../data/media-upload.ts';
+	import { type MediaUploadRepository, type RecentMediaUpload } from '../../data/media/upload.ts';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	let {
 		scope,
@@ -24,8 +24,8 @@
 	} = $props();
 	const workspace = useWorkspace();
 	const t = (key: string) => workspace.t(key);
-	const client = workspace.remote;
-	let repo = $derived(client ? new MediaUploads(client, scope) : null);
+
+	let repo = $derived(workspace.mediaUploads?.(scope) ?? null);
 	let title = $state(''),
 		language = $state('de-CH'),
 		file = $state<File>(),
@@ -37,7 +37,7 @@
 	let active: AbortController | undefined;
 	let pendingId: string | undefined;
 	const id = $props.id();
-	async function refresh(r: MediaUploads) {
+	async function refresh(r: MediaUploadRepository) {
 		const latest = await r.recent();
 		if (r === repo) rows = latest;
 	}

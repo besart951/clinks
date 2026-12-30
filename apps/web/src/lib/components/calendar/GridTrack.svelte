@@ -8,7 +8,7 @@
 	import { weekGroups } from '#lib/features/calendar/week-groups';
 	import WeekGroup from './WeekGroup.svelte';
 	import GridBlock from './GridBlock.svelte';
-	import { clock } from '#lib/features/calendar/grid-scale.svelte';
+	import { minutesToTime } from '@clinks/domain/dates';
 	import type { GridColumn } from '#lib/features/calendar/grid-types';
 	import type { TimeGridModel } from '#lib/features/calendar/time-grid.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -191,7 +191,7 @@
 				style:max-width={horizontal ? 'calc(100% - ' + preview.box.left + ')' : undefined}
 				style:max-height={horizontal ? undefined : 'calc(100% - ' + preview.box.top + ')'}
 			>
-				<span class="px-1 @max-[2.25rem]/marker:sr-only">{clock(preview.minutes)}</span>
+				<span class="px-1 @max-[2.25rem]/marker:sr-only">{minutesToTime(preview.minutes)}</span>
 				{#if grid.outside && !grid.suggested}<span class="block px-1 font-medium">
 						{workspace.t('ui.ws.spitex.drop_outside')}
 					</span>{/if}

@@ -1,3 +1,4 @@
+import { viewerLimits } from '@clinks/domain/media-access';
 import { sql } from 'kysely';
 import type { Tx } from '@clinks/db/scope';
 import type { ViewerContext, ViewerPortal, ViewerSummary } from '@clinks/contracts/media-viewer';
@@ -8,7 +9,8 @@ import type { Services } from '../context.ts';
 import type { AccessClaims } from '../../tokens.ts';
 import { activeRole } from '../permissions.ts';
 
-export const viewerCookieSeconds = 8 * 60 * 60;
+export const viewerScope = (context: ViewerContext) => ({ tenantId: context.tenantId, userId: null });
+export const viewerCookieSeconds = viewerLimits.sessionSeconds;
 export const missingViewer = () => new ApiError(404, 'error.ws.not_found');
 
 export async function viewerModes(tx: Tx, context: ViewerContext) {
@@ -112,7 +114,7 @@ export async function portalSummary(tx: Tx, viewer: ViewerSummary): Promise<View
 
 export async function openViewer(
 	tx: Tx,
-	services: Services,
+	services: Pick<Services, 'now'>,
 	context: ViewerContext,
 	viewer: { id: string; partyId: string | null },
 	claims?: AccessClaims,

@@ -12,7 +12,7 @@
 	import FormField from '#lib/components/common/FormField.svelte';
 	import PublicCard from '#lib/components/common/PublicCard.svelte';
 	import SkeletonRows from '#lib/components/common/SkeletonRows.svelte';
-	import { UnsubscribeModel } from '#lib/features/newsletter/public.svelte';
+	import { UnsubscribeModel } from '#lib/features/newsletter/unsubscribe.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	// Opening the link changes nothing (link scanners open them too); the button unsubscribes.

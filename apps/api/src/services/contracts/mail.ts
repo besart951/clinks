@@ -1,16 +1,18 @@
 import { type MailBlock } from '@clinks/mail-layout/layout';
 import type { Tx } from '@clinks/db/scope';
-import { enqueuePrivateMail } from '../private-mail.ts';
-import { defaultSender } from '../mail-senders.ts';
+import { enqueuePrivateMail } from '../mail/private.ts';
+import { defaultSender } from '../mail/senders.ts';
 import { translate } from '../../i18n.ts';
 import { uuid } from '../../crypto.ts';
-import type { Services } from '../context.ts';
+import type { WithConfig, WithSecrets } from '../context.ts';
 import { handoffUrl, type ContractRow, type SignerRow } from './common.ts';
+
+export type ContractMailServices = WithConfig<'WEB_ORIGIN'> & WithSecrets<'deriveToken' | 'seal'>;
 
 type Message = 'invite' | 'remind' | 'otp' | 'sealed' | 'declined';
 export async function contractMail(
 	tx: Tx,
-	services: Services,
+	services: ContractMailServices,
 	row: ContractRow,
 	to: string,
 	message: Message,
@@ -40,7 +42,12 @@ export async function contractMail(
 	);
 	return !queued.suppressed;
 }
-export async function notifyPractice(tx: Tx, services: Services, row: ContractRow, kind: 'sealed' | 'declined') {
+export async function notifyPractice(
+	tx: Tx,
+	services: ContractMailServices,
+	row: ContractRow,
+	kind: 'sealed' | 'declined',
+) {
 	if (!row.createdBy) return;
 	const user = await tx.selectFrom('users').select('email').where('id', '=', row.createdBy).executeTakeFirst();
 	const membership = await tx

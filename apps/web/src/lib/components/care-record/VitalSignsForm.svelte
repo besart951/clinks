@@ -5,7 +5,7 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import { parseVital, vitalLabels, vitalText, vitalUnit } from '#lib/features/care/care-record.svelte';
+	import { parseVital, vitalLabels, vitalText, vitalUnit } from '#lib/features/care/record-fields';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/**
@@ -44,6 +44,7 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
+		if (busy) return;
 		saved = false;
 		if (invalid.length || vitalFields.every((field) => values[field] === null))
 			return void (error = workspace.t('ui.ws.record.vital_required'));

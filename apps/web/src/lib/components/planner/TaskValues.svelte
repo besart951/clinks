@@ -7,7 +7,7 @@
 	import Circle from '@lucide/svelte/icons/circle';
 	import ValueList from '#lib/components/common/ValueList.svelte';
 	import type { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
-	import type { PartyView } from '#lib/data/parties';
+	import type { PartyView } from '#lib/data/parties/directory';
 	import type { Task } from '@clinks/domain/tasks';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

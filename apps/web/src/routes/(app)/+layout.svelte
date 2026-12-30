@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { insideOverlay } from '#lib/features/shell/page-keys';
+	import { insideOverlay } from '#lib/state/page-keys';
 	import { onMount, type Snippet } from 'svelte';
 	import MobileHeader from '#lib/components/shell/MobileHeader.svelte';
 	import { SidebarProvider, SidebarInset } from '@clinks/ui/components/ui/sidebar';
@@ -12,7 +12,7 @@
 	import MailAlertsWatcher from '#lib/components/shell/MailAlertsWatcher.svelte';
 	import ShortcutsDialog from '#lib/components/shell/ShortcutsDialog.svelte';
 	import SkeletonRows from '#lib/components/common/SkeletonRows.svelte';
-	import { landingPath } from '#lib/features/auth/auth-forms.svelte';
+	import { landingPath } from '#lib/features/auth/landing';
 	import { allNavigationItems, canNavigate } from '#lib/features/shell/navigation-items';
 	import { navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -58,7 +58,7 @@
 		}
 		if (typing(event.target) || insideOverlay(event.target)) return;
 		const leading = Date.now() - leader < 1200;
-		if (!leading && workspace.pageKeys?.handle(event)) {
+		if (!leading && workspace.shortcuts.pageKeys?.handle(event)) {
 			event.preventDefault();
 			return;
 		}
@@ -71,9 +71,9 @@
 			const item = allNavigationItems.find((candidate) => candidate.shortcut === event.key);
 			leader = 0;
 			if (item && canNavigate(item, session)) void navigate(item.path);
-		} else if (event.key === 'n' && workspace.newAction) {
+		} else if (event.key === 'n' && workspace.shortcuts.newAction) {
 			event.preventDefault();
-			workspace.newAction();
+			workspace.shortcuts.newAction();
 		}
 	}
 </script>

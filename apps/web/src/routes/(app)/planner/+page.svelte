@@ -6,7 +6,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import { navigate, routeQuery } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

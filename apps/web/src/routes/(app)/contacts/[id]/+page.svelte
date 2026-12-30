@@ -23,11 +23,12 @@
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
 	import CommentThread from '#lib/components/collaboration/CommentThread.svelte';
 	import AttachmentPanel from '#lib/components/collaboration/AttachmentPanel.svelte';
 	import ObjectTimeline from '#lib/components/collaboration/ObjectTimeline.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import DetailHeader from '#lib/components/kit/DetailHeader.svelte';
 	import RecordSummary from '#lib/components/common/RecordSummary.svelte';
 	import ContactRelated from '#lib/components/contacts/ContactRelated.svelte';
@@ -46,7 +47,7 @@
 	import AppointmentRow from '#lib/components/kit/AppointmentRow.svelte';
 	import { personBadge } from '@clinks/ui/kit/avatar';
 	import { contactFacetSections, saveContactFacet } from '#lib/features/contacts/party-facets';
-	import { sessionRoleCheck } from '#lib/data/parties';
+	import { sessionRoleCheck } from '#lib/data/parties/directory';
 	import { ContactDetailModel } from '#lib/features/contacts/contact-detail.svelte';
 	import { identityFields, languageField } from '#lib/features/contacts/contact-fields';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
@@ -294,12 +295,10 @@
 							>
 								{#if canWrite}
 									<ContactLabelFields
-										rows
+										layout={{ rows: true, reveal: sections.revealOf('labels') }}
 										{catalog}
-										labels={party.labels}
-										{roles}
+										assignment={{ labels: party.labels, roles }}
 										onchange={(next) => model.saveLabels(contact, next)}
-										reveal={sections.revealOf('labels')}
 									/>
 								{:else}
 									<div class="flex flex-wrap gap-1.5">

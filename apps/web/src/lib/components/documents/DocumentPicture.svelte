@@ -12,7 +12,7 @@
 		document,
 		model,
 		class: className = '',
-	}: { document: StoredDocument; model: DocumentsModel; class?: string } = $props();
+	}: { document: StoredDocument; model: Pick<DocumentsModel, 'downloads'>; class?: string } = $props();
 	let source = $state<string | null>(null);
 	const image = $derived(document.mimeType.startsWith('image/'));
 	const Icon = $derived(image ? FileImage : /sheet|excel|csv/.test(document.mimeType) ? FileSpreadsheet : FileText);
@@ -26,7 +26,7 @@
 		const observer = new IntersectionObserver((entries) => {
 			if (!entries.some((entry) => entry.isIntersecting)) return;
 			observer.disconnect();
-			model.picture(file).then(
+			model.downloads.picture(file).then(
 				(url) => {
 					if (active) source = url;
 				},

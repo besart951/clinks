@@ -45,7 +45,7 @@
 					<FormField
 						id="ci-note"
 						label={workspace.t('ui.ws.newsletter_forms.import_note')}
-						hint={workspace.t('ui.ws.newsletter_forms.import_note_hint')}
+						feedback={{ hint: workspace.t('ui.ws.newsletter_forms.import_note_hint') }}
 					>
 						<Input id="ci-note" required minlength={3} maxlength={500} bind:value={importing.note} />
 					</FormField>

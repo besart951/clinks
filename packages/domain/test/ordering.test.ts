@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { orderAt, orderGap, spacedOrders } from '../src/ordering.ts';
+import { orderAt, orderGap, spacedOrders } from '../src/shared/ordering.ts';
 
 describe('ordering', () => {
 	it('places an item between, before or after its neighbours', () => {

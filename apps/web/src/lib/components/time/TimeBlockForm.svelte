@@ -57,9 +57,7 @@
 		<div class="grid gap-1 text-xs font-medium">
 			<span id="{uid}-kind">{workspace.t('ui.ws.time.kind_label')}</span>
 			<Choice
-				size="sm"
-				class="w-32"
-				label={workspace.t('ui.ws.time.kind_label')}
+				field={{ size: 'sm', class: 'w-32', label: workspace.t('ui.ws.time.kind_label') }}
 				value={draft.kind}
 				options={workBlockKinds.map((k) => ({ value: k, label: workspace.t(workBlockKindLabels[k]) }))}
 				onchange={(value) => {

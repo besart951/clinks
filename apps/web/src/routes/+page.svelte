@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { landingPath } from '#lib/features/auth/auth-forms.svelte';
+	import { landingPath } from '#lib/features/auth/landing';
 	import { navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import SkeletonRows from '#lib/components/common/SkeletonRows.svelte';

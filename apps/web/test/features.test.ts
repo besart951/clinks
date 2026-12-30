@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-
+import type { LabelId } from '@clinks/domain/ids';
+import type { Prescription } from '@clinks/domain/physio';
+import { bundleFor, interpolate } from '@clinks/i18n-types/catalog';
+import { mentionedPeople } from '../src/lib/features/collaboration/comments.svelte.ts';
 import { contactsFromCsv, importedName, parseCsv } from '../src/lib/features/contacts/csv.ts';
 import { buildReport } from '../src/lib/features/finance/reports.svelte.ts';
-import { activePrescription, prescriptionProgress } from '../src/lib/features/physio/physio.svelte.ts';
-import { mentionedPeople } from '../src/lib/features/collaboration/comments.svelte.ts';
-import { bundleFor, interpolate } from '@clinks/i18n-types/catalog';
-import type { Prescription } from '@clinks/domain/physio';
-import type { LabelId } from '@clinks/domain/ids';
+import { activePrescription, prescriptionProgress } from '../src/lib/features/physio/prescriptions.ts';
 
 describe('contacts import', () => {
 	it('parses semicolon CSV with quotes and German headers', () => {

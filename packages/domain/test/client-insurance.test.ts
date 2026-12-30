@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { billingLink, clientInsurance, linkedPayers } from '../src/client-insurance.ts';
-import type { PartyId, TenantId } from '../src/ids.ts';
+import { billingLink, clientInsurance, linkedPayers } from '../src/spitex/client-insurance.ts';
+import type { PartyId, TenantId } from '../src/shared/ids.ts';
 
 it('checks the insurance number in either mode, but only requests an addressee for direct billing', () => {
 	const check = (

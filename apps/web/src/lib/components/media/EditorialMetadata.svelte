@@ -79,13 +79,17 @@
 				{/each}
 				<SearchPicker
 					value=""
-					size="sm"
-					class="w-auto max-w-full rounded-full border-dashed"
-					label={workspace.t('ui.ws.media.categories')}
-					placeholder={workspace.t('ui.ws.editorial.add_category')}
-					options={index.categories
-						.filter((c) => !c.archived && !draft.categories.includes(c.id))
-						.map((c) => ({ value: c.id, label: c.name }))}
+					field={{
+						size: 'sm',
+						class: 'w-auto max-w-full rounded-full border-dashed',
+						label: workspace.t('ui.ws.media.categories'),
+						placeholder: workspace.t('ui.ws.editorial.add_category'),
+					}}
+					source={{
+						options: index.categories
+							.filter((c) => !c.archived && !draft.categories.includes(c.id))
+							.map((c) => ({ value: c.id, label: c.name })),
+					}}
 					onchange={(cid) => {
 						draft.categories = [...draft.categories, cid];
 						entry.changed?.();

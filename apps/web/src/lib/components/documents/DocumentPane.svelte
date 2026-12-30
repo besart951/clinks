@@ -4,10 +4,10 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import type { StoredDocument } from '@clinks/domain/documents';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
-	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
+	import { formatBytes } from '#lib/features/documents/size';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import PdfPreview from './PdfPreview.svelte';
+	import PdfPreview from '../common/PdfPreview.svelte';
 	import DocumentPicture from './DocumentPicture.svelte';
 
 	/** Beside the list on wide screens: the marked file, its picture or first page, its details and links. */
@@ -15,11 +15,15 @@
 		document,
 		model,
 		open,
-	}: { document: StoredDocument; model: DocumentsModel; open: (document: StoredDocument) => void } = $props();
+	}: {
+		document: StoredDocument;
+		model: Pick<DocumentsModel, 'data' | 'downloads'>;
+		open: (document: StoredDocument) => void;
+	} = $props();
 	const workspace = useWorkspace();
 	const pdf = $derived(document.mimeType === 'application/pdf');
 	const contacts = $derived(
-		(model.resource.data?.contacts ?? []).filter((contact) =>
+		model.data.contacts.filter((contact) =>
 			document.targets.some((target) => target.kind === 'party' && target.id === contact.id),
 		),
 	);
@@ -58,7 +62,7 @@
 		<Button size="sm" variant="outline" onclick={() => open(document)}>
 			<Eye class="size-4" />{workspace.t('ui.ws.documents.preview')}
 		</Button>
-		<Button size="sm" variant="ghost" onclick={() => model.download([document])}>
+		<Button size="sm" variant="ghost" onclick={() => model.downloads.download([document])}>
 			<Download class="size-4" />{workspace.t('ui.ws.documents.download')}
 		</Button>
 	</div>

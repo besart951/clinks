@@ -16,18 +16,19 @@
 	import Count from '@clinks/ui/kit/Count.svelte';
 	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
 	import MapPin from '@lucide/svelte/icons/map-pin';
-	import ViewToggle, { type ListView } from '#lib/components/common/ViewToggle.svelte';
+	import ViewToggle from '#lib/components/common/ViewToggle.svelte';
+	import { type ListView } from '#lib/state/view-types';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import SpitexNav from '#lib/components/spitex/SpitexNav.svelte';
 	import { canSetRole } from '#lib/features/contacts/contact-roles';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
 	import { beforeNavigate, afterNavigate } from '$app/navigation';
 	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
-	import type { ClientSection } from '#lib/features/spitex/client-section';
+	import type { ClientSection } from '#lib/components/spitex/client-section';
 	import ClientInsuranceGaps from '#lib/components/spitex/ClientInsuranceGaps.svelte';
 	import X from '@lucide/svelte/icons/x';
 	import CareOrderReview from '#lib/components/care/CareOrderReview.svelte';
@@ -172,24 +173,27 @@
 	<FilterBar
 		bind:search={model.search}
 		searchLabel={workspace.t('ui.ws.contacts.search')}
-		active={(model.status === 'current' ? 0 : 1) +
-			(model.labels.length > 0 ? 1 : 0) +
-			Number(model.withoutNextVisit) +
-			Number(reviewing) +
-			Number(incomplete)}
-		onreset={() => {
-			model.status = 'current';
-			model.labels = [];
-			model.withoutNextVisit = false;
-			model.orderFilter = 'all';
-			model.insuranceOnly = false;
+		reset={{
+			active:
+				(model.status === 'current' ? 0 : 1) +
+				(model.labels.length > 0 ? 1 : 0) +
+				Number(model.withoutNextVisit) +
+				Number(reviewing) +
+				Number(incomplete),
+			onreset: () => {
+				model.status = 'current';
+				model.labels = [];
+				model.withoutNextVisit = false;
+				model.orderFilter = 'all';
+				model.insuranceOnly = false;
+			},
 		}}
 	>
 		{#snippet filters()}
 			<FilterField label={workspace.t('ui.ws.client_status.title')}>
 				<Choice
 					bind:value={model.status}
-					label={workspace.t('ui.ws.client_status.title')}
+					field={{ label: workspace.t('ui.ws.client_status.title') }}
 					options={[
 						{ value: 'current', label: workspace.t('ui.ws.client_status.all') },
 						...clientStatuses.map((status) => ({ value: status, label: workspace.t(`ui.ws.client_status.${status}`) })),
@@ -199,7 +203,7 @@
 			{#if model.checksReady}
 				<FilterField label={workspace.t('ui.ws.care.review_filter')}>
 					<Choice
-						label={workspace.t('ui.ws.care.review_filter')}
+						field={{ label: workspace.t('ui.ws.care.review_filter') }}
 						bind:value={model.orderFilter}
 						options={orderFilters.map((value) => ({ value, label: workspace.t(`ui.ws.care.review_${value}`) }))}
 					/>
@@ -314,38 +318,40 @@
 		{:else}
 			<ResponsiveTable
 				rows={model.rows}
-				key={(row) => row.client.id}
-				label={workspace.t('ui.ws.spitex.clients')}
-				onrowclick={openFile}
-				columns={[
-					{ id: 'name', label: workspace.t('ui.ws.contacts.name'), kind: 'primary', cell: nameCell },
-					...(reviewing
-						? [
-								{
-									id: 'order',
-									label: workspace.t('ui.ws.care.order_title'),
-									kind: 'warning' as const,
-									cell: orderStatus,
-									sort: model.orderFilter === 'missing' ? undefined : ('ascending' as const),
-								},
-							]
-						: []),
-					{ id: 'next', label: workspace.t('ui.ws.spitex.next_visit'), cell: nextCell },
-					{ id: 'address', label: workspace.t('ui.ws.contacts.address'), from: 'md', cell: addressCell },
-					...(reviewing
-						? []
-						: [
-								{
-									id: 'status',
-									label: workspace.t('ui.ws.client_status.title'),
-									kind: 'warning' as const,
-									cell: statusCell,
-									empty: (row: ClientRow) => row.status === 'active',
-								},
-							]),
+				definition={{
+					key: (row) => row.client.id,
+					label: workspace.t('ui.ws.spitex.clients'),
+					columns: [
+						{ id: 'name', label: workspace.t('ui.ws.contacts.name'), kind: 'primary', cell: nameCell },
+						...(reviewing
+							? [
+									{
+										id: 'order',
+										label: workspace.t('ui.ws.care.order_title'),
+										kind: 'warning' as const,
+										cell: orderStatus,
+										sort: model.orderFilter === 'missing' ? undefined : ('ascending' as const),
+									},
+								]
+							: []),
+						{ id: 'next', label: workspace.t('ui.ws.spitex.next_visit'), cell: nextCell },
+						{ id: 'address', label: workspace.t('ui.ws.contacts.address'), from: 'md', cell: addressCell },
+						...(reviewing
+							? []
+							: [
+									{
+										id: 'status',
+										label: workspace.t('ui.ws.client_status.title'),
+										kind: 'warning' as const,
+										cell: statusCell,
+										empty: (row: ClientRow) => row.status === 'active',
+									},
+								]),
 
-					{ id: 'week', label: workspace.t('ui.ws.spitex.last_week'), from: 'lg', cell: weekCell },
-				]}
+						{ id: 'week', label: workspace.t('ui.ws.spitex.last_week'), from: 'lg', cell: weekCell },
+					],
+				}}
+				onrowclick={openFile}
 			/>
 		{/if}
 	</AsyncView>

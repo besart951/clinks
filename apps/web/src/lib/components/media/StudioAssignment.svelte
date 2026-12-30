@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { loadPartyViews } from '#lib/data/parties';
+	import { loadPartyViews } from '#lib/data/parties/directory';
 	import { rolesOf } from '#lib/features/contacts/contact-roles';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
@@ -25,12 +25,11 @@
 <div class="grid min-w-0 gap-3">
 	<SearchPicker
 		value={recipient}
-		label={workspace.t('ui.ws.studio.select')}
-		placeholder={workspace.t('ui.ws.studio.select')}
-		options={patients}
+		field={{ label: workspace.t('ui.ws.studio.select'), placeholder: workspace.t('ui.ws.studio.select') }}
+		source={{ options: patients }}
 		onchange={(value) => (recipient = value)}
 	/>
-	{#if selected}{#key selected.value}<RecipientPlans
+	{#if selected}{#key JSON.stringify([selected.value, version])}<RecipientPlans
 				scope="physio"
 				recipient={selected.value}
 				name={selected.label}

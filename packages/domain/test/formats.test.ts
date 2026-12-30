@@ -7,11 +7,13 @@ import {
 	formatPhone,
 	formatZsr,
 	isValidAhv,
+	isValidZsr,
+	normalizeZsr,
 	parseChf,
 	parsePercent,
 	parsePhone,
-} from '../src/formats.ts';
-import type { Rappen } from '../src/records.ts';
+} from '../src/formats/formats.ts';
+import type { Rappen } from '../src/shared/records.ts';
 
 describe('AHV numbers', () => {
 	it.each([
@@ -96,6 +98,12 @@ describe('percentages, GLN and ZSR', () => {
 		expect(parsePercent('acht')).toBeNull();
 		expect(formatPercent(810)).toBe('8.1');
 		expect(formatPercent(500)).toBe('5');
+	});
+
+	it('keeps additional characters visible to validation and invoice export', () => {
+		expect(normalizeZsr(' c.123 4567 ')).toBe('C1234567');
+		expect(isValidZsr(' c.123 4567 ')).toBe(false);
+		expect(formatZsr(' c.123 4567 ')).toBe('C123456');
 	});
 
 	it('keeps the digits of a GLN and the letter and digits of a ZSR', () => {

@@ -1,6 +1,6 @@
-import { stageDocument, type Transfer } from '../data/document-transfer.ts';
+import { stageDocument, type Transfer } from '../data/documents/transfer.ts';
 import type { AbstractPowerSyncDatabase, PowerSyncBackendConnector } from '@powersync/web';
-import type { ApiClient } from '../data/api-client.ts';
+import type { ApiRequests, AccessTokens } from '../data/http.ts';
 import { ApiError, type ErrorCode } from '../data/api-error.ts';
 
 /** The API's limit per `/sync/write` (`syncWriteRequest`). */
@@ -12,13 +12,13 @@ const permanentUploadErrors: ReadonlySet<ErrorCode> = new Set(['validation', 'fo
  * and local writes go up to the API one local transaction at a time.
  */
 export class ApiConnector implements PowerSyncBackendConnector {
-	readonly #client: ApiClient;
+	readonly #client: ApiRequests & AccessTokens;
 	readonly #endpoint: string;
 	readonly #onRejected: (message: string) => void;
 
 	readonly #report: (id: string, state: Transfer) => void;
 	constructor(
-		client: ApiClient,
+		client: ApiRequests & AccessTokens,
 		endpoint: string,
 		onRejected: (message: string) => void,
 		report: (id: string, state: Transfer) => void = () => {},

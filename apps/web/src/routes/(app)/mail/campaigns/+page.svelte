@@ -12,9 +12,9 @@
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import { campaignTone } from '#lib/components/common/tones';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import MailNav from '#lib/components/mail/MailNav.svelte';
-	import { CampaignListModel } from '#lib/features/mail/campaign.svelte';
+	import { CampaignListModel } from '#lib/features/mail/campaign-list.svelte';
 	import { href, navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -24,7 +24,7 @@
 
 	onMount(() => {
 		const stop = model.connect();
-		const stopShortcut = workspace.registerNewAction(() => canWrite && void create());
+		const stopShortcut = workspace.shortcuts.registerNewAction(() => canWrite && void create());
 		return () => {
 			stop();
 			stopShortcut();

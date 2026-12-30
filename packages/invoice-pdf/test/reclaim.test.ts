@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { describe, it } from 'vitest';
-import type { Writer } from '../src/layout.ts';
 import { nodeAssets } from '../src/node-assets.ts';
 import { drawReclaimLines, drawReclaimParties, type PdfReclaim, type ReclaimLabels } from '../src/reclaim.ts';
 import { renderInvoicePdf } from '../src/render.ts';
@@ -89,7 +88,7 @@ async function recorder() {
 	const drawn: string[] = [];
 	const page = { drawText: (value: string) => drawn.push(value), drawRectangle: () => {}, drawLine: () => {} };
 	const writer = { fonts: { regular: font, bold: font }, page, y: 800, ensure() {}, newPage() {}, gap() {}, text() {} };
-	return { writer: writer as unknown as Writer, drawn };
+	return { writer, drawn };
 }
 
 describe('Rückforderungsbeleg', () => {

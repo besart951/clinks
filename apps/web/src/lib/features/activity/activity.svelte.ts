@@ -1,7 +1,11 @@
 import type { AuditEntry, AuditTargetKind } from '@clinks/domain/activity';
 import { addDays, toCalendarDate, today } from '@clinks/domain/dates';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type ActivityContext = Pick<Workspace, 'changes'> & {
+	readonly api: Pick<Workspace['api'], 'audit'>;
+};
 
 /** The usual periods are one tap; «Zeitraum» opens two date fields for anything else. */
 export const activityPeriods = ['all', 'today', 'week', 'month', 'custom'] as const;
@@ -19,8 +23,8 @@ export class ActivityModel {
 	search = $state('');
 	limit = $state(50);
 
-	constructor(workspace: Workspace) {
-		this.resource = new Resource(workspace.db, ['audit'], async () =>
+	constructor(workspace: ActivityContext) {
+		this.resource = new Resource(workspace.changes, ['audit'], async () =>
 			(await workspace.api.audit.list()).sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
 		);
 	}

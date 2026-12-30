@@ -64,17 +64,15 @@ test(
 			await page.setViewportSize({ width, height });
 			await expect(publish).toBeInViewport({ ratio: 1 });
 			await expectClearAction(publish);
-			if (width < 768) {
-				const target = await publish.evaluate((button) => {
-					const bar = button.parentElement!;
-					const style = getComputedStyle(bar);
-					const available = bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-					const { height, width } = button.getBoundingClientRect();
-					return { height, unused: available - width };
-				});
-				expect(target.height).toBeGreaterThanOrEqual(44);
-				expect(Math.abs(target.unused)).toBeLessThanOrEqual(1);
-			}
+			const target = await publish.evaluate((button) => {
+				const bar = button.parentElement!;
+				const style = getComputedStyle(bar);
+				const available = bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+				const box = button.getBoundingClientRect();
+				return { height: box.height, unused: available - box.width };
+			});
+			expect(target.height).toBeGreaterThanOrEqual(44);
+			if (width < 768) expect(Math.abs(target.unused)).toBeLessThanOrEqual(1);
 		}
 		await expect(confirmation).toBeVisible();
 		await publish.tap();

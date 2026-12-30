@@ -1,10 +1,18 @@
 import type { BankEntryView, BankImportView } from '@clinks/contracts/finance';
+import { today } from '@clinks/domain/dates';
 import type { InvoiceId } from '@clinks/domain/ids';
 import { effectiveStatus, invoiceTotals } from '@clinks/domain/money';
-import { today } from '@clinks/domain/dates';
-import { loadPartyViews } from '../../data/parties.ts';
+import type { PartyReader } from '../../data/parties/directory.ts';
+import { loadPartyViews } from '../../data/parties/directory.ts';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type PaymentsContext = PartyReader &
+	Pick<Workspace, 'changes' | 'run'> & {
+		readonly api: Pick<Workspace['api'], 'invoices'>;
+		readonly bankImports: Pick<Workspace['bankImports'], 'assign' | 'ignore' | 'import' | 'imports' | 'openEntries'>;
+		readonly i18n: Pick<Workspace['i18n'], 'money'>;
+	};
 
 export interface OpenInvoiceOption {
 	id: InvoiceId;
@@ -17,11 +25,11 @@ export class PaymentsModel {
 	busy = $state(false);
 	/** The last import, shown until the next one. */
 	result = $state<BankImportView | null>(null);
-	readonly #workspace: Workspace;
+	readonly #workspace: PaymentsContext;
 
-	constructor(workspace: Workspace) {
+	constructor(workspace: PaymentsContext) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['invoices', 'bankImports', 'bankEntries'], async () => {
+		this.resource = new Resource(workspace.changes, ['invoices', 'bankImports', 'bankEntries'], async () => {
 			const bank = workspace.bankImports;
 			const [imports, entries, invoices, contacts] = await Promise.all([
 				bank.imports(),

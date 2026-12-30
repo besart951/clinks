@@ -1,10 +1,20 @@
 import type { MailSenderInput, MailSenderView, MailSettingsView } from '@clinks/contracts/mail';
 import type { DomainPurpose, SenderKind } from '@clinks/domain/mail-domains';
 import type { Member } from '../../data/account.ts';
-import { ApiError } from '../../data/api-error.ts';
-import { toast } from 'svelte-sonner';
+import type { MailAdministration } from '../../data/mail/settings.ts';
+import { FormSubmission, type FormFeedback } from '../../state/form-submission.svelte.ts';
+import { sessionScope, type ScopedSource } from '../../data/session-scope.ts';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type MailContext = FormFeedback &
+	ScopedSource &
+	Pick<Workspace, 'changes' | 'demo' | 'run'> & {
+		readonly account: Pick<Workspace['account'], 'members'>;
+		readonly mailSettings: MailAdministration;
+		readonly platform: { files: Pick<Workspace['platform']['files'], 'copyText'> };
+		readonly session: Pick<Workspace['session'], 'tenant'> & ScopedSource['session'];
+	};
 
 /** The sender dialog's fields; `id` null for a new sender. */
 export type SenderDraft = MailSenderInput & { id: string | null };
@@ -14,15 +24,24 @@ export class MailSettingsModel {
 	readonly resource: Resource<{ settings: MailSettingsView; members: Member[] }>;
 	domain = $state('');
 	purpose = $state<DomainPurpose>('business');
-	domainError = $state('');
-	draft = $state<SenderDraft | null>(null);
-	draftErrors = $state<Record<string, string>>({});
-	busy = $state(false);
-	readonly #workspace: Workspace;
 
-	constructor(workspace: Workspace) {
+	draft = $state<SenderDraft | null>(null);
+	readonly #submission: FormSubmission;
+	get busy() {
+		return this.#submission.busy;
+	}
+	get draftErrors() {
+		return this.#submission.fields;
+	}
+	get domainError() {
+		return this.#submission.fields.domain ?? '';
+	}
+	readonly #workspace: MailContext;
+
+	constructor(workspace: MailContext) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['mailDomains', 'mailSenders', 'mailFilingAddresses'], async () => {
+		this.#submission = new FormSubmission(workspace);
+		this.resource = new Resource(workspace.changes, ['mailDomains', 'mailSenders', 'mailFilingAddresses'], async () => {
 			const [settings, team] = await Promise.all([
 				workspace.mailSettings.settings(),
 				workspace.account.members().catch(() => ({ members: [] as Member[] })),
@@ -36,11 +55,14 @@ export class MailSettingsModel {
 	}
 
 	async addDomain() {
-		this.domainError = '';
-		const added = await this.#run(() =>
-			this.#workspace.mailSettings.addDomain({ domain: this.domain, purpose: this.purpose }),
+		const { domain, purpose } = this;
+		const current = () => this.domain === domain && this.purpose === purpose;
+		const result = await this.#run(
+			() => this.#workspace.mailSettings.addDomain({ domain, purpose }),
+			undefined,
+			current,
 		);
-		if (added) this.domain = '';
+		if (result && current()) this.domain = '';
 	}
 
 	checkDomain(id: string) {
@@ -53,7 +75,7 @@ export class MailSettingsModel {
 
 	newSender(kind: SenderKind) {
 		const tenant = this.#workspace.session.tenant;
-		this.draftErrors = {};
+		this.#submission.clear();
 		this.draft = {
 			id: null,
 			kind,
@@ -68,24 +90,24 @@ export class MailSettingsModel {
 
 	editSender(sender: MailSenderView) {
 		const { active: _active, domainId: _domain, ...fields } = sender;
-		this.draftErrors = {};
+		this.#submission.clear();
 		this.draft = { ...fields };
 	}
 
 	async saveSender() {
-		if (!this.draft) return;
-		const { id, ...input } = $state.snapshot(this.draft);
-		this.busy = true;
-		try {
-			await this.#workspace.mailSettings.saveSender(id, { ...input, replyTo: input.replyTo || null });
-			this.draft = null;
-			await this.resource.reload(true);
-		} catch (error) {
-			this.draftErrors = error instanceof ApiError ? error.fields : {};
-			if (!Object.keys(this.draftErrors).length) toast.error(this.#workspace.message(error));
-		} finally {
-			this.busy = false;
-		}
+		const draft = this.draft;
+		if (!draft || this.busy) return;
+		const submitted = { ...draft };
+		const { id, ...input } = submitted;
+		const unchanged = () => this.draft === draft && JSON.stringify(draft) === JSON.stringify(submitted);
+		const saved = await this.#run(
+			() => this.#workspace.mailSettings.saveSender(id, { ...input, replyTo: input.replyTo || null }),
+			undefined,
+			unchanged,
+		);
+		if (!saved || this.draft !== draft) return;
+		if (unchanged()) this.draft = null;
+		else draft.id = saved.id;
 	}
 
 	removeSender(id: string) {
@@ -102,19 +124,20 @@ export class MailSettingsModel {
 		});
 	}
 
-	async #run<T>(action: () => Promise<T>, success?: string) {
-		this.busy = true;
-		try {
-			const result = await action();
-			if (success) toast.success(this.#workspace.t(success));
-			await this.resource.reload(true);
-			return result;
-		} catch (error) {
-			if (error instanceof ApiError && error.fields.domain) this.domainError = error.fields.domain;
-			else toast.error(this.#workspace.message(error));
-			return null;
-		} finally {
-			this.busy = false;
-		}
+	async #run<T>(action: () => Promise<T>, success?: string, current = () => true) {
+		if (this.busy) return null;
+		const scope = sessionScope(this.#workspace);
+		const saved = await this.#submission.record(
+			async () => {
+				const value = await action();
+				if (!scope.active()) return null;
+				await this.resource.reload(true);
+				return { value };
+			},
+			(outcome) => scope.active() && (outcome === 'success' || current()),
+		);
+		if (!saved || !scope.active()) return null;
+		if (success) this.#workspace.notify.success(this.#workspace.t(success));
+		return saved.value;
 	}
 }

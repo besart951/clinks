@@ -4,7 +4,7 @@
 	import ProfileSignature from '#lib/components/contracts/ProfileSignature.svelte';
 	import PasswordInput from '#lib/components/auth/PasswordInput.svelte';
 	import MailAlertsCard from '#lib/components/settings/MailAlertsCard.svelte';
-	import LocalePicker from '#lib/components/shell/LocalePicker.svelte';
+	import LocalePicker from '#lib/components/common/LocalePicker.svelte';
 	import { useWriteMail, type MailPreference } from '#lib/features/mail/write-mail.svelte';
 	import { onMount } from 'svelte';
 	import Monitor from '@lucide/svelte/icons/monitor';
@@ -25,7 +25,7 @@
 	import FormField from '#lib/components/common/FormField.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
-	import { ProfileModel } from '#lib/features/settings/settings.svelte';
+	import { ProfileModel } from '#lib/features/settings/profile.svelte';
 	import AttributeList from '#lib/components/kit/AttributeList.svelte';
 	import type { NotificationPreferences } from '@clinks/domain/tenancy';
 	import type { ThemeMode } from '#lib/state/theme.svelte';
@@ -140,8 +140,7 @@
 				</p>{/if}
 			<div class="flex items-center justify-between gap-4 max-md:mt-2 max-md:grid max-md:grid-cols-1 max-md:gap-2">
 				<Label for="n-digest">{workspace.t('ui.ws.settings.digest')}</Label><Choice
-					id="n-digest"
-					class="w-full md:w-40"
+					field={{ id: 'n-digest', class: 'w-full md:w-40' }}
 					value={model.preferences.digest}
 					options={(['never', 'daily', 'weekly'] as const).map((digest) => ({
 						value: digest,
@@ -163,7 +162,7 @@
 			</FormField>
 			<FormField id="pf-theme" label={workspace.t('ui.theme')}>
 				<Choice
-					id="pf-theme"
+					field={{ id: 'pf-theme' }}
 					value={workspace.theme.mode}
 					options={(['system', 'light', 'dark'] as const).map((mode) => ({
 						value: mode,
@@ -175,7 +174,7 @@
 			{#if writeMail.canUseClinks}
 				<FormField id="pf-mail-with" label={workspace.t('ui.ws.write_mail.preference')}>
 					<Choice
-						id="pf-mail-with"
+						field={{ id: 'pf-mail-with' }}
 						value={writeMail.preference}
 						options={(['ask', 'clinks', 'system'] as const).map((way) => ({
 							value: way,
@@ -219,11 +218,11 @@
 					<FormField
 						id="pw-current"
 						label={workspace.t('ui.ws.settings.current_password')}
-						error={model.fields.current}
+						feedback={{ error: model.fields.current }}
 					>
 						<PasswordInput id="pw-current" autocomplete="current-password" bind:value={model.currentPassword} />
 					</FormField>
-					<FormField id="pw-new" label={workspace.t('ui.ws.auth.new_password')} error={model.fields.next}>
+					<FormField id="pw-new" label={workspace.t('ui.ws.auth.new_password')} feedback={{ error: model.fields.next }}>
 						<PasswordInput id="pw-new" autocomplete="new-password" bind:value={model.newPassword} />
 					</FormField>
 					<Button
@@ -248,14 +247,15 @@
 					</div>
 					{#if user?.twoFactorEnabled}<Button
 							variant="outline"
-							onclick={() => (workspace.remote ? (enabling = true) : model.setTwoFactor(false))}
+							onclick={() => (workspace.auth.remote ? (enabling = true) : model.setTwoFactor(false))}
 						>
 							{workspace.t('ui.ws.settings.disable')}
 						</Button>{:else if !enabling}<Button onclick={async () => (enabling = await model.startTwoFactor())}>
 							{workspace.t('ui.ws.settings.enable')}
 						</Button>{/if}
 				</div>
-				{#if workspace.auth.linkPhone}<PhoneLink />{/if}
+				{#if workspace.phones}{#key workspace.session.user?.id + '/' + workspace.session.tenantId}<PhoneLink
+						/>{/key}{/if}
 				{#if model.recoveryCodes.length}<p>{workspace.t('ui.ws.settings.recovery_codes')}</p>
 					<pre class="whitespace-pre-wrap [overflow-wrap:anywhere]">{model.recoveryCodes.join('\n')}</pre>{/if}
 				{#if enabling}
@@ -266,13 +266,13 @@
 					>
 						{#if !user?.twoFactorEnabled}
 							<p class="min-w-0 basis-full text-sm [overflow-wrap:anywhere]">
-								{workspace.remote ? model.twoFactorSecret : workspace.t('ui.ws.settings.two_factor_setup')}
+								{workspace.auth.remote ? model.twoFactorSecret : workspace.t('ui.ws.settings.two_factor_setup')}
 							</p>
-						{:else if workspace.remote}
+						{:else if workspace.auth.remote}
 							<FormField
 								id="tf-password"
 								label={workspace.t('ui.ws.settings.current_password')}
-								error={model.fields.password}
+								feedback={{ error: model.fields.password }}
 							>
 								<PasswordInput
 									id="tf-password"
@@ -286,8 +286,10 @@
 						<FormField
 							id="tf-code"
 							label={workspace.t('ui.ws.auth.code')}
-							error={model.fields.code}
-							hint={workspace.remote ? undefined : workspace.t('ui.ws.auth.two_factor_demo_hint')}
+							feedback={{
+								error: model.fields.code,
+								hint: workspace.auth.remote ? undefined : workspace.t('ui.ws.auth.two_factor_demo_hint'),
+							}}
 						>
 							<Input
 								id="tf-code"

@@ -5,22 +5,22 @@
 	import Choice from '#lib/components/common/Choice.svelte';
 	import type { FolderId } from '@clinks/domain/ids';
 	import type { DocumentsModel } from '#lib/features/documents/documents.svelte';
-	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
+	import { formatBytes } from '#lib/features/documents/size';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** «In CLinks speichern»: files another app shared into CLinks go into the folder chosen here. */
-	let { files = $bindable(), model }: { files: File[]; model: DocumentsModel } = $props();
+	let { files = $bindable(), model }: { files: File[]; model: Pick<DocumentsModel, 'browser' | 'upload'> } = $props();
 	const workspace = useWorkspace();
 	let folder = $state<string>('root');
 	let visibleHeight = $state(0);
 	let listHeight = $state(0);
-	const targets = $derived(model.folderChoices());
+	const targets = $derived(model.browser.folderChoices());
 
 	async function save() {
 		const target = folder === 'root' ? null : (folder as FolderId);
 		const chosen = files;
 		files = [];
-		model.open(target);
+		model.browser.open(target);
 		await model.upload(chosen);
 	}
 </script>
@@ -59,7 +59,7 @@
 		<label class="grid gap-1.5 text-sm">
 			<span class="font-medium">{workspace.t('ui.ws.documents.shared_folder')}</span>
 			<Choice
-				id="shared-folder"
+				field={{ id: 'shared-folder' }}
 				bind:value={folder}
 				options={targets.map((target) => ({ value: target.id ?? 'root', label: target.label }))}
 			/>

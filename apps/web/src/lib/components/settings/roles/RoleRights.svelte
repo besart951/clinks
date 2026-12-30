@@ -8,7 +8,8 @@
 	import SearchInput from '#lib/components/common/SearchInput.svelte';
 	import RightControl from './RightControl.svelte';
 	import RightLevel from '../RightLevel.svelte';
-	import type { GroupLevel, RightArea, RolesModel } from '#lib/features/settings/roles.svelte';
+	import type { RolesModel } from '#lib/features/settings/roles.svelte';
+	import type { GroupLevel, RightArea } from '#lib/features/settings/role-rights';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -16,7 +17,7 @@
 	let { model, role }: { model: RolesModel; role: Role | null } = $props();
 	const workspace = useWorkspace();
 	/** A new role, or a role of the workspace's own; protected roles only show their rights. */
-	const editable = $derived(role === null || model.editable(role));
+	const editable = $derived(role === null || model.editor.editable(role));
 	const label = (area: RightArea) => workspace.t(`ui.ws.roles.area_${area.area}`);
 	let expanded = $state(false);
 	const activeFilters = $derived(
@@ -98,7 +99,7 @@
 								variant="ghost"
 								size="xs"
 								class="text-muted-foreground"
-								onclick={() => model.setGroup(role, all, option.level)}
+								onclick={() => model.editor.setGroup(role, all, option.level)}
 							>
 								{workspace.t(option.key)}
 							</Button>
@@ -118,7 +119,7 @@
 								{area}
 								level={model.level(role, area)}
 								label={label(area)}
-								onchange={(level) => model.setLevel(role, area, level)}
+								onchange={(level) => model.editor.setLevel(role, area, level)}
 							/>{:else}<RightLevel {role} {area} />{/if}
 					</li>
 				{/each}

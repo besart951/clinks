@@ -12,16 +12,17 @@
 	 * A folder's settings for this device in its menu: pinned at the top of the sidebar, and its files kept
 	 * offline (with the subfolders).
 	 */
-	let { model, folder }: { model: DocumentsModel; folder: Folder } = $props();
+	let { model, folder }: { model: Pick<DocumentsModel, 'data' | 'offline' | 'preferences'>; folder: Folder } = $props();
 	const workspace = useWorkspace();
 </script>
 
-<DropdownMenu.Item onclick={() => model.togglePin(folder)}>
-	{#if model.isPinned(folder)}<PinOff />{workspace.t('ui.ws.documents.unpin')}{:else}<Pin />{workspace.t(
+<DropdownMenu.Item onclick={() => model.preferences.togglePin(folder)}>
+	{#if model.preferences.isPinned(folder)}<PinOff />{workspace.t('ui.ws.documents.unpin')}{:else}<Pin />{workspace.t(
 			'ui.ws.documents.pin',
 		)}{/if}
 </DropdownMenu.Item>
-<DropdownMenu.Item onclick={() => model.toggleOffline(folder)}>
-	{#if model.isOffline(folder)}<CloudOff />{workspace.t('ui.ws.documents.offline_stop')}{:else}<CloudDownload
-		/>{workspace.t('ui.ws.documents.offline_keep')}{/if}
+<DropdownMenu.Item onclick={() => model.offline.toggle(folder, model.data)}>
+	{#if model.preferences.isOffline(folder)}<CloudOff />{workspace.t(
+			'ui.ws.documents.offline_stop',
+		)}{:else}<CloudDownload />{workspace.t('ui.ws.documents.offline_keep')}{/if}
 </DropdownMenu.Item>

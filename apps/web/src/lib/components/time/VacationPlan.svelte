@@ -92,8 +92,7 @@
 				/>
 				{#if plan.departmentsAvailable}
 					<Choice
-						class="max-w-full sm:w-44"
-						label={label('department')}
+						field={{ class: 'max-w-full sm:w-44', label: label('department') }}
 						bind:value={plan.department}
 						options={[
 							{ value: '', label: label('all') },

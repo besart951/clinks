@@ -2,7 +2,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
-	import SectionNav from '#lib/components/shell/SectionNav.svelte';
+	import SectionNav from '#lib/components/common/SectionNav.svelte';
 	import { mediaAreas } from '#lib/features/media/access';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

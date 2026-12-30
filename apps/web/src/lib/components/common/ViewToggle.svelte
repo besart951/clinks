@@ -1,8 +1,5 @@
-<script lang="ts" module>
-	export type ListView = 'table' | 'cards';
-</script>
-
 <script lang="ts">
+	import type { ListView } from '#lib/state/view-types';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import TableIcon from '@lucide/svelte/icons/table-2';
 	import { Button } from '@clinks/ui/components/ui/button';

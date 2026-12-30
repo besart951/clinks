@@ -3,7 +3,7 @@
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import PdfPreview from '../documents/PdfPreview.svelte';
+	import PdfPreview from '../common/PdfPreview.svelte';
 
 	let { title, load }: { title: string; load: () => Promise<Blob> } = $props();
 	const workspace = useWorkspace();

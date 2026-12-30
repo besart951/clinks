@@ -6,7 +6,8 @@
 	import type { WorkBlock } from '@clinks/domain/work-time';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import TimeBlockForm from './TimeBlockForm.svelte';
-	import { formatMinutes, type TimeTracking } from '#lib/features/time/time-tracking.svelte';
+	import { formatMinutes } from '#lib/features/time/time-format';
+	import { type TimeTracking } from '#lib/features/time/time-tracking.svelte';
 	import { timeDots, workBlockKindLabels } from '#lib/features/time/labels';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -25,7 +26,7 @@
 	async function remove(block: WorkBlock) {
 		error = '';
 		try {
-			await model.removeBlock(block);
+			await model.blocks.removeBlock(block);
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		}
@@ -58,7 +59,7 @@
 								}}
 								submitLabel={workspace.t('ui.ws.time.apply')}
 								onsubmit={async (input) => {
-									await model.updateBlock(block, input);
+									await model.blocks.updateBlock(block, input);
 									editing = null;
 								}}
 								oncancel={() => (editing = null)}
@@ -128,7 +129,7 @@
 				initial={{ from: '13:00', to: '14:30', kind: 'work', note: '' }}
 				submitLabel={workspace.t('ui.ws.time.add')}
 				onsubmit={async (input) => {
-					await model.addBlock({ ...input, to: input.to ?? input.from });
+					await model.blocks.addBlock({ ...input, to: input.to ?? input.from });
 					adding = false;
 				}}
 				oncancel={() => (adding = false)}

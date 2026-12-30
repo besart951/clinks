@@ -9,7 +9,8 @@
 	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
-	import type { CareRecord, WoundView } from '#lib/features/care/care-record.svelte';
+	import type { CareRecord } from '#lib/features/care/care-record.svelte';
+	import type { WoundView } from '#lib/features/care/record-timeline';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import WoundEntryForm from './WoundEntryForm.svelte';
 
@@ -25,6 +26,7 @@
 		location = $state(''),
 		kind = $state(''),
 		error = $state('');
+	let busy = $state(false);
 
 	function trend(view: WoundView) {
 		if (!view.trend) return null;
@@ -35,8 +37,20 @@
 
 	async function create(event: SubmitEvent) {
 		event.preventDefault();
+		if (busy) return;
 		if (!location.trim()) return void (error = workspace.t('error.validation'));
-		await model.addWound({ location: location.trim(), kind: kind.trim(), since: null });
+		busy = true;
+		error = '';
+		const saved = await workspace.run(
+			() => model.actions.addWound({ location: location.trim(), kind: kind.trim(), since: null }),
+			{
+				onError: (message) => {
+					error = message;
+				},
+			},
+		);
+		busy = false;
+		if (saved === null) return;
 		creating = false;
 		location = kind = error = '';
 	}
@@ -107,7 +121,12 @@
 						</Button>
 					{/if}
 					{#if model.canWrite}
-						<Button variant="ghost" size="sm" class="touch-target" onclick={() => model.healWound(view.wound)}>
+						<Button
+							variant="ghost"
+							size="sm"
+							class="touch-target"
+							onclick={() => workspace.run(() => model.actions.healWound(view.wound))}
+						>
 							{workspace.t('ui.ws.record.wound_healed')}
 						</Button>
 					{/if}
@@ -135,7 +154,7 @@
 					changeEveryDays: view.entries[0]?.changeEveryDays ?? null,
 				}}
 				onsave={async (input) => {
-					await model.addWoundEntry(input, appointmentId);
+					await model.actions.addWoundEntry(input, appointmentId);
 					adding = null;
 				}}
 			/>
@@ -147,17 +166,21 @@
 	<Dialog.Content closeLabel={workspace.t('ui.ws.close')} class="sm:max-w-md">
 		<form class="grid gap-4" onsubmit={create}>
 			<Dialog.Header><Dialog.Title>{workspace.t('ui.ws.record.wound_new')}</Dialog.Title></Dialog.Header>
-			<FormField id="{uid}-location" label={workspace.t('ui.ws.record.wound_location')} error={error || undefined}>
+			<FormField
+				id="{uid}-location"
+				label={workspace.t('ui.ws.record.wound_location')}
+				feedback={{ error: error || undefined }}
+			>
 				<Input id="{uid}-location" bind:value={location} />
 			</FormField>
 			<FormField id="{uid}-kind" label={workspace.t('ui.ws.record.wound_kind')}>
 				<Input id="{uid}-kind" bind:value={kind} />
 			</FormField>
 			<Dialog.Footer>
-				<Button type="button" variant="outline" onclick={() => (creating = false)}>
+				<Button type="button" variant="outline" disabled={busy} onclick={() => (creating = false)}>
 					{workspace.t('ui.ws.cancel')}
 				</Button>
-				<Button type="submit">{workspace.t('ui.save')}</Button>
+				<Button type="submit" disabled={busy}>{workspace.t('ui.save')}</Button>
 			</Dialog.Footer>
 		</form>
 	</Dialog.Content>

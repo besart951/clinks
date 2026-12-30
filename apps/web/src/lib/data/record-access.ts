@@ -2,7 +2,7 @@ import type { FilesOpenedInput, RecordFile } from '@clinks/contracts/record-acce
 import type { PartyId } from '@clinks/domain/ids';
 import type { Preferences } from '../platform/types.ts';
 import { ApiError } from './api-error.ts';
-import type { ApiClient } from './api-client.ts';
+import type { ApiRequests } from './http.ts';
 import type { RequestContext } from './repository.ts';
 
 export type { RecordFile };
@@ -35,7 +35,11 @@ export function reportedLately(last: Map<string, number>, key: string, now: numb
  * Reports openings to the API. The app reads files from its local database, also offline: openings wait on the
  * device, per person, and go out with the next one once the API answers.
  */
-export function remoteRecordAccess(api: ApiClient, context: RequestContext, preferences: Preferences): RecordAccessLog {
+export function remoteRecordAccess(
+	api: ApiRequests,
+	context: RequestContext,
+	preferences: Preferences,
+): RecordAccessLog {
 	const last = new Map<string, number>();
 	const slot = (userId: string) => 'clinks.recordAccess.pending.' + userId;
 	let sending = false;

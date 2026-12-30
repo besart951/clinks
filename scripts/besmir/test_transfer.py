@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock
 
 from operations import SOURCE, psql
 from package_rows import allocate, materialize, ref, stage
@@ -66,9 +66,21 @@ class TransferTests(unittest.TestCase):
         self.assertEqual(reserve["reserve_state"], "open")
         self.assertEqual(reserve["party_id"], ref("client", "c"))
         self.assertEqual(reserve["title"], "Spitex-Einsatz")
-        self.assertEqual(
-            rows.tables["spitex_visit_reserves"][0]["source_label"], "Springer"
+        self.assertEqual(rows.tables["spitex_visit_reserves"][0]["source_label"], "Springer")
+
+    def test_ambiguous_verified_email_never_chooses_the_last_member(self):
+        rows, issues = stage(
+            self.plan, self.bounds, [self.member, {**self.member, "user_id": "second"}], "2026-12-02"
         )
+        self.assertNotIn("s", rows.assignees)
+        self.assertTrue(any(e["reason"] == "verified_membership_required" for e in issues))
+
+    def test_incomplete_id_batch_never_partly_updates_the_registry(self):
+        rows, _ = stage(self.plan, self.bounds, [self.member], "2026-12-02")
+        registry = {"existing": "first"}
+        with self.assertRaises(ValueError):
+            allocate(rows, registry, lambda count: ["only-one"])
+        self.assertEqual(registry, {"existing": "first"})
 
     def test_platform_or_unverified_user_never_counts_as_assignee(self):
         for edit in (
@@ -76,9 +88,7 @@ class TransferTests(unittest.TestCase):
             {"verified": False},
             {"kind": "custom", "template": "spitex.planning"},
         ):
-            rows, exceptions = stage(
-                self.plan, self.bounds, [{**self.member, **edit}], "2026-12-02"
-            )
+            rows, exceptions = stage(self.plan, self.bounds, [{**self.member, **edit}], "2026-12-02")
             self.assertEqual(len(rows.tables["appointments"]), 1)
             self.assertEqual(
                 {e["reason"] for e in exceptions if e["blocking"]},
@@ -98,23 +108,15 @@ class TransferTests(unittest.TestCase):
     def test_each_registered_source_has_same_target_on_repeat(self):
         rows, _ = stage(self.plan, self.bounds, [self.member], "2026-12-02")
         registry = {}
-        with patch(
-            "package_rows.read", return_value=[f"id-{i}" for i in range(len(rows.keys))]
-        ) as read:
-            first = allocate(rows, registry, "sandbox")
-            second = allocate(rows, registry, "sandbox")
-            self.assertEqual(first, second)
-            read.assert_called_once()
+        new_ids = Mock(return_value=[f"id-{i}" for i in range(len(rows.keys))])
+        first = allocate(rows, registry, new_ids)
+        second = allocate(rows, registry, new_ids)
+        self.assertEqual(first, second)
+        new_ids.assert_called_once_with(len(rows.keys))
         result = materialize(rows, first, "tenant")
-        self.assertTrue(
-            all(r["tenant_id"] == "tenant" for batch in result.values() for r in batch)
-        )
-        self.assertEqual(
-            result["appointments"][0]["party_id"], result["parties"][0]["id"]
-        )
-        self.assertEqual(
-            result["spitex_visit_reserves"][0]["id"], result["appointments"][1]["id"]
-        )
+        self.assertTrue(all(r["tenant_id"] == "tenant" for batch in result.values() for r in batch))
+        self.assertEqual(result["appointments"][0]["party_id"], result["parties"][0]["id"])
+        self.assertEqual(result["spitex_visit_reserves"][0]["id"], result["appointments"][1]["id"])
 
     def test_source_client_can_only_open_a_read_only_connection(self):
         self.assertIn("default_transaction_read_only=on", " ".join(psql(SOURCE)))
@@ -123,12 +125,8 @@ class TransferTests(unittest.TestCase):
 
     def test_source_drift_uses_tombstones_but_ignores_planner_layout(self):
         row = {"id": "x", "entity": "appointment", "data": {}, "deleted_at": None}
-        self.assertNotEqual(
-            source_version([row]), source_version([{**row, "deleted_at": "2026-12-01"}])
-        )
-        self.assertEqual(
-            source_version([row]), source_version([row, {"entity": "planner_settings"}])
-        )
+        self.assertNotEqual(source_version([row]), source_version([{**row, "deleted_at": "2026-12-01"}]))
+        self.assertEqual(source_version([row]), source_version([row, {"entity": "planner_settings"}]))
 
     def test_historical_unresolved_visits_only_leave_an_exception_code(self):
         row = {

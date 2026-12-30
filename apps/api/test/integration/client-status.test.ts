@@ -127,6 +127,14 @@ describe('client status', () => {
 		assert.equal(moved.status, 403);
 		const deletedPatch = await write([{ op: 'PATCH', table: 'party_roles', id: uuid(), data: { status: 'active' } }]);
 		assert.equal(deletedPatch.status, 200);
+		const reassigned = await write([
+			{ op: 'DELETE', table: 'party_roles', id: role },
+			{ op: 'PUT', table: 'party_roles', id: uuid(), data: { party_id: client.id, role: 'client', status: null } },
+		]);
+		assert.equal(reassigned.status, 200, JSON.stringify(reassigned.body));
+		const stillAway = await write([visit(client.id)]);
+		assert.equal(stillAway.status, 400);
+		assert.equal(stillAway.body.error.code, 'error.ws.client_not_plannable');
 	});
 
 	it('lets only who plans Spitex change the status', async () => {

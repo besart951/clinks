@@ -1,152 +1,89 @@
-import type { ErrorResponse, SessionResponse } from '@clinks/contracts/auth';
-import { ApiError, type ErrorCode } from './api-error.ts';
+import { recipientRequests } from './http/recipient.ts';
+import type { RecipientRequests, ApiRequests, Downloads, AccessTokens, LocalErrors, SessionTokens } from './http.ts';
+import type { SessionResponse } from '@clinks/contracts/account/sign-in';
+import { ApiError } from './api-error.ts';
+import { SessionCredentials } from './http/credentials.ts';
+import { jsonBody, browserTransport, type SendRequest, toError } from './http/transport.ts';
 
-const statusCodes: { [status: number]: ErrorCode } = {
-	400: 'validation',
-	401: 'unauthorized',
-	403: 'forbidden',
-	404: 'not_found',
-	409: 'conflict',
-	410: 'validation',
-	413: 'validation',
-	423: 'locked',
-	429: 'rate_limited',
-};
-
-/**
- * Talks to the CLinks API. The access token lives only in memory; the refresh token is an HttpOnly cookie
- * the browser sends to /auth itself, so no script on the page can read either from storage.
- */
-export class ApiClient {
-	readonly #baseUrl: string;
-	readonly #locale: () => string;
+/** Routes workspace requests through one session. A 401 may retry once with renewed credentials. */
+export class ApiClient implements ApiRequests, Downloads, AccessTokens, LocalErrors, SessionTokens {
 	readonly #localize: (key: string) => string;
-	#accessToken: string | null = null;
-	#expiresAt = 0;
-	#generation = 0;
-	#refreshing: Promise<boolean> | null = null;
+	readonly recipient: RecipientRequests;
+	readonly #session: SessionCredentials;
+	readonly #send: SendRequest;
 
-	constructor(baseUrl: string, locale: () => string, localize: (key: string) => string) {
-		this.#baseUrl = baseUrl.replace(/\/$/, '');
-		this.#locale = locale;
+	constructor(
+		baseUrl: string,
+		locale: () => string,
+		localize: (key: string) => string,
+		send = browserTransport(baseUrl, locale, localize),
+	) {
 		this.#localize = localize;
+		this.#send = send;
+		this.recipient = recipientRequests(send, localize);
+		this.#session = new SessionCredentials(async (token) => {
+			const response = await send({ method: 'POST', path: '/auth/refresh', body: {}, token });
+			if (response.status === 401) return null;
+			if (!response.ok) throw await toError(response, localize('error.internal'));
+			return (await response.json()) as SessionResponse;
+		});
 	}
-
 	localError(key: string) {
 		return new ApiError('validation', this.#localize(key));
 	}
-
-	get signedIn(): boolean {
-		return this.#accessToken !== null;
+	get signedIn() {
+		return this.#session.signedIn;
+	}
+	adopt(session: SessionResponse) {
+		this.#session.adopt(session);
+	}
+	refresh() {
+		return this.#session.refresh();
+	}
+	forget() {
+		this.#session.forget();
+	}
+	accessToken() {
+		return this.#session.accessToken();
 	}
 
 	/** Errors come back as `ApiError` with the API's localized message, like the mock API's. */
-	async request<T>(method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
-		return this.#read(method, path, body, async (response) => {
-			const text = response.status === 204 ? '' : await response.text();
-			return (text ? JSON.parse(text) : undefined) as T;
-		});
+	async request<T>(
+		method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+		path: string,
+		body?: unknown,
+		signal?: AbortSignal,
+	): Promise<T> {
+		return this.#read(method, path, body, jsonBody<T>, signal);
 	}
 
 	download(path: string): Promise<Blob> {
 		return this.#read('GET', path, undefined, (response) => response.blob());
 	}
 
-	async #read<T>(method: string, path: string, body: unknown, read: (response: Response) => Promise<T>) {
-		const generation = this.#generation;
-		let response = await this.#send(method, path, body);
-		if (
-			response.status === 401 &&
-			generation === this.#generation &&
-			this.#accessToken &&
-			!path.startsWith('/auth/') &&
-			(await this.refresh()) &&
-			generation === this.#generation
-		)
-			response = await this.#send(method, path, body);
+	async #read<T>(
+		method: string,
+		path: string,
+		body: unknown,
+		read: (response: Response) => Promise<T>,
+		signal?: AbortSignal,
+	) {
+		const session = this.#session.capture();
+		const send = (token: string | null) => {
+			signal?.throwIfAborted();
+			return this.#send({ method, path, body, signal, token });
+		};
+		let response = await send(session.token);
+		signal?.throwIfAborted();
+		if (response.status === 401 && !path.startsWith('/auth/')) {
+			const token = await session.retryToken();
+			if (token && session.active()) response = await send(token);
+		}
+		signal?.throwIfAborted();
 		if (!response.ok) throw await toError(response, this.#localize('error.internal'));
 		const result = await read(response);
-		if (generation !== this.#generation) throw this.localError('error.ws.unavailable');
+		signal?.throwIfAborted();
+		if (!session.active()) throw this.localError('error.ws.unavailable');
 		return result;
 	}
-
-	/** Keeps the session the API just opened. */
-	adopt(session: SessionResponse) {
-		this.#generation += 1;
-		this.#refreshing = null;
-		this.#setToken(session);
-	}
-	#setToken(session: SessionResponse) {
-		this.#accessToken = session.accessToken;
-		this.#expiresAt = new Date(session.expiresAt).getTime();
-	}
-
-	/** A valid access token for other services (PowerSync); renewed a minute before it expires. */
-	async accessToken(): Promise<string | null> {
-		if (this.#accessToken && this.#expiresAt - Date.now() > 60_000) return this.#accessToken;
-		return (await this.refresh()) ? this.#accessToken : null;
-	}
-
-	/** A new access token from the refresh cookie; one request at a time, even if many calls hit a 401 together. */
-	refresh(): Promise<boolean> {
-		if (!this.#refreshing) {
-			const generation = this.#generation;
-			const pending = this.#send('POST', '/auth/refresh', {})
-				.then(async (response) => {
-					if (generation !== this.#generation) return false;
-					if (!response.ok) {
-						if (response.status === 401) {
-							this.#accessToken = null;
-							this.#expiresAt = 0;
-						}
-						if (response.status !== 401) throw await toError(response, this.#localize('error.internal'));
-						return false;
-					}
-					const session = (await response.json()) as SessionResponse;
-					if (generation !== this.#generation) return false;
-					this.#setToken(session);
-					return true;
-				})
-				.finally(() => {
-					if (this.#refreshing === pending) this.#refreshing = null;
-				});
-			this.#refreshing = pending;
-		}
-		return this.#refreshing;
-	}
-
-	forget() {
-		this.#generation += 1;
-		this.#refreshing = null;
-		this.#accessToken = null;
-		this.#expiresAt = 0;
-	}
-
-	async #send(method: string, path: string, body: unknown): Promise<Response> {
-		const headers: Record<string, string> = { 'X-Clinks-Client': 'web', 'Accept-Language': this.#locale() };
-		const form = body instanceof FormData || body instanceof Blob;
-		if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
-		if (this.#accessToken) headers.Authorization = `Bearer ${this.#accessToken}`;
-		try {
-			return await fetch(this.#baseUrl + path, {
-				method,
-				headers,
-				body: form ? body : body === undefined ? undefined : JSON.stringify(body),
-				credentials: 'include',
-			});
-		} catch {
-			throw new ApiError('offline', this.#localize(method === 'GET' ? 'error.ws.offline_read' : 'error.ws.offline'));
-		}
-	}
-}
-
-async function toError(response: Response, fallback: string): Promise<ApiError> {
-	const parsed = (await response.json().catch(() => null)) as Partial<ErrorResponse> | null;
-	const code = statusCodes[response.status] ?? 'internal';
-	return new ApiError(
-		code,
-		parsed?.error?.message || response.statusText || fallback,
-		parsed?.error?.fields ?? {},
-		parsed?.error?.code,
-	);
 }

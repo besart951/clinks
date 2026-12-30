@@ -84,14 +84,10 @@
 			</div>
 			{#if open}
 				<ResizeHandle
-					label={workspace.t('ui.ws.spitex.resize_open_visits')}
-					controls={panelId}
-					value={actualWidth}
-					min={minWidth}
-					max={maxWidth}
-					onresize={(next) => (width = next)}
-					oncommit={(next) => preferences.write(widthKey, next)}
-					class="hidden @xl/board:right-[-0.5rem] @xl/board:flex print:hidden"
+					panel={{ label: workspace.t('ui.ws.spitex.resize_open_visits'), controls: panelId }}
+					range={{ value: actualWidth, min: minWidth, max: maxWidth }}
+					events={{ onresize: (next) => (width = next), oncommit: (next) => preferences.write(widthKey, next) }}
+					layout={{ class: 'hidden @xl/board:right-[-0.5rem] @xl/board:flex print:hidden' }}
 				/>
 			{/if}
 		</div>

@@ -10,7 +10,7 @@
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import AccessLabel from '#lib/components/common/AccessLabel.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import FinanceNav from '#lib/components/finance/FinanceNav.svelte';
 	import { ReportsModel } from '#lib/features/finance/reports.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { isActiveMedication, vitalWarnings, woundArea, woundTrend } from '../src/care-record.ts';
-import type { Timestamp } from '../src/records.ts';
+import {
+	isActiveMedication,
+	vitalFields,
+	vitalScales,
+	vitalWarnings,
+	woundArea,
+	woundTrend,
+} from '../src/spitex/care-record.ts';
+import type { Timestamp } from '../src/shared/records.ts';
 
 describe('vital warnings', () => {
 	it('flags values outside the default limits', () => {
@@ -52,4 +59,15 @@ describe('medication', () => {
 		expect(isActiveMedication(medication, '2026-11-20')).toBe(false);
 		expect(isActiveMedication({ validFrom: '2026-11-01', stoppedOn: null }, '2030-01-01')).toBe(true);
 	});
+});
+
+it('defines a whole-number storage scale for each measurement independent of warning limits', () => {
+	expect(Object.keys(vitalScales)).toEqual(vitalFields);
+	for (const field of vitalFields) {
+		const { min, max, factor } = vitalScales[field];
+		expect(Number.isInteger(factor) && factor > 0).toBe(true);
+		expect(Number.isInteger(min) && Number.isInteger(max) && min < max).toBe(true);
+	}
+	expect(61.5 * vitalScales.weightGrams.factor).toBe(61_500);
+	expect(36.7 * vitalScales.temperatureTenths.factor).toBe(367);
 });

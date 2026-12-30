@@ -3,7 +3,8 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { uuid } from '../../src/crypto.ts';
-import { MediaStore } from '../../src/media-store.ts';
+import { MediaStore } from '../../src/adapters/media/s3.ts';
+import { fileEncoder } from '../../src/adapters/media/rendition.ts';
 import { runMediaJobs } from '../../src/services/media/worker.ts';
 import { startApi, type Api } from './harness.ts';
 let api: Api;
@@ -43,19 +44,19 @@ it('reserves once across both scopes, enforces the quota concurrently, and publi
 	expect((await post(endpoint + '/finish')).body.status).toBe('queued');
 	expect((await post(endpoint + '/finish')).body.status).toBe('queued');
 	expect(store.finish).toHaveBeenCalledTimes(1);
-	await runMediaJobs(api.db, store, async () => {
+	await runMediaJobs(api.media, async () => {
 		throw Error('worker unavailable');
 	});
 	expect((await a.browser.call('GET', endpoint, { token: a.token })).body.failure).toBe('processing');
 	expect((await post(endpoint + '/retry')).body.status).toBe('queued');
-	const encode = async (dir: string) => {
+	const encode = fileEncoder(async (dir: string) => {
 		await writeFile(join(dir, 'index.m3u8'), '#EXTM3U');
 		return 6;
-	};
-	await Promise.all([runMediaJobs(api.db, store, encode), runMediaJobs(api.db, store, encode)]);
+	});
+	await Promise.all([runMediaJobs(api.media, encode), runMediaJobs(api.media, encode)]);
 	const ready = await a.browser.call('GET', endpoint, { token: a.token });
 	expect(ready.body.status).toBe('ready');
-	await runMediaJobs(api.db, store, encode);
+	await runMediaJobs(api.media, encode);
 	expect(
 		await api.owner
 			.selectFrom('auth.mediaUploads')
@@ -89,8 +90,10 @@ it('retires an expired unpublished upload after the module was disabled', async 
 		.execute();
 	const abort = vi.spyOn(store, 'abort').mockResolvedValue();
 	const remove = vi.spyOn(store, 'remove').mockClear().mockResolvedValue();
-	await runMediaJobs(api.db, store);
-	await runMediaJobs(api.db, store);
+	const encode = vi.fn(async () => 1);
+	await runMediaJobs(api.media, encode);
+	await runMediaJobs(api.media, encode);
+	expect(encode).not.toHaveBeenCalled();
 	expect(abort).toHaveBeenCalledOnce();
 	expect(remove).toHaveBeenCalledOnce();
 	expect(
@@ -100,4 +103,25 @@ it('retires an expired unpublished upload after the module was disabled', async 
 			.where('id', '=', id)
 			.executeTakeFirstOrThrow(),
 	).toEqual({ originalRemoved: true, status: 'expired' });
+});
+
+it('reports an expired reservation consistently before the cleanup job runs', async () => {
+	const editor = await api.administrator('expired-editor@example.test', 'Archiv');
+	const root = '/media/physio/uploads';
+	const input = { id: uuid(), sizeBytes: 29, mime: 'video/mp4', title: 'Gymnastik', language: 'de-CH' };
+	const token = editor.token;
+	const open = () => editor.browser.call('POST', root, { token, body: input });
+	expect((await open()).status).toBe(200);
+	const path = root + '/' + input.id;
+	await api.owner
+		.updateTable('auth.mediaUploads')
+		.set({ expiresAt: new Date(Date.now() - 60_000) })
+		.where('id', '=', input.id)
+		.execute();
+	const detail = await editor.browser.call('GET', path, { token });
+	const list = await editor.browser.call('GET', root, { token });
+	expect(detail.body.status).toBe('expired');
+	expect((await open()).body).toEqual(detail.body);
+	expect(list.body).toEqual([{ ...detail.body, title: input.title, language: input.language, mime: input.mime }]);
+	expect((await editor.browser.call('POST', path + '/finish', { token })).status).toBe(409);
 });

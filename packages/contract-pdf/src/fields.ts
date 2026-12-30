@@ -60,7 +60,7 @@ export function paintField(
 	page: PDFPage,
 	box: Box,
 	field: ContractFieldDefinition,
-	input: ContractPdfInput,
+	input: Pick<ContractPdfInput, 'values' | 'draft' | 'roleLabels'>,
 	fonts: Fonts,
 ) {
 	const value = input.values?.[field.id];

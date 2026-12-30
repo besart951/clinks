@@ -1,12 +1,5 @@
-<script lang="ts" module>
-	export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'accent';
-</script>
-
-<!--
-	A badge marks a deviation that needs attention (overdue, open, waiting for approval). A normal state passes
-	`tone={null}` and reads as quiet text, so the badges that remain stand out (design system, Badge).
--->
 <script lang="ts">
+	import type { Tone } from '#lib/state/view-types';
 	let { tone = 'neutral', label }: { tone?: Tone | null; label: string } = $props();
 
 	const tones: { [key in Tone]: string } = {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { newId, type ContactPointId, type EmploymentId, type PartyId, type TenantId } from '../src/ids.ts';
+import { newId, type ContactPointId, type EmploymentId, type PartyId, type TenantId } from '../src/shared/ids.ts';
 import {
 	enforceSinglePrimaryContactPoint,
 	isContactPointChannel,
@@ -8,7 +8,7 @@ import {
 	normalizeContactPointValue,
 	primaryContactPoint,
 	type PartyContactPoint,
-} from '../src/party-contact-points.ts';
+} from '../src/contacts/party-contact-points.ts';
 
 const tenantId = newId<TenantId>();
 const partyId = newId<PartyId>();

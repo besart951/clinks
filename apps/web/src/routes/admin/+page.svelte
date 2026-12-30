@@ -5,10 +5,11 @@
 	import { Badge } from '@clinks/ui/components/ui/badge';
 	import PlatformErrors from '#lib/components/admin/PlatformErrors.svelte';
 	import PlatformTenants from '#lib/components/admin/PlatformTenants.svelte';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
 	import Forbidden from '#lib/components/common/Forbidden.svelte';
-	import LocalePicker from '#lib/components/shell/LocalePicker.svelte';
-	import { landingPath } from '#lib/features/auth/auth-forms.svelte';
+	import LocalePicker from '#lib/components/common/LocalePicker.svelte';
+	import { landingPath } from '#lib/features/auth/landing';
 	import { requestSignOut } from '#lib/features/shell/sign-out';
 	import { navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';

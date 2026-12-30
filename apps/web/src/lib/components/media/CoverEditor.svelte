@@ -36,7 +36,7 @@
 	<div class="mt-3 flex min-w-0 flex-wrap items-center gap-2">
 		<FileButton
 			label={workspace.t('ui.ws.studio.picture')}
-			accept="image/jpeg,image/png"
+			inputOptions={{ accept: 'image/jpeg,image/png' }}
 			disabled={busy}
 			onpick={(files) => set(() => fileCover(files[0]))}
 		/>

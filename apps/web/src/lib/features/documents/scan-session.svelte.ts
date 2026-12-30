@@ -1,7 +1,7 @@
 import type { FolderId } from '@clinks/domain/ids';
-import type { Workspace } from '../../workspace.svelte.ts';
-import { uploadDocument } from '../collaboration/attachments.svelte.ts';
 import { picturesToPdf, type PdfPage } from './scan.ts';
+
+export type ScanWriter = (file: File, folderId: FolderId | null) => Promise<boolean>;
 
 export interface ScanSettings {
 	rotate: 0 | 90 | 180 | 270;
@@ -29,19 +29,14 @@ export class ScanSession {
 	name = $state('');
 	busy = $state(false);
 	#generation = 0;
-	readonly #workspace: Workspace;
-	readonly #render: PageRenderer;
 
-	constructor(workspace: Workspace, render: PageRenderer) {
-		this.#workspace = workspace;
-		this.#render = render;
-		const now = new Date();
-		this.name = workspace.t('ui.ws.documents.scan_name', {
-			date: workspace.i18n.date(now.toISOString()),
-			time: workspace.i18n.time(now.toISOString()),
-		});
+	constructor(
+		name: string,
+		private readonly render: PageRenderer,
+		private readonly write: ScanWriter,
+	) {
+		this.name = name;
 	}
-
 	async add(files: FileList | File[]) {
 		const generation = this.#generation;
 		for (const file of files) {
@@ -58,8 +53,10 @@ export class ScanSession {
 	}
 
 	async change(id: string, change: Partial<ScanSettings>) {
+		const previous = this.pages.find((page) => page.id === id);
+		if (previous?.rendered) URL.revokeObjectURL(previous.rendered.preview);
 		this.pages = this.pages.map((page) =>
-			page.id === id ? { ...page, settings: { ...page.settings, ...change } } : page,
+			page.id === id ? { ...page, rendered: null, settings: { ...page.settings, ...change } } : page,
 		);
 		await this.#rerender(id);
 	}
@@ -91,17 +88,20 @@ export class ScanSession {
 
 	/** Saves the pages as one PDF; returns whether it was stored. */
 	async save(folderId: FolderId | null): Promise<boolean> {
-		if (!this.ready) return false;
+		if (this.busy || !this.ready) return false;
+		const pages = this.pages;
+		const generation = this.#generation;
 		this.busy = true;
-		const pdf = picturesToPdf(this.pages.map((page) => page.rendered!));
-		const name = this.name.trim().replace(/\.pdf$/i, '') + '.pdf';
-		const stored = await this.#workspace.run(
-			() => uploadDocument(this.#workspace, new File([pdf], name, { type: 'application/pdf' }), { folderId }),
-			{ success: 'ui.ws.documents.uploaded', successParams: { name } },
-		);
-		this.busy = false;
-		if (stored) this.discard();
-		return !!stored;
+		try {
+			const pdf = picturesToPdf(pages.map((page) => page.rendered!));
+			const name = this.name.trim().replace(/\.pdf$/i, '') + '.pdf';
+			const saved = await this.write(new File([pdf], name, { type: 'application/pdf' }), folderId);
+			if (!saved || pages !== this.pages || generation !== this.#generation) return false;
+			this.discard();
+			return true;
+		} finally {
+			this.busy = false;
+		}
 	}
 
 	discard() {
@@ -113,7 +113,7 @@ export class ScanSession {
 	async #rerender(id: string) {
 		const page = this.pages.find((candidate) => candidate.id === id);
 		if (!page) return;
-		const rendered = await this.#render(page.file, page.settings).catch(() => null);
+		const rendered = await this.render(page.file, page.settings).catch(() => null);
 		if (this.pages.find((candidate) => candidate.id === id) !== page) {
 			if (rendered) URL.revokeObjectURL(rendered.preview);
 			return;

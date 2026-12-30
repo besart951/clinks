@@ -3,7 +3,7 @@
 	import { defaultVitalLimits, vitalFields, type VitalField, type VitalLimitSet } from '@clinks/domain/care-record';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
-	import { parseVital, vitalLabels, vitalText, vitalUnit } from '#lib/features/care/care-record.svelte';
+	import { parseVital, vitalLabels, vitalText, vitalUnit } from '#lib/features/care/record-fields';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** The client's lower and upper limits per value; an empty field keeps the usual limit shown as placeholder. */
@@ -24,6 +24,7 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
+		if (busy) return;
 		const limits: VitalLimitSet = {};
 		for (const row of rows) {
 			const min = parseVital(row.field, row.min);

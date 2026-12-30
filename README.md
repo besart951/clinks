@@ -4,24 +4,24 @@ clinks is the CLinks SaaS: platform shell, contacts, calendar, tasks, mail and c
 Swiss QR bills, Physio and Spitex. Sign-in, accounts and tenants run on the real API; all eight workspace modules sync
 through PowerSync. They read and write local SQLite and upload queued changes when the connection returns. Details: [`apps/web`](apps/web/README.md).
 
-Working with an AI agent? Start at [`AGENTS.md`](AGENTS.md); plan, product docs and design systems are indexed in
-[`docs/`](docs/README.md).
+See the [architecture guide](docs/architecture.md) for domain boundaries and the path of a change across clients.
+Coding agents start at [`AGENTS.md`](AGENTS.md). The [documentation index](docs/README.md) links the plan, product docs and design systems.
 
 ```
 apps/web        SvelteKit app (Svelte 5, Tailwind 4), mock API, tests
 apps/api        Hono API: own sign-in (argon2id, TOTP), EdDSA tokens + JWKS, tenants, invitations, OpenAPI
 apps/collab      Hocuspocus service for shared planning notes and presence
 apps/desktop     Tauri shell around the web workspace
-apps/mobile      Flutter native client, API sessions and synced contacts
+apps/mobile      Flutter client with encrypted workspaces, device adapters and offline sync
 infra/production Compose, Caddy, OpenTofu, monitoring and restore drills
 packages/db           Kysely types, SQL migrations, row-level security, tenant-scoped transactions
-packages/sync-schema  the synced tables in one place: generates the PowerSync client schema, maps rows
+packages/sync-schema  shared table definitions, PowerSync schemas for TypeScript and Dart, row mappings
 packages/ui           shadcn-svelte components and the CLinks UI kit
 packages/domain       pure business rules and types (money, QR bill, scheduling, permissions)
 packages/contracts    shared Zod schemas and repository interfaces
 packages/i18n-types   generated translation keys
 localization          product-catalog.json – every UI text in de-CH and en-US
-scripts               translation catalog generator
+scripts               code generation, architecture checks and transfer tools
 docs                  build plan, product docs, design systems, prototypes
 ```
 
@@ -65,10 +65,11 @@ pnpm test:e2e           # Playwright on the mock (uses the installed Chrome)
 pnpm --filter @clinks/web test:e2e:remote   # Playwright against the API (needs dev:services and dev:api)
 ```
 
-After changing a route or a contract, run `pnpm --filter @clinks/api openapi` to refresh
-`packages/contracts/openapi.json`. A new synced table means: a migration, an entry in
-`packages/sync-schema/src/tables.ts` (then `pnpm --filter @clinks/sync-schema generate`), a stream in
-`infra/powersync/sync-config.yaml` and a domain schema in the API's `SyncService`.
+After changing an API route or contract, run `pnpm --filter @clinks/api openapi` to refresh
+`packages/contracts/openapi.json`. The [table guide](packages/sync-schema/AGENTS.md) covers the migration, stream,
+schema and write policy for a new table. Regenerate the web schema with `pnpm --filter @clinks/sync-schema generate`.
+After changing OpenAPI, the shared schema or domain fixtures, run `node apps/mobile/tool/generate.mjs` and follow the
+[Flutter checks](apps/mobile/README.md).
 
 After changing `localization/product-catalog.json` run `pnpm generate:translations`.
 

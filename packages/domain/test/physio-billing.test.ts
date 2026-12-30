@@ -1,3 +1,4 @@
+import { earlierSessions } from '../src/finance/physio-context.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	boundToRecipient,
@@ -6,7 +7,7 @@ import {
 	sessionCount,
 	tariffLineValid,
 	type PhysioCheckInput,
-} from '../src/physio-billing.ts';
+} from '../src/finance/physio-billing.ts';
 import {
 	codeUnitPrice,
 	isValidGln,
@@ -14,10 +15,10 @@ import {
 	physioTariffType,
 	pointValueOn,
 	pointsAmount,
-} from '../src/physio-tariff.ts';
-import type { AppointmentId, PrescriptionId, TenantId, UserId } from '../src/ids.ts';
-import type { InvoiceLine } from '../src/invoices.ts';
-import type { Prescription } from '../src/physio.ts';
+} from '../src/physio/physio-tariff.ts';
+import type { AppointmentId, InvoiceId, PartyId, PrescriptionId, TenantId, UserId } from '../src/shared/ids.ts';
+import type { InvoiceLine } from '../src/finance/invoices.ts';
+import type { Prescription } from '../src/physio/physio.ts';
 
 const therapist = 'u1' as UserId;
 const line = (code: string, date = '2026-11-10', extra: Partial<InvoiceLine> = {}): InvoiceLine => {
@@ -42,7 +43,7 @@ const prescription: Prescription = {
 	revision: 1,
 	createdAt: '2026-11-01T00:00:00Z',
 	updatedAt: '2026-11-01T00:00:00Z',
-	partyId: 'x' as never,
+	partyId: 'x' as PartyId,
 	doctor: 'Dr. Meier',
 	diagnosis: 'Lumbago',
 	tariff: '7301',
@@ -183,4 +184,24 @@ describe('physio check before sending', () => {
 		const result = checks(input({ physioCase: { ...input().physioCase, billingMode: 'tiers_payant', diagnosis: '' } }));
 		expect(result).toEqual(['warning:diagnosis', 'warning:intermediary_needed']);
 	});
+});
+
+it('counts only sessions from other issued bills of the same recipient and prescription', () => {
+	const { physioCase, lines } = input();
+	const invoice = { id: 'current' as InvoiceId, partyId: prescription.partyId, physioCase };
+	const previous = { ...invoice, id: 'first', lines, kind: 'invoice', status: 'paid' };
+	expect(
+		earlierSessions(invoice, [
+			previous,
+			{ ...previous, id: 'second', status: 'open' },
+			{ ...previous, id: invoice.id },
+			{ ...previous, id: 'credit', kind: 'credit' },
+			{ ...previous, id: 'new', status: 'draft' },
+			{ ...previous, id: 'cancel', status: 'cancelled' },
+			{ ...previous, id: 'wrong', partyId: 'other' },
+			{ ...previous, id: 'different', physioCase: { ...physioCase, prescriptionId: 'other' as PrescriptionId } },
+			{ ...previous, id: 'ordinary', physioCase: null },
+		]),
+	).toBe(4);
+	expect(earlierSessions({ ...invoice, physioCase: { ...physioCase, prescriptionId: null } }, [previous])).toBe(0);
 });

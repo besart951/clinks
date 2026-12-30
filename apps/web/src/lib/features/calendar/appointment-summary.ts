@@ -1,11 +1,19 @@
 import type { Appointment } from '@clinks/domain/appointments';
-import type { Workspace } from '../../workspace.svelte.ts';
-import type { SummaryItem } from '../../components/common/RecordSummary.svelte';
+import type { Workspace } from '../../workspace-context.ts';
+import type { SummaryItem } from '../../state/view-types.ts';
 import { href } from '../../navigation.ts';
 import { appointmentPath, isPendingAppointment } from './appointment-heading.ts';
 
+type AppointmentSummaryContext = Pick<Workspace, 't'> & {
+	readonly i18n: Pick<Workspace['i18n'], 'dateTime'>;
+	readonly session: Pick<Workspace['session'], 'can'>;
+};
+
 /** The file keeps its full timeline. Only pending visits count towards the next appointment. */
-export function nextAppointmentSummary(workspace: Workspace, upcoming: Appointment[]): SummaryItem | null {
+export function nextAppointmentSummary(
+	workspace: AppointmentSummaryContext,
+	upcoming: Appointment[],
+): SummaryItem | null {
 	const pending = upcoming.filter(isPendingAppointment);
 	const next = pending[0];
 	if (!next) return null;

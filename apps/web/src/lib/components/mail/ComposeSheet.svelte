@@ -8,12 +8,13 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import AttachmentPicker from './AttachmentPicker.svelte';
 	import { ComposeModel } from '#lib/features/mail/compose.svelte';
 	import { createOptionSearch } from '../common/option-search';
-	import type { PartyView } from '#lib/data/parties';
+	import type { PartyView } from '#lib/data/parties/directory';
 	import type { MailTemplate } from '@clinks/domain/mail';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -129,9 +130,7 @@
 			{#if senderOptions.length > 1}
 				<FormField id="m-from" label={workspace.t('ui.ws.mail.sender')}>
 					<Choice
-						searchable
-						id="m-from"
-						label={workspace.t('ui.ws.mail.sender')}
+						field={{ searchable: true, id: 'm-from', label: workspace.t('ui.ws.mail.sender') }}
 						bind:value={() => form.senderId ?? '', (next) => (form.senderId = next || null)}
 						options={senderOptions}
 					/>
@@ -140,7 +139,7 @@
 			<FormField
 				id="m-to"
 				label={workspace.t('ui.ws.mail.to')}
-				error={form.fields.to ?? Object.entries(form.fields).find(([key]) => key.startsWith('to.'))?.[1]}
+				feedback={{ error: form.fields.to ?? Object.entries(form.fields).find(([key]) => key.startsWith('to.'))?.[1] }}
 			>
 				<div class="relative" onfocusout={finishRecipient}>
 					<div
@@ -186,7 +185,7 @@
 					{/if}
 				</div>
 			</FormField>
-			<FormField id="m-subject" label={workspace.t('ui.ws.mail.subject')} error={form.fields.subject}>
+			<FormField id="m-subject" label={workspace.t('ui.ws.mail.subject')} feedback={{ error: form.fields.subject }}>
 				<Input id="m-subject" bind:value={form.subject} aria-invalid={!!form.fields.subject} />
 			</FormField>
 			<FormField id="m-body" label={workspace.t('ui.ws.mail.message')}>

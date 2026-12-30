@@ -1,11 +1,15 @@
-import { defaultDelivery } from '@clinks/domain/invoicing';
-import type { DeliveryMethod } from '@clinks/domain/invoices';
 import type { InvoiceId } from '@clinks/domain/ids';
+import type { DeliveryMethod, Invoice, InvoiceSend } from '@clinks/domain/invoices';
+import { defaultDelivery } from '@clinks/domain/invoicing';
 import type { Contactable } from '@clinks/domain/party-contactable';
-import type { Invoice, InvoiceSend } from '@clinks/domain/invoices';
 import type { CalendarDate, Rappen } from '@clinks/domain/records';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type InvoiceSendContext = Pick<Workspace, 'changes' | 'run'> & {
+	readonly invoiceDelivery: Pick<Workspace['invoiceDelivery'], 'demoLink' | 'remind' | 'send' | 'sends'>;
+	readonly session: Pick<Workspace['session'], 'tenant' | 'user'>;
+};
 
 /** What a reminder will charge and ask for, shown before it is sent. */
 export interface ReminderPreview {
@@ -25,11 +29,11 @@ export class InvoiceSendModel {
 	busy = $state(false);
 	readonly history: Resource<InvoiceSend[]>;
 	#pollGeneration = 0;
-	readonly #workspace: Workspace;
+	readonly #workspace: InvoiceSendContext;
 
-	constructor(workspace: Workspace, invoiceId: InvoiceId) {
+	constructor(workspace: InvoiceSendContext, invoiceId: InvoiceId) {
 		this.#workspace = workspace;
-		this.history = new Resource(workspace.db, ['invoiceSends'], () => workspace.invoiceDelivery.sends(invoiceId));
+		this.history = new Resource(workspace.changes, ['invoiceSends'], () => workspace.invoiceDelivery.sends(invoiceId));
 	}
 
 	/** A link opens only with the postcode, so it cannot go to a contact without one. */

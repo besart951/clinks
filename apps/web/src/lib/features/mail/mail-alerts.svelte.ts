@@ -1,21 +1,24 @@
+import { mailAlertKey } from './mail-alert-key.ts';
 import type { MailMessage } from '@clinks/domain/mail';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type MailAlertsContext = Pick<Workspace, 'changes' | 't'> & {
+	readonly api: Pick<Workspace['api'], 'mails'>;
+	readonly platform: Pick<Workspace['platform'], 'notifier' | 'preferences'>;
+	readonly session: Pick<Workspace['session'], 'user'>;
+};
 
 /** Which mailboxes announce new mail on this device: by address, plus `other` for every other address. */
 export type MailAlertChoice = { [address: string]: boolean };
 
-/** Holds mailbox addresses, so it is forgotten on sign-out like other personal device data. */
-export const mailAlertKey = 'clinks.workspace.mail.alerts';
-const key = mailAlertKey;
-
 /** The device's choice; every mailbox announces until turned off. */
-export function readAlertChoice(workspace: Workspace): MailAlertChoice {
-	return workspace.platform.preferences.read<MailAlertChoice>(key, {});
+export function readAlertChoice(workspace: MailAlertsContext): MailAlertChoice {
+	return workspace.platform.preferences.read<MailAlertChoice>(mailAlertKey, {});
 }
 
-export function writeAlertChoice(workspace: Workspace, choice: MailAlertChoice) {
-	workspace.platform.preferences.write(key, choice);
+export function writeAlertChoice(workspace: MailAlertsContext, choice: MailAlertChoice) {
+	workspace.platform.preferences.write(mailAlertKey, choice);
 }
 
 /** Whether a mail to these addresses is announced: the first chosen mailbox it went to decides, else `other`. */
@@ -31,11 +34,11 @@ export function announces(choice: MailAlertChoice, to: string[]): boolean {
 export class MailAlerts {
 	readonly resource: Resource<MailMessage[]>;
 	#seen: Set<string> | null = null;
-	readonly #workspace: Workspace;
+	readonly #workspace: MailAlertsContext;
 
-	constructor(workspace: Workspace) {
+	constructor(workspace: MailAlertsContext) {
 		this.#workspace = workspace;
-		this.resource = new Resource(workspace.db, ['mails'], async () => {
+		this.resource = new Resource(workspace.changes, ['mails'], async () => {
 			const mails = await workspace.api.mails.list((row) => row.folder === 'inbox');
 			this.#announce(mails);
 			return mails;

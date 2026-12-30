@@ -1,3 +1,4 @@
+import { stripeSubscriptions } from '../../src/adapters/payments/stripe-subscriptions.ts';
 import assert from 'node:assert/strict';
 import Stripe from 'stripe';
 import { afterAll, afterEach, beforeAll, describe, it, vi } from 'vitest';
@@ -17,7 +18,7 @@ describe('Stripe tenant subscriptions', () => {
 	};
 	let api: Api;
 	beforeAll(async () => {
-		api = await startApi({ stripe, secret, prices, tax: false });
+		api = await startApi(stripeSubscriptions({ stripe, secret, prices, tax: false }));
 	});
 	afterEach(() => request.mockReset());
 	afterAll(async () => {

@@ -20,7 +20,7 @@
 		const stopTheme = workspace.theme.initialize();
 		const stopNetwork = workspace.network.watchBrowser();
 		const minutes = Number(import.meta.env.VITE_IDLE_MINUTES ?? 30);
-		const stopIdle = workspace.remote
+		const stopIdle = workspace.serverSession
 			? watchInactivity(
 					async () => {
 						await workspace.session.signOut();
@@ -31,7 +31,7 @@
 				)
 			: () => {};
 		const resume = () => {
-			if (workspace.remote && workspace.session.status === 'authenticated' && !workspace.remote.signedIn)
+			if (workspace.serverSession && workspace.session.status === 'authenticated' && !workspace.serverSession.signedIn)
 				void workspace.run(() => workspace.session.restore());
 		};
 		window.addEventListener('online', resume);

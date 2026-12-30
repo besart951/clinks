@@ -1,6 +1,6 @@
 import type { ConfirmedBooking, HoldInput, PublicBooking } from '@clinks/contracts/booking';
 import type { PublicTimeSlot, SeriesSuggestion } from '@clinks/domain/booking';
-import { BookingRequestError, type PublicBookingFactory, type PublicBookingRepository } from '#lib/data/public-booking';
+import { BookingRequestError, type PublicBookingFactory, type PublicBookingRepository } from '#lib/data/booking/public';
 import { bookingNotice } from './booking-notice';
 import { PublicBookingLocale } from './public-locale.svelte';
 import { SlotPicker, slotKey } from './slot-picker.svelte';

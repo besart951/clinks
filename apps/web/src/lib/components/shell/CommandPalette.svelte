@@ -10,13 +10,14 @@
 
 	import * as Command from '@clinks/ui/components/ui/command';
 	import { CommandSearch, type CommandEntry } from '#lib/features/shell/command-search.svelte';
+	import { workspaceCommands } from '#lib/features/shell/command-sources';
 	import { navigate } from '#lib/navigation';
 	import { useQuickCreate } from '#lib/features/shell/quick-create.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let { open = $bindable(false) }: { open: boolean } = $props();
 	const workspace = useWorkspace();
-	const search = new CommandSearch(workspace);
+	const search = new CommandSearch(workspaceCommands(workspace));
 	const quick = useQuickCreate();
 	const icons = {
 		actions: Zap,
@@ -27,19 +28,13 @@
 		tasks: ListTodo,
 		mails: Mail,
 	} satisfies Record<CommandEntry['group'], typeof Zap>;
-	const groups: CommandEntry['group'][] = [
-		'actions',
-		'pages',
-		'contacts',
-		'appointments',
-		'invoices',
-		'tasks',
-		'mails',
-	];
+	const groups = Object.entries(icons);
 
 	// Opened by the shortcut, the search button or the dialog itself: load fresh entries each time.
 	$effect(() => {
-		if (open) void search.load();
+		if (!open) return;
+		void search.load();
+		return () => search.clear();
 	});
 
 	// Match visible words and strong abbreviations. UUIDs and unrelated letters in
@@ -78,8 +73,7 @@
 	/>
 	<Command.List aria-label={workspace.t('ui.ws.shell.search')}>
 		<Command.Empty>{search.loading ? workspace.t('ui.loading') : workspace.t('ui.ws.command.empty')}</Command.Empty>
-		{#each groups as group (group)}
-			{@const Icon = icons[group]}
+		{#each groups as [group, Icon] (group)}
 			{@const entries = search.entries.filter((entry) => entry.group === group)}
 			{#if entries.length > 0}
 				<Command.Group heading={workspace.t(`ui.ws.command.group_${group}`)}>

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { mediaProfiles, mediaActions, mediaScopes, mediaPermission, isMediaScope } from '../src/media.ts';
-import { productOf } from '../src/products.ts';
-import { permissions } from '../src/modules.ts';
+import { mediaProfiles, mediaActions, mediaScopes, mediaPermission, isMediaScope } from '../src/media/media.ts';
+import { productOf } from '../src/tenancy/products.ts';
+import { permissions } from '../src/access/modules.ts';
 
 it('registers independent media rights under each booked product', () => {
 	for (const scope of mediaScopes) {

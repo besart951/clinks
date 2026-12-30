@@ -1,20 +1,5 @@
-<script lang="ts" module>
-	export interface SummaryItem {
-		label: string;
-		value: string;
-		detail?: string;
-		/** Something to act on, e.g. a missing prescription: tinted, never only by colour (the value says it). */
-		tone?: 'default' | 'warning';
-		href?: string;
-		onclick?: () => void;
-	}
-</script>
-
-<!--
-	What a file needs at a glance, right under its header: the next appointment, what is missing or due. On a phone
-	it sits above the sections, so none of it waits at the end of the page.
--->
 <script lang="ts">
+	import type { SummaryItem } from '#lib/state/view-types';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	let { label, items, compact = false }: { compact?: boolean; label: string; items: SummaryItem[] } = $props();
 	const box = $derived(

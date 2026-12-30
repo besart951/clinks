@@ -156,15 +156,10 @@
 	>
 		{#if layout.docked && wide.current}
 			<ResizeHandle
-				label={workspace.t('ui.ws.planner.window_resize')}
-				controls={panelId}
-				value={dockedWidth}
-				min={minWidth}
-				max={maxWidth}
-				reversed
-				class="right-auto left-0 -translate-x-1/2"
-				onresize={resize}
-				oncommit={save}
+				panel={{ label: workspace.t('ui.ws.planner.window_resize'), controls: panelId }}
+				range={{ value: dockedWidth, min: minWidth, max: maxWidth }}
+				layout={{ reversed: true, class: 'right-auto left-0 -translate-x-1/2' }}
+				events={{ onresize: resize, oncommit: save }}
 			/>
 		{/if}
 		<div class="flex min-w-0 items-center gap-2 border-b py-2 pr-12 pl-3">

@@ -13,12 +13,12 @@
 	const doneItems = $derived(form.value.checklist.filter((item) => item.done).length);
 </script>
 
-<FormField id="t-title" label={workspace.t('ui.ws.calendar.title')} error={form.fields.title}>
+<FormField id="t-title" label={workspace.t('ui.ws.calendar.title')} feedback={{ error: form.fields.title }}>
 	<Input id="t-title" bind:value={form.value.title} aria-invalid={!!form.fields.title} />
 </FormField>
 {#if form.shows('description')}
 	<FormField
-		error={form.optionalError('description')}
+		feedback={{ error: form.optionalError('description') }}
 		id="t-description"
 		label={workspace.t('ui.ws.planner.description')}
 	>

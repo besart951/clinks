@@ -183,13 +183,13 @@
 					>
 						<Plus />{workspace.t('ui.ws.editorial.create')}
 					</Button>
-				{/if}{#if workspace.remote && selection?.kind !== 'playlist'}<Button
+				{/if}{#if workspace.mediaUploads && selection?.kind !== 'playlist'}<Button
 						size="sm"
 						onclick={() => document.getElementById('editorial-upload-file')?.click()}
 					>
 						<Upload />{workspace.t('ui.ws.editorial.new_video')}
 					</Button>
-				{:else if !workspace.remote && !selection && scope === 'physio' && workspace.session.can('physio.media.publish') && !index?.records.length}<Button
+				{:else if workspace.mediaEditorial.examples && !selection && scope === 'physio' && workspace.session.can('physio.media.publish') && !index?.records.length}<Button
 						size="sm"
 						disabled={busy}
 						onclick={examples}
@@ -220,7 +220,7 @@
 						placeholder={workspace.t('ui.ws.editorial.filter')}
 					/>{/if}
 				{#if canEdit && selection?.kind !== 'playlist'}<div class="grid min-w-0 max-w-full gap-2 sm:w-80">
-						{#if workspace.remote}<MediaUpload
+						{#if workspace.mediaUploads}<MediaUpload
 								{scope}
 								inputId="editorial-upload-file"
 								onready={async (id) => {
@@ -230,14 +230,18 @@
 							/>{/if}
 						{#if index.sources.length}<SearchPicker
 								value=""
-								size="sm"
-								placeholder={workspace.t('ui.ws.editorial.choose_video')}
-								label={workspace.t('ui.ws.editorial.choose_video')}
-								options={index.sources.map((r) => ({
-									value: r.id,
-									label: r.title,
-									detail: r.language + ' · ' + r.durationSeconds + ' s',
-								}))}
+								field={{
+									size: 'sm',
+									placeholder: workspace.t('ui.ws.editorial.choose_video'),
+									label: workspace.t('ui.ws.editorial.choose_video'),
+								}}
+								source={{
+									options: index.sources.map((r) => ({
+										value: r.id,
+										label: r.title,
+										detail: r.language + ' · ' + r.durationSeconds + ' s',
+									})),
+								}}
 								onchange={selectSource}
 							/>{/if}
 					</div>{/if}
@@ -286,7 +290,7 @@
 				description={workspace.t(
 					!canEdit
 						? 'ui.ws.editorial.none_selected_read'
-						: workspace.remote
+						: workspace.mediaUploads
 							? 'ui.ws.editorial.none_selected_hint'
 							: 'ui.ws.editorial.none_selected_edit',
 				)}

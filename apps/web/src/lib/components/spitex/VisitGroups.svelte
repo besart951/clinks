@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { PartyView } from '#lib/data/parties';
+	import { canChangeVisit } from '#lib/features/spitex/plan-access';
+	import type { PartyView } from '#lib/data/parties/directory';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import type { Appointment } from '@clinks/domain/appointments';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
@@ -23,7 +24,7 @@
 		};
 	} = $props();
 	const workspace = useWorkspace();
-	const editable = $derived(workspace.session.can('spitex.write') && workspace.session.can('calendar.write'));
+	const editable = $derived(canChangeVisit(workspace.session));
 	let current = $state.raw<{ visit: Appointment; repeat: boolean } | null>(null);
 </script>
 

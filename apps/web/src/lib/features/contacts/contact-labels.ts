@@ -1,8 +1,11 @@
-import type { PartyRole } from '@clinks/domain/party-roles';
-import type { LabelColor } from '@clinks/domain/contact-labels';
+import type { ContactLabel, LabelColor, LabelGroup } from '@clinks/domain/contact-labels';
 import type { LabelId } from '@clinks/domain/ids';
-import type { ContactLabel, LabelGroup } from '@clinks/domain/contact-labels';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { PartyRole } from '@clinks/domain/party-roles';
+import type { ListQueries } from '../../data/workspace-api.ts';
+
+type ContactLabelsContext = {
+	readonly api: ListQueries<'labelGroups' | 'labels'>;
+};
 
 /** Classes of a label chip per colour; a new colour does not compile until it has its classes. */
 export const labelColorClasses = {
@@ -46,25 +49,26 @@ export interface LabelCatalog {
 	byId: Map<LabelId, ContactLabel>;
 }
 
-export async function loadLabelCatalog(workspace: Workspace): Promise<LabelCatalog> {
+export async function loadLabelCatalog(workspace: ContactLabelsContext): Promise<LabelCatalog> {
 	const [groups, labels] = await Promise.all([workspace.api.labelGroups.list(), workspace.api.labels.list()]);
+	const byGroup = Map.groupBy(labels, (label) => label.groupId);
 	const order = <T extends { position: number; name: string }>(left: T, right: T) =>
 		left.position - right.position || left.name.localeCompare(right.name, 'de');
 	return {
-		groups: groups.sort(order).map((group) => ({
+		groups: groups.toSorted(order).map((group) => ({
 			...group,
-			options: labels.filter((label) => label.groupId === group.id).sort(order),
+			options: byGroup.get(group.id)?.toSorted(order) ?? [],
 		})),
 		byId: new Map(labels.map((label) => [label.id, label])),
 	};
 }
 
-/** Finds an option by name (any case) among the groups for all contacts, e.g. for a CSV column. */
 /** Whether there is anything to filter by: an active option in an active group. */
 export function hasLabels(catalog: LabelCatalog): boolean {
 	return catalog.groups.some((group) => !group.archived && group.options.some((option) => !option.archived));
 }
 
+/** Finds an option by name (any case) among the groups for all contacts, e.g. for a CSV column. */
 export function labelNamed(catalog: LabelCatalog | null, name: string): LabelId | undefined {
 	const wanted = name.trim().toLocaleLowerCase('de');
 	return catalog?.groups

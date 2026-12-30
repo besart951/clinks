@@ -50,8 +50,7 @@
 			<FormField
 				id="inv-iban"
 				label={workspace.t('ui.ws.settings.iban')}
-				format={workspace.t('ui.ws.format.iban')}
-				{error}
+				feedback={{ format: workspace.t('ui.ws.format.iban'), error }}
 			>
 				<div class="flex gap-2">
 					<IbanInput

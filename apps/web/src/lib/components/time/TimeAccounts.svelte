@@ -5,7 +5,8 @@
 	import type { TargetTimes } from '#lib/features/time/target-times.svelte';
 	import type { TimeAccounts } from '#lib/features/time/time-accounts.svelte';
 	import { weekStatusTone, workWeekStatusLabels } from '#lib/features/time/labels';
-	import { formatMinutes, type TimeTracking } from '#lib/features/time/time-tracking.svelte';
+	import { formatMinutes } from '#lib/features/time/time-format';
+	import { type TimeTracking } from '#lib/features/time/time-tracking.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** Konten: the year's balance by month and week, vacation left and the coming public holidays. */

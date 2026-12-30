@@ -1,12 +1,13 @@
 import { SvelteMap } from 'svelte/reactivity';
-import type { Transfer } from '../data/document-transfer.ts';
+import type { Transfer } from '../data/documents/transfer.ts';
 import type { AbstractPowerSyncDatabase, SyncStatus } from '@powersync/web';
-import { recordToRow } from '@clinks/sync-schema/mapping';
+import { insertRecord } from './store.ts';
 import { localTableNames, type LocalTableName, type SyncedTableName } from '@clinks/sync-schema/tables';
 import { ApiError } from '../data/api-error.ts';
-import type { ApiClient } from '../data/api-client.ts';
+import type { ApiRequests, LocalErrors, AccessTokens } from '../data/http.ts';
 import type { SyncScope } from '@clinks/domain/sync-demand';
 import { WorkspaceSubscriptions } from './subscriptions.ts';
+import { UploadQueue } from './upload-queue.svelte.ts';
 import { ApiConnector } from './connector.ts';
 
 const databaseFile = 'clinks.db';
@@ -21,19 +22,25 @@ export class SyncEngine {
 	uploading = $state(false);
 	downloading = $state(false);
 	lastSyncedAt = $state<Date | null>(null);
-	pendingWrites = $state(0);
-	error = $state<string | null>(null);
+	readonly #queue = new UploadQueue();
+	#syncError = $state<string | null>(null);
+	get pendingWrites() {
+		return this.#queue.count;
+	}
+	get error() {
+		return this.#syncError ?? (this.#queue.failed ? this.#client.localError('error.ws.unavailable').message : null);
+	}
 
 	readonly #subscriptions = import.meta.env.VITE_SYNC_PROFILE === 'role' ? new WorkspaceSubscriptions() : null;
 	#started = false;
-	readonly #client: ApiClient;
+	readonly #client: ApiRequests & LocalErrors & AccessTokens;
 	readonly #endpoint: string;
 	readonly #changed: (table: LocalTableName) => void;
 	readonly #rejected: (message: string) => void;
 	#database: Promise<AbstractPowerSyncDatabase> | null = null;
 
 	constructor(
-		client: ApiClient,
+		client: ApiRequests & LocalErrors & AccessTokens,
 		endpoint: string,
 		events: { changed: (table: LocalTableName) => void; rejected: (message: string) => void },
 	) {
@@ -41,6 +48,10 @@ export class SyncEngine {
 		this.#endpoint = endpoint;
 		this.#changed = events.changed;
 		this.#rejected = events.rejected;
+	}
+
+	async waitForFirstSync(signal: AbortSignal) {
+		await (await this.database()).waitForFirstSync(signal);
 	}
 
 	database(): Promise<AbstractPowerSyncDatabase> {
@@ -82,8 +93,7 @@ export class SyncEngine {
 	/** Live count of local writes waiting for upload (also refreshes reactive `pendingWrites`). */
 	async pendingCount(): Promise<number> {
 		const database = await this.database();
-		await this.#countPending(database);
-		return this.pendingWrites;
+		return this.#queue.read(database);
 	}
 
 	/**
@@ -103,14 +113,7 @@ export class SyncEngine {
 		if (records.length === 0) return;
 		const database = await this.database();
 		await database.writeTransaction(async (transaction) => {
-			for (const record of records) {
-				const row = recordToRow(table, record as { id: string; [field: string]: unknown });
-				const columns = ['id', ...Object.keys(row)];
-				await transaction.execute(
-					`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
-					[record.id, ...Object.values(row)],
-				);
-			}
+			for (const record of records) await insertRecord(transaction, table, record);
 		});
 	}
 
@@ -123,8 +126,8 @@ export class SyncEngine {
 		this.connected = false;
 		this.uploading = false;
 		this.downloading = false;
-		this.error = null;
-		this.pendingWrites = 0;
+		this.#syncError = null;
+		this.#queue.reset();
 		this.lastSyncedAt = null;
 	}
 
@@ -141,12 +144,12 @@ export class SyncEngine {
 		const database = new PowerSyncDatabase({ schema: powerSyncSchema, database: { dbFilename: databaseFile } });
 		try {
 			await database.init();
-			await this.#countPending(database);
+			await this.#queue.read(database);
 		} catch (error) {
 			await database.close();
 			throw error;
 		}
-		database.registerListener({ statusChanged: (status) => void this.#status(database, status) });
+		database.registerListener({ statusChanged: (status) => this.#status(database, status) });
 		database.onChange(
 			{
 				onChange: (event) => {
@@ -156,7 +159,7 @@ export class SyncEngine {
 						if (table === 'sync_access' && (!this.#subscriptions || !this.#started)) continue;
 						if (tables.has(table)) this.#changed(table);
 					}
-					void this.#countPending(database);
+					this.#queue.refresh(database);
 				},
 			},
 			{ tables: localTableNames, throttleMs: 50 },
@@ -164,17 +167,13 @@ export class SyncEngine {
 		return database;
 	}
 
-	async #status(database: AbstractPowerSyncDatabase, status: SyncStatus) {
+	#status(database: AbstractPowerSyncDatabase, status: SyncStatus) {
 		this.connected = status.connected;
 		this.uploading = status.dataFlowStatus.uploading ?? false;
 		this.downloading = status.dataFlowStatus.downloading ?? false;
 		this.lastSyncedAt = status.lastSyncedAt ?? this.lastSyncedAt;
 		const error = status.dataFlowStatus.downloadError ?? status.dataFlowStatus.uploadError;
-		this.error = error ? error.message : null;
-		await this.#countPending(database);
-	}
-
-	async #countPending(database: AbstractPowerSyncDatabase) {
-		this.pendingWrites = (await database.getUploadQueueStats()).count;
+		this.#syncError = error ? error.message : null;
+		this.#queue.refresh(database);
 	}
 }

@@ -24,7 +24,7 @@
 			session.can('spitex.read') &&
 			session.can('calendar.read'),
 	);
-	const resource = new Resource(workspace.db, ['appointments'], async () => {
+	const resource = new Resource(workspace.changes, ['appointments'], async () => {
 		if (!allowed) return null;
 		const [visit] = await workspace.api.appointments.list(
 			(row) =>

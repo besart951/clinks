@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excerpt, searchableText, searchTextLimit } from '../src/search-text.ts';
+import { excerpt, searchableText, searchTextLimit } from '../src/shared/search-text.ts';
 
 describe('search text', () => {
 	it('keeps one line with single spaces, cut at the limit', () => {

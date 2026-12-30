@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { careAccess } from '#lib/features/contacts/care-access';
-	import { sessionRoleCheck, type PartyView } from '#lib/data/parties';
+	import { sessionRoleCheck, type PartyView } from '#lib/data/parties/directory';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import { ahvField, insuranceFields, savePatientField, type CareFacet } from '#lib/features/physio/patient-fields';
+	import { ahvField, insuranceFields, savePatientField, type CareFacet } from '#lib/features/contacts/care-fields';
 	import { rolesOf } from '#lib/features/contacts/contact-roles';
 	import Segments from '#lib/components/common/Segments.svelte';
 	import AttributeList from '#lib/components/kit/AttributeList.svelte';

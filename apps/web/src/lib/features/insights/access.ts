@@ -39,3 +39,9 @@ export function anchorDate(value: string | null) {
 	const date = new Date(value + 'T00:00Z');
 	return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : null;
 }
+
+export type InsightAccess = ReturnType<typeof insightAccess>;
+
+export function needsAppointments(access: InsightAccess) {
+	return access.calendar && (access.unbilled || access.team || access.contacts);
+}

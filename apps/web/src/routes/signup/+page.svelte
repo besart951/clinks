@@ -7,7 +7,7 @@
 	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
 	import AuthShell from '#lib/components/auth/AuthShell.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import { SignupForm } from '#lib/features/auth/auth-forms.svelte';
+	import { SignupForm } from '#lib/features/auth/signup.svelte';
 	import { href, navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -34,7 +34,11 @@
 			</Alert.Root>
 		{/if}
 		<div class="grid grid-cols-2 gap-3">
-			<FormField id="first-name" label={workspace.t('ui.ws.field.first_name')} error={form.fields.firstName}>
+			<FormField
+				id="first-name"
+				label={workspace.t('ui.ws.field.first_name')}
+				feedback={{ error: form.fields.firstName }}
+			>
 				<Input
 					id="first-name"
 					name="given-name"
@@ -44,7 +48,7 @@
 					aria-invalid={!!form.fields.firstName}
 				/>
 			</FormField>
-			<FormField id="last-name" label={workspace.t('ui.ws.field.last_name')} error={form.fields.lastName}>
+			<FormField id="last-name" label={workspace.t('ui.ws.field.last_name')} feedback={{ error: form.fields.lastName }}>
 				<Input
 					id="last-name"
 					name="family-name"
@@ -55,7 +59,7 @@
 				/>
 			</FormField>
 		</div>
-		<FormField id="email" label={workspace.t('ui.email')} error={form.fields.email}>
+		<FormField id="email" label={workspace.t('ui.email')} feedback={{ error: form.fields.email }}>
 			<Input
 				id="email"
 				type="email"
@@ -72,8 +76,7 @@
 		<FormField
 			id="password"
 			label={workspace.t('ui.password')}
-			error={form.fields.password}
-			hint={workspace.t('ui.ws.auth.password_hint', { min: minimum })}
+			feedback={{ error: form.fields.password, hint: workspace.t('ui.ws.auth.password_hint', { min: minimum }) }}
 		>
 			<PasswordInput
 				id="password"

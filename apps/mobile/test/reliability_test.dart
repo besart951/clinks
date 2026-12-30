@@ -1,19 +1,24 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:clinks_mobile/access.dart';
-import 'package:clinks_mobile/backend.dart';
-import 'package:clinks_mobile/data/chat_repository.dart';
-import 'package:clinks_mobile/domain/phone_pairing.dart';
-import 'package:clinks_mobile/domain/work_time.dart';
-import 'package:clinks_mobile/features/chat_model.dart';
-import 'package:clinks_mobile/schema.g.dart';
-import 'package:clinks_mobile/workspace.dart';
+import 'package:clinks_mobile/data/chat/remote_chat.dart';
+import 'package:clinks_mobile/data/local/schema.g.dart';
+import 'package:clinks_mobile/data/rows.dart';
+import 'package:clinks_mobile/data/secrets/secret_slot.dart';
+import 'package:clinks_mobile/data/session/stored_pairing.dart';
+import 'package:clinks_mobile/data/workspace/repository.dart';
+import 'package:clinks_mobile/data/workspace/snapshot.dart';
+import 'package:clinks_mobile/domain/care/records.dart';
+import 'package:clinks_mobile/domain/care/vitals.dart';
+import 'package:clinks_mobile/domain/chat/conversation.dart';
+import 'package:clinks_mobile/domain/session/phone_pairing.dart';
+import 'package:clinks_mobile/domain/time/work_time.dart';
+import 'package:clinks_mobile/features/chat/chat_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:powersync/powersync.dart' hide uuid;
 
+import 'support/workspace.dart';
 import 'time_cases.g.dart';
-import 'workspace_test.dart' show accessFor;
 
 class Keys implements SigningKeys {
   final removed = <String>[];
@@ -65,11 +70,12 @@ void main() {
       keys: keys,
       api: api,
       newAlias: () => 'alias',
-      read: () async => saved,
-      save: (value) async {
-        if (full) throw StateError('full');
-        saved = value;
-      },
+      store: StoredPairing(
+        SecretSlot(() async => saved, (value) async {
+          if (full) throw StateError('full');
+          saved = value;
+        }),
+      ),
     );
     setUp(() {
       keys = Keys();
@@ -123,19 +129,9 @@ void main() {
   });
   test('offline daily targets match the TypeScript domain', () {
     for (final row in targetCases) {
-      final schedule = (row['targets'] as List).map(
-        (t) => (
-          from: t['validFrom'] as String,
-          weekly: t['weeklyTargetMinutes'] as int,
-        ),
-      );
       expect(
-        dailyTarget(
-          DateTime.parse(row['date'] as String),
-          schedule,
-          off: row['off'] as bool,
-        ),
-        row['expected'],
+        dailyTarget(DateTime.parse(row.date), row.targets, off: row.off),
+        row.expected,
         reason: row.toString(),
       );
     }
@@ -145,7 +141,7 @@ void main() {
     final ids = <String>[];
     final repo = RemoteChat((path, {RowData? body}) async {
       if (body != null) {
-        ids.add(body['id']);
+        ids.add(body.id);
         if (ids.length == 1) throw TimeoutException('response');
         return [];
       }
@@ -163,21 +159,21 @@ void main() {
     }, () {});
     final model = ChatModel(repo, null);
     addTearDown(model.dispose);
-    await model.load();
+    await model.latest();
     expect(calls.last.queryParameters, {'channel': 'team'});
     await model.select('peer');
     expect(calls.last.queryParameters, {
       'channel': 'direct',
       'recipientId': 'peer',
     });
-    expect(await model.load(text: 'hello'), false);
-    expect(await model.load(text: 'hello'), true);
+    expect(await model.send('hello'), false);
+    expect(await model.send('hello'), true);
     expect(ids[0], ids[1]);
-    await model.load(text: 'hello');
+    await model.send('hello');
     expect(ids[1], isNot(ids[2]));
-    await model.load(older: true);
+    await model.older();
     expect(calls.last.queryParameters['beforeId'], 'one');
-    await repo.messages((visit: 'visit', recipient: null), null);
+    await repo.messages(const Conversation.handoff('visit'), null);
     expect(calls.last.queryParameters, {
       'channel': 'visit',
       'appointmentId': 'visit',
@@ -192,9 +188,17 @@ void main() {
       encryption: const EncryptionOptions(key: 'test only'),
     );
     await db.initialize();
-    final backend = MobileBackend('de-CH')
-      ..database = db
-      ..access = accessFor();
+    final backend = TestWorkspace(
+      db,
+      grant: accessFor(
+        permissions: [
+          'spitex.read',
+          'spitex.write',
+          'planner.write',
+          'time.track',
+        ],
+      ),
+    );
     addTearDown(backend.close);
     final repo = WorkspaceRepository(backend);
     final stream = StreamIterator(repo.watch());
@@ -215,11 +219,11 @@ void main() {
       'kind': 'off',
     });
     expect(await stream.moveNext(), true);
-    final vm = WorkspaceModel(repo)..data = stream.current;
-    expect(vm.target(DateTime(2026, 4, 2)), 0);
+    final snapshot = WorkspaceSnapshot(repo.grant, stream.current);
+    expect(snapshot.time.target(DateTime(2026, 4, 2)), 0);
     final care = repo.care;
     final records = StreamIterator(
-      care.records('visit_services', 'p', visit: 'v'),
+      care.records(RecordKind.services, 'p', visit: 'v'),
     );
     addTearDown(records.cancel);
     expect(await records.moveNext(), true);
@@ -233,6 +237,15 @@ void main() {
     expect(await care.prescribed('p', '2025-01-01'), isEmpty);
     final item = (await care.prescribed('p', '2026-01-02')).single;
     for (final v in ['other', 'v']) {
+      await repo.store.insert('appointments', {
+        'party_id': 'p',
+        'kind': 'spitex',
+        'status': 'planned',
+        'title': 'Visit',
+        'assignee_id': 'u',
+        'starts_at': '2026-01-02T09:00:00Z',
+        'ends_at': '2026-01-02T10:00:00Z',
+      }, id: v);
       await care.record((
         party: 'p',
         visit: v,
@@ -244,17 +257,28 @@ void main() {
     do {
       expect(await records.moveNext(), true);
     } while (records.current.isEmpty);
-    expect(records.current.single['outside_order'], 0);
-    expect(records.current.single['appointment_id'], 'v');
+    expect((records.current.single as RecordedService).extra, false);
+    expect((records.current.single as RecordedService).visit, 'v');
     final vitals = StreamIterator(care.vitals('p'));
     addTearDown(vitals.cancel);
     expect(await vitals.moveNext(), true);
-    await care.measure('other', null, {'pulse': 71});
-    await care.measure('p', 'v', {'pulse': 74});
+    await repo.store.insert('parties', {
+      'display_name': 'Other',
+      'archived': 0,
+    }, id: 'other');
+    await repo.store.insert('party_roles', {
+      'party_id': 'other',
+      'role': 'client',
+    });
+    await care.measure(
+      'other',
+      null,
+      VitalMeasurements({VitalField.pulse: 71}),
+    );
+    await care.measure('p', 'v', VitalMeasurements({VitalField.pulse: 74}));
     do {
       expect(await vitals.moveNext(), true);
-    } while (vitals.current['vital_signs']!.isEmpty);
-    expect(vitals.current['vital_signs']!.single['pulse'], 74);
-    vm.dispose();
+    } while (vitals.current.isEmpty);
+    expect(vitals.current.single.readings.single.value, 74);
   }, timeout: const Timeout(Duration(seconds: 12)));
 }

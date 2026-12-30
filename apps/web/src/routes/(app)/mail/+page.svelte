@@ -10,7 +10,7 @@
 	import SearchInput from '#lib/components/common/SearchInput.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import { fillViewport } from '#lib/components/common/fill-viewport';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import MailNav from '#lib/components/mail/MailNav.svelte';
 	import MailFolders from '#lib/components/mail/MailFolders.svelte';
 	import MailReader from '#lib/components/mail/MailReader.svelte';
@@ -43,8 +43,8 @@
 
 	onMount(() => {
 		const stop = model.resource.connect();
-		const stopShortcut = workspace.registerNewAction(() => canWrite && compose.show());
-		const stopKeys = workspace.registerPageKeys(list);
+		const stopShortcut = workspace.shortcuts.registerNewAction(() => canWrite && compose.show());
+		const stopKeys = workspace.shortcuts.registerPageKeys(list);
 		// Snoozed mails come back while the page stays open.
 		const clock = setInterval(() => model.tick(), 30_000);
 		if (query.get('compose') === '1' && canWrite)

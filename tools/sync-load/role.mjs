@@ -1,6 +1,6 @@
-import { moduleKeys } from '../../packages/domain/src/modules.ts';
-import { templateFor } from '../../packages/domain/src/products.ts';
-import { syncWorkflows, workspaceStreams } from '../../packages/domain/src/sync-demand.ts';
+import { moduleKeys } from '../../packages/domain/src/access/modules.ts';
+import { templateFor } from '../../packages/domain/src/tenancy/products.ts';
+import { syncWorkflows, workspaceStreams } from '../../packages/domain/src/tenancy/sync-demand.ts';
 
 export const lead = templateFor('spitex.lead');
 export const roleStreams = workspaceStreams(

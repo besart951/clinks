@@ -48,9 +48,9 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (open === 'note') await model.setNote(note);
+		if (open === 'note') await model.days.setNote(note);
 		else if (open && amount !== null)
-			await model.addExtra({
+			await model.days.addExtra({
 				kind: open,
 				label,
 				amount: open === 'expense' ? Math.round(amount * 100) : Math.round(amount),
@@ -71,7 +71,7 @@
 							type="button"
 							class="text-muted-foreground hover:text-foreground hover:bg-background grid size-5 place-items-center rounded-full"
 							aria-label={workspace.t('ui.ws.time.remove_extra', { label: extra.label })}
-							onclick={() => model.removeExtra(extra.id)}
+							onclick={() => model.days.removeExtra(extra.id)}
 						>
 							<X class="size-3" aria-hidden="true" />
 						</button>{/if}

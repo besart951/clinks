@@ -1,34 +1,36 @@
-import type { ConfirmRequest } from '../../components/common/ConfirmDialog.svelte';
+import type { ConfirmRequest } from '../../state/confirmation.ts';
 import type { TranslationParams } from '../../i18n/translator.svelte.ts';
+import type { Session } from '../../session/session.svelte.ts';
 
 export interface SignOutWorkspace {
 	t: (key: string, params?: TranslationParams) => string;
-	sync: { pendingCount(): Promise<number> } | null;
-	session: { signOut(): Promise<void> };
+	notify: { error: (message: string) => unknown };
+	session: Pick<Session, 'scopeVersion' | 'signOut'>;
 }
 
-/**
- * Signs out immediately when no local writes await upload; otherwise returns a destructive
- * confirmation request so the user can cancel before the local database is wiped.
- */
+/** The session counts pending work after closing the gate to new writes.
+ * A confirmation covers at most that count and only in the same workspace. */
 export async function requestSignOut(
-	workspace: SignOutWorkspace,
+	{ session, notify, t }: SignOutWorkspace,
 	afterSignOut: () => Promise<void>,
 ): Promise<ConfirmRequest | null> {
-	const proceed = async () => {
-		await workspace.session.signOut();
-		await afterSignOut();
+	const version = session.scopeVersion;
+	const proceed = async (discard: number) => {
+		const refusal = await session.signOut({ version, discard });
+		if (!refusal) await afterSignOut();
+		else if ('unavailable' in refusal) notify.error(t('error.ws.unavailable'));
+		else if (discard) notify.error(t('error.ws.sync.pending_upload'));
+		else return refusal.pending;
 	};
-	const pending = (await workspace.sync?.pendingCount()) ?? 0;
-	if (pending === 0) {
-		await proceed();
-		return null;
-	}
+	const pending = await proceed(0);
+	if (!pending) return null;
 	return {
-		title: workspace.t('ui.ws.sync.discard_title'),
-		description: workspace.t('ui.ws.sync.confirm_discard', { count: pending }),
-		confirmLabel: workspace.t('ui.sign_out'),
+		title: t('ui.ws.sync.discard_title'),
+		description: t('ui.ws.sync.confirm_discard', { count: pending }),
+		confirmLabel: t('ui.sign_out'),
 		destructive: true,
-		onConfirm: proceed,
+		onConfirm: async () => {
+			await proceed(pending);
+		},
 	};
 }

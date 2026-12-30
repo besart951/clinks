@@ -69,6 +69,10 @@
 														"accessToken": {
 															"type": "string"
 														},
+														"scopeKey": {
+															"type": "string",
+															"minLength": 1
+														},
 														"expiresAt": {
 															"type": "string",
 															"format": "date-time"
@@ -439,6 +443,10 @@
 														"accessToken": {
 															"type": "string"
 														},
+														"scopeKey": {
+															"type": "string",
+															"minLength": 1
+														},
 														"expiresAt": {
 															"type": "string",
 															"format": "date-time"
@@ -597,6 +605,10 @@
 										"accessToken": {
 											"type": "string"
 										},
+										"scopeKey": {
+											"type": "string",
+											"minLength": 1
+										},
 										"expiresAt": {
 											"type": "string",
 											"format": "date-time"
@@ -692,6 +704,10 @@
 									"properties": {
 										"accessToken": {
 											"type": "string"
+										},
+										"scopeKey": {
+											"type": "string",
+											"minLength": 1
 										},
 										"expiresAt": {
 											"type": "string",
@@ -1010,6 +1026,10 @@
 										"accessToken": {
 											"type": "string"
 										},
+										"scopeKey": {
+											"type": "string",
+											"minLength": 1
+										},
 										"expiresAt": {
 											"type": "string",
 											"format": "date-time"
@@ -1290,6 +1310,10 @@
 											"properties": {
 												"accessToken": {
 													"type": "string"
+												},
+												"scopeKey": {
+													"type": "string",
+													"minLength": 1
 												},
 												"expiresAt": {
 													"type": "string",
@@ -10702,6 +10726,10 @@
 									"properties": {
 										"accessToken": {
 											"type": "string"
+										},
+										"scopeKey": {
+											"type": "string",
+											"minLength": 1
 										},
 										"expiresAt": {
 											"type": "string",
@@ -38090,38 +38118,32 @@
 									},
 									"description": {
 										"type": "string",
-										"maxLength": 2000,
-										"default": ""
+										"maxLength": 2000
 									},
 									"locale": {
 										"type": "string",
 										"enum": [
 											"de-CH",
 											"en-US"
-										],
-										"default": "de-CH"
+										]
 									},
 									"signingOrder": {
 										"type": "string",
 										"enum": [
 											"parallel",
 											"sequential"
-										],
-										"default": "parallel"
+										]
 									},
 									"requireOtp": {
-										"type": "boolean",
-										"default": false
+										"type": "boolean"
 									},
 									"defaultExpiryHours": {
 										"type": "integer",
 										"minimum": 1,
-										"maximum": 720,
-										"default": 168
+										"maximum": 720
 									},
 									"allowRecipientDecline": {
-										"type": "boolean",
-										"default": true
+										"type": "boolean"
 									},
 									"revision": {
 										"type": "integer",
@@ -38523,6 +38545,10 @@
 									"requestId": {
 										"type": "string",
 										"format": "uuid"
+									},
+									"expectedRevision": {
+										"type": "integer",
+										"exclusiveMinimum": 0
 									},
 									"documentJson": {
 										"type": [

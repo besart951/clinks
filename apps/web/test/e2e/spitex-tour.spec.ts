@@ -13,13 +13,20 @@ async function tour(page: Page) {
 	await page.goto('/#/spitex');
 	await expect(page.getByRole('button', { name: /Behandlungsplan von/ }).first()).toBeVisible();
 }
+
+// An assignment toast is also a list item containing the activity. Identify the patient independently of the visit.
+function treatmentCard(page: Page, patient: string) {
+	const edit = page.getByRole('button', { name: `Behandlungsplan von ${patient} bearbeiten`, exact: true });
+	return { edit, card: page.getByRole('listitem').filter({ has: edit }) };
+}
+
 test(
 	'edits a weekly treatment from the patient card and assigns just the matching visit',
 	{ tag: '@spitex' },
 	async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 1370 });
 		await tour(page);
-		const edit = page.getByRole('button', { name: /Behandlungsplan von/ }).first();
+		const { edit, card } = treatmentCard(page, 'Simon Lüthi');
 		await edit.click();
 		const dialog = page.getByRole('dialog');
 		await dialog.getByText('Einsatz hinzufügen').click();
@@ -34,10 +41,11 @@ test(
 		await dialog.getByText('Änderungen prüfen').click();
 		await expect(dialog.locator('dl')).toContainText('Neue Einsätze 8');
 		await dialog.getByText('Änderungen speichern').click();
-		const card = page.getByRole('listitem').filter({ hasText: 'Abendpflege neu' }).first();
+		const evening = card.getByText('Abendpflege neu', { exact: true });
+		await expect(evening).toBeVisible();
 		await expect(card).toHaveAttribute('draggable', 'true');
 		await expect(card.locator('[draggable=true]')).toHaveCount(2);
-		await card.getByRole('button', { name: /Behandlungsplan von/ }).click();
+		await edit.click();
 		const series = dialog.getByRole('article').last();
 		await expect(series.getByLabel('Tätigkeit')).toHaveValue('Abendpflege neu');
 		await series.getByRole('button', { name: 'Ab diesem Datum' }).click();
@@ -53,7 +61,7 @@ test(
 
 		const preview = row.locator('[data-tour-preview]');
 		// A specific activity stays selected even when the pointer is near the morning visit.
-		await card.getByText('Abendpflege neu', { exact: true }).hover();
+		await evening.hover();
 		await page.mouse.down();
 		await page.mouse.move(box.x + 30, box.y + box.height * 0.22, { steps: 12 });
 		// Entering the column fires dragenter. Move within it to fire dragover as well.
@@ -66,12 +74,12 @@ test(
 
 		// Dragging the name picks the closest visit. Dragging a button must never assign anything.
 		const targetPosition = { x: 30, y: Math.round(box.height * (16 / 24)) };
-		await card.getByRole('button', { name: /Behandlungsplan von/ }).dragTo(row, { targetPosition });
+		await edit.dragTo(row, { targetPosition });
 		await expect(row.getByRole('button', { name: /Abendpflege neu/ })).toHaveCount(0);
 		await card.getByText('Simon Lüthi', { exact: true }).dragTo(row, { targetPosition });
 		await expect(row.getByRole('button', { name: /Abendpflege neu/ })).toHaveCount(1);
-		await expect(card).toHaveCount(0);
-		await expect(edit).toBeVisible();
+		await expect(evening).toHaveCount(0);
+		await expect(card.getByRole('button', { name: /Morgenpflege.*zuweisen an$/ })).toBeVisible();
 		await edit.click();
 		await expect(dialog.getByText('Wunschzeit 17:30–18:10')).toBeVisible();
 		const protectedSeries = dialog.getByRole('article').last();
@@ -86,6 +94,7 @@ test(
 		const assigned = row.getByRole('button', { name: /Abendpflege neu/ });
 		const open = page.getByRole('grid', { name: /Offene Einsätze/ });
 		await assigned.dragTo(open, { targetPosition: { x: 20, y: 200 } });
+		await expect(evening).toBeVisible();
 		await expect(card).toContainText('17:30');
 		await expect(card).toContainText('40 Min.');
 	},
@@ -161,7 +170,7 @@ test(
 	{ tag: '@spitex' },
 	async ({ page }) => {
 		await tour(page);
-		const edit = page.getByRole('button', { name: /Behandlungsplan von Simon Lüthi/ });
+		const { edit, card } = treatmentCard(page, 'Simon Lüthi');
 		await edit.click();
 		const sheet = page.getByRole('dialog');
 		const apply = async () => {
@@ -175,7 +184,7 @@ test(
 		await treatment.getByLabel('Dauer in Minuten').fill('120');
 		await treatment.getByRole('button', { name: 'Di', exact: true }).click();
 		await apply();
-		const card = page.getByRole('listitem').filter({ hasText: 'Pflege ohne Beginn' }).first();
+		await expect(card.getByText('Pflege ohne Beginn', { exact: true })).toBeVisible();
 		await expect(card).toContainText('Ohne Wunschzeit');
 		const total = page.getByRole('status', { name: 'Tagessumme der angezeigten Einsätze' });
 		await expect(total).toHaveText('16 Einsätze · 14:15 h geplant · davon 3 offen');

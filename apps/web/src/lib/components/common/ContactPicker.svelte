@@ -1,31 +1,27 @@
 <script lang="ts">
+	import type { PickerField } from './picker-field.ts';
 	import SearchPicker from './SearchPicker.svelte';
-	import { byPartyName, type PartyView } from '#lib/data/parties';
+	import { byPartyName, type PartyView } from '#lib/data/parties/directory';
 	import type { PartyId } from '@clinks/domain/ids';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let {
-		id,
+		field = {},
 		value = $bindable(null),
 		contacts,
-		invalid = false,
-		allowEmpty = true,
-		placeholder,
 		onchange,
 	}: {
-		id?: string;
+		field?: Pick<PickerField, 'id' | 'placeholder' | 'invalid'> & { allowEmpty?: boolean };
 		value?: PartyId | null;
 		contacts: PartyView[];
-		invalid?: boolean;
-		allowEmpty?: boolean;
-		placeholder?: string;
 		onchange?: (contact: PartyView | null) => void;
 	} = $props();
+	const { id, invalid = false, allowEmpty = true, placeholder } = $derived(field);
 
 	const workspace = useWorkspace();
 
 	const selected = $derived(contacts.find((contact) => contact.id === value) ?? null);
-	const sorted = $derived(contacts.filter((contact) => !contact.party.archived).sort(byPartyName));
+	const sorted = $derived(contacts.filter((contact) => !contact.party.archived).toSorted(byPartyName));
 
 	const options = $derived([
 		...(allowEmpty ? [{ value: '', label: workspace.t('ui.ws.contact_picker.none') }] : []),
@@ -44,11 +40,12 @@
 </script>
 
 <SearchPicker
-	{id}
-	{options}
-	{invalid}
+	field={{
+		id,
+		invalid,
+		display: selected ? selected.name : (placeholder ?? workspace.t('ui.ws.contact_picker.placeholder')),
+	}}
+	source={{ options, searchLabel: workspace.t('ui.ws.contact_picker.search') }}
 	value={value ?? ''}
-	display={selected ? selected.name : (placeholder ?? workspace.t('ui.ws.contact_picker.placeholder'))}
-	searchLabel={workspace.t('ui.ws.contact_picker.search')}
 	onchange={choose}
 />

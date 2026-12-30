@@ -1,10 +1,16 @@
 import { contractStarterTemplates } from '@clinks/domain/contract-starters';
 import type { ContractScope } from '@clinks/domain/contracts';
-import type { Workspace } from '#lib/workspace.svelte';
+import type { Workspace } from '#lib/workspace-context.ts';
 import { contractAreas } from './access.ts';
 
+type DefaultTemplatesContext = Pick<Workspace, 'run'> & {
+	readonly contractTemplatesRepo: Pick<Workspace['contractTemplatesRepo'], 'list' | 'seed'>;
+	readonly i18n: Pick<Workspace['i18n'], 'locale'>;
+	readonly session: Pick<Workspace['session'], 'can' | 'hasModule' | 'tenantId'>;
+};
+
 /** Also cover existing organisations with their own templates. The server remembers archived starters. */
-export async function templatesWithDefaults(workspace: Workspace, scope?: ContractScope) {
+export async function templatesWithDefaults(workspace: DefaultTemplatesContext, scope?: ContractScope) {
 	const { contractTemplatesRepo: repo, session } = workspace;
 	const tenant = session.tenantId;
 	const locale = workspace.i18n.locale === 'de-CH' ? 'de-CH' : 'en-US';

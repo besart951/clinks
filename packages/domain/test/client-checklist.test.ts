@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { fileChecks } from '../src/client-checklist.ts';
-import type { CareOrderId, PartyId } from '../src/ids.ts';
+import { fileChecks } from '../src/spitex/client-checklist.ts';
+import type { CareOrderId, PartyId } from '../src/shared/ids.ts';
 
 const master = {
 	name: 'Meier',

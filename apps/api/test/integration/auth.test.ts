@@ -497,7 +497,7 @@ describe('password reset', () => {
 
 describe('session expiration and token pruning', () => {
 	it('rejects sessions whose refresh token expired and prunes expired tokens', async () => {
-		const { pruneExpiredTokens } = await import('../../src/services/sessions.ts');
+		const { pruneExpiredTokens } = await import('../../src/services/auth/token-retention.ts');
 		const { token } = await api.signedUp('expire-session@example.ch');
 		const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
 		await api.owner

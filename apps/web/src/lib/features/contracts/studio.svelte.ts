@@ -1,22 +1,28 @@
-import { receiptUncertain } from '#lib/data/contracts/repositories';
-import { contractLogo } from '#lib/data/contracts/logo';
-import { newId } from '@clinks/domain/ids';
+import { previewPdf, sampleDocument, type StudioDisplay } from './studio-preview.ts';
+import type { TemplateDetail } from '#lib/data/contracts/repositories';
+import type { ScopedSource } from '#lib/data/session-scope.ts';
+import { StudioPublication } from './studio-publication.svelte.ts';
+import type { Workspace } from '#lib/workspace-context.ts';
+import { templateInput, versionInput, type TemplateInput, type VersionInput } from '@clinks/contracts/contracts';
 import {
-	requiredContractTerms,
 	contractTextDocument,
 	linkContractPlaceholders,
-	resolveContractPlaceholders,
-	type ContractFieldType,
 	type ContractFieldDefinition,
+	type ContractFieldType,
 	type ContractScope,
-	type ContractPlaceholderContext,
 } from '@clinks/domain/contracts';
-import { templateInput, versionInput, type TemplateInput, type VersionInput } from '@clinks/contracts/contracts';
-import type { Workspace } from '#lib/workspace.svelte';
-import type { TemplateDetail } from '#lib/data/contracts/repositories';
-import { placeholderLabel } from './placeholders';
+import { newId } from '@clinks/domain/ids';
 import { fieldLabel } from './access';
 import { newOverlay } from './overlay';
+
+type StudioContext = StudioDisplay &
+	ScopedSource &
+	Pick<Workspace, 'message'> & {
+		readonly contractTemplatesRepo: Pick<
+			Workspace['contractTemplatesRepo'],
+			'basePdf' | 'create' | 'get' | 'importWord' | 'patch' | 'version'
+		>;
+	};
 /** The inspector's tabs beside the document. */
 export const studioTabs = ['signers', 'fields', 'layout'] as const;
 export type StudioTab = (typeof studioTabs)[number];
@@ -36,19 +42,22 @@ export class Studio {
 	warnings = $state<string[]>([]);
 	error = $state('');
 	busy = $state(false);
-	savedId: string | null = null;
-	revision = 0;
-	private createId = newId<string>();
-	private versionId = newId<string>();
-	uncertain = $state(false);
-	private versionStarted = false;
+	readonly #publication: StudioPublication;
+	get uncertain() {
+		return this.#publication.uncertain;
+	}
 	epoch = $state(0);
 	constructor(
-		readonly workspace: Workspace,
+		private readonly workspace: StudioContext,
 		scope: ContractScope,
 		original?: TemplateDetail,
 		duplicate = false,
 	) {
+		this.#publication = new StudioPublication(
+			workspace,
+			workspace.contractTemplatesRepo,
+			duplicate ? undefined : original,
+		);
 		this.meta = original ? templateInput.parse(original) : { ...this.meta, scope, title: '' };
 		const recipient = {
 			key: 'recipient',
@@ -72,8 +81,6 @@ export class Studio {
 			documentJson: version.documentJson && linkContractPlaceholders(version.documentJson),
 		};
 		if (original && !duplicate) {
-			this.savedId = original.id;
-			this.revision = original.revision;
 			this.#baseline = this.#snapshot();
 		}
 	}
@@ -85,7 +92,7 @@ export class Studio {
 		return this.#snapshot() !== this.#baseline;
 	}
 	get isNew() {
-		return !this.savedId;
+		return this.#publication.isNew;
 	}
 	/** The colour of a signer (and their fields) in the document and the inspector. */
 	toneOf(roleKey: string) {
@@ -178,89 +185,31 @@ export class Studio {
 		});
 	}
 	sample() {
-		const context: ContractPlaceholderContext = {
-			'practice.name': this.workspace.session.tenant?.name ?? '',
-			'party.firstName': 'Léa',
-			'party.lastName': 'Muster',
-			'party.email': 'lea@example.invalid',
-			'party.address': 'Musterstrasse 1, 8000 Zürich',
-			'issuer.name': this.workspace.session.displayName,
-			'issue.date': this.workspace.i18n.date(new Date().toISOString()),
-		};
-		for (const key of requiredContractTerms(this.version.documentJson))
-			context[key] = '[' + placeholderLabel(this.workspace.t.bind(this.workspace), key) + ']';
-		return resolveContractPlaceholders(this.version.documentJson ?? contractTextDocument(''), context);
+		return sampleDocument(this.workspace, this.version);
 	}
-	async preview(): Promise<Blob> {
-		const [{ renderEditorContractPdf, renderOverlayContractPdf }, { browserContractAssets }] = await Promise.all([
-			import('@clinks/contract-pdf'),
-			import('#lib/data/contract-pdf-assets'),
-		]);
-		const fonts = await browserContractAssets(),
-			doc = this.sample(),
-			a = doc.attrs ?? {};
-		const input = {
-			documentJson: doc,
-			title: this.meta.title,
-			locale: this.meta.locale,
-			fields: $state.snapshot(this.version.fields),
-			roleLabels: Object.fromEntries(this.version.signerRoles.map((r) => [r.key, r.label])),
-			draft: true,
-			layout: {
-				logo: a.showLogo ? contractLogo(this.workspace.session.tenant?.logoDataUrl) : undefined,
-				margin: Number(a.margin ?? 48),
-				header: String(a.header ?? ''),
-				footer: a.footer !== false,
-			},
-		};
-		if (this.meta.kind === 'pdf_overlay' && !this.file) throw Error(this.workspace.t('ui.ws.contract.no_base'));
-		const result =
-			this.meta.kind === 'editor'
-				? await renderEditorContractPdf(input, fonts)
-				: await renderOverlayContractPdf(new Uint8Array(await this.file!.arrayBuffer()), input, fonts);
-		return new Blob([new Uint8Array(result)], { type: 'application/pdf' });
+	preview() {
+		return previewPdf(this.workspace, $state.snapshot(this.meta), $state.snapshot(this.version), this.file);
 	}
 	async save() {
 		return this.run(async () => {
-			const meta = templateInput.safeParse($state.snapshot(this.meta));
-			const data = versionInput.safeParse({
-				...$state.snapshot(this.version),
-				documentJson: this.meta.kind === 'editor' ? $state.snapshot(this.version.documentJson) : null,
-			});
-			if (!meta.success || !data.success || (this.meta.kind === 'pdf_overlay' && !this.file)) {
-				this.error = this.workspace.t('ui.ws.contract.invalid');
-				return false;
-			}
-			const repo = this.workspace.contractTemplatesRepo;
 			try {
-				if (!this.versionStarted) {
-					const current = this.savedId
-						? await repo.patch(this.savedId, { ...meta.data, revision: this.revision })
-						: await repo.create({ ...meta.data, requestId: this.createId });
-					this.savedId = current.id;
-					this.revision = current.revision;
-					this.versionStarted = true;
-				}
-				await repo.version(
-					this.savedId!,
-					{ ...data.data, requestId: this.versionId },
-					this.meta.kind === 'pdf_overlay' ? (this.file ?? undefined) : undefined,
+				const stamp = await this.#publication.save(
+					$state.snapshot(this.meta),
+					$state.snapshot(this.version),
+					this.file,
+					this.#snapshot(),
 				);
-				// The next save patches the template again (a new version may bump its revision) and adds a version.
-				this.revision = (await repo.get(this.savedId!)).revision;
-				this.versionId = newId<string>();
-				this.versionStarted = false;
-				this.#baseline = this.#snapshot();
-			} catch (error) {
-				this.uncertain = receiptUncertain(error);
-				if (this.uncertain) {
-					this.error = this.workspace.t('ui.ws.contract.retry_save');
+				if (stamp === null) {
+					this.error = this.workspace.t('ui.ws.contract.invalid');
 					return false;
 				}
-				this.versionStarted = false;
-				throw error;
+				this.#baseline = stamp;
+				return true;
+			} catch (error) {
+				if (!this.uncertain) throw error;
+				this.error = this.workspace.t('ui.ws.contract.retry_save');
+				return false;
 			}
-			return true;
 		});
 	}
 }

@@ -11,7 +11,7 @@
 	let { list, class: className = '' }: { list: ListModel<T, string>; class?: string } = $props();
 	const workspace = useWorkspace();
 	const items = $derived(list.selected);
-	const actions = $derived(list.actionsFor(items));
+	const actions = $derived(list.actions.forItems(items));
 	/** The common ones as buttons; the rest, submenus included, behind «…». */
 	const buttons = $derived(actions.filter((action) => action.inline && !action.choices));
 </script>

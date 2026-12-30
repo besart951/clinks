@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { MediaUploads } from '#lib/data/media-upload';
 	import { enqueueUpload, PlaylistUpload } from '#lib/features/media/playlist-upload.svelte';
 	import DropZone from '#lib/components/common/DropZone.svelte';
 	import { Switch } from '@clinks/ui/components/ui/switch';
@@ -47,9 +46,9 @@
 		index.sources.filter((s) => !index.records.some((r) => r.kind === 'video' && r.id === s.assetId)),
 	);
 	function start(job: PlaylistUpload, file?: File) {
-		if (!workspace.remote) return;
+		if (!workspace.mediaUploads) return;
 		job.target.uploads.set(job.entryId, job);
-		void job.run(new MediaUploads(workspace.remote, 'physio'), file, actions.load, workspace.t('error.validation'));
+		void job.run(workspace.mediaUploads('physio'), file, actions.load, workspace.t('error.validation'));
 	}
 	function choose(id: string) {
 		model.add(id, original.find((v) => v.id === id)?.title);
@@ -120,7 +119,7 @@
 			}}
 		/>
 	</label>
-	{#if workspace.remote}
+	{#if workspace.mediaUploads}
 		<DropZone
 			label={t('upload')}
 			hint={t('uploadhint')}
@@ -153,7 +152,7 @@
 				>
 					{t('retry')}
 				</Button>
-			{:else if !job && !clip(pending) && workspace.remote}<DropZone
+			{:else if !job && !clip(pending) && workspace.mediaUploads}<DropZone
 					label={t('retry')}
 					onpick={(file) =>
 						start(new PlaylistUpload(model, pending.mediaVersionId, pending.entryId!, pending.pendingTitle!), file)}
@@ -221,13 +220,13 @@
 		{#if adding || !model.draft.entries.length}
 			<SearchPicker
 				value=""
-				size="sm"
-				label={workspace.t('ui.ws.studio.add_source')}
-				placeholder={t('add')}
-				options={[
-					...sources.map((s) => ({ value: s.id, label: s.draft.title, detail: s.draft.language })),
-					...original.map((s) => ({ value: s.id, label: s.title, detail: s.language })),
-				]}
+				field={{ size: 'sm', label: workspace.t('ui.ws.studio.add_source'), placeholder: t('add') }}
+				source={{
+					options: [
+						...sources.map((s) => ({ value: s.id, label: s.draft.title, detail: s.draft.language })),
+						...original.map((s) => ({ value: s.id, label: s.title, detail: s.language })),
+					],
+				}}
 				onchange={choose}
 			/>
 		{:else}

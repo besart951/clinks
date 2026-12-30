@@ -1,22 +1,27 @@
+import { renderMobileStrings } from '../apps/mobile/tool/strings.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalogPath = join(root, 'localization/product-catalog.json');
+const dartOutputPath = join(root, 'apps/mobile/lib/l10n/strings.g.dart');
 const typeOutputPath = join(root, 'packages/i18n-types/src/product-translation-key.generated.ts');
 const validScopes = new Set(['shared']);
 
 const catalog = JSON.parse(await readFile(catalogPath, 'utf8'));
 const entries = validateCatalog(catalog);
+const dartOutput = renderMobileStrings(catalog);
 const typeOutput = renderTypeScript(catalog.defaultLocale, entries);
 
 if (process.argv.includes('--check')) {
 	await verifyOutput(typeOutputPath, typeOutput);
+	await verifyOutput(dartOutputPath, dartOutput);
 	process.exit(0);
 }
 
 await writeFile(typeOutputPath, typeOutput);
+await writeFile(dartOutputPath, dartOutput);
 
 function validateCatalog(value) {
 	if (!value || typeof value !== 'object') fail('Catalog must be an object.');

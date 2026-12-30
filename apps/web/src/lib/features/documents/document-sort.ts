@@ -16,9 +16,7 @@ export function sortDocuments(documents: readonly StoredDocument[], sort: Docume
 		if (sort.key === 'name') return left.name.localeCompare(right.name, 'de', { numeric: true });
 		return left.createdAt.localeCompare(right.createdAt);
 	};
-	return [...documents].sort(
-		(left, right) => compare(left, right) * order || left.name.localeCompare(right.name, 'de'),
-	);
+	return documents.toSorted((left, right) => compare(left, right) * order || left.name.localeCompare(right.name, 'de'));
 }
 
 /** A click on the current column turns the order around; another column starts with its natural order. */

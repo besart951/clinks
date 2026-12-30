@@ -1,3 +1,4 @@
+import { duringChange } from './concurrent-write.ts';
 import assert from 'node:assert/strict';
 import { inScope } from '@clinks/db/scope';
 import { klvCategories } from '@clinks/domain/care-services';
@@ -400,6 +401,36 @@ describe('Spitex services per visit', () => {
 		assert.notEqual((await write(stranger.token, [attempt])).status, 200);
 		assert.equal(
 			await api.owner.selectFrom('care_months').select('id').where('id', '=', attempt.id).executeTakeFirst(),
+			undefined,
+		);
+	});
+	it('serializes a new service with a concurrent month close for the same client', async () => {
+		const appointment = visit(uuid(), '2027-02-01T08:00:00.000Z');
+		assert.equal((await write(admin.token, [appointment])).status, 200);
+		const attempt = service(appointment.id, staff.id);
+		const result = await duringChange(
+			api.owner,
+			async (tx) => {
+				await sql`select pg_advisory_xact_lock(hashtextextended(${admin.tenantId + ':care:' + client},0))`.execute(tx);
+				await tx
+					.insertInto('care_months')
+					.values({
+						id: uuid(),
+						tenantId: admin.tenantId,
+						partyId: client,
+						month: '2027-02-01',
+						reason: 'Freigabe',
+						releasedBy: adminId,
+						releasedAt: new Date(),
+					})
+					.execute();
+			},
+			() => write(admin.token, [attempt]),
+		);
+		assert.equal(result.status, 409);
+		assert.equal(result.body.error.code, 'error.ws.care.month_closed');
+		assert.equal(
+			await api.owner.selectFrom('visit_services').select('id').where('id', '=', attempt.id).executeTakeFirst(),
 			undefined,
 		);
 	});

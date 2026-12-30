@@ -1,7 +1,8 @@
 <script lang="ts">
 	import MoneyInput from '#lib/components/common/MoneyInput.svelte';
 	import FileButton from '#lib/components/common/FileButton.svelte';
-	import ConfirmDialog, { confirmDiscard, type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { confirmDiscard, type ConfirmRequest } from '#lib/state/confirmation';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import { onMount, tick } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -18,7 +19,7 @@
 	import FormField from '#lib/components/common/FormField.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import DocumentPreviewDialog from '#lib/components/documents/DocumentPreviewDialog.svelte';
 	import FinanceNav from '#lib/components/finance/FinanceNav.svelte';
 	import { ExpensesModel } from '#lib/features/finance/expenses.svelte';
@@ -34,7 +35,7 @@
 	let previewDialog: DocumentPreviewDialog;
 	onMount(() => {
 		const stop = model.resource.connect();
-		const stopShortcut = workspace.registerNewAction(() => canWrite && edit(null));
+		const stopShortcut = workspace.shortcuts.registerNewAction(() => canWrite && edit(null));
 		return () => {
 			stop();
 			stopShortcut();
@@ -88,8 +89,7 @@
 		<Choice
 			bind:value={model.status}
 			onchange={() => model.dismissNotice()}
-			class="w-full sm:w-40"
-			label={workspace.t('ui.ws.status')}
+			field={{ class: 'w-full sm:w-40', label: workspace.t('ui.ws.status') }}
 			options={[
 				{ value: '', label: workspace.t('ui.ws.finance.all_statuses') },
 				{ value: 'open', label: workspace.t('ui.ws.expense.status_open') },
@@ -99,8 +99,7 @@
 		<Choice
 			bind:value={model.category}
 			onchange={() => model.dismissNotice()}
-			class="w-full sm:w-48"
-			label={workspace.t('ui.ws.expense.category')}
+			field={{ class: 'w-full sm:w-48', label: workspace.t('ui.ws.expense.category') }}
 			options={[
 				{ value: '', label: workspace.t('ui.ws.expense.all_categories') },
 				...expenseCategories.map((category) => ({
@@ -263,72 +262,84 @@
 		<Sheet.Header>
 			<Sheet.Title>{model.editing ? workspace.t('ui.ws.expense.edit') : workspace.t('ui.ws.expense.new')}</Sheet.Title>
 		</Sheet.Header>
-		<form id="expense-form" class="space-y-4 px-4" onsubmit={submit} novalidate>
-			<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] items-start gap-3">
-				<FormField id="e-date" label={workspace.t('ui.ws.calendar.date')} error={model.fields.date}>
-					<Input id="e-date" type="date" aria-invalid={!!model.fields.date} bind:value={model.value.date} />
-				</FormField>
-				<FormField id="e-amount" label={workspace.t('ui.ws.expense.amount_gross')} error={model.fields.amount}>
-					<MoneyInput id="e-amount" bind:value={model.amount} aria-invalid={!!model.fields.amount} />
-				</FormField>
-			</div>
-			<FormField id="e-description" label={workspace.t('ui.ws.planner.description')} error={model.fields.description}>
-				<Input id="e-description" bind:value={model.value.description} aria-invalid={!!model.fields.description} />
-			</FormField>
-			<FormField id="e-supplier" label={workspace.t('ui.ws.expense.supplier')}>
-				<Input id="e-supplier" bind:value={model.value.supplier} />
-			</FormField>
-			<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] items-start gap-3">
-				<FormField id="e-category" label={workspace.t('ui.ws.expense.category')}>
-					<Choice
-						id="e-category"
-						bind:value={model.value.category}
-						options={expenseCategories.map((category) => ({
-							value: category,
-							label: workspace.t(`ui.ws.expense.category_${category}`),
-						}))}
-					/>
-				</FormField>
-				<FormField id="e-vat" label={workspace.t('ui.ws.invoice.vat')}>
-					<Choice
-						id="e-vat"
-						value={String(model.value.vatRate)}
-						options={vatRates.map((rate) => ({ value: String(rate), label: workspace.i18n.percent(rate) }))}
-						onchange={(value) => model.setVat(value)}
-					/>
-				</FormField>
-			</div>
-			{#if model.receipt}
-				<div class="space-y-1.5">
-					<p class="text-sm font-medium">{workspace.t('ui.ws.expense.receipt')}</p>
-					<div class="flex items-center gap-2">
-						<span class="min-w-0 wrap-anywhere text-sm">{model.receipt.name}</span>
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							disabled={model.busy}
-							onclick={() => (model.receipt = null)}
-						>
-							{workspace.t('ui.ws.expense.clear_receipt')}
-						</Button>
-					</div>
+		<form id="expense-form" class="px-4" onsubmit={submit} novalidate>
+			<fieldset class="min-w-0 space-y-4" disabled={model.busy}>
+				<legend class="sr-only">
+					{model.editing ? workspace.t('ui.ws.expense.edit') : workspace.t('ui.ws.expense.new')}
+				</legend>
+				<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] items-start gap-3">
+					<FormField id="e-date" label={workspace.t('ui.ws.calendar.date')} feedback={{ error: model.fields.date }}>
+						<Input id="e-date" type="date" aria-invalid={!!model.fields.date} bind:value={model.value.date} />
+					</FormField>
+					<FormField
+						id="e-amount"
+						label={workspace.t('ui.ws.expense.amount_gross')}
+						feedback={{ error: model.fields.amount }}
+					>
+						<MoneyInput id="e-amount" bind:value={model.amount} aria-invalid={!!model.fields.amount} />
+					</FormField>
 				</div>
-			{:else}
 				<FormField
-					id="e-receipt"
-					label={workspace.t('ui.ws.expense.receipt')}
-					hint={model.value.receiptId ? workspace.t('ui.ws.expense.receipt_present') : undefined}
+					id="e-description"
+					label={workspace.t('ui.ws.planner.description')}
+					feedback={{ error: model.fields.description }}
 				>
-					<FileButton
-						id="e-receipt"
-						label={workspace.t('ui.ws.expense.choose_receipt')}
-						accept="image/*,application/pdf"
-						disabled={model.busy}
-						onpick={(files) => (model.receipt = files[0] ?? null)}
-					/>
+					<Input id="e-description" bind:value={model.value.description} aria-invalid={!!model.fields.description} />
 				</FormField>
-			{/if}
+				<FormField id="e-supplier" label={workspace.t('ui.ws.expense.supplier')}>
+					<Input id="e-supplier" bind:value={model.value.supplier} />
+				</FormField>
+				<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] items-start gap-3">
+					<FormField id="e-category" label={workspace.t('ui.ws.expense.category')}>
+						<Choice
+							field={{ id: 'e-category' }}
+							bind:value={model.value.category}
+							options={expenseCategories.map((category) => ({
+								value: category,
+								label: workspace.t(`ui.ws.expense.category_${category}`),
+							}))}
+						/>
+					</FormField>
+					<FormField id="e-vat" label={workspace.t('ui.ws.invoice.vat')}>
+						<Choice
+							field={{ id: 'e-vat' }}
+							value={String(model.value.vatRate)}
+							options={vatRates.map((rate) => ({ value: String(rate), label: workspace.i18n.percent(rate) }))}
+							onchange={(value) => model.setVat(value)}
+						/>
+					</FormField>
+				</div>
+				{#if model.receipt}
+					<div class="space-y-1.5">
+						<p class="text-sm font-medium">{workspace.t('ui.ws.expense.receipt')}</p>
+						<div class="flex items-center gap-2">
+							<span class="min-w-0 wrap-anywhere text-sm">{model.receipt.name}</span>
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								disabled={model.busy}
+								onclick={() => (model.receipt = null)}
+							>
+								{workspace.t('ui.ws.expense.clear_receipt')}
+							</Button>
+						</div>
+					</div>
+				{:else}
+					<FormField
+						id="e-receipt"
+						label={workspace.t('ui.ws.expense.receipt')}
+						feedback={{ hint: model.value.receiptId ? workspace.t('ui.ws.expense.receipt_present') : undefined }}
+					>
+						<FileButton
+							inputOptions={{ id: 'e-receipt', accept: 'image/*,application/pdf' }}
+							label={workspace.t('ui.ws.expense.choose_receipt')}
+							disabled={model.busy}
+							onpick={(files) => (model.receipt = files[0] ?? null)}
+						/>
+					</FormField>
+				{/if}
+			</fieldset>
 		</form>
 		<Sheet.Footer class="flex-row flex-wrap justify-end">
 			<Button variant="outline" disabled={model.busy} onclick={() => requestClose(false)}>

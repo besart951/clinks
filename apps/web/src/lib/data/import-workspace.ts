@@ -1,10 +1,10 @@
 import type { TenantId, UserId } from '@clinks/domain/ids';
-import { roleGrants } from '@clinks/domain/permissions';
+import { moduleAllows } from '@clinks/domain/modules';
+import { moduleBooked, roleGrants } from '@clinks/domain/permissions';
 import { recordToRow } from '@clinks/sync-schema/mapping';
 import { syncedTables, type SyncedTableName } from '@clinks/sync-schema/tables';
 import type { SyncWriteRequest } from '@clinks/contracts/sync';
-import { roleFor } from '../data/account.ts';
-import type { ApiClient } from './api-client.ts';
+import { roleFor } from './account.ts';
 import type { WorkspaceCache, TableName } from './database.ts';
 import { workspaceTable } from './workspace-tables.ts';
 
@@ -30,17 +30,21 @@ const legacyTables = [
 
 /** Acknowledged rows move out of the old mock store. Failed imports retain the complete source for retry. */
 export async function importWorkspace(
-	client: ApiClient,
-	db: WorkspaceCache,
+	submit: (batch: SyncWriteRequest) => Promise<unknown>,
+	db: Pick<WorkspaceCache, 'table' | 'removeImported'>,
 	tenantId: TenantId,
 	userId: UserId,
-	account = db,
+	account: Pick<WorkspaceCache, 'table'> = db,
 ) {
 	const role = roleFor(account, userId, tenantId);
+	const tenant = account.table('tenants').find((row) => row.id === tenantId);
+	if (!tenant || !role) return;
+
 	const ops: SyncWriteRequest['ops'] = [];
 	const imported = new Map<TableName, Set<string>>();
 	for (const table of legacyTables) {
-		if (!roleGrants(role, syncedTables[table].write)) continue;
+		const permission = syncedTables[table].write;
+		if (!roleGrants(role, permission) || !moduleAllows(permission, (module) => moduleBooked(tenant, module))) continue;
 		const collection = workspaceTable(table);
 		for (const row of db.table(collection)) {
 			if (row.tenantId !== tenantId) continue;
@@ -56,6 +60,6 @@ export async function importWorkspace(
 		}
 	}
 	if (!ops.length) return;
-	await client.request('POST', '/sync/import', { ops });
+	await submit({ ops });
 	db.removeImported(tenantId, imported);
 }

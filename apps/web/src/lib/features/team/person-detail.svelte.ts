@@ -5,7 +5,13 @@ import type { CalendarDate } from '@clinks/domain/records';
 import type { Task } from '@clinks/domain/tasks';
 import { Resource } from '../../state/resource.svelte.ts';
 import { CalendarPeriod } from '../calendar/calendar-period.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type PersonDetailContext = Pick<Workspace, 'changes'> & {
+	readonly api: Pick<Workspace['api'], 'appointments' | 'employeeFacets' | 'tasks'>;
+	readonly platform: Pick<Workspace['platform'], 'preferences'>;
+	readonly session: Pick<Workspace['session'], 'can' | 'hasModule'>;
+};
 
 export interface PersonWeek {
 	appointments: Appointment[];
@@ -18,14 +24,14 @@ export class PersonDetailModel {
 	readonly resource: Resource<PersonWeek>;
 	readonly period: CalendarPeriod;
 
-	constructor(workspace: Workspace, id: UserId) {
+	constructor(workspace: PersonDetailContext, id: UserId) {
 		const { api, session } = workspace;
 		this.period = new CalendarPeriod({
 			units: ['week'],
 			weekdays: { key: 'person', preferences: workspace.platform.preferences },
 			onchange: () => void this.resource.reload(true),
 		});
-		this.resource = new Resource(workspace.db, ['appointments', 'tasks', 'employeeFacets'], async () => {
+		this.resource = new Resource(workspace.changes, ['appointments', 'tasks', 'employeeFacets'], async () => {
 			const from = this.week;
 			const to = addDays(from, 6);
 			const [appointments, tasks, employee] = await Promise.all([

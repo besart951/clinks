@@ -2,11 +2,8 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import RecordSummary from '#lib/components/common/RecordSummary.svelte';
 	import { nextAppointmentSummary } from '#lib/features/calendar/appointment-summary';
-	import {
-		prescriptionAlertLabel,
-		type PatientRecord,
-		type prescriptionProgress,
-	} from '#lib/features/physio/physio.svelte';
+	import { prescriptionAlertLabel, type prescriptionProgress } from '#lib/features/physio/prescriptions';
+	import { type PatientRecord } from '#lib/features/physio/patient-record.svelte';
 	import { effectiveStatus, invoiceTotals } from '@clinks/domain/money';
 	import { today } from '@clinks/domain/dates';
 	let {

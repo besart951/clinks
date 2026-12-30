@@ -1,42 +1,31 @@
+import 'dart:async';
 import 'dart:io';
 
-import 'package:clinks_mobile/access.dart';
-import 'package:clinks_mobile/backend.dart';
-import 'package:clinks_mobile/schema.g.dart';
-import 'package:clinks_mobile/workspace.dart';
+import 'package:clinks_mobile/data/local/schema.g.dart';
+import 'package:clinks_mobile/data/local/workspace_writes.dart';
+import 'package:clinks_mobile/data/rows.dart';
+import 'package:clinks_mobile/data/sync/local_outbox.dart';
+import 'package:clinks_mobile/data/sync/sqlite_queue.dart';
+import 'package:clinks_mobile/data/sync/sync_connector.dart';
+import 'package:clinks_mobile/data/transport.dart';
+import 'package:clinks_mobile/data/workspace/active.dart';
+import 'package:clinks_mobile/data/workspace/cache_key.dart';
+import 'package:clinks_mobile/data/workspace/repository.dart';
+import 'package:clinks_mobile/data/workspace/snapshot.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:powersync/powersync.dart';
 
-WorkspaceAccess accessFor({
-  String id = 'a',
-  List<String> permissions = const [
-    'spitex.own.read',
-    'planner.write',
-    'time.track',
-  ],
-}) => WorkspaceAccess.restore({
-  'tenant': {
-    'id': id,
-    'name': 'Stille Spitex Seeland',
-    'industry': 'spitex',
-    'enabledModules': ['spitex', 'planner'],
-  },
-  'user': 'u',
-  'role': 'r',
-  'admin': false,
-  'permissions': permissions,
-  'checked': DateTime.now().toUtc().toIso8601String(),
-});
+import 'support/workspace.dart';
 
-class RejectOnce extends MobileBackend {
-  RejectOnce() : super('de-CH');
+class RejectOnce implements Transport {
   bool reject = true;
   @override
-  bool get offline => false;
-  @override
-  Future<PowerSyncCredentials?> fetchCredentials() async => null;
-  @override
-  Future<dynamic> request(String path, {RowData? body}) async {
+  Future<dynamic> request(
+    String path,
+    String? token, {
+    RowData? body,
+    bool delete = false,
+  }) async {
     expect(path, '/sync/write');
     if (reject) throw ApiFailure('rejected', 409);
     return null;
@@ -44,6 +33,49 @@ class RejectOnce extends MobileBackend {
 }
 
 void main() {
+  test('manual retry waits for a running outbox and drains batches without resending failures', () async {
+    final root = await Directory.systemTemp.createTemp('clinks-outbox-');
+    addTearDown(() => root.delete(recursive: true));
+    final db = PowerSyncDatabase(
+      schema: workspaceSchema,
+      path: '${root.path}/outbox.db',
+      encryption: const EncryptionOptions(key: 'test only'),
+    );
+    await db.initialize();
+    addTearDown(db.close);
+    final calls = <String>[];
+    final started = Completer<void>(), resume = Completer<void>();
+    final outbox = LocalOutbox(SqliteQueue(WorkspaceWrites(), db, () {}), (
+      path, {
+      body,
+    }) async {
+      if (!started.isCompleted) {
+        started.complete();
+        await resume.future;
+      }
+      calls.add(path);
+    }, () => false);
+    for (int i = 0; i < 52; i++) {
+      await db.execute(
+        "insert into pending_actions (id,kind,payload,failure) values (?,?,?,?)",
+        [
+          i.toString(),
+          i == 51 ? 'sync' : 'audit',
+          '{}',
+          i == 51 ? 'rejected' : null,
+        ],
+      );
+    }
+    final background = outbox.flush();
+    await started.future;
+    final retry = outbox.flush(retry: '51');
+    resume.complete();
+    await Future.wait([background, retry]);
+    expect(calls.where((p) => p == '/parties/opened'), hasLength(51));
+    expect(calls.last, '/sync/write');
+    expect(await pendingChanges(db), false);
+  });
+
   test('permanent rejections can be retried or discarded without deleting audit events', () async {
     final root = await Directory.systemTemp.createTemp('clinks-queue-');
     addTearDown(() => root.delete(recursive: true));
@@ -53,32 +85,38 @@ void main() {
       encryption: const EncryptionOptions(key: 'test only'),
     );
     await db.initialize();
-    final client = RejectOnce()
-      ..database = db
-      ..access = accessFor();
+    final transport = RejectOnce();
+    final client = TestWorkspace(db, transport: transport);
+    final connector = WorkspaceConnector(
+      writes: WorkspaceWrites(),
+      endpoint: 'https://sync.example.test',
+      token: () async => 'test',
+      send: client.authorized,
+      valid: () => client.accessValid,
+    );
     addTearDown(client.close);
     final repo = WorkspaceRepository(client);
     for (final retry in [true, false]) {
-      client.reject = true;
+      transport.reject = true;
       await repo.tasks.addTask('Kontrolle', null, 'u');
-      await client.uploadData(db);
+      await connector.uploadData(db);
       expect(await db.getNextCrudTransaction(), isNull);
       final failed = await db.get('select * from pending_actions');
       expect(failed['failure'], 'rejected');
       expect(failed['kind'], 'sync');
       if (retry) {
-        client.reject = false;
+        transport.reject = false;
         await repo.outbox.flush(retry: failed['id'] as String);
       } else {
         await repo.outbox.discardRejected(failed['id'] as String);
       }
-      expect(await client.hasPending(), false);
+      expect(await pendingChanges(client.database), false);
     }
     await db.execute(
       "insert into pending_actions (id,kind,payload,failure) values ('a','audit','{}','refused')",
     );
     await repo.outbox.discardRejected('a');
-    expect(await client.hasPending(), true);
+    expect(await pendingChanges(client.database), true);
   });
 
   test('leases expire exactly at 24 hours, reject clock rollback, separate tenants and permission changes', () {
@@ -111,10 +149,15 @@ void main() {
         return db;
       }
 
-      final client = MobileBackend('de-CH')
-        ..access = accessFor()
-        ..database = await connect();
+      final client = TestWorkspace(await connect());
       final repo = WorkspaceRepository(client);
+      for (final action in [
+        () => repo.store.insert('tasks', {'tenant_id': 'foreign'}),
+        () => repo.store.update('tasks', 'id', {'tenant_id': 'foreign'}),
+        () => repo.store.insert('unknown', {'title': 'x'}),
+      ]) {
+        await expectLater(action(), throwsArgumentError);
+      }
       await repo.tasks.addTask('Kontrollbesuch', null, 'u');
       final d = DateTime(2026, 10, 1, 8);
       await repo.time.clockChange('work', d);
@@ -124,24 +167,32 @@ void main() {
         const Duration(seconds: 10),
       );
       expect(rows['work_time_blocks'], hasLength(2));
-      final vm = WorkspaceModel(repo)..data = rows;
-      expect(vm.minutes(d), 60);
-      expect(vm.mine.single['title'], 'Kontrollbesuch');
-      expect(await client.hasPending(), true);
+      expect(
+        rows['work_time_blocks']!.first.keys,
+        unorderedEquals(['date', 'kind', 'starts_at', 'ends_at']),
+      );
+      final snapshot = WorkspaceSnapshot(repo.grant, rows);
+      expect(snapshot.time.minutes(d, now: DateTime.now()), 60);
+      expect(
+        snapshot.tasks.where((task) => task.mine).single.title,
+        'Kontrollbesuch',
+      );
+      expect(await pendingChanges(client.database), true);
       await client.close();
       expect(
         String.fromCharCodes(await File(path).readAsBytes()),
         isNot(contains('Kontrollbesuch')),
       );
-      client.database = await connect();
-      expect(await client.hasPending(), true);
+      final reopened = TestWorkspace(await connect());
+      expect(repo.guard, throwsStateError);
+      expect(await pendingChanges(reopened.database), true);
       expect(
         (await WorkspaceRepository(
-          client,
+          reopened,
         ).watch().first)['tasks']!.single['title'],
         'Kontrollbesuch',
       );
-      await client.close();
+      await reopened.close();
     },
   );
 }

@@ -10,7 +10,7 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import { PrivacyModel } from '#lib/features/settings/settings.svelte';
+	import { PrivacyModel } from '#lib/features/settings/privacy.svelte';
 	import { href, navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -75,7 +75,7 @@
 			</Dialog.Description>
 		</Dialog.Header>
 		<form id="delete-form" onsubmit={remove}>
-			<FormField id="del-password" label={workspace.t('ui.password')} error={model.fields.password}>
+			<FormField id="del-password" label={workspace.t('ui.password')} feedback={{ error: model.fields.password }}>
 				<PasswordInput id="del-password" autocomplete="current-password" bind:value={model.password} />
 			</FormField>
 		</form>

@@ -3,7 +3,7 @@
 	import type { ProductTranslationKey } from '@clinks/i18n-types';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { href } from '#lib/navigation';
-	import type { ClientSection } from '#lib/features/spitex/client-section';
+	import type { ClientSection } from '#lib/components/spitex/client-section';
 	import type { ClientRow } from '#lib/features/spitex/clients.svelte';
 
 	let {

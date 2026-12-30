@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useWorkspace } from '#lib/workspace.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import { contractFieldTypes, type ContractFieldType } from '@clinks/domain/contracts';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -20,7 +21,7 @@
 		remove: (id: string) => void;
 		refresh: () => void;
 	} = $props();
-	const workspace = $derived(studio.workspace),
+	const workspace = useWorkspace(),
 		uid = $props.id();
 	let role = $state('');
 	const forRole = $derived(
@@ -43,7 +44,7 @@
 			</label>
 			<label class="grid gap-1.5 text-sm font-medium">
 				{workspace.t('ui.ws.contract.filled_by')}<Choice
-					label={workspace.t('ui.ws.contract.filled_by')}
+					field={{ label: workspace.t('ui.ws.contract.filled_by') }}
 					value={f.roleKey}
 					options={studio.version.signerRoles.map((r) => ({ value: r.key, label: r.label }))}
 					onchange={(value) => {
@@ -104,9 +105,7 @@
 		<label class="flex items-center gap-2 text-sm">
 			<span class="text-muted-foreground">{workspace.t('ui.ws.contract.for_signer')}</span>
 			<Choice
-				class="min-w-0 flex-1"
-				size="sm"
-				label={workspace.t('ui.ws.contract.filled_by')}
+				field={{ class: 'min-w-0 flex-1', size: 'sm', label: workspace.t('ui.ws.contract.filled_by') }}
 				value={forRole}
 				options={studio.version.signerRoles.map((r) => ({ value: r.key, label: r.label }))}
 				onchange={(value) => (role = value)}

@@ -2,9 +2,9 @@ import { sql } from 'kysely';
 import { inScope, type Tx } from '@clinks/db/scope';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
 import { uuid } from '../../crypto.ts';
-import type { Services } from '../context.ts';
+import type { Services, WithConfig } from '../context.ts';
 import { changeMediaGrant } from './grants.ts';
-import type { PaidPeriod } from './payment-gateway.ts';
+import type { PaidPeriod } from '../ports/media-payments.ts';
 import {
 	orderQuery,
 	type Order,
@@ -14,6 +14,9 @@ import {
 	binding,
 	unavailable,
 } from './order-record.ts';
+
+type Dependencies = Pick<Services, 'db' | 'now' | 'mediaPayments'> & WithConfig<'WEB_ORIGIN'>;
+
 async function settle(tx: Tx, order: Order, period: PaidPeriod, now: Date) {
 	const { tenantId, scope, viewerId } = order;
 	let payment = await tx
@@ -97,7 +100,7 @@ async function settle(tx: Tx, order: Order, period: PaidPeriod, now: Date) {
 		);
 }
 
-export async function reconcileMediaOrder(services: Services, ctx: ViewerContext, id: string) {
+export async function reconcileMediaOrder(services: Dependencies, ctx: ViewerContext, id: string) {
 	const gateway = services.mediaPayments;
 	if (!gateway) throw unavailable();
 	const now = services.now();
@@ -158,7 +161,7 @@ export async function reconcileMediaOrder(services: Services, ctx: ViewerContext
 			.execute();
 	});
 }
-export async function processMediaPayments(services: Services) {
+export async function processMediaPayments(services: Dependencies) {
 	if (!services.mediaPayments) return;
 	const due = await sql<
 		ViewerContext & { id: string }
@@ -172,7 +175,7 @@ export async function processMediaPayments(services: Services) {
 		}
 	}
 }
-export async function mediaPaymentEvent(services: Services, raw: string, signature: string) {
+export async function mediaPaymentEvent(services: Dependencies, raw: string, signature: string) {
 	if (!services.mediaPayments) throw unavailable();
 	const event = services.mediaPayments.event(raw, signature);
 	if (event)

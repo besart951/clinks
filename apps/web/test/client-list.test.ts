@@ -1,56 +1,67 @@
 import { expect, it, vi } from 'vitest';
 import type { ClientStatus } from '@clinks/domain/client-status';
-import type { LabelId } from '@clinks/domain/ids';
-import type { Workspace } from '../src/lib/workspace.svelte';
-import { ClientsModel } from '../src/lib/features/spitex/clients.svelte';
+import { newId, type LabelId, type PartyId, type TenantId } from '@clinks/domain/ids';
+import { ClientsModel } from '../src/lib/features/spitex/clients.svelte.ts';
+import { setup } from './support/demo.ts';
 
-const clientsWithRole = vi.hoisted(() => vi.fn());
-vi.mock(import('../src/lib/features/contacts/contact-roles'), async (original) => ({
-	...(await original()),
-	partiesWithRole: clientsWithRole,
-}));
+function directory() {
+	const { api, db, context, as } = setup();
+	as('besi@stille.ch', 'Stille Spitex Seeland');
+	const tenantId = context.tenantId()!;
+	const tenant = db.table('tenants').find((row) => row.id === tenantId)!;
+	const person = db.table('parties').find((row) => row.tenantId === tenantId && row.kind === 'person')!;
+	const role = db.table('partyRoles').find((row) => row.tenantId === tenantId && row.role === 'client')!;
+	const appointment = db.table('appointments').find((row) => row.kind === 'spitex')!;
+	const order = db.table('careOrders')[0];
+	const facet = db.table('clientFacets')[0];
+	const region = db.table('labels').find((row) => row.tenantId === tenantId)!.id;
+	db.replace('parties', []);
+	db.replace('partyRoles', []);
+	db.replace('appointments', []);
+	db.replace('careOrders', []);
+	db.replace('clientFacets', []);
+	db.replace('partyLinks', []);
+	function client(name: string, status: ClientStatus, labels: LabelId[] = []) {
+		const id = newId<PartyId>();
+		db.table('parties').push({ ...person, id, displayName: name, archived: false, labels });
+		db.table('partyRoles').push({ ...role, id: newId(), partyId: id, status });
+		return id;
+	}
+	const session = { tenantId, tenant, can: (_permission: string) => true, hasModule: context.booked };
+	return { api, session, db, tenantId, client, appointment, order, facet, region };
+}
 
 it('counts only active clients with no forthcoming visit and recomputes the selection after a change', async () => {
-	const region = 'seeland' as LabelId;
-	function client(name: string, status: ClientStatus, labels: LabelId[] = []) {
-		return {
-			id: name,
-			name,
-			sortName: name,
-			party: { labels },
-			care: {},
-			aggregate: { facets: {}, roles: [{ role: 'client', status }] },
-		};
-	}
-	const clients = [
-		client('Anna', 'active', [region]),
-		client('Berta', 'active'),
-		client('Clara', 'active', [region]),
-		client('Dora', 'paused'),
-		client('Eva', 'hospital'),
-		client('Fiona', 'ended'),
-		client('Gina', 'inquiry'),
-	];
-	clientsWithRole.mockResolvedValue(clients);
+	const { api, session, db, tenantId, client, appointment, order, region } = directory();
+	const anna = client('Anna', 'active', [region]);
+	const berta = client('Berta', 'active');
+	const clara = client('Clara', 'active', [region]);
+	client('Dora', 'paused');
+	client('Eva', 'hospital');
+	client('Fiona', 'ended');
+	client('Gina', 'inquiry');
 	const tomorrow = new Date(Date.now() + 86400000).toISOString();
-	const open = { kind: 'spitex', partyId: 'Clara', start: tomorrow, status: 'planned', assigneeId: null };
-	const visits = [
-		open,
-		{ ...open, partyId: 'Anna', start: new Date(Date.now() - 86400000).toISOString() },
-		{ ...open, partyId: 'Berta', status: 'cancelled' },
-	];
-	const orders: { partyId: string; tenantId: string; validFrom: string; validUntil: string; id: string }[] = [];
-	const session = { hasModule: () => true, can: () => true, tenantId: 'test', tenant: { timeZone: 'Europe/Zurich' } };
-	const sync: { lastSyncedAt: Date | null } = { lastSyncedAt: null };
-	const api = {
-		partyLinks: { list: async () => [] },
-		careOrders: { list: async (filter: (order: (typeof orders)[number]) => boolean) => orders.filter(filter) },
-		appointments: { list: async (filter: (visit: typeof open) => boolean) => visits.filter(filter) },
-		labelGroups: { list: async () => [] },
-		labels: { list: async () => [{ id: region, groupId: 'region' }] },
+	const open = {
+		...appointment,
+		id: newId<typeof appointment.id>(),
+		tenantId,
+		partyId: clara,
+		start: tomorrow,
+		status: 'planned' as const,
+		assigneeId: null,
 	};
-	const model = new ClientsModel({ api, session, sync } as unknown as Workspace);
+	const visits = db.table('appointments');
+	visits.push(
+		open,
+		{ ...open, id: newId(), partyId: anna, start: new Date(Date.now() - 86400000).toISOString() },
+		{ ...open, id: newId(), partyId: berta, status: 'cancelled' },
+	);
+	const patients = vi.spyOn(api.patientFacets, 'list');
+	const sync: { lastSyncedAt: Date | null } = { lastSyncedAt: null };
+	const model = new ClientsModel({ api, session, sync, changes: db });
 	await model.resource.reload();
+	expect(patients).not.toHaveBeenCalled();
+	expect(model.resource.status).toBe('ready');
 	model.withoutNextVisit = true;
 	const names = () => model.rows.map((row) => row.client.name);
 	expect(names()).toEqual(['Anna', 'Berta']);
@@ -62,7 +73,7 @@ it('counts only active clients with no forthcoming visit and recomputes the sele
 	model.search = 'berta';
 	expect(model.unplanned).toHaveLength(0);
 	model.search = '';
-	visits.push({ ...open, partyId: 'Anna' });
+	visits.push({ ...open, id: newId(), partyId: anna });
 	await model.resource.reload(true);
 	expect(names()).toEqual([]);
 	model.withoutNextVisit = false;
@@ -75,10 +86,15 @@ it('counts only active clients with no forthcoming visit and recomputes the sele
 	expect(model.checksReady).toBe(false);
 	sync.lastSyncedAt = new Date();
 	// Simulate the first completed download. The two active clients have different coverage.
+
+	const period = { ...order, validFrom: '2000-01-01', validUntil: '2099-12-31' };
+	const orders = db.table('careOrders');
+	// Feed a foreign row through the same repository predicate, independent of the demo's own tenant filter.
 	orders.push(
-		{ id: 'own', tenantId: 'test', partyId: 'Anna', validFrom: '2000-01-01', validUntil: '2099-12-31' },
-		{ id: 'foreign', tenantId: 'other', partyId: 'Clara', validFrom: '2000-01-01', validUntil: '2099-12-31' },
+		{ ...period, id: newId(), tenantId, partyId: anna },
+		{ ...period, id: newId(), tenantId: newId<TenantId>(), partyId: clara },
 	);
+	vi.spyOn(api.careOrders, 'list').mockImplementation(async (where) => orders.filter(where ?? (() => true)));
 	await model.resource.reload(true);
 	expect(model.checksReady).toBe(true);
 	expect(names()).toEqual(['Clara']);
@@ -88,11 +104,12 @@ it('counts only active clients with no forthcoming visit and recomputes the sele
 	expect([...model.insuranceGaps.values()][0]).toEqual(['insuranceNumber', 'billingMode']);
 	model.status = 'paused';
 	expect(names()).toEqual([]);
+	const booked = session.hasModule;
 	session.hasModule = () => false;
 	await model.resource.reload(true);
 	expect(model.insuranceGaps.size).toBe(0);
 	expect(model.checksReady).toBe(false);
-	session.hasModule = () => true;
+	session.hasModule = booked;
 	session.can = () => false;
 	await model.resource.reload(true);
 	expect(model.checksReady).toBe(false);
@@ -101,35 +118,20 @@ it('counts only active clients with no forthcoming visit and recomputes the sele
 });
 
 it('never reports a missing payer before directory access and a completed sync', async () => {
-	clientsWithRole.mockResolvedValue([
-		{
-			id: 'client',
-			name: 'Mira',
-			party: { labels: [] },
-			care: {},
-			aggregate: {
-				roles: [{ role: 'client', status: 'active' }],
-				facets: { client: { billingMode: 'tiers_payant', insuranceNumber: 'TEST' } },
-			},
-		},
-	]);
+	const { api, session, db, tenantId, client, facet } = directory();
+	const id = client('Mira', 'active');
+	db.table('clientFacets').push({
+		...facet,
+		id: newId(),
+		tenantId,
+		partyId: id,
+		billingMode: 'tiers_payant',
+		insuranceNumber: 'TEST',
+	});
 	let contacts = false;
-	const session = {
-		tenantId: 'tenant',
-		tenant: { timeZone: 'Europe/Zurich' },
-		hasModule: () => true,
-		can: (permission: string) => permission !== 'contacts.read' || contacts,
-	};
-	const empty = { list: async () => [] };
-	const links = vi.fn(async () => []);
-	const api = {
-		partyLinks: { list: links },
-		appointments: empty,
-		careOrders: empty,
-		labelGroups: empty,
-		labels: empty,
-	};
-	const model = new ClientsModel({ session, api } as unknown as Workspace);
+	session.can = (permission) => permission !== 'contacts.read' || contacts;
+	const links = vi.spyOn(api.partyLinks, 'list');
+	const model = new ClientsModel({ session, api, sync: null, changes: db });
 	model.insuranceOnly = true;
 	await model.resource.reload();
 	expect(links).not.toHaveBeenCalled();

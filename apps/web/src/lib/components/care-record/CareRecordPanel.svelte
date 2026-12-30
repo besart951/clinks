@@ -20,9 +20,10 @@
 	// svelte-ignore state_referenced_locally
 	const model = new CareRecord(workspace, client.id);
 	let busy = $state(false);
-	onMount(() => model.resource.connect());
+	onMount(() => model.connect());
 
 	async function report() {
+		if (busy) return;
 		busy = true;
 		await workspace.run(() => downloadCareReport(workspace, model, client.name));
 		busy = false;

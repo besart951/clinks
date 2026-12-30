@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { canReviewVisits, visitReviewPath } from '#lib/features/finance/unbilled-visits';
-	import ReserveDialog from '../spitex/ReserveDialog.svelte';
+	import VisitReserveDialog from './VisitReserveDialog.svelte';
 	import AppointmentTimeFields from './AppointmentTimeFields.svelte';
 	import AppointmentLocation from './AppointmentLocation.svelte';
 	import AppointmentExtras from './AppointmentExtras.svelte';
@@ -31,11 +31,14 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import ContactPicker from '#lib/components/common/ContactPicker.svelte';
-	import ConfirmDialog, { confirmDiscard, type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
-	import { AppointmentFormModel, type AppointmentFields } from '#lib/features/calendar/appointment-form.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { confirmDiscard, type ConfirmRequest } from '#lib/state/confirmation';
+	import { AppointmentFormModel } from '#lib/features/calendar/appointment-form.svelte';
+	import type { AppointmentFields } from '#lib/features/calendar/appointment-fields';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
-	import type { PartyView } from '#lib/data/parties';
-	import { appointmentKinds, physioServices, spitexServices, type Appointment } from '@clinks/domain/appointments';
+	import type { PartyView } from '#lib/data/parties/directory';
+	import { appointmentKindOptions, appointmentServiceOptions } from '#lib/features/calendar/appointment-options';
+	import type { Appointment } from '@clinks/domain/appointments';
 	import type { PartyId } from '@clinks/domain/ids';
 	import { href, navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -44,13 +47,11 @@
 		contacts,
 		people,
 		appointments,
-		onSaved,
 		selectedId = $bindable(null),
 	}: {
 		contacts: PartyView[];
 		people: Person[];
 		appointments: Appointment[];
-		onSaved?: (appointment: Appointment) => void;
 		/** The marked appointment in the grid; opening one marks it. */
 		selectedId?: string | null;
 	} = $props();
@@ -114,11 +115,8 @@
 	}
 
 	async function save() {
-		const saved = await form.save();
-		if (saved) {
-			open = false;
-			onSaved?.(saved);
-		} else {
+		if (await form.save()) open = false;
+		else {
 			await tick();
 			document.querySelector<HTMLElement>('#appointment-form [aria-invalid="true"]')?.focus();
 		}
@@ -136,13 +134,7 @@
 		};
 	}
 
-	const kindOptions = $derived(
-		appointmentKinds
-			.filter((kind) =>
-				kind === 'physio' ? session.hasModule('physio') : kind === 'spitex' ? session.hasModule('spitex') : true,
-			)
-			.map((kind) => ({ value: kind, label: workspace.t(`ui.ws.calendar.kind_${kind}`) })),
-	);
+	const kindOptions = $derived(appointmentKindOptions(session, workspace.t));
 	const suggestions = $derived(titleSuggestions(form.value.kind, form.value.service).map((key) => workspace.t(key)));
 	function careAddressOf(id: PartyId | null) {
 		const address = contacts.find((candidate) => candidate.id === id)?.care.address;
@@ -152,13 +144,7 @@
 	const suggestedAddress = $derived(form.value.kind === 'spitex' ? careAddressOf(form.value.partyId) : '');
 	/** A meeting names its subject; a contact is asked for only once one is linked. */
 	const showContact = $derived(form.value.kind !== 'meeting' || !!form.value.partyId);
-	const serviceOptions = $derived(
-		form.value.kind === 'physio'
-			? physioServices.map((service) => ({ value: service, label: workspace.t(`ui.ws.physio.service.${service}`) }))
-			: form.value.kind === 'spitex'
-				? spitexServices.map((service) => ({ value: service, label: workspace.t(`ui.ws.spitex.service.${service}`) }))
-				: [],
-	);
+	const serviceOptions = $derived(appointmentServiceOptions(form.value.kind, workspace.t));
 	const title = $derived(
 		reading ? 'ui.ws.calendar.view_title' : form.original ? 'ui.ws.calendar.edit' : 'ui.ws.command.new_appointment',
 	);
@@ -216,9 +202,11 @@
 								{workspace.t(form.value.kind === 'spitex' ? 'ui.ws.calendar.client' : 'ui.ws.calendar.contact')}
 							</label>
 							<ContactPicker
-								id="a-contact"
+								field={{
+									id: 'a-contact',
+									placeholder: form.value.kind === 'spitex' ? workspace.t('ui.ws.calendar.link_client') : undefined,
+								}}
 								bind:value={() => form.value.partyId, (id) => form.chooseParty(id, careAddressOf(id))}
-								placeholder={form.value.kind === 'spitex' ? workspace.t('ui.ws.calendar.link_client') : undefined}
 								{contacts}
 							/>
 						</div>
@@ -289,8 +277,7 @@
 										</Button>{/if}
 								</div>
 								<Choice
-									searchable
-									id="a-assignee"
+									field={{ searchable: true, id: 'a-assignee' }}
 									value={form.value.assigneeId ?? ''}
 									options={[
 										{
@@ -392,7 +379,7 @@
 </Dialog.Root>
 <ConfirmDialog bind:request={confirm} />
 {#if mayManageReserve && reserveVisit && reserveVisit.tenantId === session.tenantId}
-	{#key reserveVisit.id}<ReserveDialog
+	{#key reserveVisit.id}<VisitReserveDialog
 			visit={appointments.find((a) => a.id === reserveVisit?.id) ?? reserveVisit}
 			{people}
 			close={() => (reserveVisit = null)}

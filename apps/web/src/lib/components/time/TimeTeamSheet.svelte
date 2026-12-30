@@ -7,7 +7,9 @@
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
-	import { formatMinutes, type TeamWeek, type TimeTracking } from '#lib/features/time/time-tracking.svelte';
+	import { formatMinutes } from '#lib/features/time/time-format';
+	import { type TeamWeek } from '#lib/features/time/time-data';
+	import { type TimeTracking } from '#lib/features/time/time-tracking.svelte';
 	import type { TimeAccounts } from '#lib/features/time/time-accounts.svelte';
 	import TimeAccountForm from './TimeAccountForm.svelte';
 	import { weekStatusTone, workDayKindLabels, workWeekStatusLabels } from '#lib/features/time/labels';
@@ -16,21 +18,20 @@
 	/** One person's week for the approver: totals, every day with its times, and approve or hand back. */
 	let {
 		open = $bindable(false),
-		model,
-		accounts,
 		row,
-		busy,
-		onapprove,
-		onhandback,
+		tracking,
+		review,
 	}: {
 		open?: boolean;
-		model: TimeTracking;
-		accounts: TimeAccounts;
 		row: (TeamWeek & { focusDate?: CalendarDate }) | null;
-		busy: boolean;
-		onapprove: (row: TeamWeek) => void;
-		onhandback: (row: TeamWeek) => void;
+		tracking: {
+			model: Pick<TimeTracking, 'blocksOf' | 'dayOf' | 'now' | 'balance' | 'week' | 'weekNumber'>;
+			accounts: Pick<TimeAccounts, 'year' | 'ledgerOf' | 'vacationOf' | 'defaults' | 'saveAccount'>;
+		};
+		review: { busy: boolean; onapprove: (row: TeamWeek) => void; onhandback: (row: TeamWeek) => void };
 	} = $props();
+	const { model, accounts } = $derived(tracking);
+	const { busy, onapprove, onhandback } = $derived(review);
 	const workspace = useWorkspace();
 	const uid = $props.id();
 	function focusDay(event: Event) {

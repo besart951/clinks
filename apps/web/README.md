@@ -38,35 +38,38 @@ Codes in the prototype: email verification and password reset `000000`, two-fact
 
 ## How the mock backend works
 
-The UI never touches storage directly. In standalone mode the repositories use the following components:
+The app assembles a workspace in `src/lib/workspace.svelte.ts`. The factory in `src/lib/composition/workspace.ts`
+loads the remote or demo backend. A feature declares only the methods and state it uses from `Workspace`.
 
-- `src/lib/data/database.ts` — `mockDatabase`: one in-browser data set persisted to `localStorage`. Each call goes
-  through `request()`, which adds latency, can fail on purpose, reports `offline`, and rolls back when the browser
-  storage is full.
-- `src/lib/data/repository.ts` — `TenantRepository`: tenant-scoped CRUD with permission checks, optimistic revisions
-  (stale writes return `conflict`), schema validation and an audit entry per change — the rules a real API would enforce.
-- `src/lib/data/account-api.ts` — the control plane: sign-in, sign-up, onboarding, memberships, invitations, roles
-  (protected Administrator/User roles, last-administrator rule), billing and the platform view.
-- `src/lib/data/schemas.ts` — Zod schemas shared by mock server and forms. Error messages are translation keys and
-  come back **already localized**, so screens render them verbatim like real API errors.
-- `src/lib/data/seed.ts` — deterministic demo data relative to today. Reset it in the developer menu (wrench button,
-  bottom right), where latency, failure rate and offline mode can also be simulated.
+- `src/lib/demo/database.ts` passes latency, failure and connectivity settings to `WorkspaceCache` in
+  `src/lib/data/database.ts`. A failed save restores the data from before the change.
+- `src/lib/demo/repository.ts` scopes operations to the active tenant, checks permissions and revisions and records
+  changes. The rules in `src/lib/demo/<area>/` use the same contracts and domain functions as the API.
+- `src/lib/demo/account/operations.ts` assembles the account, team, role and billing operations.
+  The corresponding remote implementations live in `src/lib/data/account/`.
+- `src/lib/demo/seed.ts` assembles deterministic examples relative to today. The developer menu can reset this data
+  or simulate slow, failed and offline requests.
 
-Both backends implement the same repository methods (`list`, `get`, `create`, `update`,
-`remove`, `restore`).
+The contract tests in `test/repository-contract.test.ts` run against both demo storage and a SQLite test adapter.
+They check tenant isolation, revision conflicts, deletion and restoration.
 
 ## Structure
 
 ```
-src/lib/domain/      pure types and rules: money and VAT, QR bill, scheduling, plans, permissions
-src/lib/data/        mock API (see above)
-src/lib/session/     fake session with tenant switching and impersonation
-src/lib/i18n/        resolves localization/product-catalog.json (de-CH, en-US) in the browser
-src/lib/state/       Resource (loading/empty/error/forbidden + live reload), theme
-src/lib/features/    view models per area (classes with Svelte runes)
-src/lib/components/  shell, shared building blocks, module components
-src/routes/          hash-routed pages; (app) is the signed-in shell
-test/                unit tests and Playwright specs
+../../packages/domain/src/     pure rules and types by subject
+../../packages/contracts/src/  schemas, repository capabilities and wire formats
+src/lib/composition/           backend selection and lazy feature factories
+src/lib/data/                  repository interfaces, HTTP adapters and projections
+src/lib/demo/                  in-browser services and example data
+src/lib/sync/                  PowerSync, local transactions and role-specific reads
+src/lib/session/               sign-in, active tenant and session lifetime
+src/lib/platform/              browser and device capabilities
+src/lib/i18n/                  German and English catalog lookup
+src/lib/state/                 resources, actions, shortcuts and theme
+src/lib/features/              view models and presentation rules per feature
+src/lib/components/            shared controls, shell and feature components
+src/routes/                    pages under the signed-in shell and public entry points
+test/                          unit tests and Playwright scenarios
 ```
 
 All texts are keys in `localization/product-catalog.json` (`ui.ws.*`, `error.ws.*`); run `pnpm generate:translations`

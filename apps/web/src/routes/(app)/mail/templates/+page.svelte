@@ -1,5 +1,6 @@
 <script lang="ts">
-	import ConfirmDialog, { confirmDiscard, type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { confirmDiscard, type ConfirmRequest } from '#lib/state/confirmation';
 	import ValueList from '#lib/components/common/ValueList.svelte';
 	import RowActions from '#lib/components/common/RowActions.svelte';
 	import { onMount, tick } from 'svelte';
@@ -16,7 +17,7 @@
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import MailNav from '#lib/components/mail/MailNav.svelte';
 	import { Resource } from '#lib/state/resource.svelte';
 	import type { MailTemplate } from '@clinks/domain/mail';
@@ -24,7 +25,7 @@
 
 	const workspace = useWorkspace();
 	const api = workspace.api.templates;
-	const resource = new Resource(workspace.db, ['templates'], async () =>
+	const resource = new Resource(workspace.changes, ['templates'], async () =>
 		(await api.list()).sort((left, right) => left.name.localeCompare(right.name)),
 	);
 	const canWrite = $derived(workspace.session.can('mail.write'));
@@ -177,10 +178,10 @@
 				<Dialog.Description>{workspace.t('ui.ws.mail.template_text')}</Dialog.Description>
 			</Dialog.Header>
 			<form id="template-form" class="space-y-3" onsubmit={save} novalidate>
-				<FormField id="tp-name" label={workspace.t('ui.ws.contacts.name')} error={fields.name}>
+				<FormField id="tp-name" label={workspace.t('ui.ws.contacts.name')} feedback={{ error: fields.name }}>
 					<Input id="tp-name" bind:value={value.name} aria-invalid={!!fields.name} />
 				</FormField>
-				<FormField id="tp-subject" label={workspace.t('ui.ws.mail.subject')} error={fields.subject}>
+				<FormField id="tp-subject" label={workspace.t('ui.ws.mail.subject')} feedback={{ error: fields.subject }}>
 					<Input
 						id="tp-subject"
 						bind:value={value.subject}
@@ -188,7 +189,7 @@
 						onfocus={(event) => (target = event.currentTarget)}
 					/>
 				</FormField>
-				<FormField id="tp-body" label={workspace.t('ui.ws.mail.message')} error={fields.body}>
+				<FormField id="tp-body" label={workspace.t('ui.ws.mail.message')} feedback={{ error: fields.body }}>
 					<Textarea
 						id="tp-body"
 						aria-invalid={!!fields.body}

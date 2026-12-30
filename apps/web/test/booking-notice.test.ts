@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, it, vi } from 'vitest';
-import { BookingRequestError, remotePublicBooking } from '../src/lib/data/public-booking.ts';
+import { BookingRequestError, remotePublicBooking } from '../src/lib/data/booking/public.ts';
 import { bookingNotice } from '../src/lib/features/booking/booking-notice.ts';
 
 afterEach(() => {

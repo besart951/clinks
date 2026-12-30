@@ -90,7 +90,7 @@
 	{#if plan.canApprove}
 		<FormField id={uid + '-person'} label={label('person')}>
 			<Choice
-				id={uid + '-person'}
+				field={{ id: uid + '-person' }}
 				value={row?.id}
 				options={plan.rows.map((r) => ({ label: r.name, value: r.id }))}
 				onchange={(id) => (plan.selected = plan.rows.find((r) => r.id === id)?.id)}

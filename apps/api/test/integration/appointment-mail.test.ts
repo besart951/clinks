@@ -69,6 +69,20 @@ const reminderOf = (id: string) =>
 	api.owner.selectFrom('auth.appointmentReminders').selectAll().where('appointmentId', '=', id).executeTakeFirst();
 
 describe('appointment mail', () => {
+	it('imports appointments silently, then sends a confirmation on a real move and retracts the reminder on delete', async () => {
+		const id = uuid();
+		const before = mailsTo('lea@example.ch').length;
+		const ops = [{ op: 'PUT', table: 'appointments', id, data: appointment(lea, inDays(34)) }];
+		const response = await call('POST', '/sync/import', { ops });
+		assert.equal(response.status, 200, JSON.stringify(response.body));
+		assert.equal(mailsTo('lea@example.ch').length, before);
+		assert.equal(await reminderOf(id), undefined);
+		await write([{ op: 'PATCH', table: 'appointments', id, data: { starts_at: inDays(35), ends_at: inDays(35, 10) } }]);
+		assert.equal(mailsTo('lea@example.ch').length, before + 1);
+		assert.ok(await reminderOf(id));
+		await write([{ op: 'DELETE', table: 'appointments', id }]);
+		assert.equal(await reminderOf(id), undefined);
+	});
 	it('confirms a new appointment with date, time and address only — never what it is for', async () => {
 		// Far ahead, so its reminder never falls due in the other tests' shifted clock.
 		const id = uuid();

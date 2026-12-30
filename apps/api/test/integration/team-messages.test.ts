@@ -1,4 +1,5 @@
-import { sendPushBatch } from '../../src/services/push.ts';
+import { duringChange } from './concurrent-write.ts';
+import { sendPushBatch } from '../../src/services/messaging/push-delivery.ts';
 import assert from 'node:assert/strict';
 import { it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
@@ -94,3 +95,32 @@ it('keeps messages private to the active tenant and the intended recipient', asy
 		await api.stop();
 	}
 }, 60000);
+
+it('acknowledges a concurrent retry only for the same author, channel and text', async () => {
+	const api = await startApi();
+	try {
+		const { browser, token, tenantId } = await api.administrator('retry@example.ch', 'Team Retry');
+		const authorId = (await browser.call('GET', '/me', { token })).body.user.id;
+		const input = { id: uuid(), recipientId: null, appointmentId: null, body: 'Noch offen' };
+		const send = (body: unknown) => browser.call('POST', '/team/messages', { token, body });
+		const retry = await duringChange(
+			api.owner,
+			(tx) =>
+				tx
+					.insertInto('teamMessages')
+					.values({ ...input, tenantId, authorId, seen: [authorId] })
+					.execute(),
+			() => send(input),
+		);
+		assert.equal(retry.status, 200);
+		assert.deepEqual(
+			retry.body.map((message: { id: string }) => message.id),
+			[input.id],
+		);
+		assert.equal((await send({ ...input, body: 'Andere Nachricht' })).status, 409);
+		assert.equal((await send({ ...input, recipientId: authorId })).status, 409);
+		assert.equal((await send({ ...input, id: uuid(), recipientId: authorId, appointmentId: uuid() })).status, 400);
+	} finally {
+		await api.stop();
+	}
+});

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Progress } from '@clinks/ui/components/ui/progress';
-	import { formatClock, formatMinutes, type TimeTracking } from '#lib/features/time/time-tracking.svelte';
+	import { formatClock, formatMinutes } from '#lib/features/time/time-format';
+	import { type TimeTracking } from '#lib/features/time/time-tracking.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** Today's clock: worked time, the gap to the plan and the two buttons that matter. */
@@ -47,7 +48,7 @@
 		/>{/if}
 	<div class="grid grid-cols-2 gap-2">
 		{#if model.clock === 'off'}
-			<Button class="col-span-2 h-11" disabled={busy} onclick={() => run(() => model.clockIn())}>
+			<Button class="col-span-2 h-11" disabled={busy} onclick={() => run(() => model.timer.clockIn())}>
 				{workspace.t('ui.ws.time.clock_in')}
 			</Button>
 		{:else}
@@ -55,14 +56,14 @@
 					variant="outline"
 					class="h-11"
 					disabled={busy}
-					onclick={() => run(() => model.startBreak())}
+					onclick={() => run(() => model.timer.startBreak())}
 				>
 					{workspace.t('ui.ws.time.break')}
 				</Button>
-			{:else}<Button variant="outline" class="h-11" disabled={busy} onclick={() => run(() => model.resume())}>
+			{:else}<Button variant="outline" class="h-11" disabled={busy} onclick={() => run(() => model.timer.resume())}>
 					{workspace.t('ui.ws.time.resume')}
 				</Button>{/if}
-			<Button class="h-11" disabled={busy} onclick={() => run(() => model.clockOut())}>
+			<Button class="h-11" disabled={busy} onclick={() => run(() => model.timer.clockOut())}>
 				{workspace.t('ui.ws.time.clock_out')}
 			</Button>
 		{/if}

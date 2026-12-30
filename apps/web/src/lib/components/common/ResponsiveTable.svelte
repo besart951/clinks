@@ -21,6 +21,13 @@
 		/** Nothing to show for this row: the card leaves the line out. */
 		empty?: (row: T) => boolean;
 	}
+
+	/** The region, caption and headers must describe the same rows on a wide table and on cards. */
+	export interface TableDefinition<T> {
+		label: string;
+		key: (row: T) => string;
+		columns: Column<T>[];
+	}
 </script>
 
 <!--
@@ -31,19 +38,15 @@
 <script lang="ts" generics="T">
 	let {
 		rows,
-		key,
-		columns,
-		label,
+		definition,
 		onrowclick,
 	}: {
 		rows: T[];
-		key: (row: T) => string;
-		columns: Column<T>[];
-		/** Names the table (caption and region). */
-		label: string;
-		/** Opens the row; the primary cell should also hold a link for keyboard and new tabs. */
+		definition: TableDefinition<T>;
+		/** The primary cell also carries a link for keyboard use and new tabs. */
 		onrowclick?: (row: T) => void;
 	} = $props();
+	const { label, key, columns } = $derived(definition);
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (a scrolling region must be reachable by keyboard) -->

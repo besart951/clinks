@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'vitest';
-import { contractStarterTemplates as templates } from '../src/contract-starters.ts';
+import { contractStarterTemplates as templates } from '../src/contracts/contract-starters.ts';
 import {
 	bookingContractSigner,
 	completeContractTerms,
@@ -8,7 +8,7 @@ import {
 	contractTextDocument,
 	requiredContractTerms,
 	resolveContractPlaceholders,
-} from '../src/contracts.ts';
+} from '../src/contracts/contracts.ts';
 it('ships matched localized editions with usable roles and linked, resolvable terms', () => {
 	assert.equal(new Set(templates.map((t) => t.key + ':' + t.locale)).size, templates.length);
 	for (const scope of ['spitex', 'physio', 'hr']) {

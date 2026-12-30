@@ -1,11 +1,12 @@
-import { type WorkspaceCache, type TableName } from '../data/database.ts';
+import type { TableChanges } from '../data/table-changes.ts';
+import type { TableName } from '../data/snapshot.ts';
 import { ApiError } from '../data/api-error.ts';
 import { placeholderHold } from './loading.ts';
 
 export type ResourceStatus = 'loading' | 'ready' | 'error' | 'forbidden';
 
 /**
- * Data a screen loads from the mock API. The first load shows a skeleton; later changes to the
+ * Data a screen loads through its repositories. The first load shows a skeleton; later changes to the
  * watched tables reload quietly so every open view stays current.
  */
 export class Resource<T> {
@@ -14,16 +15,11 @@ export class Resource<T> {
 	error = $state('');
 	#load: () => Promise<T>;
 	#tables: readonly TableName[];
-	#db: WorkspaceCache;
+	#db: TableChanges;
 	#request = 0;
 	#initialize: (() => void) | undefined;
 
-	constructor(
-		db: WorkspaceCache,
-		tables: readonly TableName[],
-		load: () => Promise<T>,
-		initialize?: (data: T) => void,
-	) {
+	constructor(db: TableChanges, tables: readonly TableName[], load: () => Promise<T>, initialize?: (data: T) => void) {
 		this.#db = db;
 		this.#tables = tables;
 		this.#load = load;
@@ -67,8 +63,17 @@ export class Resource<T> {
 	/** Loads now and reloads on changes; returns the cleanup for the component. */
 	connect(): () => void {
 		void this.reload();
+		let scheduled: number | undefined;
 		const unsubscribe = this.#db.on((table) => {
-			if (this.#tables.includes(table)) void this.reload(true);
+			// One local transaction can change many tables. Invalidate an older
+			// response immediately, then read the complete batch once.
+			if (!this.#tables.includes(table) || scheduled === this.#request) return;
+			const revision = ++this.#request;
+			scheduled = revision;
+			queueMicrotask(() => {
+				// A manual reload or disconnect supersedes this request too.
+				if (this.#request === revision) void this.reload(true);
+			});
 		});
 		return () => {
 			this.#request++;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import MailSettingsCard from '#lib/components/settings/MailSettingsCard.svelte';
 	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
@@ -50,83 +51,84 @@
 			)
 		: undefined}
 >
-	<form class="grid gap-4" onsubmit={submit}>
-		<div class="divide-y border-y">
-			{@render row(
-				`${uid}-confirmation`,
-				workspace.t('ui.ws.appointment_mail.confirmation'),
-				workspace.t('ui.ws.appointment_mail.confirmation_hint'),
-				model.value.confirmation,
-				(on) => (model.value.confirmation = on),
-			)}
-			<div class="flex flex-wrap items-center gap-x-4">
+	<AsyncView resource={model.resource} skeleton="detail">
+		<form class="grid gap-4" onsubmit={submit}>
+			<div class="divide-y border-y">
 				{@render row(
-					`${uid}-reminder`,
-					workspace.t('ui.ws.appointment_mail.reminder'),
-					null,
-					model.value.reminder,
-					(on) => (model.value.reminder = on),
+					`${uid}-confirmation`,
+					workspace.t('ui.ws.appointment_mail.confirmation'),
+					workspace.t('ui.ws.appointment_mail.confirmation_hint'),
+					model.value.confirmation,
+					(on) => (model.value.confirmation = on),
 				)}
-				<div class="flex items-center gap-2 pb-3 @md:pb-0">
-					<label for="{uid}-hours" class="text-muted-foreground text-xs whitespace-nowrap">
-						{workspace.t('ui.ws.appointment_mail.hours')}
-					</label>
-					<InputGroup.Root class="w-28">
-						<InputGroup.Input
-							id="{uid}-hours"
-							type="number"
-							inputmode="numeric"
-							min={1}
-							max={168}
-							disabled={!model.value.reminder}
-							aria-invalid={!!model.fields.hoursBefore}
-							aria-describedby={model.fields.hoursBefore ? `${uid}-hours-error` : undefined}
-							bind:value={model.value.hoursBefore}
-						/>
-						<InputGroup.Addon align="inline-end">
-							<InputGroup.Text>{workspace.t('ui.ws.appointment_mail.hours_short')}</InputGroup.Text>
-						</InputGroup.Addon>
-					</InputGroup.Root>
+				<div class="flex flex-wrap items-center gap-x-4">
+					{@render row(
+						`${uid}-reminder`,
+						workspace.t('ui.ws.appointment_mail.reminder'),
+						null,
+						model.value.reminder,
+						(on) => (model.value.reminder = on),
+					)}
+					<div class="flex items-center gap-2 pb-3 @md:pb-0">
+						<label for="{uid}-hours" class="text-muted-foreground text-xs whitespace-nowrap">
+							{workspace.t('ui.ws.appointment_mail.hours')}
+						</label>
+						<InputGroup.Root class="w-28">
+							<InputGroup.Input
+								id="{uid}-hours"
+								type="number"
+								inputmode="numeric"
+								min={1}
+								max={168}
+								disabled={!model.value.reminder}
+								aria-invalid={!!model.fields.hoursBefore}
+								aria-describedby={model.fields.hoursBefore ? `${uid}-hours-error` : undefined}
+								bind:value={model.value.hoursBefore}
+							/>
+							<InputGroup.Addon align="inline-end">
+								<InputGroup.Text>{workspace.t('ui.ws.appointment_mail.hours_short')}</InputGroup.Text>
+							</InputGroup.Addon>
+						</InputGroup.Root>
+					</div>
+					{#if model.fields.hoursBefore}<p id="{uid}-hours-error" class="text-destructive w-full pb-2 text-xs">
+							{model.fields.hoursBefore}
+						</p>{/if}
 				</div>
-				{#if model.fields.hoursBefore}<p id="{uid}-hours-error" class="text-destructive w-full pb-2 text-xs">
-						{model.fields.hoursBefore}
-					</p>{/if}
+				{#if workspace.session.hasModule('spitex')}
+					{@render row(
+						`${uid}-spitex`,
+						workspace.t('ui.ws.appointment_mail.spitex'),
+						workspace.t('ui.ws.appointment_mail.spitex_hint'),
+						model.value.spitexVisits,
+						(on) => (model.value.spitexVisits = on),
+					)}
+				{/if}
 			</div>
-			{#if workspace.session.hasModule('spitex')}
-				{@render row(
-					`${uid}-spitex`,
-					workspace.t('ui.ws.appointment_mail.spitex'),
-					workspace.t('ui.ws.appointment_mail.spitex_hint'),
-					model.value.spitexVisits,
-					(on) => (model.value.spitexVisits = on),
-				)}
-			{/if}
-		</div>
 
-		<div class="grid items-start gap-4 @2xl:grid-cols-2">
-			<FormField
-				id="{uid}-text"
-				label={workspace.t('ui.ws.appointment_mail.own_text')}
-				hint={workspace.t('ui.ws.appointment_mail.own_text_hint')}
-				error={model.fields.text}
-			>
-				<Textarea
+			<div class="grid items-start gap-4 @2xl:grid-cols-2">
+				<FormField
 					id="{uid}-text"
-					rows={6}
-					maxlength={500}
-					aria-describedby="{uid}-text-{model.fields.text ? 'error' : 'hint'}"
-					bind:value={model.value.text}
-				/>
-			</FormField>
-			<AppointmentMailPreview settings={model.value} {sender} />
-		</div>
+					label={workspace.t('ui.ws.appointment_mail.own_text')}
+					feedback={{ hint: workspace.t('ui.ws.appointment_mail.own_text_hint'), error: model.fields.text }}
+				>
+					<Textarea
+						id="{uid}-text"
+						rows={6}
+						maxlength={500}
+						aria-describedby="{uid}-text-{model.fields.text ? 'error' : 'hint'}"
+						bind:value={model.value.text}
+					/>
+				</FormField>
+				<AppointmentMailPreview settings={model.value} {sender} />
+			</div>
 
-		<p class="bg-muted/40 text-muted-foreground flex items-start gap-2 rounded-lg border p-3 text-xs">
-			<ShieldCheck class="mt-px size-4 shrink-0 text-emerald-600" aria-hidden="true" />
-			{workspace.t('ui.ws.appointment_mail.privacy')}
-		</p>
-		<div class="flex justify-end border-t pt-4">
-			<Button type="submit" class="min-h-11" disabled={model.busy || !model.dirty}>{workspace.t('ui.save')}</Button>
-		</div>
-	</form>
+			<p class="bg-muted/40 text-muted-foreground flex items-start gap-2 rounded-lg border p-3 text-xs">
+				<ShieldCheck class="mt-px size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+				{workspace.t('ui.ws.appointment_mail.privacy')}
+			</p>
+			<div class="flex justify-end border-t pt-4">
+				<Button type="submit" class="min-h-11" disabled={model.busy || !model.dirty}>{workspace.t('ui.save')}</Button>
+			</div>
+		</form>
+	</AsyncView>
 </MailSettingsCard>

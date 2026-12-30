@@ -8,19 +8,15 @@
 
 	let {
 		appointment,
-		color,
 		handlers,
 		titleId,
-		hint = true,
 	}: {
 		appointment: Appointment;
-		color: string;
-		handlers: GridHandlers;
-		/** The title's id, for a sheet named by it. */
+		handlers: Pick<GridHandlers, 'color' | 'label' | 'assignee' | 'mark'>;
+		/** The touch sheet is named by this title and has its own open button. */
 		titleId?: string;
-		/** «Doppelklick öffnet den Termin.»: not in the touch sheet, which has its own button. */
-		hint?: boolean;
 	} = $props();
+	const color = $derived(handlers.color(appointment));
 	const workspace = useWorkspace();
 	const minutes = $derived(
 		Math.round((new Date(appointment.end).getTime() - new Date(appointment.start).getTime()) / 60000),
@@ -78,6 +74,6 @@
 		<span class="size-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>{handlers.mark(appointment)}
 	</p>
 {/if}
-{#if hint}<p class="text-muted-foreground mt-3 border-t pt-2 text-xs">
+{#if !titleId}<p class="text-muted-foreground mt-3 border-t pt-2 text-xs">
 		{workspace.t('ui.ws.calendar.peek.open_hint')}
 	</p>{/if}

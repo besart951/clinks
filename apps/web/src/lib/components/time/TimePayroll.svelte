@@ -7,7 +7,7 @@
 	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import { payrollColumns, type PayrollColumn, type TimeAccounts } from '#lib/features/time/time-accounts.svelte';
-	import { formatMinutes } from '#lib/features/time/time-tracking.svelte';
+	import { formatMinutes } from '#lib/features/time/time-format';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** Lohnexport: one month of approved weeks per person, as a CSV for the payroll program. */

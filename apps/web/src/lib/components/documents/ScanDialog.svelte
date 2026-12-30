@@ -12,7 +12,7 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import type { FolderId } from '@clinks/domain/ids';
-	import { ScanSession } from '#lib/features/documents/scan-session.svelte';
+	import { scanSession } from '#lib/features/documents/scan-upload';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { renderPage } from './scan-image';
 
@@ -22,7 +22,7 @@
 	 */
 	let { open = $bindable(false), folderId }: { open: boolean; folderId: FolderId | null } = $props();
 	const workspace = useWorkspace();
-	const session = new ScanSession(workspace, renderPage);
+	const session = scanSession(workspace, renderPage);
 	onDestroy(() => session.discard());
 	let camera = $state<HTMLInputElement | null>(null);
 

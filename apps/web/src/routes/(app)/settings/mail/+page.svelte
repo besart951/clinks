@@ -12,7 +12,7 @@
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import MailDomainCard from '#lib/components/settings/MailDomainCard.svelte';
 	import MailSenderDialog from '#lib/components/settings/MailSenderDialog.svelte';
 	import NewsletterFormsCard from '#lib/components/newsletter/NewsletterFormsCard.svelte';
@@ -32,8 +32,7 @@
 	const appointments = new AppointmentMailModel(workspace);
 	const newsletter = workspace.session.hasModule('mail') ? new NewsletterFormsModel(workspace) : null;
 	onMount(() => {
-		void appointments.load();
-		const stops = [model.resource.connect(), newsletter?.connect()];
+		const stops = [appointments.resource.connect(), model.resource.connect(), newsletter?.connect()];
 		return () => stops.forEach((stop) => stop?.());
 	});
 
@@ -122,13 +121,13 @@
 						<FormField
 							id="md-domain"
 							label={workspace.t('ui.ws.mail_settings.domain')}
-							error={model.domainError || undefined}
+							feedback={{ error: model.domainError || undefined }}
 						>
 							<Input id="md-domain" placeholder="praxis.ch" autocomplete="off" required bind:value={model.domain} />
 						</FormField>
 						<FormField id="md-purpose" label={workspace.t('ui.ws.mail_settings.purpose')}>
 							<Choice
-								id="md-purpose"
+								field={{ id: 'md-purpose' }}
 								bind:value={model.purpose}
 								options={(['business', 'newsletter'] as const).map((purpose) => ({
 									value: purpose,

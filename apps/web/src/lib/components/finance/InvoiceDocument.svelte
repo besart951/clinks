@@ -3,7 +3,7 @@
 	import QrBill from './QrBill.svelte';
 	import { invoiceTotals, lineNet } from '@clinks/domain/money';
 	import type { Contactable } from '@clinks/domain/party-contactable';
-	import type { Invoice } from '@clinks/domain/invoices';
+	import type { InvoiceSheet } from '#lib/features/finance/invoice-submission';
 	import type { Tenant } from '@clinks/domain/tenancy';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -13,7 +13,7 @@
 		tenant,
 		editing = false,
 	}: {
-		invoice: Invoice;
+		invoice: InvoiceSheet;
 		recipient: Contactable | null;
 		tenant: Tenant;
 		/** In the editor an empty address block says what belongs there; it is never printed. */
@@ -146,9 +146,11 @@
 		<QrBill
 			{tenant}
 			{recipient}
-			amount={totals.gross - totals.paid > 0 ? totals.gross - totals.paid : totals.gross}
-			number={invoice.status === 'draft' && !invoice.number.match(/^\d/) ? '' : invoice.number}
-			message={workspace.t('ui.ws.invoice.reference', { number: invoice.number })}
+			payment={{
+				amount: totals.gross - totals.paid > 0 ? totals.gross - totals.paid : totals.gross,
+				number: invoice.status === 'draft' && !invoice.number.match(/^\d/) ? '' : invoice.number,
+				message: workspace.t('ui.ws.invoice.reference', { number: invoice.number }),
+			}}
 		/>
 	</article>
 </div>

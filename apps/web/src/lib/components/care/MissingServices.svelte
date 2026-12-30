@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { Button } from '@clinks/ui/components/ui/button';
 	import Count from '@clinks/ui/kit/Count.svelte';
-	import { careTimeZone, klvCategoryLabels, type CareMonths } from '#lib/features/care/care-services.svelte';
+	import { careTimeZone, klvCategoryLabels } from '#lib/features/care/care-data';
+	import { type CareMonths } from '#lib/features/care/care-months.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import VisitSheet, { type VisitSheetTarget } from './VisitSheet.svelte';
 

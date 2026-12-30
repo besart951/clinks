@@ -1,22 +1,28 @@
+import { currentCaller, sameCaller } from '../data/session-scope.ts';
 import { newId, type TenantId } from '@clinks/domain/ids';
-import type { ZodType } from 'zod';
+import {
+	permits,
+	type RecordPolicy,
+	type RepositoryContext,
+	repositoryScope,
+	requireVisible,
+	revise,
+	revisionConflict,
+	validateRecord,
+} from '../data/record-policy.ts';
 import type { AuditTargetKind } from '@clinks/domain/activity';
 import type { Permission } from '@clinks/domain/modules';
 import type { Draft, Patch, Repository } from '@clinks/contracts/repository';
-import { stamp, type WorkspaceCache, type TableName } from '../data/database.ts';
+import { stamp, type TableTransaction, type TableName } from '../data/database.ts';
 import { ApiError } from '../data/api-error.ts';
-import { appendAudit, validationError, type RequestContext, type Row, type TenantTable } from '../data/repository.ts';
+import { appendAudit, type RequestContext, type Row, type TenantTable } from '../data/repository.ts';
 
-export interface RepositoryConfig<T> {
-	table: TenantTable;
-	read: Permission | null;
-	write: Permission | null;
-	schema?: ZodType;
-	visible?: (row: T) => boolean;
+export interface RepositoryConfig<Name extends TenantTable, T = Row<Name>> extends RecordPolicy<T> {
+	table: Name;
 	/** A write check per row on top of `write`, like the real API's (e.g. a contact role's own write right). */
 	allows?: (row: T) => boolean;
 	/** A business rule the API checks before writing; throws its `ApiError` (e.g. a paused client's visit). */
-	check?: (before: T | null, after: T) => void;
+	check?: (before: T | null, after: T, fields: readonly string[]) => void;
 	/** The error a removal is refused with: others still need the record, or the caller may not remove all of it. */
 	keeps?: (row: T) => ApiError | null;
 	audit?: { kind: AuditTargetKind; label(record: T): string };
@@ -33,11 +39,11 @@ export interface RepositoryConfig<T> {
 
 /** Tenant-scoped CRUD with permission checks, optimistic revisions and audit entries, like the real API. */
 export class TenantRepository<Name extends TenantTable> implements Repository<Row<Name>> {
-	#db: WorkspaceCache;
-	#context: RequestContext;
-	#config: RepositoryConfig<Row<Name>>;
+	readonly #db: TableTransaction;
+	readonly #context: RepositoryContext;
+	readonly #config: RepositoryConfig<Name>;
 
-	constructor(db: WorkspaceCache, context: RequestContext, config: RepositoryConfig<Row<Name>>) {
+	constructor(db: TableTransaction, context: RepositoryContext, config: RepositoryConfig<Name>) {
 		this.#db = db;
 		this.#context = context;
 		this.#config = config;
@@ -53,60 +59,74 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 	}
 
 	get(id: Row<Name>['id']): Promise<Row<Name>> {
-		return this.#db.request(() => this.#find(id, this.#authorize(this.#config.read)));
+		return this.#db.request(this.prepareGet(id));
+	}
+	prepareGet(id: Row<Name>['id']) {
+		return () => this.#find(id, this.#authorize(this.#config.read));
 	}
 
 	create(draft: Draft<Row<Name>>, id: Row<Name>['id'] = newId()): Promise<Row<Name>> {
-		return this.#db.request(() => {
-			const tenantId = this.#authorize(this.#config.write);
-			this.#validate(draft);
-			if (this.#rows().some((row) => row.id === id))
-				throw new ApiError('conflict', this.#context.localize('error.conflict'));
-			const record = stamp<Row<Name>>({ ...draft, id, tenantId } as unknown as Row<Name>);
-			this.#allow(record);
-			this.#config.check?.(null, record);
-			this.#rows().push(record);
-			this.#record('created', record);
-			this.#config.after?.run(null, record);
-			return record;
-		}, this.#changed());
+		const write = this.prepareCreate(draft, id);
+		return this.#db.request(write.apply, write.tables);
+	}
+	prepareCreate(draft: Draft<Row<Name>>, id: Row<Name>['id']) {
+		return {
+			tables: this.#changed(),
+			apply: () => {
+				const tenantId = this.#authorize(this.#config.write);
+				const record = stamp<Row<Name>>({ ...draft, id, tenantId } as Row<Name>);
+				return this.#insert(record, 'created');
+			},
+		};
 	}
 
 	update(id: Row<Name>['id'], revision: number, patch: Patch<Row<Name>>): Promise<Row<Name>> {
-		return this.#db.request(() => {
-			const tenantId = this.#authorize(this.#config.write);
-			const current = this.#find(id, tenantId);
-			if (current.revision !== revision) throw new ApiError('conflict', this.#context.localize('error.conflict'));
-			const next = {
-				...current,
-				...patch,
-				id: current.id,
-				tenantId,
-				revision: current.revision + 1,
-				updatedAt: new Date().toISOString(),
-			} as Row<Name>;
-			this.#validate(next, current);
-			this.#allow(current);
-			this.#allow(next);
-			this.#config.check?.(current, next);
-			this.#db.replace(this.#config.table, this.#rows().map((row) => (row.id === id ? next : row)) as never);
-			this.#record('updated', next);
-			this.#config.after?.run(current, next);
-			return next;
-		}, this.#changed());
+		const write = this.prepareUpdate(id, revision, patch);
+		return this.#db.request(write.apply, write.tables);
+	}
+	prepareUpdate(id: Row<Name>['id'], revision: number, patch: Patch<Row<Name>>) {
+		return {
+			tables: this.#changed(),
+			apply: () => {
+				const tenantId = this.#authorize(this.#config.write);
+				const current = this.#find(id, tenantId);
+				const { next, fields } = revise<Row<Name>>(this.#context, this.#config, current, revision, patch);
+				this.#allow(current);
+				this.#allow(next);
+				this.#config.check?.(current, next, Object.keys(fields));
+				this.#db.replace(
+					this.#config.table,
+					this.#rows().map((row) => (row.id === id ? next : row)),
+				);
+				this.#record('updated', next);
+				this.#config.after?.run(current, next);
+				return next;
+			},
+		};
 	}
 
 	remove(id: Row<Name>['id']): Promise<void> {
-		return this.#db.request(() => {
-			const tenantId = this.#authorize(this.#config.write);
-			const current = this.#find(id, tenantId);
-			this.#allow(current);
-			const kept = this.#config.keeps?.(current);
-			if (kept) throw kept;
-			this.#db.replace(this.#config.table, this.#rows().filter((row) => row.id !== id) as never);
-			this.#record('deleted', current);
-			this.#config.after?.run(current, null);
-		}, [...this.#changed(), ...(this.#config.after?.removeTouches ?? [])]);
+		const write = this.prepareRemove(id);
+		return this.#db.request(write.apply, write.tables);
+	}
+	prepareRemove(id: Row<Name>['id'], revision?: number) {
+		return {
+			tables: [...this.#changed(), ...(this.#config.after?.removeTouches ?? [])],
+			apply: () => {
+				const tenantId = this.#authorize(this.#config.write);
+				const current = this.#find(id, tenantId);
+				if (revision !== undefined && revision !== current.revision) throw revisionConflict(this.#context);
+				this.#allow(current);
+				const kept = this.#config.keeps?.(current);
+				if (kept) throw kept;
+				this.#db.replace(
+					this.#config.table,
+					this.#rows().filter((row) => row.id !== id),
+				);
+				this.#record('deleted', current);
+				this.#config.after?.run(current, null);
+			},
+		};
 	}
 
 	/** Puts a removed record back, used by undo. */
@@ -115,17 +135,24 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 			const tenantId = this.#authorize(this.#config.write);
 			if (record.tenantId !== tenantId)
 				throw new ApiError('unauthorized', this.#context.localize('error.unauthorized'));
-			this.#validate(record);
-			this.#allow(record);
-			this.#rows().push(record);
-			this.#record('restored', record);
-			this.#config.after?.run(null, record);
-			return record;
+			return this.#insert(record, 'restored');
 		}, this.#changed());
 	}
 
+	#insert(record: Row<Name>, action: 'created' | 'restored') {
+		validateRecord(this.#context, this.#config.schema, record);
+		if (this.#rows().some((row) => row.id === record.id)) throw revisionConflict(this.#context);
+		const local = structuredClone(record);
+		this.#allow(local);
+		this.#config.check?.(null, local, Object.keys(local));
+		this.#rows().push(local);
+		this.#record(action, local);
+		this.#config.after?.run(null, local);
+		return local;
+	}
+
 	#rows(): Row<Name>[] {
-		return this.#db.table(this.#config.table) as Row<Name>[];
+		return this.#db.table(this.#config.table);
 	}
 
 	#changed(): TableName[] {
@@ -137,11 +164,7 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 	}
 
 	#authorize(permission: Permission | null): TenantId {
-		const tenantId = this.#context.tenantId();
-		if (!tenantId || !this.#context.can(permission)) {
-			throw new ApiError('unauthorized', this.#context.localize('error.unauthorized'));
-		}
-		return tenantId;
+		return repositoryScope(this.#context, permission).tenantId;
 	}
 
 	#allow(row: Row<Name>) {
@@ -150,18 +173,8 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 	}
 
 	#find(id: string, tenantId: TenantId): Row<Name> {
-		const row = this.#rows().find(
-			(candidate) =>
-				candidate.id === id && candidate.tenantId === tenantId && (this.#config.visible?.(candidate) ?? true),
-		);
-		if (!row) throw new ApiError('not_found', this.#context.localize('error.ws.not_found'));
-		return row;
-	}
-
-	#validate(value: unknown, before?: object) {
-		if (!this.#config.schema) return;
-		const error = validationError(this.#config.schema, value, (key) => this.#context.localize(key), before);
-		if (error) throw error;
+		const row = this.#rows().find((candidate) => candidate.id === id && candidate.tenantId === tenantId);
+		return requireVisible(this.#context, this.#config, row);
 	}
 
 	#record(action: string, record: Row<Name>) {
@@ -179,14 +192,31 @@ export class TenantRepository<Name extends TenantTable> implements Repository<Ro
 
 /** The caller of a demo request that needs `permission`, or the error the API would answer with. */
 export function allowedCaller(context: RequestContext, permission: Permission) {
-	const tenantId = context.tenantId();
-	const actorId = context.actorId();
+	const { tenantId, actorId, scopeVersion } = currentCaller(context);
 	if (!tenantId || !actorId) throw mockError(context, 'unauthorized', 'error.unauthorized');
-	if (!context.can(permission)) throw mockError(context, 'forbidden', 'error.forbidden');
-	return { tenantId, actorId };
+	if (!permits(context, permission)) throw mockError(context, 'forbidden', 'error.forbidden');
+	return { tenantId, actorId, scopeVersion };
+}
+
+/**
+ * Long-running work can finish before the simulated network request starts.
+ * Only the initiating user in the initiating tenant may commit its result.
+ */
+export function recheckCaller(
+	context: RequestContext,
+	permission: Permission,
+	expected: ReturnType<typeof allowedCaller>,
+) {
+	const caller = allowedCaller(context, permission);
+	if (!sameCaller(context, expected)) throw mockError(context, 'forbidden', 'error.forbidden');
+	return caller;
 }
 
 /** An API error of the demo backend, with its message in the caller's language. */
-export function mockError(context: RequestContext, code: ConstructorParameters<typeof ApiError>[0], key: string) {
+export function mockError(
+	context: Pick<RequestContext, 'localize'>,
+	code: ConstructorParameters<typeof ApiError>[0],
+	key: string,
+) {
 	return new ApiError(code, context.localize(key), {}, key);
 }

@@ -1,6 +1,11 @@
 import type { DocumentShareView } from '@clinks/contracts/documents';
 import type { StoredDocument } from '@clinks/domain/documents';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type ShareContext = Pick<Workspace, 'run'> & {
+	readonly documentShares: Pick<Workspace['documentShares'], 'create' | 'list' | 'revoke'>;
+	readonly platform: Pick<Workspace['platform'], 'files'>;
+};
 
 /** The «Teilen-Link» dialog: the file's shares, a new one for a day, a week or a month, and ending one early. */
 export class ShareModel {
@@ -9,10 +14,10 @@ export class ShareModel {
 	link = $state<string | null>(null);
 	days = $state<1 | 7 | 30>(7);
 	busy = $state(false);
-	readonly #workspace: Workspace;
+	readonly #workspace: ShareContext;
 	readonly document: StoredDocument;
 
-	constructor(workspace: Workspace, document: StoredDocument) {
+	constructor(workspace: ShareContext, document: StoredDocument) {
 		this.#workspace = workspace;
 		this.document = document;
 	}

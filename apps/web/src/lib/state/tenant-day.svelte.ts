@@ -1,4 +1,4 @@
-import { calendarDateIn } from '@clinks/domain/spitex-release';
+import { calendarDateIn } from '@clinks/domain/zoned-day';
 import type { Session } from '../session/session.svelte.ts';
 
 export function tenantZone(session: Pick<Session, 'tenant'>) {

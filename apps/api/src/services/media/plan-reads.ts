@@ -6,6 +6,8 @@ import type { PlanDesk, PlanView, PlanTarget } from '@clinks/contracts/media-ass
 import { ApiError, forbidden } from '../../errors.ts';
 import { verifyRecipient, verifyTeam } from './viewer-identity.ts';
 
+export type PlanRecipient = Awaited<ReturnType<typeof planRecipient>>;
+
 export async function planRecipient(tx: Tx, ctx: ViewerContext, id: string, reserve: boolean) {
 	if (ctx.scope === 'physio') {
 		const patient = await tx

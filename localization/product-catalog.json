@@ -290,6 +290,10 @@
         "de-CH": "Bitte gib eine positive Zahl ein.",
         "en-US": "Please enter a positive number."
       },
+      "error.ws.expense.amount_limit": {
+        "de-CH": "Gib für die Ausgabe höchstens CHF 21’474’836.47 ein.",
+        "en-US": "Enter an expense of CHF 21,474,836.47 or less."
+      },
       "error.ws.invoice_lines_required": {
         "de-CH": "Eine Rechnung braucht mindestens eine Position.",
         "en-US": "An invoice needs at least one line."
@@ -1933,6 +1937,10 @@
       "error.ws.invoice.visit_unavailable": {
         "de-CH": "Ein Einsatz ist bereits zugeordnet oder nicht mehr abrechenbar. Bitte die Auswahl erneut prüfen.",
         "en-US": "A visit is already linked or can no longer be billed. Please review the selection."
+      },
+      "error.ws.invoice.calendar_link": {
+        "de-CH": "Die Rechnung ist gespeichert. Einige Termine konnten nicht verknüpft werden. Bitte prüfe die Zuordnung im Kalender.",
+        "en-US": "The invoice was saved. Some appointments could not be linked. Please check the calendar."
       },
       "error.ws.physio.line_amount": {
         "de-CH": "Eine Tarifposition stimmt nicht mit dem Tarif überein: Ziffer, Taxpunkte oder Betrag sind falsch.",
@@ -3649,6 +3657,10 @@
       "ui.ws.notifications.all_read": {
         "de-CH": "Alle Benachrichtigungen sind gelesen.",
         "en-US": "All notifications are read."
+      },
+      "ui.ws.notification.delivery_incomplete": {
+        "de-CH": "Gespeichert. Nicht alle Mitteilungen konnten zugestellt werden.",
+        "en-US": "Saved. Some notifications could not be delivered."
       },
       "ui.ws.notifications.empty": {
         "de-CH": "Keine Benachrichtigungen.",
@@ -11218,6 +11230,10 @@
         "de-CH": "Diese Adresse gibt es schon als Absender.",
         "en-US": "This address is already a sender."
       },
+      "error.ws.mail_sender_owner": {
+        "de-CH": "Nur persönliche Absender benötigen eine aktive Person aus dem Team.",
+        "en-US": "Only personal senders require an active team member."
+      },
       "error.ws.mail_sender_domain": {
         "de-CH": "Die Adresse muss auf einer eingetragenen Domain mit passendem Zweck liegen (Newsletter nur auf der Newsletter-Domain).",
         "en-US": "The address must be on a domain set up for this purpose (newsletters only on the newsletter domain)."
@@ -11486,9 +11502,17 @@
         "de-CH": "Ablage-Adresse",
         "en-US": "Filing address"
       },
+      "ui.ws.mail.filing_folder": {
+        "de-CH": "E-Mail-Ablage",
+        "en-US": "Mail filing"
+      },
+      "ui.ws.mail.attachment_name": {
+        "de-CH": "Anhang",
+        "en-US": "Attachment"
+      },
       "ui.ws.mail_settings.filing_text": {
         "de-CH": "Mails an diese Adresse landen in CLinks beim passenden Kontakt, Anhänge unter Dokumente › E-Mail-Ablage.",
-        "en-US": "Mail to this address lands in CLinks at the matching contact, attachments under Documents › E-Mail-Ablage."
+        "en-US": "Mail to this address lands in CLinks at the matching contact, attachments under Documents › Mail filing."
       },
       "ui.ws.mail_settings.filing_bcc": {
         "de-CH": "Eigene Mails an Kundinnen und Kunden: die Adresse in BCC setzen, sie erscheinen unter «Gesendet».",
@@ -19709,6 +19733,10 @@
       "ui.mobile.unlock_failed": {
         "de-CH": "Gerätebestätigung fehlgeschlagen. Bitte versuche es erneut.",
         "en-US": "Device verification failed. Please try again."
+      },
+      "ui.mobile.access_changed": {
+        "de-CH": "Dein Zugriff auf die Firma hat sich geändert. Bitte melde dich erneut an.",
+        "en-US": "Your access to the company has changed. Please sign in again."
       },
       "ui.mobile.reopen_online": {
         "de-CH": "Zum Wiederöffnen brauchst du eine Internetverbindung. Verbinde dich und melde dich erneut an.",

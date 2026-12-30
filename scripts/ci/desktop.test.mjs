@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { staticBuild } from '../../apps/web/static-build.ts';
+import { domainChunk, staticBuild } from '../../apps/web/static-build.ts';
 
 const config = new URL('../../apps/desktop/src-tauri/tauri.conf.json', import.meta.url);
 const { app, build } = JSON.parse(readFileSync(config, 'utf8'));
@@ -43,4 +43,11 @@ test('web releases keep offline support while the single file and dev server ski
 		pollInterval: 0,
 	});
 	assert.equal(staticBuild({ command: 'serve', mode: 'development' }, false).register, false);
+});
+
+test('groups only domain modules, preserving the subject across platforms and nested helpers', () => {
+	assert.equal(domainChunk('/repo/packages/domain/src/contacts/merge/entries.ts'), 'domain-contacts');
+	assert.equal(domainChunk('C:\\repo\\packages\\domain\\src\\calendar\\scheduling.ts'), 'domain-calendar');
+	assert.equal(domainChunk('/repo/apps/web/src/lib/demo/finance/rules.ts'), null);
+	assert.equal(domainChunk('/repo/packages/invoice-pdf/src/render.ts'), null);
 });

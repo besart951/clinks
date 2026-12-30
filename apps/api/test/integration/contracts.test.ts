@@ -11,7 +11,7 @@ import {
 	ListObjectVersionsCommand,
 	PutBucketVersioningCommand,
 } from '@aws-sdk/client-s3';
-import { ObjectStore } from '../../src/object-store.ts';
+import { ObjectStore } from '../../src/adapters/documents/s3.ts';
 import { uuid } from '../../src/crypto.ts';
 import { startApi, type Api } from './harness.ts';
 import { personPartyOps } from './fixtures.ts';
@@ -428,6 +428,58 @@ it('imports Word via raw upload and rejects invalid archives, empty requests and
 	assert.equal((await upload(new Uint8Array(doc), reader.token)).status, 403);
 	assert.equal((await call('GET', '/contracts?scope=physio&partyId=' + uuid())).status, 404);
 });
+it('binds a version request to one template and rejects unknown field links before publication', async () => {
+	const { id, version } = await createTemplate();
+	const other = await createTemplate();
+	const path = '/contracts/templates/' + id;
+	const publish = path + '/versions';
+	assert.equal((await call('POST', '/contracts/templates/' + other.id + '/versions', version)).status, 409);
+	const broken = {
+		...version,
+		requestId: uuid(),
+		documentJson: {
+			type: 'doc',
+			content: [{ type: 'paragraph', content: [{ type: 'contractField', attrs: { id: 'missing' } }] }],
+		},
+	};
+	assert.equal((await call('POST', publish, broken)).status, 400);
+	const current = await call('GET', path);
+	assert.equal(current.body.currentVersionNumber, 1);
+	assert.equal((await call('POST', publish, { ...version, requestId: broken.requestId })).body.versionNumber, 2);
+	assert.equal((await call('DELETE', path)).status, 204);
+	assert.equal((await call('POST', publish, version)).status, 409);
+});
+
+it('retains OTP, signing order and terms when patching only a title, including retries', async () => {
+	const settings = {
+		scope: 'physio',
+		kind: 'editor',
+		title: 'Original',
+		description: 'Bestehende Bedingungen',
+		requireOtp: true,
+		signingOrder: 'sequential',
+		locale: 'en-US',
+		defaultExpiryHours: 42,
+		allowRecipientDecline: false,
+		requestId: uuid(),
+	};
+	const created = await call('POST', '/contracts/templates', settings);
+	assert.equal(created.status, 201, JSON.stringify(created.body));
+	const path = '/contracts/templates/' + created.body.id;
+	const patch = { revision: created.body.revision, title: 'Angepasst' };
+	const updated = await call('PATCH', path, patch);
+	assert.equal(updated.status, 200, JSON.stringify(updated.body));
+	const expected = { ...created.body, title: patch.title, revision: created.body.revision + 1 };
+	assert.deepEqual(updated.body, expected);
+	assert.deepEqual((await call('PATCH', path, patch)).body, expected);
+	const current = (await call('GET', path)).body;
+	assert.equal(current.requireOtp, true);
+	assert.equal(current.signingOrder, 'sequential');
+	const changed = await call('PATCH', path, { requireOtp: false, revision: expected.revision });
+	assert.deepEqual(changed.body, { ...expected, requireOtp: false, revision: expected.revision + 1 });
+	assert.equal((await call('PATCH', path, patch)).status, 409);
+});
+
 it('freezes editor overrides, logo and version at issue, and accepts metadata and signing retries', async () => {
 	const png =
 		'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -506,4 +558,52 @@ it('limits the profile to the caller’s own HR records even for administrators,
 		);
 	}
 	assert.equal((await call('GET', '/contracts?mine=true&scope=physio')).status, 400);
+});
+
+it('validates all signer identities in the issuing tenant before consuming the request', async () => {
+	const { id } = await createTemplate({ roles: [patient, practice] });
+	const other = await api.administrator('other-contract-admin@example.invalid', 'Other');
+	const otherUser = (await api.tokens.verify(other.token)).sub;
+	const foreign = personPartyOps();
+	assert.equal((await call('POST', '/sync/write', { ops: foreign.ops }, other.token)).status, 200);
+	const guest = { roleKey: patient.key, signerName: 'Léa', partyId: party };
+	const staff = { roleKey: practice.key, signerName: 'Praxis', userId: user, signerEmail: 'wrong@example.invalid' };
+	const requestId = uuid();
+	const request = { requestId, templateId: id, partyId: party, delivery: 'link' };
+	for (const signers of [
+		[guest, staff, guest],
+		[guest, staff, { ...guest, roleKey: 'unknown' }],
+		[guest],
+		[{ ...guest, userId: user }, staff],
+		[guest, { ...staff, userId: otherUser }],
+		[{ ...guest, partyId: foreign.id }, staff],
+	]) {
+		const result = await call('POST', '/contracts', { ...request, signers });
+		assert.equal(result.status, 400, JSON.stringify(result.body));
+	}
+	const signers = [staff, guest];
+	assert.equal((await call('POST', '/contracts', { ...request, signers, linkDocument: true })).status, 400);
+	const contract = await issue(id, [patient, practice], { requestId, signers });
+	const detail = await call('GET', '/contracts/' + contract.id);
+	assert.equal(detail.status, 200);
+	assert.equal(
+		detail.body.signers.find((s: { roleKey: string }) => s.roleKey === practice.key).signerEmail,
+		'contract-admin@example.invalid',
+	);
+	assert.equal(contract.links.length, 1);
+});
+
+it('publishes exactly one competing version from a revision and returns its original receipt on retry', async () => {
+	const { id, version } = await createTemplate();
+	const path = '/contracts/templates/' + id;
+	const { body: before } = await call('GET', path);
+	const requests = [uuid(), uuid()].map((requestId) => ({ ...version, requestId, expectedRevision: before.revision }));
+	const results = await Promise.all(requests.map((input) => call('POST', path + '/versions', input)));
+	assert.deepEqual(results.map((result) => result.status).sort(), [201, 409]);
+	const winner = results.findIndex((result) => result.status === 201);
+	const retry = await call('POST', path + '/versions', requests[winner]);
+	assert.equal(retry.body.id, results[winner].body.id);
+	const { body: current } = await call('GET', path);
+	assert.equal(current.currentVersionNumber, 2);
+	assert.equal(current.revision, before.revision + 1);
 });

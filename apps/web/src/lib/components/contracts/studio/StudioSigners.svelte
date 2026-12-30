@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useWorkspace } from '#lib/workspace.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
@@ -25,7 +26,7 @@
 		remove: (id: string) => void;
 		refresh: () => void;
 	} = $props();
-	const workspace = $derived(studio.workspace);
+	const workspace = useWorkspace();
 	const roles = $derived([...studio.version.signerRoles].sort((a, b) => a.order - b.order));
 	const sequential = $derived(studio.meta.signingOrder === 'sequential');
 
@@ -116,8 +117,7 @@
 						</Button>{/if}
 				</div>
 				<Choice
-					size="sm"
-					label={workspace.t('ui.ws.contract.role_kind')}
+					field={{ size: 'sm', label: workspace.t('ui.ws.contract.role_kind') }}
 					value={r.kind}
 					options={[
 						{ value: 'external', label: workspace.t('ui.ws.contract.role_kind_external') },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Appointment } from '../src/appointments.ts';
-import type { AppointmentId, PartyId, TenantId } from '../src/ids.ts';
-import { missingVisitReports, missingVisitServices } from '../src/missing-services.ts';
+import type { Appointment } from '../src/calendar/appointments.ts';
+import type { AppointmentId, PartyId, TenantId } from '../src/shared/ids.ts';
+import { missingVisitReports, missingVisitServices } from '../src/spitex/missing-services.ts';
 
 const tenantId = 'tenant' as TenantId;
 const partyId = 'client' as PartyId;

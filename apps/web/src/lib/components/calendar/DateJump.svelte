@@ -1,8 +1,6 @@
-<script lang="ts" module>
-	export type JumpUnit = 'day' | 'week' | 'month' | 'year';
-</script>
-
 <script lang="ts">
+	import type { CalendarPeriod, PeriodUnit } from '#lib/features/calendar/calendar-period.svelte';
+	type JumpUnit = PeriodUnit | 'year';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -18,19 +16,14 @@
 	 * page can show; a year always leads on to its months, and a month to its days when months are not in `units`.
 	 */
 	let {
-		value,
-		units,
-		initial = 'day',
+		period,
 		label,
-		onpick,
 	}: {
-		value: CalendarDate;
-		units: Exclude<JumpUnit, 'year'>[];
-		initial?: JumpUnit;
-		/** Shown on the trigger, e.g. the date on show; without it the trigger is an icon. */
+		period: Pick<CalendarPeriod, 'unit' | 'anchor' | 'jumps' | 'pick'>;
+		/** The default trigger is an icon. Phones show the current period instead. */
 		label?: string;
-		onpick: (unit: Exclude<JumpUnit, 'year'>, date: CalendarDate) => void;
 	} = $props();
+	const { unit: initial, anchor: value, jumps: units } = $derived(period);
 
 	const workspace = useWorkspace();
 	let open = $state(false);
@@ -140,7 +133,7 @@
 	function pick(cell: Cell) {
 		if (mode === 'year') return show('month', cell.date);
 		if (mode === 'month' && !units.includes('month')) return show(units.includes('day') ? 'day' : 'week', cell.date);
-		onpick(mode as Exclude<JumpUnit, 'year'>, cell.date);
+		period.pick(mode, cell.date);
 		open = false;
 	}
 

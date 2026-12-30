@@ -5,9 +5,9 @@
 	import Play from '@lucide/svelte/icons/play';
 
 	import MediaHeader from './MediaHeader.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import type { MediaScope } from '@clinks/domain/media';
-	import type { OfferManagement, OfferView, OfferWrite } from '@clinks/contracts/media-offers';
+	import { OfferManagerModel } from '#lib/features/media/offer-manager.svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import OfferForm from './OfferForm.svelte';
@@ -18,40 +18,28 @@
 	import Tag from '@lucide/svelte/icons/tag';
 	let { scope, version }: { scope: MediaScope; version?: string } = $props();
 	const workspace = useWorkspace();
-	let data = $state<OfferManagement | null>(null),
-		busy = $state(false),
-		error = $state(''),
-		editing = $state<OfferView | null | undefined>(undefined);
-	async function run(work: () => Promise<OfferManagement>, close = false) {
-		if (busy) return;
-		busy = true;
-		error = '';
-		try {
-			data = await work();
-			if (close) editing = undefined;
-		} catch (e) {
-			error = workspace.message(e);
-		} finally {
-			busy = false;
-		}
-	}
-	const load = () => run(() => workspace.mediaOffers.list(scope));
-	const save = (input: OfferWrite) => run(() => workspace.mediaOffers.save(scope, input), true);
+	const model = untrack(() => new OfferManagerModel(workspace, scope));
+	const { data, editing, busy } = $derived(model);
+	const error = $derived(model.action.error);
 	onMount(() => {
-		void load();
+		void model.load();
+		return () => model.action.dispose();
 	});
 </script>
 
 {#snippet actions()}
 	{#if data && editing === undefined && data.merchants.length && data.choices.length && (!version || data.choices.some((c) => c.id === version))}<Button
-			onclick={() => (editing = null)}
+			disabled={busy}
+			onclick={() => model.edit(null)}
 		>
 			{workspace.t('ui.ws.offers.add')}
 		</Button>{/if}
 {/snippet}
 {#if version}{@render actions()}{:else}<MediaHeader {actions} />{/if}
 {#if error}<p role="alert">{error}</p>
-	<Button variant="outline" disabled={busy} onclick={load}>{workspace.t('ui.ws.offers.reload')}</Button>{/if}
+	<Button variant="outline" disabled={busy} onclick={() => model.load()}>
+		{workspace.t('ui.ws.offers.reload')}
+	</Button>{/if}
 {#if data}
 	{#if version && data.merchants.length && !data.choices.some((c) => c.id === version)}<p>
 			{workspace.t('ui.ws.studio.missing')}
@@ -59,9 +47,7 @@
 	{#if editing !== undefined}{#key editing?.versionId}<OfferForm
 				data={{ ...data, version }}
 				value={editing}
-				{busy}
-				{save}
-				cancel={() => (editing = undefined)}
+				editor={model}
 			/>{/key}
 	{:else}
 		{#if !data.merchants.length}<EmptyState
@@ -107,20 +93,7 @@
 												?.count ?? 0}
 										</p>
 										<p class="wrap-anywhere">{data.playlists?.join(' · ')}</p>{/if}
-									<Button
-										size="sm"
-										disabled={busy}
-										variant="outline"
-										onclick={() =>
-											run(async () => {
-												await workspace.mediaOffers.subscription(scope, {
-													id: row.id,
-													revision: row.revision,
-													enabled: !row.practiceSubscription,
-												});
-												return workspace.mediaOffers.list(scope);
-											})}
-									>
+									<Button size="sm" disabled={busy} variant="outline" onclick={() => model.toggleSubscription(row)}>
 										{workspace.t(
 											row.practiceSubscription ? 'ui.ws.physio_studio.withdraw' : 'ui.ws.physio_studio.apply',
 										)}
@@ -134,18 +107,11 @@
 					<div
 						class="flex min-w-0 flex-wrap items-center gap-2 border-t pt-3 @xl:border-t-0 @xl:pt-0 [&_button]:h-auto [&_button]:min-h-11 [&_button]:max-w-full [&_button]:whitespace-normal @max-xl:[&_button]:grow"
 					>
-						<Button variant="outline" disabled={busy} onclick={() => (editing = row)}>
+						<Button variant="outline" disabled={busy} onclick={() => model.edit(row)}>
 							<Pencil aria-hidden="true" />
 							{workspace.t('ui.ws.offers.edit')}
 						</Button>
-						<Button
-							variant="outline"
-							disabled={busy}
-							onclick={() =>
-								run(() =>
-									workspace.mediaOffers.pause(scope, { id: row.id, revision: row.revision, paused: !row.paused }),
-								)}
-						>
+						<Button variant="outline" disabled={busy} onclick={() => model.togglePause(row)}>
 							{#if row.paused}<Play aria-hidden="true" />{:else}<Pause aria-hidden="true" />{/if}{workspace.t(
 								row.paused ? 'ui.ws.offers.resume' : 'ui.ws.offers.pause',
 							)}

@@ -13,23 +13,18 @@
 	let {
 		id,
 		label,
-		error,
-		hint,
-		format,
+		feedback = {},
 		children,
 		class: className = '',
 	}: {
 		id: string;
 		label: string;
-		/** An error from the form's own check or from saving. */
-		error?: string;
-		/** A note below the control while there is no error. */
-		hint?: string;
-		/** The expected format, e.g. «Format: 756.XXXX.XXXX.XX». */
-		format?: string;
+		/** Format above the input, error or hint below. */
+		feedback?: { format?: string; error?: string; hint?: string };
 		children: Snippet;
 		class?: string;
 	} = $props();
+	const { format, error, hint } = $derived(feedback);
 
 	const workspace = useWorkspace();
 	let checked = $state('');

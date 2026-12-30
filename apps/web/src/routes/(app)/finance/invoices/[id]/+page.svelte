@@ -21,12 +21,13 @@
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
 	import { invoiceTone } from '#lib/components/common/tones';
 	import CommentThread from '#lib/components/collaboration/CommentThread.svelte';
 	import AttachmentPanel from '#lib/components/collaboration/AttachmentPanel.svelte';
 	import ObjectTimeline from '#lib/components/collaboration/ObjectTimeline.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import InvoiceDocument from '#lib/components/finance/InvoiceDocument.svelte';
 	import InvoiceSendDialog from '#lib/components/finance/InvoiceSendDialog.svelte';
 	import InvoiceSendLog from '#lib/components/finance/InvoiceSendLog.svelte';
@@ -94,6 +95,8 @@
 		{#snippet children({ invoice, contact })}
 			{@const totals = model.totals!}
 			{@const status = model.status}
+			{@const canSend = canWrite && invoice.status !== 'draft' && invoice.status !== 'cancelled'}
+			{@const restrictionId = canSend && model.deliveryBlocked ? 'invoice-intermediary' : undefined}
 			<div class="print:hidden">
 				<DetailHeader
 					header={{
@@ -116,6 +119,8 @@
 								<Banknote class="size-4" />{workspace.t('ui.ws.invoice.record_payment')}
 							</Button>
 							{#if model.nextReminder?.due}<Button
+									disabled={model.deliveryBlocked}
+									aria-describedby={restrictionId}
 									variant="outline"
 									onclick={() =>
 										sending.show(contact?.billing ?? null, {
@@ -129,11 +134,9 @@
 									})}
 								</Button>{/if}
 						{/if}
-						{#if canWrite && invoice.status !== 'draft' && invoice.status !== 'cancelled'}<Button
-								disabled={invoice.physioCase?.billingMode === 'tiers_payant'}
-								title={invoice.physioCase?.billingMode === 'tiers_payant'
-									? workspace.t('error.ws.physio.intermediary_needed')
-									: undefined}
+						{#if canSend}<Button
+								disabled={model.deliveryBlocked}
+								aria-describedby={restrictionId}
 								onclick={() => sending.show(contact?.billing ?? null)}
 							>
 								<Send class="size-4" />{workspace.t('ui.ws.invoice.send')}
@@ -168,6 +171,11 @@
 						</DetailMenu>
 					{/snippet}
 				</DetailHeader>
+				{#if restrictionId}
+					<p id={restrictionId} class="text-muted-foreground text-sm [margin-block-end:var(--detail-gap)]">
+						{workspace.t('error.ws.physio.intermediary_needed')}
+					</p>
+				{/if}
 			</div>
 			<div class="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_22rem] print:block">
 				<div

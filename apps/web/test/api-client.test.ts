@@ -149,3 +149,112 @@ it('does not retry a pending write in a different tenant', async () => {
 	await assert.rejects(pending, ApiError);
 	assert.equal(requests, 1);
 });
+it('passes an upload cancellation to the API without reporting a connection failure', async () => {
+	const client = new ApiClient(
+		'https://api.example.ch',
+		() => 'de-CH',
+		(key) => key,
+	);
+	const controller = new AbortController();
+	globalThis.fetch = async (_, options) => {
+		assert.equal(options?.signal, controller.signal);
+		controller.abort();
+		throw controller.signal.reason;
+	};
+	await assert.rejects(client.request('PUT', '/parts/1', new Blob(['clip']), controller.signal), {
+		name: 'AbortError',
+	});
+});
+
+const future = new Date(Date.now() + 900_000).toISOString();
+const issued = (accessToken: string, scopeKey = 'first') => ({ accessToken, scopeKey, expiresAt: future });
+const sessionClient = () =>
+	new ApiClient(
+		'https://example.org',
+		() => 'de-CH',
+		(key) => key,
+	);
+it('uses the first rotation for a late unauthorized download and a concurrent write', async () => {
+	const client = sessionClient();
+	client.adopt(issued('old'));
+	const original = deferred<Response>();
+	let rotations = 0;
+	const requests: string[] = [];
+	globalThis.fetch = async (url, options) => {
+		const token = new Headers(options?.headers).get('authorization');
+		const path = new URL(String(url)).pathname;
+		if (path === '/auth/refresh') {
+			rotations++;
+			return Response.json(issued('new'));
+		}
+		requests.push(path + ' ' + token);
+		if (token === 'Bearer old') return path === '/download' ? original.promise : new Response(null, { status: 401 });
+		return path === '/download' ? new Response('ok') : Response.json({ saved: true });
+	};
+	const late = client.download('/download');
+	assert.deepEqual(await client.request('POST', '/write', { id: 'id' }), { saved: true });
+	original.resolve(new Response(null, { status: 401 }));
+	assert.equal(await (await late).text(), 'ok');
+	assert.equal(rotations, 1);
+	assert.deepEqual(requests, [
+		'/download Bearer old',
+		'/write Bearer old',
+		'/write Bearer new',
+		'/download Bearer new',
+	]);
+});
+it('does not refresh or replay a cancelled 401', async () => {
+	const client = sessionClient();
+	client.adopt(issued('old'));
+	const controller = new AbortController();
+	let calls = 0;
+	globalThis.fetch = async () => {
+		calls++;
+		controller.abort();
+		return new Response(null, { status: 401 });
+	};
+	await assert.rejects(client.request('PUT', '/part', new Blob(['part']), controller.signal), { name: 'AbortError' });
+	assert.equal(calls, 1);
+});
+it('never retries a change under a different login or workspace after renewal', async () => {
+	const client = sessionClient();
+	client.adopt(issued('old'));
+	const requests: string[] = [];
+	globalThis.fetch = async (url) => {
+		const path = new URL(String(url)).pathname;
+		requests.push(path);
+		if (path === '/auth/refresh') return Response.json(issued('other', 'second'));
+		return new Response(null, { status: 401 });
+	};
+	await assert.rejects(client.request('POST', '/write', {}), { code: 'unauthorized' });
+	assert.equal(client.signedIn, false);
+	assert.equal(await client.accessToken(), null);
+	assert.deepEqual(requests, ['/write', '/auth/refresh']);
+});
+it('discards a completed response after its session expires', async () => {
+	const client = sessionClient();
+	client.adopt(issued('old'));
+	const previous = deferred<Response>();
+	globalThis.fetch = async (url) =>
+		String(url).endsWith('/auth/refresh') ? new Response(null, { status: 401 }) : previous.promise;
+	const pending = client.request('GET', '/reports');
+	assert.equal(await client.refresh(), false);
+	previous.resolve(Response.json({ data: 'late' }));
+	await assert.rejects(pending, ApiError);
+	assert.equal(client.signedIn, false);
+});
+it('does not restore a signed-out session from a late collaboration request', async () => {
+	const client = sessionClient();
+	client.adopt(issued('initial'));
+	client.forget();
+	let calls = 0;
+	globalThis.fetch = async () => {
+		calls++;
+		return Response.json(issued('other', 'second'));
+	};
+	assert.equal(await client.accessToken(), null);
+	assert.equal(calls, 0);
+	// A fresh session can still be restored explicitly.
+	assert.equal(await client.refresh(), true);
+	assert.equal(await client.accessToken(), 'other');
+});

@@ -1,6 +1,7 @@
 import { addMonths } from '@clinks/domain/dates';
 import type { PublicBookingState, PublicTimeSlot } from '@clinks/domain/booking';
-import type { PublicBookingRepository, PublicLanguage } from '#lib/data/public-booking';
+import type { PublicBookingRepository } from '#lib/data/booking/public';
+import type { PublicLanguage } from '#lib/data/public-language';
 import { bookingNotice } from './booking-notice';
 export const bookingDay = (iso: string | number) =>
 	new Intl.DateTimeFormat('sv-SE', {

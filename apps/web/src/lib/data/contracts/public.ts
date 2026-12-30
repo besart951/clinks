@@ -1,29 +1,11 @@
-import { publicContract, otpSession, signed, type Submit, type PublicContract } from '@clinks/contracts/contracts';
-
-export interface PublicContractsRepo {
-	view(): Promise<PublicContract>;
-	requestOtp(): Promise<void>;
-	verifyOtp(code: string): Promise<void>;
-	submit(input: Submit): Promise<{ signedAt: string; sealedPdfAvailable: boolean }>;
-	decline(reason: string): Promise<void>;
-	pdf(sealed: boolean): Promise<Blob>;
-}
-export class PublicContractError extends Error {
-	constructor(
-		readonly status: number,
-		message: string,
-		readonly code?: string,
-	) {
-		super(message);
-	}
-}
-export async function publicContractsRepo(
+import { PublicContractError, type PublicContractsRepo } from './public-repository.ts';
+import { publicContract, otpSession, signed } from '@clinks/contracts/contracts';
+export function remotePublicContracts(
+	origin: string,
 	token: string,
 	t: (key: string) => string,
 	locale: () => string,
-): Promise<PublicContractsRepo> {
-	const origin = import.meta.env.VITE_API_URL;
-	if (!origin) return (await import('../../demo/contracts/public.ts')).publicDemo(token, t);
+): PublicContractsRepo {
 	const base = origin.replace(/\/$/, '') + '/public/contracts/sign/' + encodeURIComponent(token);
 	const sessionId = crypto.randomUUID();
 	let proof = '';

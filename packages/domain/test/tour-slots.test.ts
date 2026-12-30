@@ -1,6 +1,14 @@
 import { it, expect } from 'vitest';
-import { findPlacement, nearestVisit, type TourVisit, type TourDay } from '../src/tour-slots.ts';
-import { newId } from '../src/ids.ts';
+import {
+	plannedPlacements,
+	matchesPlacement,
+	findPlacement,
+	nearestVisit,
+	type TourVisit,
+	type TourDay,
+} from '../src/spitex/tour-slots.ts';
+import { withinArrivalWindow } from '../src/calendar/scheduling.ts';
+import { newId, type UserId } from '../src/shared/ids.ts';
 const timeZone = 'Europe/Zurich',
 	date = '2027-01-01';
 const at = (clock: string) => date + 'T' + clock + ':00+01:00';
@@ -48,4 +56,74 @@ it('keeps the supplied order of duration-only needs and prefers the closest expl
 		start: '2027-01-01T20:00:00.000Z',
 		end: '2027-01-01T20:30:00.000Z',
 	});
+});
+
+it('compares the whole preview, including its revision and selected team member', () => {
+	const expected = findPlacement([morning], 480, 'u', day(['07:00', '10:00']))!;
+	expect(matchesPlacement({ ...expected }, expected)).toBe(true);
+	expect(matchesPlacement(null, expected)).toBe(false);
+	for (const value of [
+		{ revision: 2 },
+		{ userId: 'other' },
+		{ visitId: 'other' },
+		{ minutes: 500 },
+		{ outside: true },
+		{ start: at('08:00') },
+		{ end: at('09:00') },
+	])
+		expect(matchesPlacement({ ...expected, ...value }, expected)).toBe(false);
+});
+
+const user = newId<UserId>();
+const open = { ...morning, assigneeId: null, status: 'planned' as const, billedInvoiceId: null };
+function roster(date: string, from: string, to: string, zone = timeZone): TourDay {
+	return { date, timeZone: zone, people: [{ userId: user, free: [{ start: Date.parse(from), end: Date.parse(to) }] }] };
+}
+
+it('uses the same office time for an automatic proposal, a manual check and the arrival warning', () => {
+	const visit = {
+		...open,
+		start: '2027-01-05T13:00:00.000Z',
+		end: '2027-01-05T13:30:00.000Z',
+		arrivalWindow: { from: '08:00', to: '08:30' },
+	};
+	const slots = roster('2027-01-05', visit.start, visit.end, 'America/New_York');
+	const [proposal] = plannedPlacements([visit], [], [user], slots);
+	expect(proposal).toMatchObject({ start: visit.start, end: visit.end, minutes: 480, outside: false });
+	expect(matchesPlacement(findPlacement([visit], 480, user, slots), proposal)).toBe(true);
+	expect(withinArrivalWindow(visit.start, visit.arrivalWindow, slots.timeZone)).toBe(true);
+	expect(withinArrivalWindow(visit.start, visit.arrivalWindow, 'Asia/Tokyo')).toBe(false);
+});
+
+it('skips nonexistent office minutes and can use the later occurrence of a repeated minute', () => {
+	const visit = {
+		...open,
+		start: '2026-03-29T00:00:00Z',
+		end: '2026-03-29T00:30:00Z',
+		arrivalWindow: { from: '02:15', to: '02:45' },
+	};
+	const spring = roster('2026-03-29', '2026-03-28T23:00Z', '2026-03-29T07:00Z');
+	expect(plannedPlacements([visit], [], [user], spring)).toEqual([]);
+	const autumn = roster('2026-10-25', '2026-10-25T01:00Z', '2026-10-25T02:00Z');
+	const repeated = { ...visit, start: '2026-10-25T00:15Z', end: '2026-10-25T00:45Z' };
+	const [proposal] = plannedPlacements([repeated], [], [user], autumn);
+	expect(proposal).toMatchObject({ start: '2026-10-25T01:15:00.000Z', minutes: 135 });
+	expect(findPlacement([repeated], 135, user, autumn)).toEqual(proposal);
+});
+
+it('skips visits outside the office date, reserved or billed visits, and simultaneous proposals', () => {
+	const slots = roster(date, at('08:00'), at('08:30'));
+	const otherDay = { ...open, start: '2026-12-31T22:30:00Z', end: '2026-12-31T23:00:00Z', durationOnly: true };
+	const other = { ...open, id: newId<typeof open.id>() };
+	expect(
+		plannedPlacements(
+			[otherDay, { ...open, billedInvoiceId: newId() }, { ...open, status: 'done' }],
+			[],
+			[user],
+			slots,
+		),
+	).toEqual([]);
+	const result = plannedPlacements([open, other], [], [user], slots);
+	expect(result).toHaveLength(1);
+	expect(result[0].visitId).toBe(open.id);
 });

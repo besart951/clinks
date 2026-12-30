@@ -1,8 +1,10 @@
 import { ApiError } from '../../data/api-error.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type RecipientMessageContext = Pick<Workspace, 'message' | 't'>;
 
 /** Resolve known recipient messages when rendering. Changing language must never retry a download or a postcode. */
-export function recipientMessage(workspace: Workspace, failure: unknown): () => string {
+export function recipientMessage(workspace: RecipientMessageContext, failure: unknown): () => string {
 	if (failure instanceof ApiError) {
 		if (failure.code === 'offline') return () => workspace.t('error.ws.offline_read');
 		const key = failure.serverCode;

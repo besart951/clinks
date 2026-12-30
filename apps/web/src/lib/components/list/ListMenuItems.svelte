@@ -10,7 +10,7 @@
 	const workspace = useWorkspace();
 	// Both menus offer the same parts; the dropdown's types stand for both.
 	const Menu = $derived((kind === 'context' ? ContextMenu : DropdownMenu) as typeof DropdownMenu);
-	const actions = $derived(list.actionsFor(items));
+	const actions = $derived(list.actions.forItems(items));
 	const safe = $derived(actions.filter((action) => !action.destructive));
 	const destructive = $derived(actions.filter((action) => action.destructive));
 </script>
@@ -25,7 +25,7 @@
 				<Menu.SubContent class="max-h-80 w-64 overflow-y-auto">
 					{#each choices as choice (choice.id)}
 						{@const ChoiceIcon = choice.icon}
-						<Menu.Item onclick={() => list.choose(choice, items)}>
+						<Menu.Item onclick={() => list.run(action, items, choice.id)}>
 							{#if ChoiceIcon}<ChoiceIcon class="text-muted-foreground" />{/if}
 							<span class="truncate">{choice.label}</span>
 						</Menu.Item>

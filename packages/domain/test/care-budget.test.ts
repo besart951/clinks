@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { consumptionStage, priorityCategory, monthBudget } from '../src/care-budget.ts';
+import { consumptionStage, priorityCategory, monthBudget } from '../src/spitex/care-budget.ts';
 
 const month = { ordered: { a: 120, b: 120, c: 0 }, recorded: { a: 0, b: 90, c: 0 }, visits: 2, uncoveredVisits: 0 };
 describe('monthly minutes after visit rounding', () => {

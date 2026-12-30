@@ -1,9 +1,12 @@
 import { inScope, type Tx } from '@clinks/db/scope';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
-import type { Services } from '../context.ts';
-import type { CheckoutTerms } from './payment-gateway.ts';
+import type { Services, WithConfig } from '../context.ts';
+import type { CheckoutTerms } from '../ports/media-payments.ts';
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import { ApiError } from '../../errors.ts';
+
+type Dependencies = Pick<Services, 'db' | 'now' | 'mediaPayments'> & WithConfig<'WEB_ORIGIN'>;
+
 export const unavailable = () => new ApiError(503, 'error.billing.unavailable');
 export const conflict = () => new ApiError(409, 'error.conflict');
 export const binding = (ctx: ViewerContext) => ({ tenantId: ctx.tenantId, userId: null });
@@ -36,7 +39,7 @@ export function orderQuery(tx: Tx, ctx: ViewerContext) {
 		.where('o.scope', '=', ctx.scope);
 }
 export type Order = Awaited<ReturnType<ReturnType<typeof orderQuery>['executeTakeFirstOrThrow']>>;
-export function paymentTerms(services: Services, o: Order): CheckoutTerms {
+export function paymentTerms(services: Dependencies, o: Order): CheckoutTerms {
 	return {
 		orderId: o.id,
 		account: o.paymentAccount,
@@ -49,7 +52,7 @@ export function paymentTerms(services: Services, o: Order): CheckoutTerms {
 }
 /** A pending order takes a payment for this long; its checkout page closes with it. */
 export const checkoutWindowMs = 23 * 3600000;
-export async function createSession(services: Services, order: Order) {
+export async function createSession(services: Dependencies, order: Order) {
 	if (!services.mediaPayments) throw unavailable();
 	const terms = paymentTerms(services, order);
 	if (order.status !== 'pending') return terms.returnUrl;

@@ -5,8 +5,7 @@
 	import { MediaLanguageState } from '#lib/features/media/content-language.svelte';
 	import { setMediaLanguage } from '#lib/features/media/public-language';
 	import '../app.css';
-	import { ThemeController } from '#lib/state/theme.svelte';
-	import { StoragePreferences, browserStorage } from '#lib/platform/web-storage';
+	import { applyPublicTheme } from '#lib/public-theme';
 	let { children }: { children: Snippet } = $props();
 	setMediaLanguage(new MediaLanguageState());
 	const bookingGuest = $derived(
@@ -16,7 +15,7 @@
 	);
 	// Public routes do not create a WorkspaceShell, which normally applies the preferred theme.
 	$effect(() => {
-		if (bookingGuest) return new ThemeController(new StoragePreferences(browserStorage())).initialize();
+		if (bookingGuest) return applyPublicTheme('page');
 	});
 </script>
 

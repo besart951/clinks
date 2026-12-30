@@ -91,17 +91,16 @@
 				<D.Description>{workspace.t('ui.ws.contract.library_note')}</D.Description>
 				<div class="grid min-w-0 gap-2 sm:grid-cols-2">
 					<Choice
-						label={workspace.t('ui.ws.contract.scope')}
+						field={{ label: workspace.t('ui.ws.contract.scope'), disabled: busy }}
 						value={area}
 						options={areas.map((a) => ({ value: a, label: workspace.t(scopeLabel(a)) }))}
 						onchange={(v) => {
 							area = areas.find((a) => a === v) ?? area;
 							reset();
 						}}
-						disabled={busy}
 					/>
 					<Choice
-						label={workspace.t('ui.ws.contract.language')}
+						field={{ label: workspace.t('ui.ws.contract.language'), disabled: busy }}
 						value={locale}
 						options={['de-CH', 'en-US'].map((l) => ({
 							value: l,
@@ -111,7 +110,6 @@
 							locale = v;
 							reset();
 						}}
-						disabled={busy}
 					/>
 				</div>
 				<fieldset

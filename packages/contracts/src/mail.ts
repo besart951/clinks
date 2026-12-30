@@ -49,6 +49,12 @@ export const mailSenderDto = mailSenderInput.extend({
 });
 export type MailSenderView = z.infer<typeof mailSenderDto>;
 
+/** Explicit projection keeps database and demo metadata out of sender responses. */
+export function mailSenderView(sender: Omit<MailSenderView, 'active'>, active: boolean): MailSenderView {
+	const { id, domainId, kind, address, displayName, replyTo, userId, signature, isDefault } = sender;
+	return { id, domainId, kind, address, displayName, replyTo, userId, signature, isDefault, active };
+}
+
 export const mailSettingsDto = z.object({
 	domains: z.array(mailDomainDto),
 	senders: z.array(mailSenderDto),

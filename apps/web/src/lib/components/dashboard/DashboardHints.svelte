@@ -7,7 +7,8 @@
 	import House from '@lucide/svelte/icons/house';
 	import Banknote from '@lucide/svelte/icons/banknote';
 	import type { ProductTranslationKey } from '@clinks/i18n-types';
-	import { groupHints, type DashboardData, type DashboardHint } from '#lib/features/dashboard/dashboard.svelte';
+	import { groupHints, type DashboardHint } from '#lib/features/dashboard/hints';
+	import { type DashboardData } from '#lib/features/dashboard/summary';
 	import SideCard from '@clinks/ui/kit/SideCard.svelte';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';

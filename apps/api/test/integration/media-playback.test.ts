@@ -4,7 +4,7 @@ import { S3Client } from '@aws-sdk/client-s3';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { hashSecret, uuid, randomToken } from '../../src/crypto.ts';
-import { MediaStore } from '../../src/media-store.ts';
+import { MediaStore } from '../../src/adapters/media/s3.ts';
 import { startApi, type Api } from './harness.ts';
 let api: Api;
 const store = new MediaStore(new S3Client({ region: 'test' }), 'synthetic');

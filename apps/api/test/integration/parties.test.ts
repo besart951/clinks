@@ -373,8 +373,8 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 					name: 'Verordnung.pdf',
 					folder_id: null,
 					mime_type: 'application/pdf',
-					size: 3,
-					data_url: 'data:application/pdf;base64,YWJj',
+					size: 8,
+					data_url: 'data:application/pdf;base64,JVBERi1hYmM=',
 					targets: JSON.stringify([
 						{ kind: 'party', id: keep.id },
 						{ kind: 'party', id: merge.id },
@@ -772,6 +772,41 @@ describe('parties: merge, single-primary demotion, dual roles and facets', () =>
 					{ id, employmentId: jobs[0], isPrimary: i === 0 },
 				);
 		}
+	});
+
+	it('preserves therapist identifiers when an employee facet moves onto a duplicate person', async () => {
+		const keep = personPartyOps(),
+			merge = personPartyOps();
+		const saved = await write([
+			...keep.ops,
+			...merge.ops,
+			{ op: 'PUT', table: 'party_roles', id: uuid(), data: { party_id: merge.id, role: 'employee', status: null } },
+			{
+				op: 'PUT',
+				table: 'employee_facets',
+				id: uuid(),
+				data: {
+					party_id: merge.id,
+					user_id: null,
+					employee_number: '42',
+					job_title: 'Physio',
+					department: '',
+					weekly_target_minutes: null,
+					active: 1,
+					gln: '7601000000019',
+					zsr: 'D654321',
+				},
+			},
+		]);
+		assert.equal(saved.status, 200);
+		assert.equal((await call('POST', '/parties/merge', { keepId: keep.id, mergeId: merge.id })).status, 200);
+		const row = await api.owner
+			.selectFrom('employee_facets')
+			.select(['gln', 'zsr', 'employeeNumber'])
+			.where('tenantId', '=', admin.tenantId)
+			.where('partyId', '=', keep.id)
+			.executeTakeFirstOrThrow();
+		assert.deepEqual(row, { gln: '7601000000019', zsr: 'D654321', employeeNumber: '42' });
 	});
 
 	it('keeps distinct staff accounts separate when merging contacts', async () => {

@@ -1,9 +1,14 @@
+import type { RouteDeps } from '../composition/index.ts';
 import { z } from 'zod';
 import { clientErrorGroup, clientErrorReport } from '@clinks/contracts/client-errors';
-import { body, empty, json, route, type RouteDeps, type Router } from './helpers.ts';
+import { body, empty, json, route, type Router } from './helpers.ts';
 
 /** The web app's error log: reported by any device, read by super administrators. */
-export function registerClientErrorRoutes(app: Router, me: Router, { clientErrors, caller }: RouteDeps) {
+export function registerClientErrorRoutes(
+	app: Router,
+	me: Router,
+	{ clientErrors, caller }: RouteDeps<'clientErrors' | 'caller'>,
+) {
 	app.openapi(
 		route({
 			method: 'post',

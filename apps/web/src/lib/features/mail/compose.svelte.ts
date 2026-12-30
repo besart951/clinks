@@ -1,10 +1,16 @@
-import { toast } from 'svelte-sonner';
 import type { OwnSenderView } from '@clinks/contracts/mail';
 import { placeholders } from '@clinks/domain/placeholders';
 import type { StoredDocument } from '@clinks/domain/documents';
 import type { MailMessage, MailTemplate } from '@clinks/domain/mail';
-import { partyEmails, type PartyView } from '../../data/parties.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import { partyEmails, type PartyView } from '../../data/parties/directory.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type ComposeContext = Pick<Workspace, 'fieldErrors' | 'mailOutgoing' | 'message' | 'run' | 't'> & {
+	readonly notify: Pick<Workspace['notify'], 'error' | 'success' | 'warning'>;
+	readonly api: Pick<Workspace['api'], 'mails'>;
+	readonly i18n: Pick<Workspace['i18n'], 'dateTime'>;
+	readonly session: Pick<Workspace['session'], 'user'>;
+};
 
 /** What was sent, to open the form with it again after «undo send». */
 interface SentMail {
@@ -33,7 +39,7 @@ export class ComposeModel {
 	senderId = $state<string | null>(null);
 	attachments = $state.raw<StoredDocument[]>([]);
 	#initial = $state('');
-	#workspace: Workspace;
+	#workspace: ComposeContext;
 	readonly #reopen: () => void;
 
 	dirty = $derived(
@@ -45,7 +51,7 @@ export class ComposeModel {
 	usesPlaceholders = $derived(placeholderPattern.test(`${this.subject}\n${this.body}`));
 
 	/** `reopen` shows the form again after «undo send», with what was sent. */
-	constructor(workspace: Workspace, reopen: () => void = () => undefined) {
+	constructor(workspace: ComposeContext, reopen: () => void = () => undefined) {
 		this.#workspace = workspace;
 		this.#reopen = reopen;
 	}
@@ -135,21 +141,23 @@ export class ComposeModel {
 						: this.#workspace.t('ui.ws.mail.queued', { count: result.queued });
 				const left = result.undoUntil ? Date.parse(result.undoUntil) - Date.now() : 0;
 				const sent = this.#snapshot();
-				toast.success(
+				this.#workspace.notify.success(
 					message,
 					left > 0
 						? {
 								duration: left,
 								action: {
 									label: this.#workspace.t('ui.ws.mail.undo_send'),
-									onClick: () => void this.#undoSend(result.outboxIds, sent),
+									onClick: () => this.#undoSend(result.outboxIds, sent),
 								},
 							}
 						: undefined,
 				);
 			}
 			if (result.suppressed.length > 0)
-				toast.warning(this.#workspace.t('ui.ws.mail.sent_suppressed', { addresses: result.suppressed.join(', ') }));
+				this.#workspace.notify.warning(
+					this.#workspace.t('ui.ws.mail.sent_suppressed', { addresses: result.suppressed.join(', ') }),
+				);
 		});
 	}
 
@@ -202,7 +210,7 @@ export class ComposeModel {
 			else this.draft = await api.create(message);
 			this.draft = await api.get(this.draft.id);
 			this.#initial = JSON.stringify([this.to, this.subject, this.body]);
-			toast.success(this.#workspace.t('ui.ws.mail.draft_saved'));
+			this.#workspace.notify.success(this.#workspace.t('ui.ws.mail.draft_saved'));
 		});
 	}
 
@@ -214,7 +222,7 @@ export class ComposeModel {
 			return true;
 		} catch (error) {
 			this.fields = this.#workspace.fieldErrors(error);
-			if (Object.keys(this.fields).length === 0) toast.error(this.#workspace.message(error));
+			if (Object.keys(this.fields).length === 0) this.#workspace.notify.error(this.#workspace.message(error));
 			return false;
 		} finally {
 			this.busy = false;

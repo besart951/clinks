@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { signIn } from './helpers.ts';
 test.skip(!!process.env.VITE_API_URL, 'Practice management in the isolated browser demo.');
 for (const [width, height] of [
@@ -36,10 +37,28 @@ for (const [width, height] of [
 		await expect(embed).toHaveCount(0);
 		await sharing.focus();
 		await page.keyboard.press('Enter');
-		await expect(page.getByRole('img', { name: 'QR-Code zur Online-Buchung' })).toBeVisible();
+		const qr = page.getByRole('img', { name: 'QR-Code zur Online-Buchung' });
+		await expect(qr).toBeVisible();
+		await qr.evaluate((image: HTMLImageElement) => image.decode());
+		for (const format of ['svg', 'png']) {
+			const download = page.waitForEvent('download');
+			await btn(format.toUpperCase()).click();
+			const file = await download;
+			expect(file.suggestedFilename()).toBe('booking-qr.' + format);
+			const bytes = await readFile(await file.path());
+			if (format === 'svg') expect(bytes.toString()).toContain('<path');
+			else expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+		}
+		const previousImage = await qr.getAttribute('src');
+		await page.getByLabel('Öffentlicher Kurzname').fill('praxis-neu');
+		await btn('Speichern').click();
+		await expect(page.getByRole('link', { name: 'Vorschau öffnen' })).toHaveAttribute('href', /book\/praxis-neu$/);
+		await dismissMessages();
+		await expect(qr).toBeVisible();
+		expect(await qr.getAttribute('src')).not.toBe(previousImage);
 		await embed.click();
 		const embedDialog = page.getByRole('dialog', { name: 'Auf Website einbetten' });
-		await expect(embedDialog.locator('textarea')).toHaveValue(/praxis-test/);
+		await expect(embedDialog.locator('textarea')).toHaveValue(/praxis-neu/);
 		await page.keyboard.press('Escape');
 		await expect(embedDialog).toBeHidden();
 		await sharing.click();
@@ -116,6 +135,10 @@ for (const [width, height] of [
 		await expect(btn('Bestätigen')).toBeVisible();
 		await btn('Bestätigen').click();
 		await expect(page.getByText('Keine offenen Buchungsanfragen.')).toBeVisible();
+		await dismissMessages();
+		await page.getByRole('tab', { name: 'Buchungseinstellungen' }).click();
+		await expect(page.getByLabel('Öffentlicher Kurzname')).toHaveValue('praxis-neu');
+		await expect(btn('empfang@praxis-test.ch entfernen')).toBeVisible();
 	});
 }
 
@@ -198,6 +221,65 @@ test(
 				return [...content.getClientRects()].every((r) => r.left >= box.left && r.right <= box.right);
 			});
 			expect(fits).toBe(true);
+		}
+	},
+);
+
+test(
+	'switching public booking preserves a pending short name until saved',
+	{ tag: ['@booking', '@settings'] },
+	async ({ page }) => {
+		await signIn(page);
+		await page.goto('/#/settings/booking');
+		const name = page.getByLabel('Öffentlicher Kurzname');
+		const enabled = page.getByRole('switch', { name: /Online-Buchung aktiv/ });
+		const link = page.getByRole('link', { name: 'Vorschau öffnen' });
+		const live = await link.getAttribute('href');
+		const initial = await enabled.getAttribute('aria-checked');
+		await name.fill('praxis-entwurf');
+		await enabled.click();
+		await expect(page.getByText('Änderungen gespeichert').first()).toBeVisible();
+		await expect(enabled).toHaveAttribute('aria-checked', initial === 'true' ? 'false' : 'true');
+		await expect(enabled).toBeEnabled();
+		await expect(name).toHaveValue('praxis-entwurf');
+		await expect(link).toHaveAttribute('href', live!);
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+		await expect(link).toHaveAttribute('href', /book\/praxis-entwurf$/);
+	},
+);
+
+test(
+	'keeps the selected booking tab clear of the edge fades after a resize',
+	{ tag: ['@booking', '@settings', '@layout'] },
+	async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await signIn(page);
+		await page.goto('/#/settings/booking');
+		const monday = page.getByRole('group', { name: 'Montag', exact: true });
+		const week = page.getByRole('tab', { name: 'Wochenplan' });
+		await week.click();
+		await expect(monday).toBeVisible();
+		const picked = page.getByRole('tab', { selected: true });
+		const readable = () =>
+			picked.evaluate((button) => {
+				const row = button.parentElement!;
+				const edge = row.getBoundingClientRect();
+				const item = button.getBoundingClientRect();
+				const padding = parseFloat(getComputedStyle(row).scrollPaddingLeft);
+				return (
+					item.left >= edge.left + Math.min(row.scrollLeft, padding) - 1 &&
+					item.right <= edge.right - Math.min(row.scrollWidth - row.scrollLeft - row.clientWidth, padding) + 1
+				);
+			});
+		for (const width of [390, 320]) {
+			await page.setViewportSize({ width, height: 844 });
+			await expect.poll(readable).toBeTruthy();
+			await expect(week).toHaveAttribute('aria-selected', 'true');
+		}
+		for (const key of ['End', 'Home', 'ArrowLeft', 'ArrowRight']) {
+			await page.keyboard.press(key);
+			await expect(picked).toBeFocused();
+			await expect.poll(readable).toBeTruthy();
 		}
 	},
 );

@@ -1,28 +1,22 @@
 import { publicContract } from '@clinks/contracts/contracts';
-import { createSeed } from '../seed.ts';
-import { mockDatabase } from '../../data/database.ts';
-import { browserStorage } from '../../platform/web-storage.ts';
-import { ContractDemoStore, audit } from './store.ts';
-import { baseFromDemo } from './templates.ts';
-import { effectiveStatus, submitDemo, mockPdf } from './signing.ts';
-import { type PublicContractsRepo, PublicContractError } from '../../data/contracts/public.ts';
+import { type PublicContractsRepo, PublicContractError } from '../../data/contracts/public-repository.ts';
 import type { RequestContext } from '../../data/repository.ts';
+import { publicDatabase } from '../public-database.ts';
+import { mockPdf } from './record-pdf.ts';
+import { effectiveStatus, submitDemo } from './signing.ts';
+import type { ContractStorage } from './store.ts';
+import { ContractDemoStore, audit } from './store.ts';
+import { baseFromDemo } from './template-pdfs.ts';
 
-export function publicDemoStore(localize: (k: string) => string, scope?: RequestContext) {
-	const storage = browserStorage();
+export function publicDemoStore(resources: ContractStorage, localize: (k: string) => string, scope?: RequestContext) {
 	return new ContractDemoStore(
-		mockDatabase({
-			seed: createSeed,
-			storage,
-			localize,
-			conditions: () => ({ minLatency: 0, maxLatency: 0, offline: false, failureRate: 0 }),
-		}),
+		publicDatabase(resources.storage, localize),
 		scope ?? { tenantId: () => null, actorId: () => null, can: () => false, booked: () => false, localize },
-		storage,
+		resources,
 	);
 }
-export function publicDemo(token: string, t: (k: string) => string): PublicContractsRepo {
-	const store = publicDemoStore(t);
+export function publicDemo(resources: ContractStorage, token: string, t: (k: string) => string): PublicContractsRepo {
+	const store = publicDemoStore(resources, t);
 	const error = (status: number, key: string): never => {
 		throw new PublicContractError(status, t(key), key);
 	};

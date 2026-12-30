@@ -1,0 +1,53 @@
+import { text, type SyncedTable } from './columns.ts';
+
+export const calendarTables = {
+	appointments: {
+		read: 'calendar.read',
+		write: 'calendar.write',
+		audit: 'appointment',
+		columns: [
+			{ column: 'visit_origin', field: 'visitOrigin', type: 'json', optional: true, nullable: true, serverSet: true },
+			{ column: 'reserve_state', field: 'reserveState', type: 'text', nullable: true, optional: true, serverSet: true },
+			{ column: 'booking_source', field: 'bookingSource', type: 'text', serverSet: true },
+			{
+				column: 'booking_type_id',
+				field: 'bookingTypeId',
+				type: 'uuid',
+				nullable: true,
+				optional: true,
+				serverSet: true,
+			},
+			{
+				column: 'booking_approval_status',
+				field: 'bookingApprovalStatus',
+				type: 'text',
+				nullable: true,
+				optional: true,
+				serverSet: true,
+			},
+			text('title', 'title'),
+			text('kind', 'kind'),
+			text('status', 'status'),
+			{ column: 'party_id', field: 'partyId', type: 'uuid', nullable: true, references: 'parties' },
+			{ column: 'assignee_id', field: 'assigneeId', type: 'uuid', nullable: true, references: 'users' },
+			{ column: 'starts_at', field: 'start', type: 'timestamp' },
+			{ column: 'ends_at', field: 'end', type: 'timestamp' },
+			text('location', 'location'),
+			text('notes', 'notes'),
+			{ column: 'series_id', field: 'seriesId', type: 'uuid', nullable: true },
+			text('service', 'service', true),
+			{
+				column: 'preferred_times',
+				field: 'preferredTimes',
+				type: 'json',
+				nullable: true,
+				optional: true,
+				serverSet: true,
+			},
+			{ column: 'duration_only', field: 'durationOnly', type: 'boolean', optional: true, serverSet: true },
+			{ column: 'arrival_window', field: 'arrivalWindow', type: 'json', nullable: true },
+			{ column: 'billed_invoice_id', field: 'billedInvoiceId', type: 'uuid', nullable: true, references: 'invoices' },
+			{ column: 'reminded_at', field: 'remindedAt', type: 'timestamp', nullable: true, serverSet: true },
+		],
+	},
+} as const satisfies Record<string, SyncedTable>;

@@ -38,7 +38,7 @@
 				url: endpoint,
 				name: 'planner/' + tenantId,
 				document: doc,
-				token: async () => (await workspace.remote?.accessToken()) ?? '',
+				token: async () => (await workspace.collaborationToken?.()) ?? '',
 				onSynced: () => {
 					online = true;
 					editor.setEditable(writable);

@@ -2,12 +2,11 @@
 	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
 	import CirclePlay from '@lucide/svelte/icons/circle-play';
 
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { addDays } from '@clinks/domain/dates';
-	import { newId } from '@clinks/domain/ids';
-	import type { PlanDesk, PlanView } from '@clinks/contracts/media-assignments';
+	import { RecipientPlansModel } from '#lib/features/media/recipient-plans.svelte';
 	import type { MediaScope } from '@clinks/domain/media';
 	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
 	import { href, routeQuery } from '#lib/navigation';
@@ -20,74 +19,15 @@
 		$props();
 	const workspace = useWorkspace(),
 		t = (k: string) => workspace.t('ui.ws.media_plan.' + k);
-	let desk = $state<PlanDesk | null>(null),
-		error = $state(''),
-		busy = $state(false),
-		form = $state(false),
-		replaces = $state<PlanView | null>(null);
-	let email = $state(''),
-		link = $state<string | null>(null),
-		notice = $state(''),
-		operation = $state<{ id: string; action: 'extend' | 'revoke'; revision: number; through: string } | null>(null);
-	let pendingKey = '',
-		pendingId = '';
-	function commandId(input: unknown) {
-		const key = JSON.stringify(input);
-		if (key !== pendingKey) {
-			pendingKey = key;
-			pendingId = newId();
-		}
-		return pendingId;
-	}
+	const model = untrack(() => new RecipientPlansModel(workspace, { scope, recipient, version }));
+	const { desk, form, busy, link, email, notice, operation } = $derived(model);
+	const error = $derived(model.action.error);
 	function focusPlan(node: HTMLElement, id: string) {
 		if (routeQuery(page.url).get('mediaPlan') === id) node.focus();
 	}
-	async function refresh() {
-		desk = await workspace.mediaAssignments.desk(scope, recipient);
-		if (version && !desk.enabled) error = workspace.t('ui.ws.studio.disabled');
-		else if (version && !desk.options.some((o) => o.id === version)) error = workspace.t('ui.ws.studio.missing');
-		email = desk.addresses[0] ?? '';
-	}
-	async function act(work: () => Promise<void>) {
-		if (busy) return;
-		busy = true;
-		error = '';
-		notice = '';
-		try {
-			await work();
-		} catch (e) {
-			error = workspace.message(e);
-		} finally {
-			busy = false;
-		}
-	}
-	async function invite() {
-		await act(async () => {
-			link = await workspace.mediaAssignments.invite(recipient, email);
-			notice = t('invited');
-		});
-	}
-	function start(plan: PlanView | null = null) {
-		replaces = plan;
-		form = true;
-	}
-	async function perform(p: PlanView, action: 'extend' | 'revoke' | 'resend', through?: string) {
-		await act(async () => {
-			const base = { action, revision: p.revision, through },
-				operationId = commandId([p.id, base]);
-			const input =
-				action === 'extend'
-					? { operationId, action, revision: p.revision, through: through! }
-					: { operationId, action, revision: p.revision };
-			await workspace.mediaAssignments.change(scope, recipient, p.id, input);
-			pendingKey = '';
-			operation = null;
-			await refresh();
-			notice = t('saved');
-		});
-	}
 	onMount(() => {
-		void act(refresh);
+		void model.refresh();
+		return () => model.dispose();
 	});
 </script>
 
@@ -103,8 +43,8 @@
 			{#if desk?.verified && desk.enabled}<Button
 					size="sm"
 					class="max-md:h-auto max-md:min-h-11 max-md:w-full max-md:text-sm max-md:whitespace-normal"
-					disabled={busy || !desk.options.length || (!!version && !desk.options.some((o) => o.id === version))}
-					onclick={() => start()}
+					disabled={busy || !model.canAssign}
+					onclick={() => model.start()}
 				>
 					{t('assign')}
 				</Button>{/if}
@@ -114,17 +54,19 @@
 				<p class="text-muted-foreground text-sm">{t('verify')}</p>
 				{#if desk.addresses.length}<SearchPicker
 						value={email}
-						options={desk.addresses.map((a) => ({ value: a, label: a }))}
-						label={t('address')}
-						onchange={(v) => (email = v)}
+						source={{ options: desk.addresses.map((a) => ({ value: a, label: a })) }}
+						field={{ label: t('address') }}
+						onchange={(v) => model.selectEmail(v)}
 					/>
-					<Button variant="outline" disabled={busy || !email} onclick={invite}>{t('invite')}</Button>{:else}<p>
+					<Button variant="outline" disabled={busy || !email} onclick={() => model.invite()}>
+						{t('invite')}
+					</Button>{:else}<p>
 						{t('no_address')}
 					</p>{/if}
 				{#if link}<a class="underline" target="_blank" rel="noopener noreferrer" href={href(link)}>
 						{t('demo_link')}
 					</a>{/if}
-				<Button variant="ghost" size="sm" class="max-md:min-h-11" disabled={busy} onclick={() => act(refresh)}>
+				<Button variant="ghost" size="sm" class="max-md:min-h-11" disabled={busy} onclick={() => model.refresh()}>
 					{t('refresh')}
 				</Button>
 			{:else if desk.enabled && !desk.options.length}<p class="text-muted-foreground text-sm">{t('no_options')}</p>{/if}
@@ -147,24 +89,15 @@
 										</Button>{/snippet}
 								</DropdownMenu.Trigger>
 								<DropdownMenu.Content align="end" class="min-w-48">
-									<DropdownMenu.Item
-										onclick={() =>
-											(operation = {
-												id: p.id,
-												action: 'extend',
-												through: addDays(p.through, 1),
-												revision: p.revision,
-											})}
-									>
+									<DropdownMenu.Item onclick={() => model.edit(p, 'extend')}>
 										{t('extend')}
 									</DropdownMenu.Item>
-									{#if desk.enabled}<DropdownMenu.Item onclick={() => start(p)}>{t('replace')}</DropdownMenu.Item>{/if}
-									<DropdownMenu.Item onclick={() => perform(p, 'resend')}>{t('resend')}</DropdownMenu.Item>
+									{#if desk.enabled}<DropdownMenu.Item onclick={() => model.start(p)}>
+											{t('replace')}
+										</DropdownMenu.Item>{/if}
+									<DropdownMenu.Item onclick={() => model.resend(p)}>{t('resend')}</DropdownMenu.Item>
 									<DropdownMenu.Separator />
-									<DropdownMenu.Item
-										variant="destructive"
-										onclick={() => (operation = { id: p.id, action: 'revoke', through: '', revision: p.revision })}
-									>
+									<DropdownMenu.Item variant="destructive" onclick={() => model.edit(p, 'revoke')}>
 										{t('revoke')}
 									</DropdownMenu.Item>
 								</DropdownMenu.Content>
@@ -182,36 +115,22 @@
 										type="date"
 										min={addDays(p.through, 1)}
 										max={addDays(p.startsOn, desk.maxDays - 1)}
+										disabled={busy}
 										bind:value={operation.through}
 									/>
 								</label>{:else}<p>{t('confirm_revoke')}</p>{/if}
 							<div class="flex flex-wrap gap-2 max-md:[&>button]:min-h-11">
-								<Button
-									size="sm"
-									disabled={busy}
-									onclick={() => operation && perform(p, operation.action, operation.through)}
-								>
+								<Button size="sm" disabled={busy} onclick={() => model.confirm()}>
 									{t('confirm')}
-								</Button><Button size="sm" variant="outline" onclick={() => (operation = null)}>
+								</Button><Button size="sm" variant="outline" disabled={busy} onclick={() => (model.operation = null)}>
 									{workspace.t('ui.ws.cancel')}
 								</Button>
 							</div>
 						{/if}{/if}
 				</article>{/each}
-			{#if form}<AssignmentForm
-					desk={{ ...desk, version }}
-					{recipient}
-					recipientName={name}
-					{scope}
-					{replaces}
-					onclose={() => (form = false)}
-					onsaved={async () => {
-						await refresh();
-						notice = t('saved');
-					}}
-				/>{/if}
+			{#if form}{#key form}<AssignmentForm model={form} recipientName={name} onclose={() => model.close()} />{/key}{/if}
 		{/if}
 		{#if notice}<p role="status" class="text-muted-foreground text-sm">{notice}</p>{/if}
 		{#if error}<p role="alert">{error}</p>
-			<Button size="sm" variant="outline" onclick={() => act(refresh)}>{t('refresh')}</Button>{/if}
+			<Button size="sm" variant="outline" onclick={() => model.refresh()}>{t('refresh')}</Button>{/if}
 	</section>{/if}

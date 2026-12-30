@@ -13,12 +13,27 @@
 	 * it scrolls with faded edges. `label` names the row for screen readers.
 	 */
 	let { tabs, value = $bindable(), label }: { tabs: UnderlineTab[]; value: string; label: string } = $props();
-	let row = $state<HTMLElement>();
-	// DOM work only: a selected tab beyond the edge of a narrow row scrolls into view.
-	$effect(() => {
-		void value;
-		row?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-	});
+	// Follow layout changes as well as selection, including a phone rotation or wider labels.
+	function followSelection(tab: HTMLButtonElement) {
+		const row = tab.parentElement;
+		if (!row) return;
+		const reveal = () => {
+			if (row.scrollWidth <= row.clientWidth) return;
+			const bounds = row.getBoundingClientRect();
+			if (bounds.top < 0 || bounds.bottom > document.documentElement.clientHeight) {
+				// Browsers without scrollIntoView's container option would also scroll the page.
+				const selected = tab.getBoundingClientRect();
+				row.scrollLeft += (selected.left + selected.right - bounds.left - bounds.right) / 2;
+				return;
+			}
+			const options = { block: 'nearest', inline: 'nearest', container: 'nearest' } as const;
+			tab.scrollIntoView(options);
+		};
+		const observer = new ResizeObserver(reveal);
+		observer.observe(row);
+		for (const button of row.children) observer.observe(button);
+		return () => observer.disconnect();
+	}
 	// The tab that takes focus: the selected one, else the first, so the row never drops out of the tab order.
 	const focusable = $derived(tabs.some((tab) => tab.value === value) ? value : tabs[0]?.value);
 
@@ -42,17 +57,15 @@
 	}
 </script>
 
-<div bind:this={row} class="scroll-fade-inline mb-4 gap-1 border-b" role="tablist" aria-label={label}>
+<div class="scroll-fade-inline mb-4 gap-1 border-b" role="tablist" aria-label={label}>
 	{#each tabs as tab, index (tab.value)}
 		<button
 			type="button"
 			role="tab"
+			{@attach value === tab.value ? followSelection : undefined}
 			aria-selected={value === tab.value}
 			tabindex={tab.value === focusable ? 0 : -1}
-			class="-mb-px inline-flex h-10 max-md:h-11 max-md:mb-0 shrink-0 items-center gap-1.5 border-b-2 px-2 text-sm transition-colors {value ===
-			tab.value
-				? 'border-foreground text-foreground font-medium'
-				: 'text-muted-foreground hover:text-foreground border-transparent'}"
+			class="relative -mb-px inline-flex h-10 max-md:h-11 max-md:mb-0 shrink-0 items-center gap-1.5 px-2 text-sm font-medium text-muted-foreground transition-colors aria-selected:text-foreground aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:bottom-0 aria-selected:after:border-b-2 aria-selected:after:border-current"
 			onclick={() => (value = tab.value)}
 			onkeydown={(event) => keydown(event, index)}
 		>

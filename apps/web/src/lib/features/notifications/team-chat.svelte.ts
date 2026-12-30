@@ -1,7 +1,8 @@
-import type { MessageInput, TeamMessage } from '@clinks/contracts/auth';
+import type { MessageInput, TeamMessage } from '@clinks/contracts/messaging/messages';
 import { newId } from '@clinks/domain/ids';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
 
+type ChatContext = Pick<Workspace, 'teamMessages' | 't'> & { session: Pick<Workspace['session'], 'user' | 'tenantId'> };
 export class TeamChatModel {
 	rows = $state.raw<TeamMessage[]>([]);
 	draft = $state('');
@@ -10,9 +11,9 @@ export class TeamChatModel {
 	target = $state.raw<TeamMessage | null>(null);
 	before = $state<string>();
 	#pending?: MessageInput;
-	#workspace: Workspace;
+	#workspace: ChatContext;
 	#alive = true;
-	constructor(workspace: Workspace) {
+	constructor(workspace: ChatContext) {
 		this.#workspace = workspace;
 	}
 	dispose() {
@@ -39,17 +40,17 @@ export class TeamChatModel {
 	}
 	async load(command: 'send' | 'read' | 'list' | 'older' | 'newest', id?: string) {
 		const workspace = this.#workspace;
-		if (this.busy || !workspace.auth.messages) return;
+		if (this.busy || !workspace.teamMessages) return;
 		const tenant = workspace.session.tenantId;
 		const active = () => this.#alive && tenant === workspace.session.tenantId;
 		this.busy = true;
 		try {
 			if (command === 'send') {
-				await workspace.auth.messages(this.#message());
+				await workspace.teamMessages.send(this.#message());
 				if (!active()) return;
 				this.cancel();
 			} else if (command === 'read' && id) {
-				await workspace.auth.messages({ readId: id });
+				await workspace.teamMessages.markRead(id);
 				if (!active()) return;
 			}
 			const cursor =
@@ -58,7 +59,7 @@ export class TeamChatModel {
 					: command === 'newest' || command === 'send'
 						? undefined
 						: this.before;
-			const result = await workspace.auth.messages(undefined, cursor);
+			const result = await workspace.teamMessages.list(cursor);
 			if (!active()) return;
 			this.rows = result;
 			this.before = cursor;

@@ -24,7 +24,7 @@
 		type NavigationItem,
 	} from '#lib/features/shell/navigation-items';
 	import { NavBadges, type NavBadge } from '#lib/features/shell/nav-badges.svelte';
-	import LocalePicker from './LocalePicker.svelte';
+	import LocalePicker from '../common/LocalePicker.svelte';
 	import TrialNote from './TrialNote.svelte';
 	import { href, routePath } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
@@ -107,13 +107,12 @@
 <Sidebar id={sidebarId} label={workspace.t('ui.ws.shell.main_navigation')} class="border-r">
 	{#if !sidebar.mobile && sidebar.open}
 		<ResizeHandle
-			label={workspace.t('ui.ws.shell.resize_sidebar')}
-			controls={sidebarId}
-			value={sidebar.width}
-			min={sidebar.minWidth}
-			max={sidebar.maxWidth}
-			onresize={(width) => (sidebar.preferredWidth = width)}
-			oncommit={(width) => workspace.platform.preferences.write(widthKey, width)}
+			panel={{ label: workspace.t('ui.ws.shell.resize_sidebar'), controls: sidebarId }}
+			range={{ value: sidebar.width, min: sidebar.minWidth, max: sidebar.maxWidth }}
+			events={{
+				onresize: (width) => (sidebar.preferredWidth = width),
+				oncommit: (width) => workspace.platform.preferences.write(widthKey, width),
+			}}
 		/>
 	{/if}
 	<div class="flex shrink-0 items-center gap-1 pt-3 pb-2 {rail ? 'justify-center px-2' : 'px-3'}">
@@ -209,7 +208,7 @@
 	</SidebarContent>
 	<div class="grid shrink-0 grid-cols-[minmax(0,1fr)] gap-1 pt-2 pb-3 {rail ? 'px-2' : 'px-3'}">
 		{#if !rail}
-			{#if !workspace.remote}
+			{#if workspace.demo}
 				<p class="bg-card text-muted-foreground mb-1 rounded-lg border px-2.5 py-2 text-[11px] leading-snug">
 					<span class="mr-1 inline-block size-1.5 rounded-full bg-[var(--warning)] align-middle"
 					></span>{workspace.persistent
@@ -243,7 +242,7 @@
 					{workspace.t(dark ? 'ui.ws.shell.light_short' : 'ui.ws.shell.dark_short')}
 				</span>
 			</button>
-			{#if !workspace.remote}<DevPanel />{/if}
+			{#if workspace.demo}<DevPanel />{/if}
 			<LocalePicker look={rail ? 'flag' : 'code'} />
 		</div>
 		<div class="mt-1 flex items-center gap-1 border-t pt-2" class:hidden={rail}>

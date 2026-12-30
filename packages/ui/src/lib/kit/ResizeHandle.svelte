@@ -2,33 +2,27 @@
 	import { cn } from '../utils.js';
 
 	let {
-		label,
-		controls,
-		value,
-		min,
-		max,
-		onresize,
-		oncommit,
-		orientation = 'vertical',
-		reversed = false,
-		class: className,
-		style,
+		panel,
+		range,
+		events,
+		layout = {},
 	}: {
-		label: string;
-		controls: string;
-		value: number;
-		min: number;
-		max: number;
-		onresize: (width: number) => void;
-		oncommit?: (width: number) => void;
-		/** `vertical` (default): a line between columns, dragged sideways for a width. `horizontal`: between rows, for a height. */
-		orientation?: 'vertical' | 'horizontal';
-		/** The handle sits on the leading edge: dragging towards the start makes the panel larger. */
-		reversed?: boolean;
-		class?: string;
-		/** E.g. a height that differs from the parent's. */
-		style?: string;
+		panel: { label: string; controls: string };
+		range: { value: number; min: number; max: number };
+		events: { onresize: (size: number) => void; oncommit?: (size: number) => void };
+		layout?: {
+			/** A horizontal separator adjusts height, a vertical one adjusts width. */
+			orientation?: 'vertical' | 'horizontal';
+			/** A leading-edge handle grows the panel towards the start. */
+			reversed?: boolean;
+			class?: string;
+			style?: string;
+		};
 	} = $props();
+	const { label, controls } = $derived(panel);
+	const { value, min, max } = $derived(range);
+	const { onresize, oncommit } = $derived(events);
+	const { orientation = 'vertical', reversed = false, class: className, style } = $derived(layout);
 
 	const across = $derived(orientation === 'horizontal');
 	let drag = $state<{ id: number; x: number; width: number } | null>(null);
@@ -63,13 +57,24 @@
 	}
 
 	function cancel(event: PointerEvent) {
-		if (drag?.id !== event.pointerId) return;
+		if (drag?.id === event.pointerId) restore();
+	}
+	function restore() {
+		if (!drag) return;
 		const width = clamp(drag.width);
 		drag = null;
 		if (width !== value) onresize(width);
 	}
 
-	function keydown(event: KeyboardEvent) {
+	function keydown(event: KeyboardEvent & { currentTarget: HTMLDivElement }) {
+		if (drag && event.key === 'Escape') {
+			event.preventDefault();
+			event.stopPropagation();
+			const { id } = drag;
+			restore();
+			if (event.currentTarget.hasPointerCapture(id)) event.currentTarget.releasePointerCapture(id);
+			return;
+		}
 		if (event.altKey || event.ctrlKey || event.metaKey || drag) return;
 		let width: number;
 		switch (event.key) {

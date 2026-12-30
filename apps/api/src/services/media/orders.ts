@@ -4,14 +4,17 @@ import { inScope } from '@clinks/db/scope';
 import type { MediaOrderView } from '@clinks/contracts/media-orders';
 import type { ViewerContext } from '@clinks/contracts/media-viewer';
 import { ApiError } from '../../errors.ts';
-import type { Services } from '../context.ts';
-import { catalogOffers } from './offers.ts';
+import type { Services, WithConfig } from '../context.ts';
+import { catalogOffers } from './offer-queries.ts';
 import { resolveMediaViewer } from './viewer-identity.ts';
 import { orderQuery, createSession, binding, unavailable, conflict, checkoutWindowMs } from './order-record.ts';
 import { reconcileMediaOrder } from './payment-reconcile.ts';
+
+type Dependencies = Pick<Services, 'db' | 'now' | 'mediaPayments'> & WithConfig<'WEB_ORIGIN'>;
+
 const missing = () => new ApiError(404, 'error.ws.not_found');
 export async function openCheckout(
-	services: Services,
+	services: Dependencies,
 	ctx: ViewerContext,
 	token: string | undefined,
 	input: { versionId: string; requestId: string },
@@ -104,7 +107,7 @@ export async function openCheckout(
 }
 
 export async function listMediaOrders(
-	services: Services,
+	services: Dependencies,
 	ctx: ViewerContext,
 	token: string | undefined,
 ): Promise<MediaOrderView[]> {
@@ -151,7 +154,7 @@ export async function listMediaOrders(
 		}));
 	});
 }
-export async function cancelOrder(services: Services, ctx: ViewerContext, token: string | undefined, id: string) {
+export async function cancelOrder(services: Dependencies, ctx: ViewerContext, token: string | undefined, id: string) {
 	const gateway = services.mediaPayments;
 	if (!gateway) throw unavailable();
 	const order = await inScope(services.db, binding(ctx), async (tx) => {

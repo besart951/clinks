@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import SwitchRow from '#lib/components/common/SwitchRow.svelte';
-	import { CompanySettingsModel } from '#lib/features/settings/settings.svelte';
+	import { CompanySettingsModel } from '#lib/features/settings/company.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();

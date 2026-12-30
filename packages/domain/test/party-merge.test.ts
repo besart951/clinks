@@ -1,70 +1,17 @@
+import { personAggregate } from './support/party.ts';
+import { mergePartyTargets } from '../src/documents/documents.ts';
+import type { EmployeeFacet } from '../src/contacts/party-facets.ts';
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { newId, type LabelGroupId, type LabelId, type PartyId, type TenantId } from '../src/ids.ts';
-import { newsletterAddress, type PartyAggregate } from '../src/party-contactable.ts';
-import type { PartyLink } from '../src/party-links.ts';
-import { planPartyMerge } from '../src/party-merge.ts';
+import { newId, type LabelGroupId, type LabelId, type PartyId, type TenantId } from '../src/shared/ids.ts';
+import { newsletterAddress, type PartyAggregate } from '../src/contacts/party-contactable.ts';
+import type { PartyLink } from '../src/contacts/party-links.ts';
+import { planPartyMerge } from '../src/contacts/party-merge.ts';
 
 const tenantId = newId<TenantId>();
 const ts = '2026-11-30T10:00:00.000Z';
 
-function makePersonAggregate(id: PartyId, firstName: string, lastName: string, email: string): PartyAggregate {
-	return {
-		party: {
-			id,
-			tenantId,
-			revision: 1,
-			createdAt: ts,
-			updatedAt: ts,
-			kind: 'person',
-			displayName: `${firstName} ${lastName}`.trim(),
-			language: null,
-			notes: '',
-			labels: [],
-			newsletter: 'none',
-			newsletterConsentAt: null,
-			reminders: true,
-			archived: false,
-		},
-		identity: {
-			kind: 'person',
-			person: {
-				id,
-				partyId: id,
-				tenantId,
-				revision: 1,
-				createdAt: ts,
-				updatedAt: ts,
-				firstName,
-				lastName,
-				salutation: '',
-				title: '',
-				birthday: null,
-				gender: '',
-			},
-		},
-		roles: [],
-		contactPoints: [
-			{
-				id: newId(),
-				tenantId,
-				revision: 1,
-				createdAt: ts,
-				updatedAt: ts,
-				partyId: id,
-				channel: 'email',
-				context: 'private',
-				employmentId: null,
-				value: email,
-				label: '',
-				isPrimary: true,
-			},
-		],
-		addresses: [],
-		employments: [],
-		facets: {},
-	};
-}
+const makePersonAggregate = personAggregate.bind(null, tenantId);
 
 describe('planPartyMerge', () => {
 	it('uses a general address only for legacy subscriptions without an address', () => {
@@ -387,4 +334,52 @@ describe('planPartyMerge', () => {
 		assert.equal(plan.links.length, 1);
 		assert.equal(plan.links[0].linkedPartyId, insurerId);
 	});
+});
+
+function employee(person: PartyAggregate, fields: Partial<EmployeeFacet>): EmployeeFacet {
+	return {
+		id: newId(),
+		tenantId,
+		revision: 1,
+		createdAt: ts,
+		updatedAt: ts,
+		partyId: person.party.id,
+		userId: null,
+		employeeNumber: '',
+		jobTitle: '',
+		department: '',
+		weeklyTargetMinutes: null,
+		active: true,
+		...fields,
+	};
+}
+
+it('fills missing provider identifiers and preserves values on the retained employee', () => {
+	const keep = makePersonAggregate(newId(), 'Lea', 'Muster', 'lea@example.ch');
+	const merge = makePersonAggregate(newId(), 'Lea', 'Muster', 'work@example.ch');
+	keep.facets.employee = employee(keep, { gln: '7601000000019', zsr: ' ' });
+	merge.facets.employee = employee(merge, { gln: '7601000000002', zsr: 'D654321' });
+	const result = planPartyMerge(keep, merge);
+	assert.ok(result.ok);
+	assert.equal(result.facets.employee?.gln, '7601000000019');
+	assert.equal(result.facets.employee?.zsr, 'D654321');
+	assert.equal(keep.facets.employee.zsr, ' ');
+});
+
+it('does not merge two distinct staff logins', () => {
+	const keep = makePersonAggregate(newId(), 'Lea', 'Muster', 'lea@example.ch');
+	const merge = makePersonAggregate(newId(), 'Lea', 'Muster', 'work@example.ch');
+	keep.facets.employee = employee(keep, { userId: newId() });
+	merge.facets.employee = employee(merge, { userId: newId() });
+	assert.deepEqual(planPartyMerge(keep, merge), { ok: false, reason: 'different_employees' });
+});
+
+it('keeps the first document attachment for each target after a party merge', () => {
+	const keep = newId<PartyId>(),
+		merge = newId<PartyId>();
+	const task = { kind: 'task' as const, id: newId<import('../src/shared/ids.ts').TaskId>() };
+	assert.deepEqual(
+		mergePartyTargets([{ kind: 'party', id: merge }, task, { kind: 'party', id: keep }, task], keep, merge),
+		[{ kind: 'party', id: keep }, task],
+	);
 });

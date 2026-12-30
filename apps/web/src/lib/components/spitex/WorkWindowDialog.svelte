@@ -8,7 +8,8 @@
 	import Copy from '@lucide/svelte/icons/copy';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import type { WindowDraft } from '#lib/features/spitex/capacity.svelte';
-	import ConfirmDialog, { confirmDiscard, type ConfirmRequest } from '../common/ConfirmDialog.svelte';
+	import ConfirmDialog from '../common/ConfirmDialog.svelte';
+	import { confirmDiscard, type ConfirmRequest } from '#lib/state/confirmation';
 	import UnsavedChangesGuard from '../common/UnsavedChangesGuard.svelte';
 
 	let { draft }: { draft: WindowDraft } = $props();

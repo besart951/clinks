@@ -6,16 +6,26 @@ import { roleAvailable } from '@clinks/domain/products';
 import { fieldAccess, type FieldAccess } from '@clinks/domain/field-mode';
 import type { Member } from '../../data/account.ts';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
-import { SettingsSubmission } from './settings.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+import { type FormFeedback, FormSubmission } from '../../state/form-submission.svelte.ts';
+
+type TeamContext = FormFeedback &
+	Pick<Workspace, 'changes' | 'run'> & {
+		readonly account: Pick<
+			Workspace['account'],
+			'changeMember' | 'invite' | 'members' | 'resendInvitation' | 'revokeInvitation' | 'signOutMember'
+		>;
+		readonly api: Pick<Workspace['api'], 'appointments' | 'audit'>;
+		readonly session: Pick<Workspace['session'], 'can' | 'tenant' | 'user'>;
+	};
 
 /** Membership changes the team page lists under «Letzte Änderungen». */
 const teamActions = /^(membership|invitation)\./;
 
 /** Settings › Team: who has a login, with which role, when they last signed in, and what changed. */
 export class TeamModel {
-	#workspace: Workspace;
-	#saving: SettingsSubmission;
+	#workspace: TeamContext;
+	#saving: FormSubmission;
 	readonly resource: Resource<{ members: Member[]; invitations: Invitation[]; roles: Role[] }>;
 	/** Future Spitex visits and the team's audit entries, as far as the caller may read them. */
 	readonly context: Resource<{ visits: Appointment[]; log: AuditEntry[] }>;
@@ -23,13 +33,13 @@ export class TeamModel {
 	inviteRole = $state<RoleId | ''>('');
 	search = $state('');
 
-	constructor(workspace: Workspace) {
+	constructor(workspace: TeamContext) {
 		this.#workspace = workspace;
-		this.#saving = new SettingsSubmission(workspace);
-		this.resource = new Resource(workspace.db, ['memberships', 'invitations', 'roles', 'users', 'sessions'], () =>
+		this.#saving = new FormSubmission(workspace);
+		this.resource = new Resource(workspace.changes, ['memberships', 'invitations', 'roles', 'users', 'sessions'], () =>
 			workspace.account.members(),
 		);
-		this.context = new Resource(workspace.db, ['appointments', 'audit'], async () => {
+		this.context = new Resource(workspace.changes, ['appointments', 'audit'], async () => {
 			const now = new Date().toISOString();
 			const [visits, log] = await Promise.all([
 				workspace.session.can('spitex.read')

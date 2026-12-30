@@ -4,6 +4,7 @@
 	person instead of the grid.
 -->
 <script lang="ts">
+	import { canPlan } from '#lib/features/spitex/plan-access';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Wand from '@lucide/svelte/icons/wand-sparkles';
@@ -38,7 +39,7 @@
 	import AppointmentSheet from '#lib/components/calendar/AppointmentSheet.svelte';
 	import { canSetRole } from '#lib/features/contacts/contact-roles';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
-	import type { AppointmentFields } from '#lib/features/calendar/appointment-form.svelte';
+	import type { AppointmentFields } from '#lib/features/calendar/appointment-fields';
 	import type { Party } from '@clinks/domain/party';
 	import { PlanningModel } from '#lib/features/spitex/planning.svelte';
 	import { headingOf } from '#lib/features/calendar/appointment-heading';
@@ -82,7 +83,7 @@
 		if (next === 'capacity') weekSheet.showCapacity();
 		if (next === 'reserve' && target) sheet.showReserve(target);
 	}
-	const canWrite = $derived(workspace.session.can('spitex.write') && workspace.session.can('calendar.write'));
+	const canWrite = $derived(canPlan(workspace.session));
 	const canAddClient = $derived(canWrite && workspace.session.can('contacts.write') && canSetRole(workspace, 'client'));
 	let clientSheet: ContactFormSheet;
 	let grid = $state<TimeGrid>();
@@ -230,7 +231,7 @@
 					variant="outline"
 					size={detail === 'avatar' ? 'icon-xs' : 'xs'}
 					class={detail === 'avatar' ? '' : 'w-full'}
-					disabled={model.assignableOpen.length === 0}
+					disabled={model.assigning || model.assignableOpen.length === 0}
 					title={workspace.t('ui.ws.spitex.auto_assign')}
 					onclick={() => model.autoAssign(shown)}
 				>
@@ -242,15 +243,10 @@
 		</div>
 		{#if horizontal}
 			<ResizeHandle
-				orientation="horizontal"
-				label={workspace.t('ui.ws.spitex.resize_open_row')}
-				controls="spitex-plan"
-				value={layout.openHeight}
-				min={openRowLimits.min}
-				max={openRowLimits.max}
-				onresize={(height) => layout.resizeOpenRow(height)}
-				oncommit={() => layout.save()}
-				class="print:hidden"
+				layout={{ orientation: 'horizontal', class: 'print:hidden' }}
+				panel={{ label: workspace.t('ui.ws.spitex.resize_open_row'), controls: 'spitex-plan' }}
+				range={{ value: layout.openHeight, min: openRowLimits.min, max: openRowLimits.max }}
+				events={{ onresize: (height) => layout.resizeOpenRow(height), oncommit: () => layout.save() }}
 			/>
 		{/if}
 	{:else}
@@ -336,7 +332,7 @@
 					{#if canWrite && model.open.length > 0}<Button
 							variant="outline"
 							class="mb-2 min-h-11 w-full"
-							disabled={model.assignableOpen.length === 0}
+							disabled={model.assigning || model.assignableOpen.length === 0}
 							onclick={() => model.autoAssign(shown)}
 						>
 							<Wand />{workspace.t('ui.ws.spitex.auto_assign')}

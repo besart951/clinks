@@ -1,8 +1,9 @@
+import { duringChange } from './concurrent-write.ts';
 import assert from 'node:assert/strict';
 import { createPrivateKey, createPublicKey, sign, verify } from 'node:crypto';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
-import { ownIdentity } from '../../src/services/mail-senders.ts';
+import { ownIdentity } from '../../src/services/mail/senders.ts';
 import { startApi, type Api } from './harness.ts';
 import { invoiceRow, personPartyOps } from './fixtures.ts';
 
@@ -62,6 +63,31 @@ describe('sender domains and senders', () => {
 		assert.doesNotMatch(sealed.privateKeyCiphertext, /PRIVATE KEY/);
 	});
 
+	it('validates who can own a sender before writing to PostgreSQL', async () => {
+		const { userId } = await api.owner
+			.selectFrom('memberships')
+			.select('userId')
+			.where('tenantId', '=', admin.tenantId)
+			.executeTakeFirstOrThrow();
+		const input = {
+			kind: 'business',
+			displayName: 'Praxis',
+			address: 'notiz@praxis-sonne.ch',
+			isDefault: false,
+			userId: null,
+			replyTo: null,
+			signature: '',
+		};
+		for (const sender of [
+			{ ...input, userId },
+			{ ...input, kind: 'personal' },
+			{ ...input, kind: 'personal', userId: uuid() },
+		]) {
+			const result = await call('POST', '/mail/senders', sender);
+			assert.equal(result.status, 400);
+			assert.ok(result.body.error.fields.userId);
+		}
+	});
 	it('takes senders only on a domain of the right purpose and sends invoices from the business sender', async () => {
 		const sender = {
 			kind: 'business',
@@ -154,5 +180,39 @@ describe('sender domains and senders', () => {
 		assert.equal(otherSettings.status, 200);
 		assert.equal(otherSettings.body.filingAddress, null);
 		assert.equal(await ownIdentity({ db: api.owner, relay: undefined } as never, admin.tenantId, uuid()), null);
+	});
+
+	it('rotates only the latest active address even if another admin rotated it in parallel', async () => {
+		const tenantId = admin.tenantId;
+		const current = await call('POST', '/mail/filing-address');
+		assert.equal(current.status, 200);
+		const result = await duringChange(
+			api.owner,
+			async (tx) => {
+				await tx.selectFrom('tenants').select('id').where('id', '=', tenantId).forUpdate().executeTakeFirstOrThrow();
+				const previous = await tx
+					.updateTable('auth.mailInboundAddresses')
+					.set({ active: false })
+					.where('tenantId', '=', tenantId)
+					.where('active', '=', true)
+					.returning('createdBy')
+					.executeTakeFirstOrThrow();
+				await tx
+					.insertInto('auth.mailInboundAddresses')
+					.values({ localPart: 'ablage-0000000001', tenantId, createdBy: previous.createdBy })
+					.execute();
+			},
+			() => call('POST', '/mail/filing-address'),
+		);
+		assert.equal(result.status, 200);
+		const active = await api.owner
+			.selectFrom('auth.mailInboundAddresses')
+			.select('localPart')
+			.where('tenantId', '=', tenantId)
+			.where('active', '=', true)
+			.execute();
+		assert.equal(active.length, 1);
+		assert.notEqual(active[0].localPart, 'ablage-0000000001');
+		assert.equal(result.body.filingAddress, active[0].localPart + '@in.clinks.test');
 	});
 });

@@ -3,14 +3,14 @@ import adapter from '@sveltejs/adapter-static';
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin } from 'vite';
-import { staticBuild } from './static-build.ts';
+import { clientChunks, staticBuild } from './static-build.ts';
 
 const artifact = process.env.WORKSPACE_ARTIFACT === '1';
 
 const demoFolder = '/src/lib/demo/';
 
 /**
- * The demo backend lives in `src/lib/demo` and is only ever loaded with `import()` (`backend/load.ts`), so a build
+ * The demo backend lives in `src/lib/demo` and is only ever loaded with `import()` (`composition/workspace.ts`), so a build
  * for the API ships none of it. The build fails when code outside that folder imports it statically.
  */
 function demoStaysLazy(): Plugin {
@@ -92,6 +92,10 @@ export default defineConfig((env) => {
 		plugins: [demoStaysLazy(), tailwindcss(), kit],
 		// PowerSync runs SQLite (WASM) in workers; Vite must not pre-bundle it.
 		optimizeDeps: { exclude: ['@powersync/web', '@journeyapps/wa-sqlite'] },
+		// Keep the inline artifact, workers and server build independent of browser chunking.
+		environments: artifact
+			? undefined
+			: { client: { build: { rolldownOptions: { output: { codeSplitting: clientChunks } } } } },
 		worker: { format: 'es' },
 		preview: {
 			proxy: process.env.VITE_API_URL

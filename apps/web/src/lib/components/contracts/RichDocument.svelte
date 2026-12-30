@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { contractText, type ContractText } from '#lib/features/contracts/translate';
+	import { useWorkspace } from '#lib/workspace.svelte';
 	import { onMount, type Snippet } from 'svelte';
 	import {
 		blockStyles,
@@ -36,28 +36,22 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 
 	let {
-		t,
-		document,
-		logoUrl,
-		editable = true,
+		content,
+		fields,
 		onchange,
-		fieldCaption,
-		fieldTone,
-		chooseField,
 		toolbarEnd,
 	}: {
-		logoUrl?: string | null;
-		t?: ContractText;
-		document: ContractDocument;
-		editable?: boolean;
+		content: { document: ContractDocument; logoUrl?: string | null };
+		fields: { caption: (id: string) => string; tone?: (id: string) => number; choose?: (id: string) => void };
+		/** Without a writer this is a read-only preview. */
 		onchange?: (d: ContractDocument) => void;
-		fieldCaption?: (id: string) => string;
-		fieldTone?: (id: string) => number;
-		chooseField?: (id: string) => void;
-		/** Extra toolbar controls at the end, e.g. the studio's «Feld» menu. */
 		toolbarEnd?: Snippet;
 	} = $props();
-	const translate = contractText(() => t);
+	const { document, logoUrl } = $derived(content);
+	const editable = $derived(!!onchange);
+	const { caption: fieldCaption, tone: fieldTone, choose: chooseField } = $derived(fields);
+	const workspace = useWorkspace();
+	const translate = workspace.t.bind(workspace);
 	let host: HTMLDivElement;
 	let engine = $state.raw<Editor | null>(null),
 		/** Bumped on every editor transaction so active states re-read. */
@@ -139,7 +133,7 @@
 			editable,
 			placeholder: (key) => placeholderLabel(translate, key),
 			tone: fieldTone,
-			field: (id) => fieldCaption?.(id) ?? translate('ui.ws.contract.field'),
+			field: (id) => fieldCaption(id),
 			update: (d) => onchange?.({ ...d, attrs: document.attrs }),
 			chooseField,
 			slash: editable ? () => (placeholders = true) : undefined,

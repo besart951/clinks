@@ -6,7 +6,7 @@
 	import Database from '@lucide/svelte/icons/database';
 
 	import { Button } from '@clinks/ui/components/ui/button';
-	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
+	import { formatBytes } from '#lib/features/documents/size';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	let { scope }: { scope: MediaScope } = $props();

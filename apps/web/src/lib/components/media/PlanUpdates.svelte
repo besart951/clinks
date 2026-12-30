@@ -4,8 +4,8 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Checkbox } from '@clinks/ui/components/ui/checkbox';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import { loadPartyViews } from '#lib/data/parties';
-	import type { EditablePlan } from '#lib/data/media-assignments';
+	import { loadPartyViews } from '#lib/data/parties/directory';
+	import type { EditablePlan } from '#lib/data/media/assignments';
 	let { playlistId, version, title }: { playlistId: string; version: string; title: string } = $props();
 	const workspace = useWorkspace();
 	const t = (key: string) => workspace.t('ui.ws.physio_studio.' + key);

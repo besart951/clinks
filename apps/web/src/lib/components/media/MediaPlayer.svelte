@@ -8,33 +8,24 @@
 	import { onMount, untrack } from 'svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import type { ProductTranslationKey } from '@clinks/i18n-types';
-	import {
-		openPlayback,
-		extendPlayback,
-		type MediaSession,
-		type PlayerClip,
-		type PlayerContext,
-		type PlayerPosition,
-	} from '../../data/media-playback.ts';
+	import { playbackGateway } from '../../composition/media/playback.ts';
+	import { PlaybackQueueAccess, playbackScope, resumeClip, type PlaybackQueue } from '../../features/media/playback.ts';
+	import { type MediaSession, type PlayerPosition } from '../../data/media/playback.ts';
 	import { attachVideo, saveMediaData } from '../../platform/video-playback.ts';
 
 	let {
-		context,
-		clips,
+		playlist,
 		t,
-		startAt,
-		onProgress,
 		showTitle = true,
-		canPreviewDemo,
+		progression,
 	}: {
-		context: PlayerContext;
-		clips: readonly PlayerClip[];
+		playlist: PlaybackQueue;
 		t: (key: ProductTranslationKey) => string;
 		showTitle?: boolean;
-		startAt?: PlayerPosition;
-		onProgress?: (position: PlayerPosition) => void;
-		canPreviewDemo?: (id: string) => Promise<boolean>;
+		progression?: { startAt: PlayerPosition; onProgress: (position: PlayerPosition) => void };
 	} = $props();
+	const { context, clips } = $derived(playlist);
+	const access = new PlaybackQueueAccess(playbackGateway);
 	let index = $state(0),
 		video = $state<HTMLVideoElement>(null!),
 		session = $state<MediaSession>(),
@@ -46,19 +37,9 @@
 		lastReport = 0,
 		position = 0,
 		playWhenReady = false;
-	let wasPrepared = false,
-		pauseTimer: ReturnType<typeof setTimeout> | undefined,
-		prepared: { id: string; key: string; value: MediaSession } | undefined;
+	let pauseTimer: ReturnType<typeof setTimeout> | undefined;
 	const patientPlayback = $derived(context.scope === 'physio' && !context.editing);
-	let scopeKey = $derived(JSON.stringify([context.tenantId, context.scope, context.playlistVersionId]));
-	function clipContext(ctx: PlayerContext, clip: PlayerClip) {
-		return {
-			...ctx,
-			example: clip.example,
-			playlistVersionId:
-				clip.playlistVersionId === undefined ? ctx.playlistVersionId : (clip.playlistVersionId ?? undefined),
-		};
-	}
+	const scopeKey = $derived(playbackScope(context));
 	let initialized = '';
 	let activeIndex = -1;
 	function report(force = false) {
@@ -67,7 +48,7 @@
 		position = video.currentTime;
 		if (force || Date.now() - lastReport >= 5000) {
 			lastReport = Date.now();
-			onProgress?.({ versionId: selected.versionId, seconds: position, index });
+			progression?.onProgress({ versionId: selected.versionId, seconds: position, index });
 		}
 	}
 	export function frame() {
@@ -106,7 +87,7 @@
 			void video.play().catch(() => {});
 		}
 	}
-	let renewCurrent: (() => void) | undefined;
+	let current: ReturnType<PlaybackQueueAccess['select']> | undefined;
 
 	$effect(() => {
 		const key = scopeKey;
@@ -115,136 +96,78 @@
 		if (initialized === initKey) return;
 		initialized = initKey;
 		clearTimeout(pauseTimer);
-		prepared = undefined;
 		repeat = 0;
-		const start = untrack(() => startAt);
-		const first =
-			start?.index !== undefined && clips[start.index]?.versionId === start.versionId
-				? start.index
-				: clips.findIndex((c) => c.versionId === start?.versionId);
-		position = first >= 0 ? start!.seconds : 0;
+		lastReport = 0;
+		const start = resumeClip(
+			clips,
+			untrack(() => progression?.startAt),
+		);
+		position = start.seconds;
 		playWhenReady = false;
-		index = Math.max(0, first);
+		index = start.index;
 	});
 	$effect(() => {
-		const ctx = { ...context },
-			clip = selected,
-			key = scopeKey + JSON.stringify(clip?.playlistVersionId);
+		const clip = selected;
+		const element = video;
+		const selectedIndex = index;
+		const source = playlist;
 		void retry;
-		if (!clip) return;
-		const ctl = new AbortController();
-		const binding = new AbortController();
-		let timer: ReturnType<typeof setTimeout>, expiry: ReturnType<typeof setTimeout>;
+		if (!clip || !element) return;
 		loading = true;
 		error = false;
 		session = undefined;
-		wasPrepared = false;
-		function fail() {
-			if (ctl.signal.aborted) return;
+		const selection = access.select(source, clip, () => {
 			report(true);
+			clearTimeout(pauseTimer);
+			activeIndex = -1;
 			loading = false;
 			error = true;
-			binding.abort();
 			session = undefined;
-			clearTimeout(timer);
-			clearTimeout(expiry);
-		}
-		let renewing = false;
-		function schedule(expires: number) {
-			clearTimeout(timer);
-			clearTimeout(expiry);
-			const remaining = expires - Date.now();
-			if (remaining <= 0) {
-				fail();
-				return false;
-			}
-			expiry = setTimeout(fail, remaining);
-			if (remaining > 15000) timer = setTimeout(refresh, remaining - 7000);
-			return true;
-		}
-		async function refresh() {
-			const active = session;
-			if (!active || renewing || ctl.signal.aborted || binding.signal.aborted) return;
-			renewing = true;
-			try {
-				const expires = await extendPlayback(active, clip.versionId, ctl.signal, canPreviewDemo);
-				if (!ctl.signal.aborted && !binding.signal.aborted) schedule(expires);
-			} catch {
-				fail();
-			} finally {
-				renewing = false;
-			}
-		}
-		renewCurrent = ctx.preview ? undefined : refresh;
-		const element = video;
+		});
+		current = selection;
+		const { lease } = selection;
 		function mediaError() {
-			if (element?.error && element.getAttribute('src')) fail();
+			if (element.error && element.getAttribute('src')) lease.fail();
 		}
-		element?.addEventListener('error', mediaError);
+		element.addEventListener('error', mediaError);
 		async function load() {
 			try {
-				const cached = prepared;
-				prepared = undefined;
-				const current =
-					cached?.id === clip.versionId && cached.key === key && cached.value.expires > Date.now() + 10000
-						? cached.value
-						: await openPlayback(clipContext(ctx, clip), clip.versionId, ctl.signal, canPreviewDemo);
-				if (ctl.signal.aborted) return;
-				session = current;
-				activeIndex = index;
-				if (!ctx.preview && !schedule(current.expires)) return;
-				await attachVideo(video, current, binding.signal, fail);
-				if (!ctl.signal.aborted) loading = false;
+				const authorized = await selection.load();
+				if (lease.signal.aborted) return;
+				session = authorized;
+				activeIndex = selectedIndex;
+				await attachVideo(element, authorized, lease.signal, () => lease.fail());
+				if (!lease.signal.aborted) loading = false;
 			} catch {
-				fail();
+				lease.fail();
 			}
 		}
 		void untrack(load);
 		return () => {
-			renewCurrent = undefined;
+			current = undefined;
 			activeIndex = -1;
-			element?.removeEventListener('error', mediaError);
-			ctl.abort();
-			binding.abort();
-			clearTimeout(timer);
-			clearTimeout(expiry);
+			element.removeEventListener('error', mediaError);
+			lease.close();
 			clearTimeout(pauseTimer);
 		};
 	});
-	async function progress() {
+	function progress() {
 		report();
 		const next = clips[index + 1];
-		const key = scopeKey + JSON.stringify(next?.playlistVersionId);
 		if (
 			!session ||
 			!next ||
-			wasPrepared ||
 			saveMediaData() ||
 			!Number.isFinite(video.duration) ||
 			video.duration - video.currentTime > 5
 		)
 			return;
-		wasPrepared = true;
-		try {
-			const value = await openPlayback(
-				clipContext(context, next),
-				next.versionId,
-				new AbortController().signal,
-				canPreviewDemo,
-			);
-			if (
-				key === scopeKey + JSON.stringify(clips[index + 1]?.playlistVersionId) &&
-				clips[index + 1]?.versionId === next.versionId
-			)
-				prepared = { id: next.versionId, key, value };
-		} catch {
-			/* Validate again on selection. */
-		}
+		void current?.prepare(next);
 	}
 	onMount(() => {
 		const visibility = () => {
 			if (document.hidden) report(true);
-			else renewCurrent?.();
+			else void current?.lease.renew();
 		};
 		document.addEventListener('visibilitychange', visibility);
 		return () => {
@@ -260,7 +183,9 @@
 		<section class="grid min-w-0 grid-cols-1 gap-3 wrap-anywhere" aria-label={t('ui.media.player.title')}>
 			{#if showTitle}<h3 class="min-w-0 break-words font-semibold">{selected.title}</h3>{/if}
 			<video
-				class="aspect-video max-h-[65dvh] w-full min-w-0 rounded-lg bg-black"
+				width="1280"
+				height="720"
+				class="aspect-video h-auto max-h-[65dvh] w-full min-w-0 rounded-lg bg-black"
 				aria-label={selected.title}
 				bind:this={video}
 				controls

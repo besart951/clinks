@@ -2,7 +2,9 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Count from '@clinks/ui/kit/Count.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
-	import { formatMinutes, type TimeGapRow, type TimeTracking } from '#lib/features/time/time-tracking.svelte';
+	import { formatMinutes } from '#lib/features/time/time-format';
+	import { type TimeGapRow } from '#lib/features/time/time-data';
+	import { type TimeTracking } from '#lib/features/time/time-tracking.svelte';
 	import { workWeekStatusLabels } from '#lib/features/time/labels';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -35,7 +37,7 @@
 		{#if team && people.size > 1}
 			<div class="mb-2 max-w-xs">
 				<Choice
-					label={workspace.t('ui.ws.time.gap_person')}
+					field={{ label: workspace.t('ui.ws.time.gap_person') }}
 					value={filter}
 					options={[
 						{ value: '', label: workspace.t('ui.ws.time.gap_all') },

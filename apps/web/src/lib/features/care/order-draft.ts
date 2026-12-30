@@ -3,7 +3,7 @@ import { addDays } from '@clinks/domain/dates';
 import type { CareOrder } from '@clinks/domain/care-services';
 import { newId } from '@clinks/domain/ids';
 import type { CalendarDate } from '@clinks/domain/records';
-import type { CareOrderInput } from './care-services.svelte.ts';
+import type { CareOrderInput } from './care-orders.svelte.ts';
 
 /** Whitelist suggestions. A new order cannot inherit confirmations or a clinical assessment. */
 export function proposeRenewal(source: CareOrder): CareOrderInput {

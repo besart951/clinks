@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useWorkspace } from '#lib/workspace.svelte';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import FormField from '#lib/components/common/FormField.svelte';
@@ -6,8 +7,8 @@
 	import Inbox from '@lucide/svelte/icons/inbox';
 	import { href } from '#lib/navigation';
 	import type { BookingPractice } from '#lib/features/booking/practice.svelte';
-	let { model }: { model: BookingPractice } = $props();
-	const workspace = $derived(model.workspace);
+	let { model }: { model: Pick<BookingPractice, 'busy' | 'decide' | 'inbox'> } = $props();
+	const workspace = useWorkspace();
 	let notes = $state<Record<string, string>>({});
 </script>
 
@@ -34,8 +35,7 @@
 						variant={approve ? 'default' : 'outline'}
 						class="min-h-11"
 						disabled={model.busy}
-						onclick={() =>
-							model.act(() => model.repo.decide(row.appointmentId, approve, notes[row.appointmentId] ?? ''))}
+						onclick={() => model.decide(row.appointmentId, approve, notes[row.appointmentId] ?? '')}
 					>
 						{workspace.t(approve ? 'ui.ws.booking.approve' : 'ui.ws.booking.decline')}
 					</Button>{/each}

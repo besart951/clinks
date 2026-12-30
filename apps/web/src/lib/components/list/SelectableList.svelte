@@ -6,7 +6,7 @@
 	/**
 	 * A list whose entries are selected and acted on the same way everywhere (see `ListModel`). `row` renders
 	 * an entry's content, `empty` what shows without entries. Its keys work page-wide once the page registers the
-	 * list with `workspace.registerPageKeys`.
+	 * list with `workspace.shortcuts.registerPageKeys`.
 	 */
 	let {
 		list,

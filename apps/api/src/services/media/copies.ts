@@ -4,7 +4,8 @@ import { inScope, type Tx } from '@clinks/db/scope';
 import type { MediaScope } from '@clinks/domain/media';
 import { uuid } from '../../crypto.ts';
 import { audit } from '../audit.ts';
-import { selectStore, type MediaBackend, type Renditions } from './stores.ts';
+import type { Renditions, RenditionReader } from '../ports/media-files.ts';
+import { selectStore, type MediaBackend } from './stores.ts';
 
 type Job = { id: string; prefix: string; provider: string; tenantId: string; scope: MediaScope; lease: string };
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
@@ -24,8 +25,8 @@ async function claim(tx: Tx, scope: MediaScope) {
 }
 
 async function copy(
-	source: Renditions,
-	target: Renditions,
+	source: RenditionReader,
+	target: Pick<Renditions, 'write' | 'list' | 'renditionBytes'>,
 	prefix: string,
 	progress: (done: number, total: number) => Promise<void>,
 ) {

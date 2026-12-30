@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { OrderDates } from '../src/care-services.ts';
-import type { CareOrderId, PartyId } from '../src/ids.ts';
-import { plansOrders, renewalDue } from '../src/order-notice.ts';
+import type { OrderDates } from '../src/spitex/care-services.ts';
+import type { CareOrderId, PartyId } from '../src/shared/ids.ts';
+import { currentOrderNotice, plansOrders, renewalDue, renewalsDue } from '../src/spitex/order-notice.ts';
 
 const partyId = 'party-a' as PartyId;
 const order: OrderDates = { id: 'order-a' as CareOrderId, partyId, validFrom: '2026-01-01', validUntil: '2026-03-31' };
@@ -18,6 +18,17 @@ describe('internal order review', () => {
 		expect(due({ ...next, validFrom: '2026-03-26' })).toBeNull();
 		expect(due({ ...next, validFrom: '2026-04-02' })).toEqual(order);
 		expect(due({ ...next, partyId: 'party-b' as PartyId })).toEqual(order);
+	});
+	it('links the right client to a still outstanding renewal at the original threshold', () => {
+		const other = { ...order, id: 'b' as CareOrderId, partyId: 'other' as PartyId };
+		const next = { ...other, id: 'follow' as CareOrderId, validFrom: '2026-04-01', validUntil: '2026-05-30' };
+		const due = renewalsDue([other, order, next], '2026-03-31');
+		expect([...due.values()]).toEqual([order]);
+		const notice = { orderId: order.id, threshold: 30, validUntil: order.validUntil };
+		expect(currentOrderNotice(notice, due)).toBe(true);
+		expect(currentOrderNotice({ ...notice, orderId: other.id }, due)).toBe(false);
+		expect(currentOrderNotice({ ...notice, threshold: 45 }, due)).toBe(false);
+		expect(currentOrderNotice({ ...notice, validUntil: '2026-03-30' }, due)).toBe(false);
 	});
 	it('requires the booked module, access to contacts and both planning permissions', () => {
 		const required = ['contacts.read', 'spitex.read', 'spitex.write'];

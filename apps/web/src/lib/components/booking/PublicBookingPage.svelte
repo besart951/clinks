@@ -1,9 +1,8 @@
 <script lang="ts">
-	import type { PublicBookingFactory } from '#lib/data/public-booking';
+	import type { PublicBookingFactory } from '#lib/data/booking/public';
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
-	import { ThemeController } from '#lib/state/theme.svelte';
-	import { StoragePreferences } from '#lib/platform/web-storage';
+	import { applyPublicTheme } from '#lib/public-theme';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
@@ -35,7 +34,7 @@
 	onMount(() => {
 		void m.load();
 		// The embedded form follows the visitor's OS without opening third-party storage.
-		if (embed) return new ThemeController(new StoragePreferences(null)).initialize();
+		if (embed) return applyPublicTheme('embedded');
 	});
 	function calendar() {
 		if (!m.receipt || !m.info) return;

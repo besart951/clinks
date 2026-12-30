@@ -1,40 +1,63 @@
-import { toast } from 'svelte-sonner';
 import { defaultAppointmentMail, type AppointmentMailSettings } from '@clinks/domain/appointment-mail';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { TableChanges } from '../../data/table-changes.ts';
+import type { AppointmentMailGateway } from '../../data/mail/settings.ts';
+import { sessionScope, type ScopedSource } from '../../data/session-scope.ts';
+import { FormSubmission, type FormFeedback } from '../../state/form-submission.svelte.ts';
+import { Resource } from '../../state/resource.svelte.ts';
 
-/** Settings › E-Mail › Termine: confirmations and reminders, off until the workspace turns them on. */
+type AppointmentMailContext = ScopedSource &
+	FormFeedback & {
+		readonly mailSettings: AppointmentMailGateway;
+		readonly changes: TableChanges;
+	};
+
 export class AppointmentMailModel {
+	readonly #workspace: AppointmentMailContext;
+	readonly resource: Resource<AppointmentMailSettings>;
+	readonly #save: FormSubmission;
 	value = $state<AppointmentMailSettings>({ ...defaultAppointmentMail });
-	loaded = $state(false);
-	busy = $state(false);
-	fields = $state<Record<string, string>>({});
 	#saved = $state('');
-	readonly #workspace: Workspace;
 
-	dirty = $derived(this.loaded && JSON.stringify(this.value) !== this.#saved);
-
-	constructor(workspace: Workspace) {
+	constructor(workspace: AppointmentMailContext) {
 		this.#workspace = workspace;
+		this.#save = new FormSubmission(workspace);
+		this.resource = new Resource(
+			workspace.changes,
+			[],
+			() => workspace.mailSettings.appointmentMail(),
+			(value) => {
+				this.value = { ...value };
+				this.#saved = JSON.stringify(value);
+			},
+		);
 	}
-
-	async load() {
-		this.value = await this.#workspace.mailSettings.appointmentMail();
-		this.#saved = JSON.stringify(this.value);
-		this.loaded = true;
+	get loaded() {
+		return this.resource.status === 'ready';
+	}
+	get busy() {
+		return this.#save.busy;
+	}
+	get fields() {
+		return this.#save.fields;
+	}
+	get dirty() {
+		return this.loaded && JSON.stringify(this.value) !== this.#saved;
 	}
 
 	async save() {
-		this.busy = true;
-		this.fields = {};
-		try {
-			await this.#workspace.mailSettings.saveAppointmentMail($state.snapshot(this.value));
-			this.#saved = JSON.stringify(this.value);
-			toast.success(this.#workspace.t('ui.ws.appointment_mail.saved'));
-		} catch (error) {
-			this.fields = this.#workspace.fieldErrors(error);
-			if (Object.keys(this.fields).length === 0) toast.error(this.#workspace.message(error));
-		} finally {
-			this.busy = false;
-		}
+		if (!this.dirty || this.busy) return;
+		const submitted = { ...this.value };
+		const scope = sessionScope(this.#workspace);
+		const saved = await this.#save.record(
+			async () => {
+				await this.#workspace.mailSettings.saveAppointmentMail(submitted);
+				return true;
+			},
+			(outcome) =>
+				scope.active() && (outcome === 'success' || JSON.stringify(this.value) === JSON.stringify(submitted)),
+		);
+		if (!saved || !scope.active()) return;
+		this.#saved = JSON.stringify(submitted);
+		this.#workspace.notify.success(this.#workspace.t('ui.ws.appointment_mail.saved'));
 	}
 }

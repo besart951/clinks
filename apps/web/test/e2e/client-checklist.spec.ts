@@ -131,3 +131,25 @@ test('keeps an already complete file compact', { tag }, async ({ page }) => {
 	await expect(page.locator('[data-section="client.links"]')).toBeVisible();
 	await expect(card).toHaveCount(0);
 });
+
+test(
+	'keeps the last checklist target focused and visible while the previous card expands',
+	{ tag },
+	async ({ page }) => {
+		const card = await openFile(page, 'two');
+		await page.setViewportSize({ width: 320, height: 490 });
+		const master = card.getByRole('button', { name: 'Telefon oder E-Mail', exact: true });
+		const insurance = card.getByRole('button', { name: 'Versichertennummer', exact: true });
+		await master.press('Enter');
+		await insurance.press('Enter');
+		const heading = page
+			.locator('[data-section="client.insurance"] [data-section-heading] button[aria-expanded]')
+			.first();
+		await expect(heading).toBeFocused();
+		await page.locator('[data-section="client.master"]').evaluate(async (section) => {
+			await Promise.allSettled(section.getAnimations({ subtree: true }).map((animation) => animation.finished));
+		});
+		await expect(heading).toBeFocused();
+		await expect(heading).toBeInViewport({ ratio: 1 });
+	},
+);

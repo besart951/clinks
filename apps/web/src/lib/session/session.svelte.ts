@@ -1,38 +1,18 @@
+import { AccountSelection, type SnapshotReader, type SelectedAccount, offlineAccount } from './account-selection.ts';
+import { SessionCache, knownTenants } from './session-cache.ts';
+import { SessionChanges } from './session-changes.ts';
 import type { TenantId, UserId } from '@clinks/domain/ids';
-import { moduleBooked, roleGrants } from '@clinks/domain/permissions';
+import { membershipRole, moduleBooked, roleGrants } from '@clinks/domain/permissions';
 import type { ModuleKey, Permission } from '@clinks/domain/modules';
 import type { Membership, Role, Tenant, User } from '@clinks/domain/tenancy';
-import type { AccountOperations } from '../data/account.ts';
-import { ApiError } from '../data/api-error.ts';
 import type { SecureStorage } from '../platform/types.ts';
-import type { AuthGateway, StoredSession } from './auth-gateway.ts';
+import type { SessionGateway, StoredSession, SignOutBlock } from './auth-gateway.ts';
 
 export type SessionStatus = 'loading' | 'anonymous' | 'two_factor' | 'verify_email' | 'authenticated';
 
-const storageKey = 'clinks.workspace.session';
-const cacheKey = 'clinks.workspace.session.cache';
-
-type SessionSnapshot = Awaited<ReturnType<AccountOperations['snapshotFor']>>;
-
-function selectedTenant(snapshot: SessionSnapshot, preferred: TenantId | null) {
-	return (
-		snapshot.memberships.find((member) => member.tenantId === preferred)?.tenantId ??
-		snapshot.memberships[0]?.tenantId ??
-		null
-	);
-}
-
-function parse<T>(raw: string | null): T | null {
-	try {
-		return raw === null ? null : (JSON.parse(raw) as T);
-	} catch {
-		return null;
-	}
-}
-
 /**
  * The signed-in person. The gateway decides who that is (demo credentials or the real API); the account,
- * tenants and roles are then read from the local database. Only ids are stored, never a token.
+ * tenants and roles are then read from the local database. The offline snapshot stores no access tokens.
  */
 export class Session {
 	status = $state<SessionStatus>('loading');
@@ -46,27 +26,38 @@ export class Session {
 	impersonatorId = $state<UserId | null>(null);
 
 	tenant = $derived(this.tenants.find((tenant) => tenant.id === this.tenantId) ?? null);
-	membership = $derived(this.memberships.find((membership) => membership.tenantId === this.tenantId) ?? null);
-	role = $derived(this.roles.find((role) => role.id === this.membership?.roleId) ?? null);
+	membership = $derived(
+		this.memberships.find(
+			(membership) =>
+				membership.userId === this.user?.id && membership.tenantId === this.tenantId && membership.status === 'active',
+		) ?? null,
+	);
+	role = $derived(membershipRole(this.roles, this.membership));
 	isSuperAdministrator = $derived(this.user?.globalRole === 'super_administrator');
 	/** The tenant requires two-factor sign-in and this person has none yet: the API hands them none of its data. */
 	twoFactorMissing = $derived((this.tenant?.requireTwoFactor ?? false) && !(this.user?.twoFactorEnabled ?? false));
 	displayName = $derived(this.user ? `${this.user.firstName} ${this.user.lastName}`.trim() : '');
 
-	readonly #account: AccountOperations;
-	readonly #gateway: AuthGateway;
-	readonly #secure: SecureStorage;
+	readonly #account: AccountSelection;
+	readonly #gateway: SessionGateway;
+	readonly #cache: SessionCache;
+	readonly #changes = new SessionChanges();
+	#scopeVersion = 0;
+	get scopeVersion() {
+		return this.#scopeVersion;
+	}
+
 	readonly #onClear?: (tenantIds: readonly TenantId[]) => Promise<void> | void;
 
 	constructor(
-		account: AccountOperations,
-		gateway: AuthGateway,
+		account: SnapshotReader,
+		gateway: SessionGateway,
 		secure: SecureStorage,
 		onClear?: (tenantIds: readonly TenantId[]) => Promise<void> | void,
 	) {
-		this.#account = account;
+		this.#account = new AccountSelection(account, gateway);
 		this.#gateway = gateway;
-		this.#secure = secure;
+		this.#cache = new SessionCache(secure);
 		this.#onClear = onClear;
 	}
 
@@ -87,160 +78,201 @@ export class Session {
 	ready: Promise<void> = Promise.resolve();
 
 	restore(): Promise<void> {
-		this.ready = this.#restore();
+		this.ready = this.#changes.run(() => this.#restore());
 		return this.ready;
 	}
 
 	async #restore() {
-		const stored = parse<StoredSession>(this.#secure.read(storageKey));
+		const stored = this.#cache.stored();
+		let offlineUser = stored?.userId;
 		try {
 			const resumed = await this.#gateway.resume(stored);
 			if (!resumed) return this.#clear();
-			await this.#load(resumed.userId, stored?.tenantId ?? null, true);
+			if (resumed.userId !== offlineUser) {
+				offlineUser = undefined;
+				const previous = this.#cache.snapshot();
+				if (stored || previous) await this.#onClear?.(knownTenants(this.tenantId, this.tenants, stored, previous));
+				this.#cache.clear();
+			}
+			this.#apply(await this.#account.load(resumed.userId, offlineUser ? (stored?.tenantId ?? null) : null));
 			this.impersonatorId = stored?.userId === resumed.userId ? stored.impersonatorId : null;
 			this.status = resumed.verified ? 'authenticated' : 'verify_email';
 			this.#persist(resumed.verified);
 		} catch (error) {
-			// Offline or a flaky connection: the last snapshot still opens the workspace.
-			const cached =
-				stored && error instanceof ApiError && error.code !== 'unauthorized' ? this.#readCache(stored.userId) : null;
+			const cached = offlineAccount(this.#cache, offlineUser, stored?.tenantId ?? null, error);
 			if (!cached || !stored) return this.#clear();
 			this.status = stored.verified ? 'authenticated' : 'verify_email';
-			this.#apply(cached, selectedTenant(cached, stored.tenantId));
+			this.#apply(cached, false);
 			this.impersonatorId = stored.impersonatorId;
 		}
 	}
 
-	async signIn(email: string, password: string): Promise<SessionStatus> {
-		await this.ready;
-		const step = await this.#gateway.signIn(email, password);
-		if (step.status === 'authenticated') await this.#establish(step.userId);
-		else {
-			this.pendingEmail = email;
-			this.status = step.status;
-		}
-		return this.status;
+	signIn(email: string, password: string): Promise<SessionStatus> {
+		return this.#changes.run(async () => {
+			const step = await this.#gateway.signIn(email, password);
+			if (step.status === 'authenticated') await this.#establish(step.userId);
+			else {
+				this.pendingEmail = email;
+				this.status = step.status;
+			}
+			return this.status;
+		});
 	}
 
-	async confirmTwoFactor(code: string) {
-		await this.#establish(await this.#gateway.confirmTwoFactor(code));
+	confirmTwoFactor(code: string) {
+		return this.#changes.run(async () => {
+			if (this.status !== 'two_factor') return;
+			const userId = await this.#gateway.confirmTwoFactor(code);
+			if (userId) await this.#finishChallenge(userId);
+		});
 	}
 
-	async refreshPhone() {
-		if (!this.user) return;
-		const id = this.user.id;
-		await this.#gateway.reloadPhone?.();
-		await this.#establish(id, this.tenantId);
+	refreshPhone() {
+		return this.#changes.run(async () => {
+			if (!this.user) return;
+			const id = this.user.id;
+			await this.#gateway.refreshAccount?.();
+			await this.#establish(id, this.tenantId);
+		});
 	}
-	async pollPhone() {
-		const result = await this.#gateway.pollPhone?.();
-		if (!result || result === 'denied' || result === 'pending') return result;
-		await this.#establish(result);
-		return 'authenticated' as const;
+
+	pollPhone() {
+		return this.#changes.run(async () => {
+			if (this.status !== 'two_factor') return 'denied' as const;
+			const result = await this.#gateway.pollPhone?.();
+			if (!result || result === 'denied' || result === 'pending') return result;
+			return (await this.#finishChallenge(result)) ? ('authenticated' as const) : ('denied' as const);
+		});
 	}
+	async #finishChallenge(userId: UserId) {
+		const active = () => this.status === 'two_factor';
+		if (active() && (await this.#establish(userId, null, active))) return true;
+		// The gateway has accepted the factor while the user cancelled the challenge.
+		await this.#gateway.signOut();
+		return false;
+	}
+
 	cancelTwoFactor() {
+		if (this.status !== 'two_factor') return;
 		this.#gateway.cancelPhone?.();
 		this.status = 'anonymous';
 	}
 
-	async signUp(input: { firstName: string; lastName: string; email: string; password: string }) {
-		await this.ready;
-		const user = await this.#gateway.signUp(input);
-		this.user = user;
-		this.pendingEmail = input.email;
-		this.status = 'verify_email';
-		this.#persist(false);
+	signUp(input: { firstName: string; lastName: string; email: string; password: string }) {
+		return this.#changes.run(async () => {
+			const user = await this.#gateway.signUp(input);
+			this.user = user;
+			this.pendingEmail = input.email;
+			this.status = 'verify_email';
+			this.#persist(false);
+		});
 	}
 
-	async verifyEmail(code: string) {
-		const userId = await this.#gateway.verifyEmail(code, this.user?.id ?? null);
-		if (userId) await this.#establish(userId);
-		else this.status = 'anonymous';
+	verifyEmail(code: string) {
+		return this.#changes.run(async () => {
+			const userId = await this.#gateway.verifyEmail(code, this.user?.id ?? null);
+			if (userId) await this.#establish(userId);
+			else this.status = 'anonymous';
+		});
 	}
 
 	resendVerification() {
 		return this.#gateway.resendVerification();
 	}
 
-	async switchTenant(tenantId: TenantId) {
-		if (tenantId === this.tenantId || !this.memberships.some((membership) => membership.tenantId === tenantId)) return;
-		await this.#gateway.switchTenant(tenantId);
-		this.tenantId = tenantId;
-		this.#persist(true);
+	switchTenant(tenantId: TenantId) {
+		return this.#changes.run(async () => {
+			if (tenantId === this.tenantId || !this.memberships.some((membership) => membership.tenantId === tenantId))
+				return;
+			await this.#gateway.switchTenant(tenantId);
+			this.#scopeVersion++;
+			this.tenantId = tenantId;
+			this.#persist(true);
+		});
 	}
 
 	/** A fresh token for the current tenant, once something changed whether the tenant admits this person. */
-	async reenterTenant() {
-		if (this.tenantId) await this.#gateway.switchTenant(this.tenantId);
+	reenterTenant() {
+		return this.#changes.run(async () => {
+			if (this.tenantId) await this.#gateway.switchTenant(this.tenantId);
+		});
 	}
 
 	/** Re-reads user, tenants and roles after they were changed elsewhere. */
-	async refresh() {
-		if (!this.user || this.status !== 'authenticated') return;
-		await this.#load(this.user.id, this.tenantId);
-		this.#persist(true);
+	refresh() {
+		return this.#changes.refresh(
+			async () => (this.user && this.status === 'authenticated' ? this.#account.read(this.user.id) : null),
+			async (snapshot) => {
+				this.#apply(await this.#account.select(snapshot, this.tenantId, this.tenantId));
+				this.#persist(true);
+			},
+		);
 	}
 
 	/** Signs in as an account the gateway has just opened (e.g. by accepting an invitation). */
-	async adopt(userId: UserId, tenantId: TenantId) {
-		await this.#establish(userId, tenantId);
+	adopt(userId: UserId, tenantId: TenantId) {
+		return this.#changes.run(async () => {
+			await this.#establish(userId, tenantId);
+		});
 	}
 
-	async impersonate(userId: UserId, tenantId: TenantId) {
-		if (this.#gateway.remote || !this.isSuperAdministrator || !this.user) return;
-		const administratorId = this.user.id;
-		await this.#load(userId, tenantId);
-		this.impersonatorId = administratorId;
-		this.#persist(true);
+	impersonate(userId: UserId, tenantId: TenantId) {
+		return this.#changes.run(async () => {
+			if (this.#gateway.remote || !this.isSuperAdministrator || !this.user) return;
+			const administratorId = this.user.id;
+			this.#apply(await this.#account.load(userId, tenantId, this.tenantId));
+			this.impersonatorId = administratorId;
+			this.#persist(true);
+		});
 	}
 
-	async stopImpersonating() {
-		if (!this.impersonatorId) return;
-		const administratorId = this.impersonatorId;
-		this.impersonatorId = null;
-		await this.#load(administratorId, null);
-		this.#persist(true);
+	stopImpersonating() {
+		return this.#changes.run(async () => {
+			if (!this.impersonatorId) return;
+			const administratorId = this.impersonatorId;
+			this.#apply(await this.#account.load(administratorId, null, this.tenantId));
+			this.impersonatorId = null;
+			this.#persist(true);
+		});
 	}
 
-	async signOut() {
-		await this.#gateway.signOut();
-		await this.#clear();
+	signOut(approval?: { version: number; discard: number }) {
+		return this.#changes.run<void | SignOutBlock>(async () => {
+			if (approval && approval.version !== this.#scopeVersion) return { unavailable: true };
+			let blocked: SignOutBlock | void = undefined;
+			try {
+				blocked = await this.#gateway.signOut(approval?.discard);
+				return blocked;
+			} finally {
+				if (!blocked) await this.#clear();
+			}
+		});
 	}
 
-	async #establish(userId: UserId, preferredTenant: TenantId | null = null) {
-		const stored = parse<StoredSession>(this.#secure.read(storageKey));
-		const cached = parse<SessionSnapshot>(this.#secure.read(cacheKey));
+	async #establish(userId: UserId, preferredTenant: TenantId | null = null, active: () => boolean = () => true) {
+		const stored = this.#cache.stored();
+		const cached = this.#cache.snapshot();
 		const previousUserId = this.user?.id ?? stored?.userId ?? cached?.user.id ?? null;
 		if (previousUserId && previousUserId !== userId) {
-			await this.#onClear?.(this.#knownTenantIds(stored, cached));
+			await this.#onClear?.(knownTenants(this.tenantId, this.tenants, stored, cached));
 		}
-		await this.#load(userId, preferredTenant, true);
+		const account = await this.#account.load(userId, preferredTenant);
+		if (!active()) return false;
+		this.#apply(account);
 		this.status = 'authenticated';
 		this.#persist(true);
+		return true;
 	}
 
-	async #load(userId: UserId, preferredTenant: TenantId | null, selectOnGateway = false) {
-		const snapshot = await this.#account.snapshotFor(userId);
-		const tenantId = selectedTenant(snapshot, preferredTenant);
-		// Publishing tenantId mounts its screens. Their first reads must use the selected tenant's token.
-		if (tenantId && (selectOnGateway || tenantId !== this.tenantId)) await this.#gateway.switchTenant(tenantId);
-		this.#secure.write(cacheKey, JSON.stringify(snapshot));
-		this.#apply(snapshot, tenantId);
-	}
-
-	/** Uses a session snapshot, from the API or from the offline cache. */
-	#apply(snapshot: SessionSnapshot, tenantId: TenantId | null) {
+	/** Publish the account only after the gateway has selected its tenant. */
+	#apply({ snapshot, tenantId }: SelectedAccount, remember = true) {
+		if (remember) this.#cache.remember(snapshot);
+		if (this.tenantId !== tenantId || this.user?.id !== snapshot.user.id) this.#scopeVersion++;
 		this.user = snapshot.user;
 		this.memberships = snapshot.memberships;
 		this.tenants = snapshot.tenants;
 		this.roles = snapshot.roles;
 		this.tenantId = tenantId;
-	}
-
-	/** The last session snapshot, so an offline reload still opens the workspace. */
-	#readCache(userId: UserId): SessionSnapshot | null {
-		const cached = parse<SessionSnapshot>(this.#secure.read(cacheKey));
-		return cached?.user.id === userId ? cached : null;
 	}
 
 	#persist(verified: boolean) {
@@ -251,22 +283,14 @@ export class Session {
 			impersonatorId: this.impersonatorId,
 			verified,
 		};
-		this.#secure.write(storageKey, JSON.stringify(value));
-	}
-
-	#knownTenantIds(stored: StoredSession | null, cached: SessionSnapshot | null): TenantId[] {
-		const ids = new Set<TenantId>();
-		for (const tenant of this.tenants) ids.add(tenant.id);
-		if (this.tenantId) ids.add(this.tenantId);
-		if (stored?.tenantId) ids.add(stored.tenantId);
-		for (const tenant of cached?.tenants ?? []) ids.add(tenant.id);
-		return [...ids];
+		this.#cache.save(value);
 	}
 
 	async #clear() {
-		const stored = parse<StoredSession>(this.#secure.read(storageKey));
-		const cached = parse<SessionSnapshot>(this.#secure.read(cacheKey));
-		const tenantIds = this.#knownTenantIds(stored, cached);
+		const stored = this.#cache.stored();
+		const cached = this.#cache.snapshot();
+		const tenantIds = knownTenants(this.tenantId, this.tenants, stored, cached);
+		this.#scopeVersion++;
 		this.status = 'anonymous';
 		this.user = null;
 		this.pendingEmail = '';
@@ -275,8 +299,7 @@ export class Session {
 		this.roles = [];
 		this.tenantId = null;
 		this.impersonatorId = null;
-		this.#secure.remove(storageKey);
-		this.#secure.remove(cacheKey);
+		this.#cache.clear();
 		await this.#onClear?.(tenantIds);
 	}
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import MailOpen from '@lucide/svelte/icons/mail-open';
 	import Link2Off from '@lucide/svelte/icons/link-2-off';
-	import { authMessage } from '#lib/features/auth/auth-forms.svelte';
+	import { authMessage } from '#lib/features/auth/submission.svelte';
 	import { ApiError } from '#lib/data/api-error';
 	import PasswordInput from '#lib/components/auth/PasswordInput.svelte';
 	import { onMount } from 'svelte';
@@ -13,7 +13,7 @@
 	import AuthShell from '#lib/components/auth/AuthShell.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import SkeletonRows from '#lib/components/common/SkeletonRows.svelte';
-	import type { InvitationDetails } from '@clinks/contracts/auth';
+	import type { InvitationDetails } from '@clinks/contracts/account/invitations';
 	import { href, navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -38,7 +38,7 @@
 				failure instanceof ApiError &&
 				(failure.code === 'not_found' ||
 					failure.serverCode === 'error.invitation_expired' ||
-					(!workspace.remote && failure.code === 'validation'));
+					(!workspace.auth.remote && failure.code === 'validation'));
 		}
 	});
 

@@ -20,9 +20,19 @@ export async function setScope(tx: Tx, scope: Scope): Promise<void> {
 /**
  * Runs `work` in a transaction whose row-level security sees only `scope`.
  * The settings are transaction-local, so a pooled connection never leaks them to the next caller.
+ * Use a read-only snapshot when one response combines multiple queries that must see the same permissions and data.
  */
-export function inScope<T>(db: Db, scope: Scope, work: (tx: Tx) => Promise<T>): Promise<T> {
-	return db.transaction().execute(async (tx) => {
+export function inScope<T>(
+	db: Db,
+	scope: Scope,
+	work: (tx: Tx) => Promise<T>,
+	options?: { readOnlySnapshot: true },
+): Promise<T> {
+	const transaction = db.transaction();
+	const scoped = options?.readOnlySnapshot
+		? transaction.setIsolationLevel('repeatable read').setAccessMode('read only')
+		: transaction;
+	return scoped.execute(async (tx) => {
 		await setScope(tx, scope);
 		return work(tx);
 	});

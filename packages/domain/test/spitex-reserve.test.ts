@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeReserve, type ReserveCandidate } from '../src/spitex-reserve.ts';
+import { changeReserve, type ReserveCandidate } from '../src/spitex/spitex-reserve.ts';
 
 const candidates: ReserveCandidate[] = [
 	{ userId: 'A', status: 'pending' },
@@ -50,5 +50,33 @@ describe('ordered Spitex reserve', () => {
 		expect(changeReserve({ ...current, status: 'cancelled' }, { action: 'decline', revision: 8, userId: 'A' }).ok).toBe(
 			false,
 		);
+	});
+
+	it('lets planners claim an empty queue or take their turn in a queue', () => {
+		const claim = { action: 'claim', userId: 'B', revision: 8 } as const;
+		expect(changeReserve(current, claim)).toEqual({ ok: false, reason: 'conflict' });
+		expect(changeReserve({ ...current, candidates: [] }, claim)).toMatchObject({
+			ok: true,
+			assigneeId: 'B',
+			reserveState: null,
+		});
+		const afterDecline = { ...current, candidates: [{ userId: 'A', status: 'declined' as const }, candidates[1]] };
+		expect(changeReserve(afterDecline, claim)).toMatchObject({ ok: true, assigneeId: 'B', reserveState: 'confirmed' });
+		expect(changeReserve({ ...afterDecline, eligibleUserIds: ['A'] }, claim)).toEqual({ ok: false, reason: 'invalid' });
+		expect(changeReserve({ ...afterDecline, assigneeId: 'A' }, claim)).toEqual({ ok: false, reason: 'conflict' });
+		expect(changeReserve({ ...afterDecline, status: 'done' }, claim)).toEqual({ ok: false, reason: 'conflict' });
+	});
+	it('retains refusals when the planner reorders the pending list and accepts unchanged retries', () => {
+		const input = { ...current, candidates: [{ userId: 'A', status: 'declined' as const }, candidates[1]] };
+		const save = { action: 'save', userIds: ['B', 'A'], revision: 8 } as const;
+		expect(changeReserve(input, save)).toMatchObject({
+			changed: true,
+			candidates: [input.candidates[1], input.candidates[0]],
+		});
+		expect(changeReserve({ ...input, revision: 9 }, save)).toEqual({ ok: false, reason: 'conflict' });
+		expect(changeReserve({ ...input, revision: 9 }, { ...save, userIds: ['A', 'B'] })).toMatchObject({
+			ok: true,
+			changed: false,
+		});
 	});
 });

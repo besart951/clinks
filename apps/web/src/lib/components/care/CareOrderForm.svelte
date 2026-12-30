@@ -12,7 +12,8 @@
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import Choice from '#lib/components/common/Choice.svelte';
 	import FormField from '#lib/components/common/FormField.svelte';
-	import { klvCategoryLabels, type CareOrderInput } from '#lib/features/care/care-services.svelte';
+	import { klvCategoryLabels } from '#lib/features/care/care-data';
+	import { type CareOrderInput } from '#lib/features/care/care-orders.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** The order as the physician wrote it: who, what for, how long, and the minutes per month of each service. */
@@ -135,7 +136,7 @@
 				class="bg-muted/40 grid grid-cols-[minmax(0,1fr)_auto] @[21rem]:grid-cols-[minmax(0,1fr)_5.5rem_auto] items-end gap-2 rounded-lg border p-3"
 			>
 				<FormField id="{uid}-cat-{index}" label={workspace.t('ui.ws.care.category')} class="col-span-full">
-					<Choice id="{uid}-cat-{index}" bind:value={item.category} options={categories} />
+					<Choice field={{ id: `${uid}-cat-${index}` }} bind:value={item.category} options={categories} />
 				</FormField>
 				<FormField
 					id="{uid}-act-{index}"

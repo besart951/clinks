@@ -5,6 +5,8 @@ local-first static SvelteKit SPA, a Hono API and PostgreSQL with row-level secur
 This file is for every coding agent (Codex, Claude, Cursor, Copilot, Gemini, …). The nearest `AGENTS.md` to the file
 you edit adds rules for that folder; read it too.
 
+See the [architecture guide](docs/architecture.md) for domain ownership, client adapters and verification.
+
 ## Commands
 
 Node 26, pnpm 12.21 (corepack), Docker. Run from the repo root.
@@ -17,6 +19,8 @@ pnpm dev:api             # API on :8787
 pnpm dev                 # web on :5176, mock backend; prefix VITE_API_URL=http://localhost:8787 for the real API
 pnpm verify              # format, lint, translations, OpenAPI, types, unit tests, build — must pass before every PR
 pnpm test:integration    # API + DB against real Postgres (needs dev:services)
+node apps/mobile/tool/generate.mjs --check   # Dart models, translations, schema and domain fixtures
+(cd apps/mobile && dart analyze --fatal-infos && flutter analyze && flutter test)
 pnpm test:e2e            # Playwright on the mock
 pnpm --filter @clinks/web test:e2e:remote   # Playwright against the API (needs dev:services + dev:api)
 pnpm format              # Prettier write
@@ -26,19 +30,28 @@ pnpm ops:check -- --config-dir /etc/clinks   # go-live preflight of the private 
 
 ## Map
 
-| Path                   | What                                                                 | Rules                                                            |
-| ---------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `apps/web`             | SvelteKit 3 static SPA (Svelte 5, Tailwind 4), mock API, sync client | [apps/web/AGENTS.md](apps/web/AGENTS.md)                         |
-| `apps/api`             | Hono API: auth, tenants, `/sync/write`, OpenAPI                      | [apps/api/AGENTS.md](apps/api/AGENTS.md)                         |
-| `packages/db`          | Kysely, SQL migrations, RLS, `inScope`                               | [packages/db/AGENTS.md](packages/db/AGENTS.md)                   |
-| `packages/sync-schema` | The synced tables; generates the PowerSync client schema             | [packages/sync-schema/AGENTS.md](packages/sync-schema/AGENTS.md) |
-| `packages/domain`      | Pure rules and types, imports nothing                                | [packages/domain/AGENTS.md](packages/domain/AGENTS.md)           |
-| `packages/contracts`   | Zod schemas, repository interfaces, generated `openapi.json`         | –                                                                |
-| `packages/ui`          | shadcn-svelte components + CLinks kit                                | see `apps/web/AGENTS.md`                                         |
-| `localization`         | `product-catalog.json`: every UI text, de-CH and en-US               | –                                                                |
-| `infra`                | Compose dev stack, PowerSync config, Postgres init                   | –                                                                |
-| `tools`                | Runs against the whole stack (`media-pilot`: media acceptance)       | –                                                                |
-| `docs`                 | Plan, product docs, design systems, prototypes                       | [docs/README.md](docs/README.md)                                 |
+| Path                    | What                                                                   | Rules                                                            |
+| ----------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `apps/web`              | SvelteKit 3 static SPA (Svelte 5, Tailwind 4), mock API, sync client   | [apps/web/AGENTS.md](apps/web/AGENTS.md)                         |
+| `apps/api`              | Hono API: auth, tenants, `/sync/write`, OpenAPI                        | [apps/api/AGENTS.md](apps/api/AGENTS.md)                         |
+| `apps/mobile`           | Flutter client, encrypted local store and device integrations          | [apps/mobile/README.md](apps/mobile/README.md)                   |
+| `apps/desktop`          | Tauri shell for the web build                                          | [apps/desktop/README.md](apps/desktop/README.md)                 |
+| `apps/collab`           | Collaboration server with room permissions and persistence             | –                                                                |
+| `packages/db`           | Kysely, SQL migrations, RLS, `inScope`                                 | [packages/db/AGENTS.md](packages/db/AGENTS.md)                   |
+| `packages/sync-schema`  | The synced tables; generates the TypeScript and Dart PowerSync schemas | [packages/sync-schema/AGENTS.md](packages/sync-schema/AGENTS.md) |
+| `packages/domain`       | Pure rules and types, imports nothing                                  | [packages/domain/AGENTS.md](packages/domain/AGENTS.md)           |
+| `packages/contracts`    | Zod schemas, repository interfaces, generated `openapi.json`           | –                                                                |
+| `packages/pdf`          | Shared fonts, text layout, units and tabular reports                   | –                                                                |
+| `packages/contract-pdf` | Contract pages, form fields and signatures                             | –                                                                |
+| `packages/invoice-pdf`  | Invoice pages, PDF/A and Swiss QR payment section                      | –                                                                |
+| `packages/invoice-xml`  | Invoice exchange format and settlement data                            | –                                                                |
+| `packages/mail-layout`  | HTML and plain text rendering for outgoing messages                    | –                                                                |
+| `packages/i18n-types`   | Generated translation keys and message types                           | –                                                                |
+| `packages/ui`           | shadcn-svelte components + CLinks kit                                  | see `apps/web/AGENTS.md`                                         |
+| `localization`          | `product-catalog.json`: every UI text, de-CH and en-US                 | –                                                                |
+| `infra`                 | Compose dev stack, PowerSync config, Postgres init                     | –                                                                |
+| `tools`                 | Runs against the whole stack (`media-pilot`: media acceptance)         | –                                                                |
+| `docs`                  | Plan, product docs, design systems, prototypes                         | [docs/README.md](docs/README.md)                                 |
 
 `apps/*` may import `packages/*`, never each other. `tools/*` drive the apps from outside and may use their code.
 
@@ -95,6 +108,12 @@ test data, correct findings and review the updated images before submitting the 
 
 ## Phases
 
+- [x] Architektur · Zugriffsregeln und Dienstwochen für Spitex teilen, belegte Zeiten mit der Online-Buchung abgleichen und Beispielvideos in der Linux-Desktop-App offline abspielen.
+- [x] Architektur · Videokatalog und Trainingszugriff trennen, PDF-Grundlagen teilen und in Flutter lokale Datenquellen, Vitalwerte und die Sitzungswiederherstellung absichern.
+- [x] Architektur · Vorgänge für Geräte, Unterschriften und persönliche Übungspläne an die aktive Sitzung binden. In Flutter die Push-Anmeldung pro Konto ordnen und in Web-App und UI-Kit die Komponentengrenzen ohne Ausnahmen prüfen.
+- [x] Architektur · Zugriff auf den aktiven Mandanten beim Abgleich und beim Wechsel absichern. Buchung, Belege, Vorlagen und Mail zwischen Fachregeln, Anwendungsdiensten und Adaptern aufteilen und mit Tests für konkurrierende Änderungen prüfen.
+- [x] [Architektur](docs/architecture.md) · Fachregeln und Schnittstellen für Web, API, Zusammenarbeit und Flutter nach Domänen trennen. Importgrenzen und die gemeinsame Schemaerzeugung in der CI prüfen.
+- [x] Architektur · Sync-Schreibregeln, Zeiterfassung und Demo-Kontodienste aufteilen und Importzyklen in den TypeScript-Quellen der Apps und Pakete prüfen.
 - [x] Mobile Web-App · Markieren, Sortieren und Öffnen getrennt bedienen, Menü und Name nebeneinander anzeigen und benachbarte Schalter sowie persönliche Übungspläne mit Touch und Tastatur erreichen. [#875](https://github.com/besart951/clinks/issues/875)
 - [x] Rechnungen · Fallangaben bei beiden Auswahlreihenfolgen zeigen, einen Empfängerwechsel bestätigen und die Zuordnung von Verordnung und Terminen beim Speichern prüfen. [#872](https://github.com/besart951/clinks/issues/872)
 - [x] Rechnungen · Beim Öffnen den Tarifkatalog abwarten, den Abruf bei Bedarf wiederholen und eingegebene Beträge beim Abgleich behalten. [#871](https://github.com/besart951/clinks/issues/871)

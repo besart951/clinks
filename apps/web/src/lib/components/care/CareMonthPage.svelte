@@ -11,12 +11,8 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
-	import {
-		CareMonths,
-		careHours,
-		klvCategoryLabels,
-		type ClientMonthRow,
-	} from '#lib/features/care/care-services.svelte';
+	import { CareMonths, type ClientMonthRow } from '#lib/features/care/care-months.svelte';
+	import { careHours, klvCategoryLabels } from '#lib/features/care/care-data';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import CareMonthClose from './CareMonthClose.svelte';
 	import CareMonthTable from './CareMonthTable.svelte';

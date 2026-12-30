@@ -17,7 +17,8 @@
 	import RevenueComparison from './RevenueComparison.svelte';
 	import ClientRevenue from './ClientRevenue.svelte';
 	import InsightsTables from './InsightsTables.svelte';
-	import { Insights, periodLabels, receivableLabels } from '#lib/features/insights/insights.svelte';
+	import { Insights } from '#lib/features/insights/insights.svelte';
+	import { periodLabels, receivableLabels } from '#lib/features/insights/labels';
 	import { href } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -27,12 +28,12 @@
 	onMount(() => model.resource.connect());
 	onMount(() => model.day.connect());
 
-	const revenue = $derived(model.revenue);
+	const revenue = $derived(model.report.revenue);
 	const cards = $derived(figures(model, workspace));
 	const selected = $derived(cards.find((c) => c.key === model.detail));
-	const series = $derived(model.series);
+	const series = $derived(model.report.series);
 	const peak = $derived(Math.max(1, ...series.map((p) => p.amount)));
-	const receivables = $derived(model.receivables);
+	const receivables = $derived(model.report.receivables);
 	const owed = $derived(receivables.reduce((sum, b) => sum + b.amount, 0));
 	const ageTone = ['bg-foreground', 'bg-muted-foreground', 'bg-amber-600'];
 </script>
@@ -95,7 +96,7 @@
 			<Button
 				variant="outline"
 				class="max-md:grow"
-				disabled={model.resource.status !== 'ready'}
+				disabled={model.resource.status !== 'ready' || !model.report.ready}
 				onclick={() => model.download()}
 			>
 				<Download />{workspace.t('ui.ws.insights.export')}
@@ -122,7 +123,7 @@
 					/>
 				{/each}
 			</StatGroup>
-			{#if model.access.finance && model.hasInvoices}
+			{#if model.access.finance && model.report.hasInvoices}
 				<div class="grid grid-cols-[minmax(0,1fr)] gap-8 max-md:gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 					<section
 						class="mobile-panel max-md:p-4 @container/series grid min-w-0 grid-cols-1 content-start gap-4"

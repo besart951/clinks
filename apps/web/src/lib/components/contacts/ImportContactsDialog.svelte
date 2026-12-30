@@ -3,7 +3,7 @@
 	import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import Check from '@lucide/svelte/icons/check';
-	import { partyFormErrors } from '#lib/data/party-writes';
+	import { partyFormErrors } from '#lib/data/parties/form';
 
 	import Upload from '@lucide/svelte/icons/upload';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';

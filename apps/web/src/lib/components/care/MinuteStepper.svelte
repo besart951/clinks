@@ -2,7 +2,7 @@
 	import Minus from '@lucide/svelte/icons/minus';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import { minuteStep } from '#lib/features/care/care-services.svelte';
+	import { minuteStep } from '#lib/features/care/care-data';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** Minutes in steps of five, with buttons big enough for a finger. Zero is the lowest. */

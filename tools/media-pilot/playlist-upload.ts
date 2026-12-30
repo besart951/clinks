@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { newEditorialDraft } from '@clinks/contracts/media-editorial';
 import { uuid } from '../../apps/api/src/crypto.ts';
 import { runMediaJobs } from '../../apps/api/src/services/media/worker.ts';
-import { encodeVideo } from '../../apps/api/src/services/media/encode.ts';
+import { fileEncoder } from '../../apps/api/src/adapters/media/rendition.ts';
+import { encodeVideo } from '../../apps/api/src/adapters/media/ffmpeg.ts';
 import { startApi } from '../../apps/api/test/integration/harness.ts';
 
 // Exercise actual file bytes through the API, Postgres and the encoding worker in an isolated practice.
@@ -42,11 +43,10 @@ try {
 	assert.equal((await call('POST', root + '/finish')).status, 200);
 	assert.equal((await call('POST', path + '/publish', { revision: 1 })).status, 400);
 	await runMediaJobs(
-		api.db,
-		undefined,
-		(folder, mime) =>
+		api.media,
+		fileEncoder((folder, mime) =>
 			encodeVideo(folder, mime, process.env.VIDEO_ENCODER === 'libopenh264' ? 'libopenh264' : 'libx264'),
-		true,
+		),
 	);
 	assert.equal((await call('GET', root)).body.status, 'ready');
 	const released = await call('POST', path + '/publish', { revision: 1 });

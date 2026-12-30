@@ -20,14 +20,13 @@
 	} = $props();
 </script>
 
-{#if resource.status === 'loading'}
-	<SkeletonRows variant={skeleton} />
-{:else if resource.status === 'forbidden'}
+<SkeletonRows variant={skeleton} loading={resource.status === 'loading'} />
+{#if resource.status === 'forbidden'}
 	<Forbidden />
 {:else if resource.status === 'error'}
 	<ErrorState message={resource.error} onRetry={() => void resource.reload()} />
-{:else if empty && isEmpty(resource.value)}
+{:else if resource.status === 'ready' && empty && isEmpty(resource.value)}
 	{@render empty()}
-{:else}
+{:else if resource.status === 'ready'}
 	{@render children(resource.value)}
 {/if}

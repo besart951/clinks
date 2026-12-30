@@ -1,15 +1,20 @@
 import 'dart:async';
 
-import 'package:clinks_mobile/common.dart';
-import 'package:clinks_mobile/data/chat_repository.dart';
-import 'package:clinks_mobile/features/chat_model.dart';
-import 'package:clinks_mobile/home.dart';
-import 'package:clinks_mobile/models.g.dart';
-import 'package:clinks_mobile/strings.g.dart';
+import 'package:clinks_mobile/data/care/care_records.dart';
+import 'package:clinks_mobile/data/chat/chat_repository.dart';
+import 'package:clinks_mobile/data/rows.dart';
+import 'package:clinks_mobile/domain/care/records.dart';
+import 'package:clinks_mobile/domain/chat/conversation.dart';
+import 'package:clinks_mobile/domain/chat/team_message.g.dart';
+import 'package:clinks_mobile/features/chat/chat_model.dart';
+import 'package:clinks_mobile/features/shared/workspace_exit.dart';
+import 'package:clinks_mobile/features/workspace/home.dart';
+import 'package:clinks_mobile/l10n/strings.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'mobile_test.dart' show DemoCare, DemoRepository, TestBackend, demoGrant;
+import 'support/home.dart'
+    show testTools, DemoCare, DemoRepository, TestBackend;
 
 TeamMessage _message(String text) => TeamMessage.fromJson({
   'id': 'one',
@@ -43,21 +48,28 @@ class _Chat extends Fake implements ChatRepository {
 class _Records extends DemoCare {
   final reports = Completer<Rows>();
   @override
-  Stream<Rows> records(String table, String party, {String? visit}) =>
-      switch (table) {
-        'medications' => Stream.value([
-          {
-            'valid_from': '2020-01-01',
-            'name': 'Beispiel A',
-            'dose_morning': '–',
-            'dose_noon': '–',
-            'dose_evening': '–',
-            'dose_night': '–',
-          },
-        ]),
-        'spitex_notes' => reports.future.asStream(),
-        _ => const Stream.empty(),
-      };
+  Stream<List<CareRecord>> records(
+    RecordKind kind,
+    String party, {
+    String? visit,
+  }) => switch (kind) {
+    RecordKind.medication => Stream.value(
+      decodeRecords(kind, [
+        {
+          'valid_from': '2020-01-01',
+          'name': 'Beispiel A',
+          'dose_morning': '–',
+          'dose_noon': '–',
+          'dose_evening': '–',
+          'dose_night': '–',
+        },
+      ]),
+    ),
+    RecordKind.spitexNotes => reports.future.asStream().map(
+      (rows) => decodeRecords(kind, rows),
+    ),
+    _ => const Stream.empty(),
+  };
 }
 
 class _WithData extends DemoRepository {
@@ -83,12 +95,7 @@ class _WithData extends DemoRepository {
   );
 }
 
-TestBackend _session() => TestBackend()
-  ..session = SessionTokens.fromJson({
-    'accessToken': 'a',
-    'expiresAt': '2030-01-01T00:00:00Z',
-  })
-  ..access = demoGrant();
+TestBackend _session() => TestBackend(connected: true);
 
 Future<_WithData> _showWorkspace(
   WidgetTester tester, {
@@ -97,10 +104,11 @@ Future<_WithData> _showWorkspace(
   final repo = _WithData(_session());
   await tester.pumpWidget(
     MobileHome(
+      tools: testTools,
       backend: repo.backend,
       repository: repo,
       translate: (k) => labels[k]![english ? 1 : 0],
-      onExit: (_) async {},
+      onExit: (_) async => WorkspaceExit.completed,
     ),
   );
   await tester.pumpAndSettle();
@@ -123,7 +131,7 @@ void main() {
       expect(repo.nextRead, same(sentPage));
       expect(model.busy, isFalse);
       sentPage.complete([_message('Gesendet')]);
-      expect(await model.load(text: 'Gesendet'), isTrue);
+      expect(await model.send('Gesendet'), isTrue);
       delayed.complete([]);
       await poll;
       expect(model.rows.single.body, 'Gesendet');
@@ -144,7 +152,7 @@ void main() {
   testWidgets('open record actions follow the system theme', (tester) async {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-    final repo = await _showWorkspace(tester);
+    await _showWorkspace(tester);
     final open = find.text('Öffnen');
     await tester.ensureVisible(open);
     await tester.tap(open);
@@ -158,7 +166,6 @@ void main() {
       expect(tester.widget<Icon>(action).color, theme.colorScheme.primary);
     }
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.runAsync(repo.backend.close);
   });
 
   testWidgets(
@@ -171,6 +178,12 @@ void main() {
       await tester.pumpAndSettle();
       final field = find.byType(TextField);
       await tester.enterText(field, 'Mein Entwurf');
+      await tester.tap(find.text('Team').hitTestable());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Team').hitTestable().last);
+      await tester.pumpAndSettle();
+      expect(find.text('Mein Entwurf'), findsOneWidget);
+      await tester.showKeyboard(field);
       final delayed = Completer<List<TeamMessage>>();
       repo.chat.nextRead = delayed;
       await tester.pump(const Duration(seconds: 8));
@@ -190,10 +203,9 @@ void main() {
       expect(tester.testTextInput.isVisible, isTrue);
       await tester.tap(find.byIcon(Icons.send));
       await tester.pumpAndSettle();
-      expect(repo.chat.sent?.channel, (recipient: 'other', visit: null));
+      expect(repo.chat.sent?.channel, const Conversation.direct('other'));
       expect(repo.chat.sent?.text, 'Hoi Mia');
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.runAsync(repo.backend.close);
     },
   );
 
@@ -229,7 +241,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Beispiel A'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.runAsync(repo.backend.close);
   });
 
   testWidgets('a tall landscape keyboard leaves the draft readable', (
@@ -283,7 +294,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.chat.sent?.text, 'Mobile Test Rotation');
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.runAsync(repo.backend.close);
   });
 
   testWidgets(
@@ -316,14 +326,13 @@ void main() {
       expect(tester.getRect(send).bottom, lessThanOrEqualTo(390 - 178));
       await tester.tap(send);
       await tester.pumpAndSettle();
-      expect(repo.chat.sent?.channel, (recipient: 'other', visit: null));
+      expect(repo.chat.sent?.channel, const Conversation.direct('other'));
       expect(repo.chat.sent?.text, body);
       expect(find.text(body), findsNothing);
       tester.view.resetViewInsets();
       await tester.pumpAndSettle();
       expect(find.text('Mia Muster').hitTestable(), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.runAsync(repo.backend.close);
     },
   );
   for (final english in [false, true]) {
@@ -337,7 +346,7 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        final repo = await _showWorkspace(tester, english: english);
+        await _showWorkspace(tester, english: english);
         expect(
           find.descendant(of: find.byType(AppBar), matching: find.text('3')),
           findsOneWidget,
@@ -380,7 +389,6 @@ void main() {
         expect(tester.widget<NavigationBar>(nav).selectedIndex, 3);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
-        await tester.runAsync(repo.backend.close);
       },
     );
   }

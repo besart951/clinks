@@ -6,7 +6,7 @@ import {
 	validWindows,
 	capacityAccess,
 	type ShiftWindow,
-} from '../src/spitex-capacity.ts';
+} from '../src/spitex/spitex-capacity.ts';
 
 const monday = '2026-11-23';
 const early = { weekday: 1, startMinute: 480, endMinute: 840 };

@@ -7,7 +7,7 @@
 	import { onMount } from 'svelte';
 	import type { PlanView } from '@clinks/contracts/media-assignments';
 	import type { ViewerSummary } from '@clinks/contracts/media-viewer';
-	import type { MediaViewerRepository } from '#lib/data/media-viewer';
+	import type { MediaViewerRepository } from '#lib/data/media/viewer-repository';
 	import { mediaNotice } from '#lib/features/media/public-language';
 	import type { PublicBookingLocale } from '#lib/features/booking/public-locale.svelte';
 	import { useMediaLanguage } from '#lib/features/media/public-language';
@@ -137,14 +137,18 @@
 				{@const start = p.clips[selected.index]}
 				{#if start}
 					{#key (p.trainingId ?? p.id) + ':' + selected.index}<MediaPlayer
-							context={{ tenantId: viewer.tenantId, scope: viewer.scope, trainingId: p.trainingId }}
-							clips={p.clips}
+							playlist={{
+								context: { tenantId: viewer.tenantId, scope: viewer.scope, trainingId: p.trainingId },
+								clips: p.clips,
+								canPreviewDemo: async (id) =>
+									(await repo.plans()).some((plan) => plan.id === p.id && plan.clips.some((c) => c.versionId === id)),
+							}}
 							showTitle={p.clips.some((clip) => clip.title !== title)}
 							{t}
-							startAt={{ versionId: start.versionId, seconds: selected.seconds, index: selected.index }}
-							onProgress={(pos) => report(p, pos.versionId, pos.seconds, pos.index)}
-							canPreviewDemo={async (id) =>
-								(await repo.plans()).some((plan) => plan.id === p.id && plan.clips.some((c) => c.versionId === id))}
+							progression={{
+								startAt: { versionId: start.versionId, seconds: selected.seconds, index: selected.index },
+								onProgress: (pos) => report(p, pos.versionId, pos.seconds, pos.index),
+							}}
 						/>
 					{/key}{/if}{/if}
 		</article>

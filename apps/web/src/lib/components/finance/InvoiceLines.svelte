@@ -167,9 +167,8 @@
 						<span class="text-muted-foreground text-[11px]">{workspace.t('ui.ws.invoice.vat')}</span><Choice
 							value={String(line.vatRate)}
 							options={vatOptions}
-							disabled={!!line.code}
+							field={{ disabled: !!line.code, label: workspace.t('ui.ws.invoice.vat') }}
 							onchange={(value) => model.setVat(index, value)}
-							label={workspace.t('ui.ws.invoice.vat')}
 						/>
 					</label>
 				</div>

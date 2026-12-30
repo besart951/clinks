@@ -3,7 +3,7 @@
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { countryCodes } from '@clinks/domain/countries';
 	import type { EmploymentId } from '@clinks/domain/ids';
-	import type { PartyView } from '#lib/data/parties';
+	import type { PartyView } from '#lib/data/parties/directory';
 	import { employmentRows } from '#lib/features/contacts/contact-employments';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import Choice from '#lib/components/common/Choice.svelte';
@@ -19,20 +19,18 @@
 		employmentId?: EmploymentId | null;
 	};
 	let {
-		kind,
+		entry,
 		draft = $bindable(),
 		contact,
 		parties,
-		countryError,
-		onCountryChange,
 	}: {
-		kind: 'point' | 'address';
+		entry: { kind: 'point' } | { kind: 'address'; countryError?: string; onCountryChange?: () => void };
 		draft: Details;
 		contact: PartyView;
 		parties: readonly PartyView[];
-		countryError?: string;
-		onCountryChange?: () => void;
 	} = $props();
+	const kind = $derived(entry.kind);
+	const countryError = $derived(entry.kind === 'address' ? entry.countryError : undefined);
 	const workspace = useWorkspace();
 	const uid = $props.id();
 	const labels = {
@@ -75,23 +73,21 @@
 		class="min-w-0"
 		id="{uid}-{key}"
 		label={workspace.t(labels[key])}
-		error={key === 'country' ? countryError : undefined}
+		feedback={{ error: key === 'country' ? countryError : undefined }}
 	>
 		{#if key === 'country'}
 			<Choice
-				id="{uid}-{key}"
-				invalid={!!countryError}
+				field={{ id: `${uid}-${key}`, invalid: !!countryError }}
 				value={draft.country || 'CH'}
 				options={countries}
 				onchange={(value) => {
 					draft.country = value;
-					onCountryChange?.();
+					if (entry.kind === 'address') entry.onCountryChange?.();
 				}}
 			/>
 		{:else if key === 'employmentId'}
 			<Choice
-				id="{uid}-{key}"
-				searchable
+				field={{ id: `${uid}-${key}`, searchable: true }}
 				value={draft.employmentId ?? 'general'}
 				options={[
 					{ value: 'general', label: workspace.t('ui.ws.entry.unassigned_employment') },

@@ -5,7 +5,7 @@
 	import * as Alert from '@clinks/ui/components/ui/alert';
 	import { recipientMessage } from './recipient-message.ts';
 	import { ApiError } from '#lib/data/api-error';
-	import PdfPreview from '#lib/components/documents/PdfPreview.svelte';
+	import PdfPreview from '#lib/components/common/PdfPreview.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import Download from '@lucide/svelte/icons/download';
 	import Eye from '@lucide/svelte/icons/eye';

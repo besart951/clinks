@@ -1,152 +1,17 @@
-import 'package:clinks_mobile/access.dart';
-import 'package:clinks_mobile/data/care_repository.dart';
-import 'package:clinks_mobile/data/device_lock.dart';
-import 'package:clinks_mobile/data/outbox.dart';
-import 'package:clinks_mobile/backend.dart';
-import 'package:clinks_mobile/capture.dart';
-import 'package:clinks_mobile/dictation.dart';
-import 'package:clinks_mobile/home.dart';
-import 'package:clinks_mobile/models.g.dart';
-import 'package:clinks_mobile/strings.g.dart';
-import 'package:clinks_mobile/workspace.dart';
+import 'package:clinks_mobile/data/session/device_lock.dart';
+import 'package:clinks_mobile/domain/capture/contact_card.dart';
+import 'package:clinks_mobile/domain/capture/swiss_bill.dart';
+import 'package:clinks_mobile/domain/care/vitals.dart';
+import 'package:clinks_mobile/domain/dictation/suggestions.dart';
+import 'package:clinks_mobile/domain/finance/money.dart';
+import 'package:clinks_mobile/features/shared/workspace_exit.dart';
+import 'package:clinks_mobile/features/workspace/home.dart';
+import 'package:clinks_mobile/l10n/strings.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:powersync/powersync.dart';
 
-class TestBackend extends MobileBackend {
-  TestBackend({super.deviceLock}) : super('de-CH');
-  @override
-  Future<dynamic> request(String path, {RowData? body}) async => {
-    'requests': [],
-  };
-}
-
-class DemoOutbox implements Outbox {
-  @override
-  Future<void> discardRejected(String id) async {}
-  @override
-  Future<void> flush({String? retry}) async {}
-  @override
-  Future<void> accessFile(String id, String kind) async {}
-}
-
-class DemoCare extends Fake implements CareRepository {
-  VisitService? saved;
-  @override
-  Stream<Rows> records(String table, String party, {String? visit}) =>
-      Stream.value(const []);
-  @override
-  Future<List<OrderItem>> prescribed(String party, String date) async => [
-    (category: 'b', activity: 'Kontrolle'),
-  ];
-  @override
-  Future<void> record(VisitService service) async {
-    saved = service;
-  }
-
-  @override
-  Stream<Map<String, Rows>> vitals(String party) => Stream.value({
-    'vital_limits': [],
-    'vital_signs': [
-      {
-        'party_id': party,
-        'measured_at': iso(DateTime.now().subtract(const Duration(hours: 2))),
-        'systolic': 126,
-        'diastolic': 78,
-        'pulse': 72,
-        'temperature_tenths': 367,
-        'spo2': 98,
-      },
-    ],
-  });
-}
-
-class DemoRepository extends Fake implements WorkspaceRepository {
-  final MobileBackend backend;
-  DemoRepository(this.backend);
-  @override
-  WorkspaceAccess get grant => backend.access!;
-  @override
-  bool get connected => true;
-  @override
-  bool get hasSynced => true;
-  @override
-  Stream<SyncStatus> get statusStream => const Stream.empty();
-  @override
-  void guard() {}
-
-  @override
-  Stream<Map<String, Rows>> watch() async* {
-    final start = DateTime.now(), end = start.add(const Duration(minutes: 40));
-    yield {
-      'parties': [
-        {'id': 'p', 'display_name': 'Elisabeth Muster-Blumenstein'},
-      ],
-      'party_addresses': [
-        {
-          'party_id': 'p',
-          'street': 'Alpenstrasse',
-          'house_number': '47',
-          'zip': '3006',
-          'city': 'Bern',
-        },
-      ],
-      'appointments': [
-        {
-          'id': 'v',
-          'party_id': 'p',
-          'title': 'Grundpflege',
-          'kind': 'spitex',
-          'status': 'planned',
-          'starts_at': iso(start),
-          'ends_at': iso(end),
-          'notes': 'Haupteingang im Innenhof',
-        },
-      ],
-      'party_contact_points': [
-        {'party_id': 'p', 'channel': 'mobile', 'value': '+41 79 000 00 00'},
-      ],
-      'employee_target_times': [
-        {'valid_from': '2026-01-01', 'weekly_target_minutes': 2400},
-      ],
-      'work_time_blocks': [
-        {
-          'date': dayKey(start),
-          'kind': 'work',
-          'starts_at': iso(start.subtract(const Duration(minutes: 155))),
-        },
-      ],
-      'tasks': [
-        {
-          'id': 't',
-          'title': 'Übergabe vorbereiten',
-          'assignee_ids': '["u"]',
-          'status': 'todo',
-        },
-      ],
-    };
-  }
-
-  @override
-  final Outbox outbox = DemoOutbox();
-  @override
-  final DemoCare care = DemoCare();
-}
-
-WorkspaceAccess demoGrant() => WorkspaceAccess.restore({
-  'tenant': {
-    'id': 't',
-    'name': 'Stille Spitex Seeland',
-    'industry': 'spitex',
-    'enabledModules': ['planner', 'spitex'],
-  },
-  'user': 'u',
-  'role': 'r',
-  'admin': true,
-  'permissions': [],
-  'checked': DateTime.now().toIso8601String(),
-});
+import 'support/home.dart';
 
 void main() {
   for (final (size, language) in [
@@ -176,14 +41,15 @@ void main() {
               };
             },
           ),
-        )..access = demoGrant();
+        );
         String label(String key) => labels[key]![language];
         await tester.pumpWidget(
           MobileHome(
+            tools: testTools,
             backend: client,
             repository: DemoRepository(client),
             translate: label,
-            onExit: (_) async {},
+            onExit: (_) async => WorkspaceExit.completed,
           ),
         );
         await tester.pumpAndSettle();
@@ -268,12 +134,21 @@ void main() {
     },
   );
   test('Swiss decimal vital values and mandatory blood pressure pair', () {
-    expect(parseVitals({'temp': '36,7', 'oxygen': '98'}), {
-      'temperature_tenths': 367,
-      'spo2': 98,
-    });
-    expect(() => parseVitals({'sys': '130'}), throwsFormatException);
-    expect(() => parseVitals({'oxygen': '101'}), throwsFormatException);
+    expect(
+      VitalMeasurements.parse({
+        VitalField.temperatureTenths: '36,7',
+        VitalField.spo2: '98',
+      }).values,
+      {VitalField.temperatureTenths: 367, VitalField.spo2: 98},
+    );
+    expect(
+      () => VitalMeasurements.parse({VitalField.systolic: '130'}),
+      throwsFormatException,
+    );
+    expect(
+      () => VitalMeasurements.parse({VitalField.spo2: '101'}),
+      throwsFormatException,
+    );
   });
   for (final size in [
     const Size(360, 740),
@@ -287,19 +162,15 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final client = TestBackend()
-        ..session = SessionTokens.fromJson({
-          'accessToken': 'a',
-          'expiresAt': '2030-01-01T00:00:00Z',
-        })
-        ..access = demoGrant();
+      final client = TestBackend(connected: true);
       final repo = DemoRepository(client);
       await tester.pumpWidget(
         MobileHome(
+          tools: testTools,
           backend: client,
           repository: repo,
           translate: (k) => labels[k]!.first,
-          onExit: (_) async {},
+          onExit: (_) async => WorkspaceExit.completed,
         ),
       );
       await tester.pump();
@@ -372,7 +243,6 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.runAsync(client.close);
     });
   }
 }

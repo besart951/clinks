@@ -7,7 +7,8 @@
 	import Pill from '@lucide/svelte/icons/pill';
 	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
-	import { medicationHandlingLabels, type CareRecord } from '#lib/features/care/care-record.svelte';
+	import { medicationHandlingLabels } from '#lib/features/care/record-fields';
+	import { type CareRecord } from '#lib/features/care/care-record.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import MedicationForm from './MedicationForm.svelte';
 
@@ -130,14 +131,15 @@
 				{@const current = editing === 'new' ? null : editing}
 				<MedicationForm
 					initial={current}
+					defaultDay={model.day.value}
 					actions={{
 						save: async (input) => {
-							await model.saveMedication(current, input);
+							await model.actions.saveMedication(current, input);
 							editing = null;
 						},
 						stop: current
 							? async () => {
-									await model.stopMedication(current);
+									await model.actions.stopMedication(current);
 									editing = null;
 								}
 							: null,

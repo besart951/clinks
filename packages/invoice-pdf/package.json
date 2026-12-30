@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Invoices and reminders as PDF/A-2b with the Swiss QR payment part, and table reports (Spitex plans); runs in Node (API) and in the browser.",
+  "description": "Invoices and reminders as PDF/A-2b with the Swiss QR payment part, for Node and the browser.",
   "exports": {
     "./*": "./src/*.ts",
     "./assets/*": "./assets/*"
@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@clinks/domain": "workspace:*",
-    "@pdf-lib/fontkit": "1.1.1",
+    "@clinks/pdf": "workspace:*",
     "pdf-lib": "1.17.1",
     "qrcode": "1.5.4"
   },

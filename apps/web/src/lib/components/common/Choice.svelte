@@ -6,49 +6,44 @@
 </script>
 
 <script lang="ts">
+	import type { PickerField } from './picker-field.ts';
 	import SearchPicker from './SearchPicker.svelte';
 	import * as Select from '@clinks/ui/components/ui/select';
 
 	let {
-		id,
 		value = $bindable(''),
 		options,
+		field = {},
+		onchange,
+	}: {
+		value?: string;
+		options: ChoiceOption[];
+		field?: PickerField & {
+			searchable?: boolean;
+			/** A disabled select still displays the stored option. */
+			disabled?: boolean;
+		};
+		onchange?: (value: string) => void;
+	} = $props();
+	const {
+		id,
 		placeholder = '',
 		label,
-		onchange,
 		class: className = 'w-full',
 		size = 'default',
 		invalid = false,
 		searchable = false,
 		disabled = false,
-	}: {
-		id?: string;
-		value?: string;
-		options: ChoiceOption[];
-		placeholder?: string;
-		label?: string;
-		onchange?: (value: string) => void;
-		class?: string;
-		size?: 'sm' | 'default';
-		invalid?: boolean;
-		searchable?: boolean;
-		/** Shown but not changeable, e.g. a template's area once it exists. */
-		disabled?: boolean;
-	} = $props();
+	} = $derived(field);
 
 	const selected = $derived(options.find((option) => option.value === value)?.label ?? placeholder);
 </script>
 
 {#if (searchable || options.length > 8) && !disabled}
 	<SearchPicker
-		{id}
+		{field}
 		{value}
-		{options}
-		{placeholder}
-		{label}
-		{invalid}
-		{size}
-		class={className}
+		source={{ options }}
 		onchange={(next) => {
 			value = next;
 			onchange?.(next);

@@ -1,6 +1,6 @@
 import type { DocumentId } from '@clinks/domain/ids';
 import type { StoredDocument } from '@clinks/domain/documents';
-import type { CommittedVersion, DocumentVersion } from '../../data/document-files.ts';
+import type { CommittedVersion, DocumentVersion } from '../../data/documents/files.ts';
 
 type Pending = {
 	tenantId: StoredDocument['tenantId'];

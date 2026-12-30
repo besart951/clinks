@@ -1,28 +1,35 @@
-import { calendarDateIn } from '@clinks/domain/spitex-release';
-import { tenantZone } from '../../state/tenant-day.svelte.ts';
-import { canReviewVisits, visitInvoices, unbilledVisit, invoiceCandidate } from './unbilled-visits.ts';
-import { invoiceSuggestions, hourlySuggestion, type LineSuggestion } from './invoice-suggestions.ts';
-import { toast } from 'svelte-sonner';
-import { appointmentCharge, physioPrices } from '@clinks/domain/billing-rates';
-import { addDays, daysBetween, toCalendarDate, today } from '@clinks/domain/dates';
-import { servicePeriod } from '@clinks/domain/invoicing';
+import type { Appointment } from '@clinks/domain/appointments';
+import { addDays, daysBetween, today } from '@clinks/domain/dates';
 import type { AppointmentId, InvoiceId, PartyId } from '@clinks/domain/ids';
-import { invoiceTotals, nextInvoiceNumber } from '@clinks/domain/money';
-import { physioServices } from '@clinks/domain/appointments';
-import type { Appointment, PhysioService } from '@clinks/domain/appointments';
+import { newId } from '@clinks/domain/ids';
 import type { Invoice, InvoiceLine, PhysioCase, VatRate } from '@clinks/domain/invoices';
-import type { CalendarDate } from '@clinks/domain/records';
+import { servicePeriod } from '@clinks/domain/invoicing';
+import { invoiceTotals } from '@clinks/domain/money';
 import { blocksIssuing, boundToRecipient, missingTariffCase } from '@clinks/domain/physio-billing';
-import { billingTables, loadBillingSources, PhysioBilling, type BillingSources } from './physio-billing.svelte.ts';
+import type { CalendarDate } from '@clinks/domain/records';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+import { type EditorData, type EditorReader, invoiceResource } from './invoice-data.ts';
+import { InvoicePricing } from './invoice-pricing.ts';
+import {
+	type EditableInvoice,
+	type InvoiceSheet,
+	type InvoiceWriter,
+	type Submission,
+	draftProblem,
+	submitInvoice,
+} from './invoice-submission.ts';
+import { type LineSuggestion } from './invoice-suggestions.ts';
+import { PhysioBilling } from './physio-billing.ts';
 
+type InvoiceEditorContext = EditorReader &
+	InvoiceWriter &
+	Pick<Workspace, 't' | 'message' | 'fieldErrors'> & {
+		readonly notify: Pick<Workspace['notify'], 'success' | 'error'>;
+		readonly session: Pick<Workspace['session'], 'tenant' | 'tenantId' | 'user'>;
+		readonly i18n: Pick<Workspace['i18n'], 'date'>;
+	};
 type Preset = { partyId: PartyId | null; appointmentId: AppointmentId | null; visits?: AppointmentId[] };
-
-export interface EditorData extends BillingSources {
-	appointments: Appointment[];
-	invoice: Invoice | null;
-}
 
 function blankLine(vatRate: VatRate = 810): InvoiceLine {
 	return { description: '', quantity: 1, unitPrice: 0, vatRate };
@@ -47,76 +54,74 @@ export class InvoiceEditorModel {
 	busy = $state(false);
 	fields = $state<{ [field: string]: string }>({});
 	#initial = $state('');
-	#workspace: Workspace;
+
+	readonly #workspace: Pick<InvoiceEditorContext, 'session' | 't' | 'message' | 'fieldErrors' | 'notify'> &
+		InvoiceWriter;
+	readonly #pricing: InvoicePricing;
+	// Background reloads update the catalog, never the revision that the edit was based on.
+	#base = $state.raw<Invoice | null>(null);
+	readonly #active: () => boolean;
+	readonly #previewId = newId<InvoiceId>();
 
 	dirty = $derived(this.#initial !== '' && this.#snapshot() !== this.#initial);
 	totals = $derived(invoiceTotals({ lines: this.lines, payments: [] }));
 
-	constructor(workspace: Workspace, id: InvoiceId | null, preset: Preset) {
+	constructor(workspace: InvoiceEditorContext, id: InvoiceId | null, preset: Preset) {
 		this.#workspace = workspace;
+		const { tenantId, user } = workspace.session;
+		this.#active = () => workspace.session.tenantId === tenantId && workspace.session.user?.id === user?.id;
 		this.physio = new PhysioBilling(workspace, () => this.resource.data);
-		this.resource = new Resource(
-			workspace.db,
-			[...billingTables, 'appointments', 'visitServices'],
-			async () => {
-				const spitex = canReviewVisits(workspace.session) && workspace.session.can('finance.write');
-				const [billing, candidates, invoice, services] = await Promise.all([
-					loadBillingSources(workspace),
-					workspace.session.can('calendar.read')
-						? workspace.api.appointments.list(invoiceCandidate)
-						: Promise.resolve([]),
-					id ? workspace.api.invoices.get(id) : Promise.resolve(null),
-					spitex ? workspace.api.visitServices.list() : [],
-				]);
-				const linked = visitInvoices(billing.invoices, id);
-				const proofs = new Map(services.map((s) => [s.appointmentId, s.partyId]));
-				const now = new Date();
-				const appointments = candidates.filter(
-					(row) =>
-						row.kind !== 'spitex' ||
-						(spitex && unbilledVisit(row, now) && proofs.get(row.id) === row.partyId && !linked.has(row.id)),
-				);
-				return { ...billing, appointments, invoice };
-			},
+
+		this.#pricing = new InvoicePricing(workspace, this.physio);
+		this.resource = invoiceResource(
+			workspace,
+			() => this.#base?.id ?? id,
 			({ invoice, appointments }) => this.#prepare(invoice, preset, appointments),
 		);
 	}
 
-	/** The draft as the recipient will see it; the preview updates with every keystroke. */
-	preview(draftLabel: string): Invoice {
-		const data = this.resource.data;
-		const base = data?.invoice;
+	#entered(): EditableInvoice {
 		return {
-			id: (base?.id ?? 'preview') as InvoiceId,
-			tenantId: base?.tenantId ?? this.#workspace.session.tenantId!,
-			revision: base?.revision ?? 0,
-			createdAt: base?.createdAt ?? new Date().toISOString(),
-			updatedAt: base?.updatedAt ?? new Date().toISOString(),
-			number: base?.number ?? draftLabel,
-			kind: 'invoice',
-			partyId: this.partyId as PartyId,
 			issueDate: this.issueDate,
 			dueDate: addDays(this.issueDate, this.paymentDays),
-			status: 'draft',
 			lines: this.lines.filter((line) => line.description || line.unitPrice),
-			payments: base?.payments ?? [],
-			reminderLevel: 0,
 			notes: this.notes,
 			appointmentIds: this.appointmentIds,
 			serviceFrom: this.serviceFrom,
 			serviceTo: this.serviceTo,
 			physioCase: this.physioCase,
-		} as Invoice;
+		};
 	}
 
-	/** The check of a tariff invoice as it is being edited; empty for any other invoice. */
+	preview(draftLabel: string): InvoiceSheet {
+		const base = this.#base;
+		return {
+			...this.#entered(),
+			kind: 'invoice',
+			status: 'draft',
+			number: base?.number ?? draftLabel,
+			payments: base?.payments ?? [],
+			reminders: base?.reminders ?? [],
+		};
+	}
+
 	physioIssues(draftLabel: string) {
-		return this.physio.issues(this.physio.data(this.preview(draftLabel)));
+		if (!this.partyId || !this.physioCase) return [];
+		const base = this.#base;
+		return this.physio.issues(
+			this.physio.data({
+				...this.#entered(),
+				partyId: this.partyId,
+				number: base?.number ?? draftLabel,
+				id: base?.id ?? this.#previewId,
+				payments: base?.payments ?? [],
+			}),
+		);
 	}
 
 	/** A new or legacy draft defaults to its issue date until dates are supplied or a visit is billed. */
 	get hasExplicitServicePeriod() {
-		const invoice = this.resource.data?.invoice;
+		const invoice = this.#base;
 		return !!(
 			invoice?.serviceFrom ||
 			invoice?.serviceTo ||
@@ -133,27 +138,12 @@ export class InvoiceEditorModel {
 	}
 
 	get suggestions(): LineSuggestion[] {
-		if (this.resource.status !== 'ready') return [];
-		const { session } = this.#workspace;
-		const { tenantId } = session;
-		const standards = session.hasModule('physio') ? this.#tariffSuggestions() : [];
-		const spitex = session.hasModule('spitex') && session.can('spitex.read');
-		if (spitex || !standards.length) {
-			const label = this.#workspace.t(spitex ? 'ui.ws.invoice.spitex_hour' : 'ui.ws.invoice.service_hour');
-			standards.push(hourlySuggestion(label, spitex));
-		}
-		const partyId = this.partyId;
-		const data = this.resource.data;
-		const recipient =
-			tenantId &&
-			partyId &&
-			session.hasModule('finance') &&
-			session.can('finance.read') &&
-			session.can('contacts.read') &&
-			data?.contacts.some((p) => p.id === partyId)
-				? { tenantId, partyId, asOf: this.issueDate }
-				: null;
-		return invoiceSuggestions(standards, data?.invoices ?? [], recipient);
+		const { data, status } = this.resource;
+		return data && status === 'ready' ? this.#pricing.suggestions(this, data) : [];
+	}
+
+	get existing() {
+		return this.#base !== null;
 	}
 
 	get boundRecipient() {
@@ -164,7 +154,7 @@ export class InvoiceEditorModel {
 	selectRecipient(next: PartyId) {
 		if (next === this.partyId) return;
 		if (this.boundRecipient) {
-			if (this.resource.data?.invoice) return;
+			if (this.#base) return;
 			this.lines = [blankLine()];
 			this.appointmentIds = [];
 			this.notes = '';
@@ -188,20 +178,6 @@ export class InvoiceEditorModel {
 	addLine(line: InvoiceLine = blankLine(this.lines.at(-1)?.vatRate)) {
 		this.lines = [...this.lines.filter((existing) => existing.description || existing.unitPrice), { ...line }];
 		this.#ensureCase();
-	}
-
-	/** By tariff where the practice has a catalog (flat rates and the usual surcharges), else the fixed prices. */
-	#tariffSuggestions(): LineSuggestion[] {
-		const me = this.#workspace.session.user?.id ?? null;
-		const coded = (['7301', '7311', '7350', '7354'] as const).flatMap((code) => {
-			const line = this.physio.line(code, this.issueDate, me, this.physioCase?.law);
-			return line ? [{ label: `${code} ${line.description}`, line }] : [];
-		});
-		if (coded.length) return coded;
-		return physioServices.map((service) => ({
-			label: this.#workspace.t(`ui.ws.physio.service.${service}`),
-			line: this.tariffLine(service),
-		}));
 	}
 
 	removeLine(index: number) {
@@ -234,93 +210,56 @@ export class InvoiceEditorModel {
 		if (this.#periodSet) return;
 		const dates = (this.resource.data?.appointments ?? [])
 			.filter((row) => this.appointmentIds.includes(row.id))
-			.map((row) => this.#date(row));
+			.map((row) => this.#pricing.date(row));
 		const period = servicePeriod(dates, this.issueDate);
 		this.serviceFrom = period.from;
 		this.serviceTo = period.to;
 	}
 
-	#date(row: Appointment) {
-		return row.kind === 'spitex'
-			? calendarDateIn(row.start, tenantZone(this.#workspace.session))
-			: toCalendarDate(row.start);
+	#linesFor(appointment: Appointment) {
+		const priced = this.#pricing.forAppointment(appointment, this.physioCase);
+		this.physioCase = priced.physioCase;
+		return priced.lines;
+	}
+
+	#failure(key: string, field?: string) {
+		const message = this.#workspace.t(key);
+		if (field) this.fields = { [field]: message };
+		this.#workspace.notify.error(message);
+		return null;
 	}
 
 	async save(issue: boolean): Promise<Invoice | null> {
 		const data = this.resource.data;
-		if (!data) return null;
+		if (!data || this.busy || !this.#active()) return null;
+		if (this.#base && this.#base.status !== 'draft') return this.#base;
 		this.fields = {};
-		if (
-			this.appointmentIds.some(
-				(id) =>
-					!data.appointments.some((row) => row.id === id && row.partyId === this.partyId) &&
-					!(data.invoice?.partyId === this.partyId && data.invoice?.appointmentIds.includes(id)),
-			)
-		) {
-			toast.error(this.#workspace.t('error.ws.invoice.visit_unavailable'));
-			return null;
-		}
-		const prescriptionId = this.physioCase?.prescriptionId;
-		if (prescriptionId && data.prescriptions.some((p) => p.id === prescriptionId && p.partyId !== this.partyId)) {
-			toast.error(this.#workspace.t('error.ws.invoice.recipient_mismatch'));
-			return null;
-		}
-		if (this.serviceTo < this.serviceFrom) {
-			this.fields = { serviceTo: this.#workspace.t('ui.ws.invoice.service_invalid') };
-			toast.error(this.#workspace.t('ui.ws.invoice.service_invalid'));
-			return null;
-		}
-		if (issue && blocksIssuing(this.physioIssues(''))) {
-			toast.error(this.#workspace.t('error.ws.physio.issue_blocked'));
-			return null;
-		}
-		this.busy = true;
-		const api = this.#workspace.api;
-		const draft = {
-			partyId: this.partyId as PartyId,
-			issueDate: this.issueDate,
-			dueDate: addDays(this.issueDate, this.paymentDays),
-			lines: $state.snapshot(this.lines).filter((line) => line.description || line.unitPrice),
-			physioCase: $state.snapshot(this.physioCase),
-			notes: this.notes,
-			appointmentIds: [...this.appointmentIds],
-			serviceFrom: this.serviceFrom,
-			serviceTo: this.serviceTo,
-			status: issue ? ('open' as const) : ('draft' as const),
+		if (!this.partyId) return this.#failure('error.ws.required', 'partyId');
+		const draft: Submission = {
+			...$state.snapshot(this.#entered()),
+			partyId: this.partyId,
+			status: issue ? 'open' : 'draft',
 		};
+		const problem = draftProblem(data, this.#base, draft);
+		if (problem) return this.#failure(problem.key, problem.field);
+		if (issue && blocksIssuing(this.physioIssues(''))) return this.#failure('error.ws.physio.issue_blocked');
+		const submitted = this.#snapshot();
+		this.busy = true;
 		try {
-			const saved = data.invoice
-				? await api.invoices.update(data.invoice.id, data.invoice.revision, draft)
-				: await api.invoices.create({
-						...draft,
-						number: this.#workspace.sync
-							? ''
-							: nextInvoiceNumber(data.invoices, new Date(this.issueDate).getFullYear()),
-						kind: 'invoice',
-						payments: [],
-						reminderLevel: 0,
-						reminders: [],
-						documentId: null,
-						pdfSha256: null,
-					});
-			if (issue) {
-				for (const appointment of data.appointments.filter(
-					(row) => this.appointmentIds.includes(row.id) && this.#workspace.session.can('calendar.write'),
-				)) {
-					await api.appointments.update(appointment.id, appointment.revision, {
-						billedInvoiceId: saved.id,
-						status: 'done',
-					});
-				}
-			}
-			this.#initial = this.#snapshot();
-			toast.success(
-				this.#workspace.t(issue ? 'ui.ws.invoice.issued' : 'ui.ws.invoice.draft_saved', { number: saved.number }),
-			);
+			const { saved, linked } = await submitInvoice(this.#workspace, this.#base, data.appointments, draft);
+			if (!this.#active()) return null;
+			this.#base = saved;
+			this.#initial = submitted;
+			if (!linked) this.#workspace.notify.error(this.#workspace.t('error.ws.invoice.calendar_link'));
+			else
+				this.#workspace.notify.success(
+					this.#workspace.t(issue ? 'ui.ws.invoice.issued' : 'ui.ws.invoice.draft_saved', { number: saved.number }),
+				);
 			return saved;
 		} catch (error) {
+			if (!this.#active()) return null;
 			this.fields = this.#workspace.fieldErrors(error);
-			toast.error(this.#workspace.message(error));
+			this.#workspace.notify.error(this.#workspace.message(error));
 			return null;
 		} finally {
 			this.busy = false;
@@ -328,6 +267,7 @@ export class InvoiceEditorModel {
 	}
 
 	#prepare(invoice: Invoice | null, preset: Preset, appointments: Appointment[]) {
+		this.#base = invoice;
 		if (invoice) {
 			this.partyId = invoice.partyId;
 			this.issueDate = invoice.issueDate;
@@ -349,13 +289,13 @@ export class InvoiceEditorModel {
 					.sort((a, b) => a.start.localeCompare(b.start));
 				this.partyId = preset.partyId;
 				if (selection.length !== preset.visits.length) {
-					toast.error(this.#workspace.t('error.ws.invoice.visit_unavailable'));
+					this.#workspace.notify.error(this.#workspace.t('error.ws.invoice.visit_unavailable'));
 					this.appointmentIds = preset.visits;
 				} else {
 					this.appointmentIds = selection.map((row) => row.id);
 					this.lines = selection.flatMap((row) => this.#linesFor(row));
 					const period = servicePeriod(
-						selection.map((row) => this.#date(row)),
+						selection.map((row) => this.#pricing.date(row)),
 						this.issueDate,
 					);
 					this.serviceFrom = period.from;
@@ -367,7 +307,7 @@ export class InvoiceEditorModel {
 				if (appointment) {
 					this.appointmentIds = [appointment.id];
 					this.lines = this.#linesFor(appointment);
-					this.serviceFrom = this.serviceTo = this.#date(appointment);
+					this.serviceFrom = this.serviceTo = this.#pricing.date(appointment);
 				}
 			}
 		}
@@ -381,44 +321,10 @@ export class InvoiceEditorModel {
 			this.paymentDays,
 			this.lines,
 			this.notes,
+			this.appointmentIds,
 			this.serviceFrom,
 			this.serviceTo,
 			this.physioCase,
 		]);
-	}
-
-	tariffLine(service: PhysioService): InvoiceLine {
-		return {
-			description: this.#workspace.t(`ui.ws.invoice.tariff.${service}`),
-			unitPrice: physioPrices[service],
-			quantity: 1,
-			vatRate: 0,
-		};
-	}
-
-	/**
-	 * What an appointment bills: by tariff (flat rate and surcharges, the case set with the first one) where the
-	 * practice has a tariff catalog, else one line at its price.
-	 */
-	#linesFor(appointment: Appointment): InvoiceLine[] {
-		const tariff = this.physio.appointmentLines(appointment, this.physioCase?.law);
-		if (!tariff) return [this.#lineFor(appointment)];
-		if (!this.physioCase && appointment.partyId) this.physioCase = this.physio.defaultCase(appointment.partyId);
-		return tariff;
-	}
-
-	#lineFor(appointment: Appointment): InvoiceLine {
-		const date = this.#workspace.i18n.date(this.#date(appointment));
-		if (appointment.kind === 'physio' && appointment.service && appointment.service in physioPrices) {
-			const tariff = this.tariffLine(appointment.service as PhysioService);
-			return { ...tariff, description: `${tariff.description} (${date})` };
-		}
-		const charge = appointmentCharge(appointment);
-		return {
-			description: `${appointment.title} (${date})`,
-			quantity: charge.quantity,
-			unitPrice: charge.unitPrice,
-			vatRate: appointment.kind === 'spitex' ? 0 : 810,
-		};
 	}
 }

@@ -1,5 +1,4 @@
 import type { Preferences } from '../platform/types.ts';
-import type { NetworkConditions } from './database.ts';
 
 const storageKey = 'clinks.workspace.network';
 
@@ -11,6 +10,13 @@ interface StoredConditions {
 }
 
 const defaults: StoredConditions = { minLatency: 200, maxLatency: 800, failureRate: 0, simulateOffline: false };
+
+export interface NetworkConditions {
+	minLatency: number;
+	maxLatency: number;
+	failureRate: number;
+	offline: boolean;
+}
 
 /** Latency, failure rate and connectivity for the mock API; adjustable in the developer menu. */
 export class NetworkSimulator {

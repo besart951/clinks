@@ -1,5 +1,5 @@
 import type { WorkBlockKind, WorkDayKind, WorkExtraKind, WorkWeekStatus } from '@clinks/domain/work-time';
-import type { Tone } from '../../components/common/StatusBadge.svelte';
+import type { Tone } from '../../state/view-types.ts';
 
 export const workDayKindLabels = {
 	work: 'ui.ws.time.kind.work',

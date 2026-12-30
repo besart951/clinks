@@ -1,9 +1,13 @@
+import type { RouteDeps } from '../composition/index.ts';
 import { mergePartiesInput, mergePartiesResponse } from '@clinks/contracts/parties';
 import { filesOpenedInput, filesOpenedResponse } from '@clinks/contracts/record-access';
-import { body, json, route, type RouteDeps, type Router } from './helpers.ts';
+import { body, json, route, type Router } from './helpers.ts';
 
 /** Party directory endpoints that operate across modules atomically (such as duplicate merges). */
-export function registerPartyRoutes(me: Router, { parties, recordAccess, caller }: RouteDeps) {
+export function registerPartyRoutes(
+	me: Router,
+	{ parties, recordAccess, caller }: RouteDeps<'parties' | 'recordAccess' | 'caller'>,
+) {
 	me.openapi(
 		route(
 			{

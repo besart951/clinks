@@ -4,7 +4,8 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Switch } from '@clinks/ui/components/ui/switch';
 	import { Label } from '@clinks/ui/components/ui/label';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	const workspace = useWorkspace();

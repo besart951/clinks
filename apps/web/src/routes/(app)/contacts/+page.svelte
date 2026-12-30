@@ -25,15 +25,16 @@
 	import LabelChecklist from '#lib/components/contacts/LabelChecklist.svelte';
 	import { hasLabels } from '#lib/features/contacts/contact-labels';
 	import Choice from '#lib/components/common/Choice.svelte';
-	import ConfirmDialog, { type ConfirmRequest } from '#lib/components/common/ConfirmDialog.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { type ConfirmRequest } from '#lib/state/confirmation';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import ContactFormSheet from '#lib/components/contacts/ContactFormSheet.svelte';
 	import ImportContactsDialog from '#lib/components/contacts/ImportContactsDialog.svelte';
 	import MergeContactsDialog from '#lib/components/contacts/MergeContactsDialog.svelte';
 	import { ContactsModel } from '#lib/features/contacts/contacts.svelte';
 	import Initials from '@clinks/ui/kit/Initials.svelte';
 	import { ContactMergeModel } from '#lib/features/contacts/contact-merge.svelte';
-	import type { PartyView } from '#lib/data/parties';
+	import type { PartyView } from '#lib/data/parties/directory';
 	import { href, navigate, routeQuery } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -53,7 +54,7 @@
 
 	onMount(() => {
 		const stop = model.connect();
-		const stopShortcut = workspace.registerNewAction(() => canWrite && sheet.show(null));
+		const stopShortcut = workspace.shortcuts.registerNewAction(() => canWrite && sheet.show(null));
 		const query = routeQuery(page.url);
 		model.filterRole(query.get('role'));
 		// From a mail's sender card: the address and name are filled in.
@@ -110,14 +111,13 @@
 	<FilterBar
 		bind:search={model.search}
 		searchLabel={workspace.t('ui.ws.contacts.search')}
-		active={model.activeFilters}
-		onreset={() => model.resetFilters()}
+		reset={{ active: model.activeFilters, onreset: () => model.resetFilters() }}
 	>
 		{#snippet filters()}
 			<FilterField label={workspace.t('ui.ws.contacts.kind')}>
 				<Choice
 					bind:value={model.kind}
-					label={workspace.t('ui.ws.contacts.kind')}
+					field={{ label: workspace.t('ui.ws.contacts.kind') }}
 					options={[
 						{ value: 'all', label: workspace.t('ui.ws.contacts.kind_all') },
 						{ value: 'person', label: workspace.t('ui.ws.contacts.kind_person') },
@@ -130,8 +130,10 @@
 					<Choice
 						value={model.role}
 						onchange={(value) => model.filterRole(value)}
-						label={workspace.t('ui.ws.contact_role.title')}
-						placeholder={workspace.t('ui.ws.contact_role.filter_all')}
+						field={{
+							label: workspace.t('ui.ws.contact_role.title'),
+							placeholder: workspace.t('ui.ws.contact_role.filter_all'),
+						}}
 						options={[
 							{ value: '', label: workspace.t('ui.ws.contact_role.filter_all') },
 							...model.roleOptions.map((role) => ({ value: role, label: workspace.t(contactRoleLabels[role]) })),
@@ -147,7 +149,7 @@
 			<FilterField label={workspace.t('ui.ws.sort')}>
 				<Choice
 					bind:value={model.sort}
-					label={workspace.t('ui.ws.sort')}
+					field={{ label: workspace.t('ui.ws.sort') }}
 					options={[
 						{ value: 'name', label: workspace.t('ui.ws.contacts.sort_name') },
 						{ value: 'city', label: workspace.t('ui.ws.contacts.sort_city') },

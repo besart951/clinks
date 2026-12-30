@@ -1,9 +1,9 @@
 <script lang="ts">
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import { formatBytes } from '#lib/features/collaboration/attachments.svelte';
-	import PdfPreview from './PdfPreview.svelte';
-	import type { DocumentPreview } from '#lib/data/document-files';
+	import { formatBytes } from '#lib/features/documents/size';
+	import PdfPreview from '../common/PdfPreview.svelte';
+	import type { DocumentPreview } from '#lib/data/documents/files';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	import type { StoredDocument } from '@clinks/domain/documents';

@@ -15,9 +15,14 @@ import type { MailMessage } from '@clinks/domain/mail';
 import { waiting } from '@clinks/domain/mail-threads';
 import { snoozeChoices } from '@clinks/domain/snooze';
 import { ListModel, type ListAction } from '../list/list-model.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
 import type { MailboxModel } from './mailbox.svelte.ts';
 import { startMailDrag } from './mail-drag.ts';
+
+type MailListContext = Pick<Workspace, 't'> & {
+	readonly i18n: Pick<Workspace['i18n'], 'dateTime'>;
+	readonly session: Pick<Workspace['session'], 'can' | 'hasModule'>;
+};
 
 /** What the mail list hands back to the page, which owns the compose sheet and the appointment sheet. */
 export interface MailListHandlers {
@@ -30,7 +35,7 @@ export interface MailListHandlers {
  * The mail list: a click opens a mail beside the list, Ctrl and Shift pick several. Swiping right toggles
  * read, swiping left archives.
  */
-export function mailList(workspace: Workspace, mailbox: MailboxModel, handlers: MailListHandlers) {
+export function mailList(workspace: MailListContext, mailbox: MailboxModel, handlers: MailListHandlers) {
 	const t = workspace.t.bind(workspace);
 	const can = (permission: Parameters<typeof workspace.session.can>[0]) => workspace.session.can(permission);
 	const allStarred = (mails: MailMessage[]) => mails.every((mail) => mail.starred);
@@ -84,7 +89,6 @@ export function mailList(workspace: Workspace, mailbox: MailboxModel, handlers: 
 			label: () => t('ui.ws.mail.snooze'),
 			icon: () => AlarmClock,
 			when: (mails) => writes() && mails.every((mail) => mail.folder !== 'drafts' && !waiting(mail, mailbox.now)),
-			run: () => undefined,
 			choices: (mails) =>
 				snoozeChoices(new Date()).map(({ choice, until }) => ({
 					id: choice,
@@ -135,6 +139,7 @@ export function mailList(workspace: Workspace, mailbox: MailboxModel, handlers: 
 		t,
 		name: () => t(`ui.ws.mail.folder.${mailbox.folder}`),
 		items: () => mailbox.messages,
+		detail: () => mailbox.selected,
 		id: (mail) => mail.id,
 		label: (mail) => mail.subject || t('ui.ws.mail.no_subject'),
 		actions,

@@ -1,4 +1,3 @@
-import { toast } from 'svelte-sonner';
 import { shiftDate } from '@clinks/domain/swiss-holidays';
 import { timeToMinutes, minutesToTime } from '@clinks/domain/dates';
 import type { CalendarDate } from '@clinks/domain/records';
@@ -11,25 +10,32 @@ import {
 } from '@clinks/domain/spitex-capacity';
 import type { WindowChange } from '@clinks/contracts/spitex-capacity';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
 import { ApiError } from '../../data/api-error.ts';
+
+type CapacityContext = Pick<Workspace, 'changes' | 'message' | 't'> & {
+	readonly notify: Pick<Workspace['notify'], 'success'>;
+	readonly api: Pick<Workspace['api'], 'appointments'>;
+	readonly capacity: Pick<Workspace['capacity'], 'get' | 'save'>;
+	readonly sync: Pick<NonNullable<Workspace['sync']>, 'connected' | 'lastSyncedAt'> | null;
+};
 
 type Load = { people: PersonCapacity[]; timeZone: string } | { error: string };
 
 export class TeamCapacity {
 	readonly resource: Resource<Load>;
-	readonly workspace: Workspace;
+	readonly workspace: CapacityContext;
 	readonly weekStart: CalendarDate;
 	readonly dates: CalendarDate[];
 	day = $state<CalendarDate | null>(null);
 	editor = $state<WindowDraft | null>(null);
-	constructor(workspace: Workspace, weekStart: CalendarDate, day: CalendarDate) {
+	constructor(workspace: CapacityContext, weekStart: CalendarDate, day: CalendarDate) {
 		this.workspace = workspace;
 		this.weekStart = weekStart;
 		this.day = day;
 		this.dates = Array.from({ length: 7 }, (_, i) => shiftDate(weekStart, i));
 		this.resource = new Resource(
-			workspace.db,
+			workspace.changes,
 			[
 				'appointments',
 				'workWindows',
@@ -193,7 +199,7 @@ export class WindowDraft {
 		this.busy = true;
 		try {
 			await this.workspace.capacity.save(request);
-			toast.success(this.workspace.t('ui.ws.capacity.saved'));
+			this.workspace.notify.success(this.workspace.t('ui.ws.capacity.saved'));
 			this.model.editor = null;
 			await this.model.resource.reload(true);
 			return true;

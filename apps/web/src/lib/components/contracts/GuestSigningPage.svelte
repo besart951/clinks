@@ -221,8 +221,7 @@
 			</div>
 			{#if m.ready.kind === 'editor'}<GuestDocument model={m} />
 			{:else if m.base}<PdfSurface
-					file={m.base}
-					t={m.lang.t}
+					source={{ file: m.base, t: m.lang.t }}
 					bind:pageIndex={
 						() => pageIndex,
 						(n) => {
@@ -230,8 +229,7 @@
 							pageIndex = n;
 						}
 					}
-					onpaint={pagePainted}
-					onerror={failedPreview}
+					events={{ onpaint: pagePainted, onerror: failedPreview }}
 				>
 					{#snippet layer(n: number)}
 						{#each m.ready?.fields.filter((f) => f.overlay?.pageIndex === n) ?? [] as field (field.id)}{@const box =

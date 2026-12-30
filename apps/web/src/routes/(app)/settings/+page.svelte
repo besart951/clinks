@@ -3,7 +3,7 @@
 	import Upload from '@lucide/svelte/icons/upload';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { Button } from '@clinks/ui/components/ui/button';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import AttributeList from '#lib/components/kit/AttributeList.svelte';
 	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
 	import Toggletip from '@clinks/ui/kit/Toggletip.svelte';
@@ -14,7 +14,7 @@
 	import Bell from '@lucide/svelte/icons/bell';
 	import Globe from '@lucide/svelte/icons/globe';
 
-	import { CompanySettingsModel } from '#lib/features/settings/settings.svelte';
+	import { CompanySettingsModel } from '#lib/features/settings/company.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import { navigate } from '#lib/navigation';
 	import { onMount } from 'svelte';

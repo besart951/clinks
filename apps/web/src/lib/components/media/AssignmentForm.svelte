@@ -4,78 +4,19 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
-	import { newId } from '@clinks/domain/ids';
-	import { addDays, daysBetween } from '@clinks/domain/dates';
-	import type { MediaScope } from '@clinks/domain/media';
-	import type { PlanDesk, PlanView } from '@clinks/contracts/media-assignments';
+	import { addDays } from '@clinks/domain/dates';
+	import type { PlanAssignment } from '#lib/features/media/plan-assignment.svelte';
 	import SearchPicker from '#lib/components/common/SearchPicker.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	let {
-		desk,
-		recipient,
-		recipientName,
-		scope,
-		replaces,
-		onclose,
-		onsaved,
-	}: {
-		desk: PlanDesk & { version?: string };
-		recipient: string;
-		recipientName: string;
-		scope: MediaScope;
-		replaces: PlanView | null;
-		onclose: () => void;
-		onsaved: () => Promise<void>;
-	} = $props();
-	const workspace = useWorkspace(),
-		t = (k: string) => workspace.t('ui.ws.media_plan.' + k);
-	let starts = $state(untrack(() => desk.today)),
-		through = $state(untrack(() => addDays(desk.today, desk.defaultDays - 1)));
-	let instruction = $state(untrack(() => replaces?.instruction ?? '')),
-		showNote = $state(untrack(() => !!replaces?.instruction));
+	let { model, recipientName, onclose }: { model: PlanAssignment; recipientName: string; onclose: () => void } =
+		$props();
+	const { desk, replaces, targets } = $derived(model);
+	const { busy, error } = $derived(model.action);
+	const workspace = useWorkspace();
+	const t = (k: string) => workspace.t('ui.ws.media_plan.' + k);
+	let showNote = $state(untrack(() => !!model.instruction));
 	let note = $state<HTMLTextAreaElement | null>(null);
-	let targets = $state<PlanDesk['options']>(
-		untrack(
-			() =>
-				replaces?.targets.filter((t) => desk.options.some((o) => o.id === t.id)) ??
-				desk.options.filter((o) => o.id === desk.version),
-		),
-	);
-	let busy = $state(false),
-		error = $state(''),
-		key = '';
-	const planId = newId<string>();
-	let operationId = newId<string>();
-	const candidates = $derived(
-		desk.options
-			.filter((o) => !targets.some((t) => t.id === o.id))
-			.map((o) => ({ value: o.id, label: o.title, detail: t(o.kind) })),
-	);
-	const duration = $derived(starts && through ? daysBetween(starts, through) + 1 : 0);
-	async function submit() {
-		if (busy || !targets.length) return;
-		busy = true;
-		error = '';
-		try {
-			const draft = {
-				startsOn: starts,
-				through,
-				instruction,
-				targets: targets.map(({ id, kind }) => ({ id, kind })),
-				...(replaces ? { replaces: { planId: replaces.id, revision: replaces.revision } } : {}),
-			};
-			const digest = JSON.stringify(draft);
-			if (key && key !== digest) operationId = newId();
-			key = digest;
-			await workspace.mediaAssignments.save(scope, recipient, { ...draft, planId, operationId });
-			await onsaved();
-			onclose();
-		} catch (e) {
-			error = workspace.message(e);
-		} finally {
-			busy = false;
-		}
-	}
+	const candidates = $derived(model.candidates.map((o) => ({ value: o.id, label: o.title, detail: t(o.kind) })));
 	async function addInstruction() {
 		showNote = true;
 		await tick();
@@ -102,12 +43,6 @@
 			resize.disconnect();
 		};
 	}
-
-	function shift(index: number, by: number) {
-		const next = [...targets];
-		[next[index], next[index + by]] = [next[index + by], next[index]];
-		targets = next;
-	}
 </script>
 
 {#snippet fields()}<form
@@ -115,53 +50,44 @@
 		class="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto]"
 		onsubmit={(e) => {
 			e.preventDefault();
-			void submit();
+			void model.submit();
 		}}
 	>
-		<div class="grid min-w-0 content-start gap-4 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
+		<div inert={busy} class="grid min-w-0 content-start gap-4 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
 			<SearchPicker
 				value=""
-				options={candidates}
-				label={t('pick')}
-				placeholder={t('pick')}
-				onchange={(id) => {
-					const o = desk.options.find((o) => o.id === id);
-					if (o && !targets.some((t) => t.id === id)) targets = [...targets, o];
-				}}
+				source={{ options: candidates }}
+				field={{ label: t('pick'), placeholder: t('pick') }}
+				onchange={(id) => model.add(id)}
 			/>
 			{#if targets.length}<ol class="grid gap-2">
 					{#each targets as item, i (item.id)}<li class="grid min-w-0 gap-1 rounded-md border p-2">
 							<span class="break-words">{i + 1}. {item.title}</span>
 							<div class="flex flex-wrap gap-1">
-								<Button type="button" size="sm" variant="ghost" disabled={!i} onclick={() => shift(i, -1)}>
+								<Button type="button" size="sm" variant="ghost" disabled={!i} onclick={() => model.shift(i, -1)}>
 									{t('up')}
 								</Button><Button
 									type="button"
 									size="sm"
 									variant="ghost"
 									disabled={i === targets.length - 1}
-									onclick={() => shift(i, 1)}
+									onclick={() => model.shift(i, 1)}
 								>
 									{t('down')}
-								</Button><Button
-									type="button"
-									size="sm"
-									variant="ghost"
-									onclick={() => (targets = targets.filter((t) => t.id !== item.id))}
-								>
+								</Button><Button type="button" size="sm" variant="ghost" onclick={() => model.remove(item.id)}>
 									{t('remove')}
 								</Button>
 							</div>
 						</li>{/each}
 				</ol>
 				<div class="grid min-w-0 gap-3 sm:grid-cols-2">
-					<label>{t('start')}<Input type="date" required min={desk.today} bind:value={starts} /></label><label>
+					<label>{t('start')}<Input type="date" required min={desk.today} bind:value={model.starts} /></label><label>
 						{t('through')}<Input
 							type="date"
 							required
-							min={starts ? addDays(starts, desk.minDays - 1) : undefined}
-							max={starts ? addDays(starts, desk.maxDays - 1) : undefined}
-							bind:value={through}
+							min={model.starts ? addDays(model.starts, desk.minDays - 1) : undefined}
+							max={model.starts ? addDays(model.starts, desk.maxDays - 1) : undefined}
+							bind:value={model.through}
 						/>
 					</label>
 				</div>
@@ -172,7 +98,7 @@
 							{@attach keepNoteVisible}
 							rows={3}
 							maxlength={4000}
-							bind:value={instruction}
+							bind:value={model.instruction}
 						/>
 					</label>{:else}<Button type="button" variant="outline" onclick={addInstruction}>
 						{t('add_instruction')}
@@ -181,7 +107,7 @@
 					{workspace.t(targets.length === 1 ? 'ui.ws.media_plan.preview_one' : 'ui.ws.media_plan.preview', {
 						name: recipientName,
 						count: targets.length,
-						until: workspace.i18n.date(through),
+						until: workspace.i18n.date(model.through),
 					})}
 				</p>
 			{/if}
@@ -190,10 +116,7 @@
 		<div class="flex flex-wrap justify-end gap-2 border-t p-4">
 			<Button type="button" variant="outline" disabled={busy} onclick={onclose}>
 				{workspace.t('ui.ws.cancel')}
-			</Button><Button
-				type="submit"
-				disabled={busy || !targets.length || duration < desk.minDays || duration > desk.maxDays}
-			>
+			</Button><Button type="submit" disabled={busy || !model.valid}>
 				{t('confirm')}
 			</Button>
 		</div>

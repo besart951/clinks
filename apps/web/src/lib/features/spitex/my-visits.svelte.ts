@@ -3,10 +3,14 @@ import { isReleased } from '@clinks/domain/spitex-release';
 import type { Appointment } from '@clinks/domain/appointments';
 import type { CareContact, MyVisits, VisitParty, WeekRelease } from '@clinks/domain/care';
 import type { CalendarDate } from '@clinks/domain/records';
-import { partyTableNames } from '../../data/parties.ts';
+import { partyTableNames } from '../../data/parties/directory.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { CalendarPeriod } from '../calendar/calendar-period.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type MyVisitsContext = Pick<Workspace, 'changes'> & {
+	readonly api: Pick<Workspace['api'], 'myVisits'>;
+};
 
 /**
  * A staff member's own plan, read-only: the released weeks of the calendar's period (a day, a week or a month). All
@@ -16,10 +20,12 @@ export class MyVisitsModel {
 	readonly resource: Resource<MyVisits>;
 	readonly period: CalendarPeriod;
 
-	constructor(workspace: Workspace, period: CalendarPeriod) {
+	constructor(workspace: MyVisitsContext, period: CalendarPeriod) {
 		this.period = period;
-		this.resource = new Resource(workspace.db, ['appointments', ...partyTableNames, 'partyLinks', 'weekReleases'], () =>
-			workspace.api.myVisits(),
+		this.resource = new Resource(
+			workspace.changes,
+			['appointments', ...partyTableNames, 'partyLinks', 'weekReleases'],
+			() => workspace.api.myVisits(),
 		);
 	}
 

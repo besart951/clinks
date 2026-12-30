@@ -19,7 +19,7 @@
 	import CareRecordPanel from '#lib/components/care-record/CareRecordPanel.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
 	import ClientChecklist from '#lib/components/spitex/ClientChecklist.svelte';
-	import { focusClientSection, sectionEntry } from '#lib/features/spitex/client-section';
+	import { focusClientSection, sectionEntry } from '#lib/components/spitex/client-section';
 	import { navigate, routeQuery } from '#lib/navigation';
 	import DetailMenu from '#lib/components/kit/DetailMenu.svelte';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
@@ -35,7 +35,7 @@
 	import CareNoteForm from '#lib/components/care/CareNoteForm.svelte';
 	import AsyncView from '#lib/components/common/AsyncView.svelte';
 	import AttachmentPanel from '#lib/components/collaboration/AttachmentPanel.svelte';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import DetailHeader from '#lib/components/kit/DetailHeader.svelte';
 
 	import AccordionSection from '#lib/components/kit/AccordionSection.svelte';
@@ -45,8 +45,8 @@
 	import PastToggle from '@clinks/ui/kit/PastToggle.svelte';
 	import SoapNote from '#lib/components/kit/SoapNote.svelte';
 	import { personBadge } from '@clinks/ui/kit/avatar';
-	import { ClientFileModel } from '#lib/features/spitex/clients.svelte';
-	import { insuranceFields, patientMasterFields } from '#lib/features/physio/patient-fields';
+	import { ClientFileModel } from '#lib/features/spitex/client-file.svelte';
+	import { insuranceFields, patientMasterFields } from '#lib/features/contacts/care-fields';
 	import { formatAddress } from '@clinks/domain/address';
 	import { PeopleDirectory } from '#lib/features/collaboration/people.svelte';
 	import { ageOn, today } from '@clinks/domain/dates';
@@ -143,8 +143,7 @@
 					{#if canSetRole(workspace, 'client')}
 						<Choice
 							value={model.resource.value.status}
-							class="h-8 w-36"
-							label={workspace.t('ui.ws.client_status.title')}
+							field={{ class: 'h-8 w-36', label: workspace.t('ui.ws.client_status.title') }}
 							options={clientStatuses.map((status) => ({
 								value: status,
 								label: workspace.t(`ui.ws.client_status.${status}`),
@@ -240,7 +239,7 @@
 							{model}
 							{links}
 							open={(section) => {
-								if (fileRoot) focusClientSection(fileRoot, section);
+								if (fileRoot) void focusClientSection(fileRoot, section);
 							}}
 						/>
 						{#key client.id}<CareOrderCard model={model.orders} />{/key}

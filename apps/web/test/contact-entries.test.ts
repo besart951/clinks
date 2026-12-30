@@ -1,16 +1,11 @@
+import type { PartyId } from '@clinks/domain/ids';
+import type { PartyContactPoint } from '@clinks/domain/party-contact-points';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'vitest';
-import { moduleBooked, roleGrants } from '@clinks/domain/permissions';
-import type { PartyId, TenantId, UserId } from '@clinks/domain/ids';
-import type { PartyContactPoint } from '@clinks/domain/party-contact-points';
-import { roleFor } from '../src/lib/data/account.ts';
-import { mockDatabase, type StorageLike } from '../src/lib/data/database.ts';
-import { buildPartyAggregateFromCache, toPartyView, type PartyView } from '../src/lib/data/parties.ts';
-import { createParty, emptyPartyForm, type PartyFormValue } from '../src/lib/data/party-writes.ts';
-import { createSeed } from '../src/lib/demo/seed.ts';
-import type { RequestContext } from '../src/lib/data/repository.ts';
-import { WorkspaceApi } from '../src/lib/data/workspace-api.ts';
-import { DemoWorkspaceTables } from '../src/lib/demo/workspace-tables.ts';
+import { buildPartyAggregateFromCache } from '../src/lib/data/parties/aggregate.ts';
+import { toPartyView, type PartyView } from '../src/lib/data/parties/directory.ts';
+import { createParty, updateParty } from '../src/lib/data/parties/edit.ts';
+import { emptyPartyForm, partyFormOf, type PartyFormValue } from '../src/lib/data/parties/form.ts';
 import { addressRows, ContactAddressesModel } from '../src/lib/features/contacts/contact-addresses.ts';
 import {
 	contactPointHref,
@@ -18,73 +13,26 @@ import {
 	ContactPointsModel,
 	type ContactPointDraft,
 } from '../src/lib/features/contacts/contact-points.ts';
+import { savePartyField } from '../src/lib/features/contacts/contact-writes.ts';
 import { EntryEditor, type EntryFields } from '../src/lib/features/contacts/entry-editor.svelte.ts';
-import type { RunOptions, Workspace } from '../src/lib/workspace.svelte.ts';
+import { workspaceActions } from '../src/lib/state/actions.ts';
+import { localize, setup as setupDemo } from './support/demo.ts';
 
-const localize = (key: string) => `[${key}]`;
-
-class MemoryStorage implements StorageLike {
-	values = new Map<string, string>();
-	getItem(key: string) {
-		return this.values.get(key) ?? null;
-	}
-	setItem(key: string, value: string) {
-		this.values.set(key, value);
-	}
-	removeItem(key: string) {
-		this.values.delete(key);
-	}
-}
-
-/** The demo backend signed in as the owner of Stille Physio, with the slice of the workspace the models use. */
+/** The owner of the practice, with an undo history for inline edits. */
 function setup() {
-	const db = mockDatabase({
-		storage: new MemoryStorage(),
-		seed: () => createSeed(new Date('2026-11-21T10:00:00Z')),
-		conditions: () => ({ minLatency: 0, maxLatency: 0, failureRate: 0, offline: false }),
-		localize,
-		sleep: async () => undefined,
-		random: () => 0.5,
-	});
-	const user = db.table('users').find((row) => row.email === 'besi@stille.ch')!;
-	const membership = db.table('memberships').find((row) => row.userId === user.id)!;
-	const caller = { userId: user.id as UserId, tenantId: membership.tenantId as TenantId };
-	const context: RequestContext = {
-		tenantId: () => caller.tenantId,
-		actorId: () => caller.userId,
-		can: (permission) => roleGrants(roleFor(db, caller.userId, caller.tenantId), permission),
-		booked: (module) =>
-			moduleBooked(
-				db.table('tenants').find((row) => row.id === caller.tenantId)!,
-				module,
-			),
-		localize,
-	};
-	const api = new WorkspaceApi(new DemoWorkspaceTables(db, context), context);
+	const { db, api, as, context } = setupDemo();
+	as('besi@stille.ch', 'Stille Physio');
 	/** The undo of every change that offered one, oldest first. */
 	const undos: (() => Promise<unknown>)[] = [];
-	async function run<T>(action: () => Promise<T>, options: RunOptions = {}): Promise<T | null> {
-		try {
-			const result = await action();
-			if (options.undo) undos.push(options.undo);
-			return result;
-		} catch {
-			return null;
-		}
-	}
-	type Store = {
-		get: (id: string) => Promise<{ revision: number }>;
-		update: (id: string, revision: number, patch: object) => Promise<unknown>;
-	};
-	/** Like the workspace's: saves a patch and offers to put the previous values back. */
-	function patch(store: Store, record: { id: string; revision: number; [field: string]: unknown }, changes: object) {
-		const previous = Object.fromEntries(Object.keys(changes).map((key) => [key, record[key]]));
-		return run(() => store.update(record.id, record.revision, changes), {
-			undo: async () => store.update(record.id, (await store.get(record.id)).revision, previous),
-		});
-	}
-	const workspace = { api, t: localize, run, patch } as unknown as Workspace;
-	const view = (id: PartyId): PartyView => toPartyView(buildPartyAggregateFromCache(db, caller.tenantId, id)!);
+
+	const actions = workspaceActions(localize, {
+		success(_, options) {
+			if (options?.action) undos.push(options.action.onClick);
+		},
+		error() {},
+	});
+	const workspace = { api, ...actions };
+	const view = (id: PartyId): PartyView => toPartyView(buildPartyAggregateFromCache(db, context.tenantId()!, id)!);
 	return { api, workspace, undos, view };
 }
 
@@ -257,6 +205,38 @@ describe('contact points of a party', () => {
 		);
 	});
 
+	it('promotes a replacement only in the cleared care number’s scope and restores it on undo', async () => {
+		for (const value of ['032 555 11 11', '032 555 22 22']) await add({ channel: 'mobile', context: 'care', value });
+		await add({ channel: 'mobile', context: 'private', value: '032 555 33 33' });
+		const edit = { key: 'mobile', value: '', label: 'Mobil' };
+		await savePartyField(env.workspace, env.view(partyId), edit, 'care');
+		assert.equal(pointOf('032 555 22 22').isPrimary, true);
+		assert.equal(pointOf('032 555 33 33').isPrimary, true);
+		assert.equal(env.view(partyId).care.mobile, '032 555 22 22');
+		await env.undos.at(-1)!();
+		assert.equal(pointOf('032 555 11 11').isPrimary, true);
+		assert.equal(pointOf('032 555 22 22').isPrimary, false);
+		assert.equal(pointOf('032 555 33 33').isPrimary, true);
+	});
+	it('promotes the same replacement when clearing the primary address in the full form', async () => {
+		await add({ channel: 'email', context: 'private', value: 'second@example.ch' });
+		const current = env.view(partyId);
+		await updateParty(env.api, current, { ...partyFormOf(current), email: '' }, localize);
+		assert.equal(pointOf('second@example.ch').isPrimary, true);
+	});
+
+	it('does not overwrite a later phone edit when undoing a change of context', async () => {
+		await add({ channel: 'mobile', context: 'care', value: '032 555 11 11' });
+		const first = pointOf('032 555 11 11');
+		model.edit(first);
+		model.editor.draft = { channel: 'mobile', context: 'private', value: '032 555 22 22' };
+		assert.equal(await model.editor.submit(), true);
+		const undo = env.undos.at(-1)!;
+		const edited = await model.saveValue(pointOf('032 555 22 22'), '032 555 33 33');
+		assert.ok(edited);
+		assert.equal(await undo(), null);
+		assert.equal(pointOf('032 555 33 33').context, 'private');
+	});
 	it('writes nothing when the form is saved unchanged', async () => {
 		const before = pointOf('rosa@example.ch');
 		model.edit(before);

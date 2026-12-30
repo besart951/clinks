@@ -1,3 +1,6 @@
+import type { ContractFieldValues, ContractScope, ContractSignerRole, SigningOrder } from '@clinks/domain/contracts';
+import { contractScopeAccess } from '@clinks/domain/contracts';
+import { newId } from '@clinks/domain/ids';
 import type {
 	ContractDetail,
 	ContractRepos,
@@ -5,13 +8,12 @@ import type {
 	TemplateDetail,
 	Version,
 } from '../../data/contracts/repositories.ts';
-import type { ContractFieldValues, ContractScope, ContractSignerRole, SigningOrder } from '@clinks/domain/contracts';
-import { contractScopeAccess } from '@clinks/domain/contracts';
-import type { StorageLike, WorkspaceCache } from '../../data/database.ts';
+import type { StorageLike, TableReader } from '../../data/database.ts';
 import { type RequestContext } from '../../data/repository.ts';
+import { currentCaller, sameCaller } from '../../data/session-scope.ts';
+import type { OfflineFiles } from '../../platform/types.ts';
 import { mockError } from '../repository.ts';
-import { browserFileCache } from '../../platform/web.svelte.ts';
-import { newId } from '@clinks/domain/ids';
+import { reserveRequest, type Operation, type Receipt } from './receipts.ts';
 
 export type MockTemplate = TemplateDetail & { tenantId: string; versions: Version[]; seed?: string };
 export type MockSigner = ContractDetail['signers'][number] & {
@@ -35,7 +37,6 @@ export type MockRecord = Omit<ContractDetail, 'signers'> & {
 	allowDecline: boolean;
 	roles: ContractSignerRole[];
 };
-type Receipt = { tenantId: string; userId: string; requestId: string; operation: string; payload: string; id: string };
 type Store = {
 	templates: MockTemplate[];
 	contracts: MockRecord[];
@@ -44,15 +45,21 @@ type Store = {
 };
 const storageKey = 'clinks.demo.contracts.v1';
 const empty = (): Store => ({ templates: [], contracts: [], signatures: {}, receipts: [] });
+export type ContractFiles = Pick<OfflineFiles, 'get' | 'put' | 'remove'>;
+export type ContractStorage = { storage: StorageLike | null; files: ContractFiles };
 // Instantiated only by the synthetic demo. Real contracts are online-only and never enter browser storage.
 export class ContractDemoStore {
-	readonly files = browserFileCache('clinks-synthetic-contract-files');
+	readonly files: ContractFiles;
+	private readonly storage: StorageLike | null;
 	private memory = empty();
 	constructor(
-		readonly db: WorkspaceCache,
+		readonly db: TableReader,
 		readonly context: RequestContext,
-		readonly storage: StorageLike | null,
-	) {}
+		resources: ContractStorage,
+	) {
+		this.files = resources.files;
+		this.storage = resources.storage;
+	}
 	read(): Store {
 		const raw = this.storage?.getItem(storageKey);
 		return raw ? JSON.parse(raw) : structuredClone(this.memory);
@@ -75,10 +82,13 @@ export class ContractDemoStore {
 		);
 	}
 	caller() {
-		const tenantId = this.context.tenantId(),
-			userId = this.context.actorId();
+		const { tenantId, actorId: userId, scopeVersion } = currentCaller(this.context);
 		if (!tenantId || !userId) throw this.error('forbidden');
-		return { tenantId, userId };
+		return { tenantId, userId, scopeVersion };
+	}
+	requireCaller(previous: ReturnType<ContractDemoStore['caller']>) {
+		const { tenantId, userId, scopeVersion } = previous;
+		if (!sameCaller(this.context, { tenantId, actorId: userId, scopeVersion })) throw this.error('forbidden');
 	}
 	can(scope: ContractScope, mode: 'read' | 'write') {
 		const a = contractScopeAccess[scope];
@@ -111,17 +121,9 @@ export class ContractDemoStore {
 		if (mode !== 'read' || !this.ownsHrRecord(r)) this.check(r.scope, mode);
 		return r;
 	}
-	receipt(s: Store, operation: string, requestId: string, payload: string, create: () => string) {
-		const { tenantId, userId } = this.caller();
-		const prior = s.receipts.find(
-			(r) => r.tenantId === tenantId && r.userId === userId && r.operation === operation && r.requestId === requestId,
-		);
-		if (prior) {
-			if (prior.payload !== payload) throw this.error('conflict');
-			return prior.id;
-		}
-		const id = create();
-		s.receipts.push({ tenantId, userId, operation, requestId, payload, id });
+	receipt(s: Store, operation: Operation, requestId: string, input: unknown, create: () => string) {
+		const id = reserveRequest(s.receipts, this.caller(), operation, requestId, input, create);
+		if (!id) throw this.error('conflict');
 		return id;
 	}
 

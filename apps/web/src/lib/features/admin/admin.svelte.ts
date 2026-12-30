@@ -1,7 +1,11 @@
 import type { TenantId } from '@clinks/domain/ids';
 import type { PlatformBackoffice, TenantOverview } from '../../data/account.ts';
 import { Resource } from '../../state/resource.svelte.ts';
-import type { Workspace } from '../../workspace.svelte.ts';
+import type { Workspace } from '../../workspace-context.ts';
+
+type AdminContext = Pick<Workspace, 'changes' | 'run'> & {
+	readonly session: Pick<Workspace['session'], 'impersonate'>;
+};
 
 export const featureFlags = ['command_palette', 'beta_reports', 'assistant'] as const;
 
@@ -9,13 +13,13 @@ export const featureFlags = ['command_palette', 'beta_reports', 'assistant'] as 
 export class AdminModel {
 	readonly resource: Resource<TenantOverview[]>;
 	search = $state('');
-	#workspace: Workspace;
+	#workspace: AdminContext;
 	#platform: PlatformBackoffice;
 
-	constructor(workspace: Workspace, platform: PlatformBackoffice) {
+	constructor(workspace: AdminContext, platform: PlatformBackoffice) {
 		this.#workspace = workspace;
 		this.#platform = platform;
-		this.resource = new Resource(workspace.db, ['tenants', 'memberships', 'parties', 'invoices'], () =>
+		this.resource = new Resource(workspace.changes, ['tenants', 'memberships', 'parties', 'invoices'], () =>
 			platform.tenants(),
 		);
 	}

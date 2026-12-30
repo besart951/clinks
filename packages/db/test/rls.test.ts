@@ -57,6 +57,39 @@ afterAll(async () => {
 });
 
 describe('row-level security', () => {
+	it('keeps a scoped read snapshot consistent across commits and restores ordinary transactions afterwards', async () => {
+		const scope = { tenantId: tenantA, userId: alice };
+		try {
+			await inScope(
+				app,
+				scope,
+				async (tx) => {
+					const tenants = () => tx.selectFrom('tenants').select(['id', 'name']).execute();
+					const first = await tenants();
+					assert.deepEqual(first, [{ id: tenantA, name: 'A' }]);
+					assert.equal(
+						(await sql<{ mode: string }>`select current_setting('transaction_read_only') as mode`.execute(tx)).rows[0]
+							.mode,
+						'on',
+					);
+					await owner.updateTable('tenants').set({ name: 'Renamed' }).where('id', '=', tenantA).execute();
+					assert.deepEqual(await tenants(), first);
+				},
+				{ readOnlySnapshot: true },
+			);
+			await inScope(app, scope, async (tx) => {
+				assert.equal((await tx.selectFrom('tenants').select('name').executeTakeFirstOrThrow()).name, 'Renamed');
+				assert.equal(
+					(await sql<{ mode: string }>`select current_setting('transaction_read_only') as mode`.execute(tx)).rows[0]
+						.mode,
+					'off',
+				);
+			});
+		} finally {
+			await owner.updateTable('tenants').set({ name: 'A' }).where('id', '=', tenantA).execute();
+		}
+	});
+
 	it('shows a tenant only its own rows', async () => {
 		const rows = await inScope(app, { tenantId: tenantA, userId: alice }, (tx) =>
 			tx.selectFrom('memberships').select(['tenantId']).execute(),

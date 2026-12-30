@@ -4,9 +4,9 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import type { FileField } from '@clinks/domain/client-checklist';
 	import type { ProductTranslationKey } from '@clinks/i18n-types';
-	import type { ClientFileModel } from '#lib/features/spitex/clients.svelte';
+	import type { ClientFileModel } from '#lib/features/spitex/client-file.svelte';
 	import type { ContactLinksModel } from '#lib/features/contacts/contact-links.svelte';
-	import type { ClientSection } from '#lib/features/spitex/client-section';
+	import type { ClientSection } from '#lib/components/spitex/client-section';
 	import { clientChecklist } from '#lib/features/spitex/client-checklist';
 	import { useWorkspace } from '#lib/workspace.svelte';
 

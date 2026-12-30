@@ -2,13 +2,15 @@ import { createHash } from 'node:crypto';
 import { sql, type Selectable } from 'kysely';
 import { inScope, type Tx } from '@clinks/db/scope';
 import type { Database } from '@clinks/db/schema';
-import { contractScopeAccess, type ContractScope } from '@clinks/domain/contracts';
+import { canonicalContractPayload, contractScopeAccess, type ContractScope } from '@clinks/domain/contracts';
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
 import type { AccessClaims } from '../../tokens.ts';
 import { ApiError, forbidden } from '../../errors.ts';
 import { uuid } from '../../crypto.ts';
 import { activeRole, requirePermission, type MemberScope } from '../permissions.ts';
-import type { Services } from '../context.ts';
+import type { Services, WithConfig, WithSecrets } from '../context.ts';
+
+type Dependencies = WithConfig<'WEB_ORIGIN'> & WithSecrets<'deriveToken'>;
 
 export type ContractRow = Selectable<Database['contracts']>;
 export type SignerRow = Selectable<Database['contractSigners']>;
@@ -18,7 +20,7 @@ export const conflict = () => new ApiError(409, 'error.conflict');
 export const invalidLink = () => new ApiError(404, 'error.ws.contract_link_invalid');
 export const digest = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex');
 export async function workspace<T>(
-	services: Services,
+	services: Pick<Services, 'db'>,
 	claims: AccessClaims,
 	fn: (tx: Tx, scope: MemberScope) => Promise<T>,
 ) {
@@ -31,11 +33,11 @@ export async function workspace<T>(
 }
 export const requireWrite = (tx: Tx, scope: MemberScope, kind: ContractScope) =>
 	requirePermission(tx, scope.tenantId, scope.userId, contractScopeAccess[kind].write);
-export const tokenFor = (services: Services, signerId: string) =>
+export const tokenFor = (services: WithSecrets<'deriveToken'>, signerId: string) =>
 	services.secrets.deriveToken(signerId, 'contract-sign');
-export const signingUrl = (services: Services, signerId: string) =>
+export const signingUrl = (services: Dependencies, signerId: string) =>
 	webLink(services.config.WEB_ORIGIN, publicRoutes.contractSign(tokenFor(services, signerId)));
-export function handoffUrl(services: Services, contractId: string, signerId: string) {
+export function handoffUrl(services: Dependencies, contractId: string, signerId: string) {
 	// Migrated invitations use the original receipt ID and token derivation.
 	return contractId === signerId
 		? webLink(
@@ -125,14 +127,6 @@ export async function auditEvent(
 		.values({ id: uuid(), contractId: row.id, tenantId: row.tenantId, eventType, ...detail, createdAt: at })
 		.execute();
 }
-// A stable, recursively canonical representation binds a retry to the same validated payload.
-export function canonical(value: unknown): string {
-	return JSON.stringify(value, (_key, v: unknown) =>
-		v && typeof v === 'object' && !Array.isArray(v)
-			? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
-			: v,
-	);
-}
 export async function reserve(
 	tx: Tx,
 	scope: MemberScope,
@@ -141,7 +135,7 @@ export async function reserve(
 	input: unknown,
 ) {
 	if (!requestId) return { id: uuid(), replay: false };
-	const payloadHash = Buffer.from(digest(canonical(input)), 'hex');
+	const payloadHash = Buffer.from(digest(canonicalContractPayload(input)), 'hex');
 	const row = await tx
 		.insertInto('auth.contractRequests')
 		.values({ id: uuid(), ...scope, operation, requestId, payloadHash })

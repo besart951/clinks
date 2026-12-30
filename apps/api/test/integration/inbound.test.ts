@@ -1,7 +1,7 @@
 import { sql } from 'kysely';
 import assert from 'node:assert/strict';
 import MailComposer from 'nodemailer/lib/mail-composer/index.js';
-import { afterAll, beforeAll, describe, it } from 'vitest';
+import { afterAll, beforeAll, describe, it, vi } from 'vitest';
 import { uuid } from '../../src/crypto.ts';
 import { invoiceRow, personPartyOps } from './fixtures.ts';
 import { startApi, type Api } from './harness.ts';
@@ -80,6 +80,34 @@ describe('filing address', () => {
 		assert.deepEqual([sent.folder, sent.partyId, sent.isRead], ['sent', partyId, true]);
 	});
 
+	it('keeps a single copy across a failed removal even without a Message-ID', async () => {
+		const raw = ['From: Lea <lea@example.ch>', 'To: ' + filing, 'Subject: Wiederholung', '', 'Text'].join('\r\n');
+		const box = api.mailbox;
+		box.deliver(raw);
+		const original = box.batch.bind(box);
+		const remove = vi.spyOn(box, 'batch').mockImplementationOnce(async (...args) => ({
+			...(await original(...args)),
+			async remove() {
+				throw new Error('Mailbox disconnected');
+			},
+		}));
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			assert.equal(await api.inbound.poll(), 0);
+			assert.equal(box.size, 1);
+		} finally {
+			remove.mockRestore();
+			log.mockRestore();
+		}
+		assert.equal(await api.inbound.poll(), 1);
+		const copies = async () => (await filed()).filter((mail) => mail.subject === 'Wiederholung');
+		assert.equal((await copies()).length, 1);
+		// A genuinely new delivery with identical text has another mailbox id.
+		box.deliver(raw);
+		assert.equal(await api.inbound.poll(), 1);
+		assert.equal((await copies()).length, 2);
+	});
+
 	it('drops mail to unknown addresses', async () => {
 		await deliver({ from: 'spam@example.com', to: 'ablage-zzzzzzzzzz@in.clinks.test', subject: 'Spam', text: 'x' });
 		assert.equal((await filed()).filter((mail) => mail.subject === 'Spam').length, 0);
@@ -148,6 +176,32 @@ describe('bounces', () => {
 		return id;
 	}
 
+	it('never permanently suppresses a recipient based on an unrelated attachment', async () => {
+		const id = await sendInvoice('vorlaeufig@example.ch');
+		await deliver({
+			from: 'MAILER-DAEMON@mx.example.ch',
+			to: api.mailer.last('vorlaeufig@example.ch').returnPath,
+			subject: 'Delivery delayed',
+			text: 'This is the mail system.',
+			attachments: [
+				{
+					contentType: 'message/delivery-status',
+					content:
+						'Reporting-MTA: dns; mx.example.ch\n\nFinal-Recipient: rfc822; vorlaeufig@example.ch\nAction: delayed\nStatus: 4.2.2\n',
+				},
+				{ filename: 'quoted.txt', content: 'Status: 5.1.1' },
+			],
+		});
+		assert.equal((await call('GET', '/finance/invoices/' + id + '/sends')).body[0].delivery, 'sent');
+		assert.equal(
+			await api.owner
+				.selectFrom('mailSuppressions')
+				.select('address')
+				.where('address', '=', 'vorlaeufig@example.ch')
+				.executeTakeFirst(),
+			undefined,
+		);
+	});
 	it('marks a hard bounce undeliverable, at the contact too, and sends that address nothing more', async () => {
 		const invoiceId = await sendInvoice('weg@example.ch');
 		const mail = api.mailer.last('weg@example.ch');

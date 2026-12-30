@@ -6,7 +6,7 @@
 	import * as Popover from '@clinks/ui/components/ui/popover';
 	import Initials from '@clinks/ui/kit/Initials.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import type { PartyView } from '#lib/data/parties';
+	import type { PartyView } from '#lib/data/parties/directory';
 	import { createOptionSearch } from '../common/option-search';
 
 	/**

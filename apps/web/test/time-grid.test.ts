@@ -1,11 +1,10 @@
-import assert from 'node:assert/strict';
-import { describe, it } from 'vitest';
 import type { Appointment } from '@clinks/domain/appointments';
 import type { CalendarDate } from '@clinks/domain/records';
-import { dayStartMinutes } from '../src/lib/features/calendar/calendar.svelte.ts';
-import { clock, GridScale } from '../src/lib/features/calendar/grid-scale.svelte.ts';
-import { GridSelection, TimeGridModel } from '../src/lib/features/calendar/time-grid.svelte.ts';
+import assert from 'node:assert/strict';
+import { describe, it } from 'vitest';
+import { dayStartMinutes, GridScale } from '../src/lib/features/calendar/grid-scale.svelte.ts';
 import type { GridColumn, GridHandlers } from '../src/lib/features/calendar/grid-types.ts';
+import { GridSelection, TimeGridModel } from '../src/lib/features/calendar/time-grid.svelte.ts';
 import { TimeZoom } from '../src/lib/features/calendar/zoom.svelte.ts';
 
 const preferences = {
@@ -65,10 +64,6 @@ describe('grid scale', () => {
 		const grid = scale();
 		assert.equal(grid.span(6 * 60, 8 * 60)?.top, '0px');
 		assert.equal(grid.span(20 * 60, 21 * 60), null);
-	});
-
-	it('writes minutes of the day as a clock', () => {
-		assert.equal(clock(8 * 60 + 5), '08:05');
 	});
 });
 
@@ -162,5 +157,95 @@ describe('time grid model', () => {
 		selection.dragging = visit;
 		grid.setPeek('a', true);
 		assert.equal(grid.peek, null);
+	});
+});
+
+describe('appointment edge edits', () => {
+	const date = '2026-11-23';
+	const original = { id: 'a', revision: 2, start: date + 'T08:00:00', end: date + 'T09:00:00' } as Appointment;
+	function drag() {
+		const saved: Pick<Appointment, 'start' | 'end'>[] = [];
+		const column: GridColumn = { key: 'team', date, label: 'Team', appointments: [{ ...original }] };
+		const view = { editable: true };
+		const handlers = { resize: (_: Appointment, times: (typeof saved)[number]) => saved.push(times) };
+		const selection = new GridSelection();
+		const grid = new TimeGridModel(
+			() => ({ columns: [column], handlers: handlers as unknown as GridHandlers, selection, view }),
+			preferences,
+		);
+		grid.scale.available = 44 + 780 * 2;
+		const track = { getBoundingClientRect: () => ({ top: 0, left: 0 }) };
+		let captured: number | undefined;
+		const handle = {
+			closest: () => track,
+			setPointerCapture: (pointer: number) => {
+				captured = pointer;
+			},
+			hasPointerCapture: (pointer: number) => captured === pointer,
+			releasePointerCapture: () => {
+				captured = undefined;
+			},
+		};
+		function at(minutes: number, id = 4) {
+			return {
+				clientX: 0,
+				clientY: (minutes - dayStartMinutes) * grid.scale.pixelsPerMinute,
+				currentTarget: handle,
+				pointerId: id,
+				button: 0,
+				isPrimary: true,
+				preventDefault() {},
+				stopPropagation() {},
+			} as unknown as PointerEvent;
+		}
+		const start = () => grid.resize.begin(at(539), column.appointments[0], column, 'end');
+		return { grid, column, saved, view, at, start, captured: () => captured };
+	}
+
+	it('uses the release position even without a last pointermove and keeps the unedited instant', () => {
+		const { grid, start, at, saved } = drag();
+		start();
+		grid.resize.finish(at(569));
+		assert.equal(saved.length, 1);
+		assert.equal(new Date(saved[0].end).toTimeString().slice(0, 5), '09:30');
+		assert.equal(saved[0].start, original.start);
+	});
+	it('tracks one pointer, ignores a second press, and clears capture on Escape', () => {
+		const { grid, column, at, start, saved, captured } = drag();
+		start();
+		grid.resize.begin(at(480, 7), column.appointments[0], column, 'start');
+		grid.resize.finish(at(465, 7));
+		assert.equal(captured(), 4);
+		assert.ok(grid.resize.preview);
+		grid.resize.cancel();
+		assert.equal(captured(), undefined);
+		grid.resize.finish(at(569));
+		assert.equal(saved.length, 0);
+	});
+	it('makes no write for an unchanged time, revoked rights or a replaced appointment', () => {
+		for (const reason of ['click', 'revoked', 'updated', 'removed', 'cancelled']) {
+			const { grid, start, view, column, at, saved } = drag();
+			start();
+			if (reason === 'revoked') view.editable = false;
+			if (reason === 'updated') column.appointments[0] = { ...original, revision: 3 };
+			if (reason === 'removed') column.appointments = [];
+			if (reason === 'cancelled') column.appointments[0] = { ...original, status: 'cancelled' };
+			const release = at(reason === 'click' ? 539 : 569);
+			grid.resize.move(release);
+			grid.resize.finish(release);
+			assert.equal(saved.length, 0, reason);
+			assert.equal(grid.resize.preview, null);
+		}
+	});
+	it('retains the following date when a keyboard edit moves only the start', () => {
+		const { grid, column, saved, view } = drag();
+		Object.assign(view, { fullDay: true });
+		const appointment = { ...original, start: date + 'T23:15:00', end: '2026-11-24T00:45:00' };
+		const key = { key: 'ArrowUp', altKey: true, preventDefault() {} } as KeyboardEvent;
+		grid.appointmentKey(key, appointment, column);
+		assert.equal(saved[0].end, appointment.end);
+		assert.equal(new Date(saved[0].start).toTimeString().slice(0, 5), '23:10');
+		grid.appointmentKey(key, { ...appointment, status: 'cancelled' }, column);
+		assert.equal(saved.length, 1);
 	});
 });

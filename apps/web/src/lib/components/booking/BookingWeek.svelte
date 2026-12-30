@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useWorkspace } from '#lib/workspace.svelte';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Clock from '@lucide/svelte/icons/clock';
 	import Copy from '@lucide/svelte/icons/copy';
@@ -15,8 +16,11 @@
 	import { WeekDraft, weekdays, type WeekTemplate } from '#lib/features/booking/week-draft.svelte';
 
 	/** One person's bookable week: a row per weekday with its time blocks and where they sit in the day. */
-	let { model }: { model: BookingPractice } = $props();
-	const workspace = $derived(model.workspace);
+	let {
+		model,
+	}: { model: Pick<BookingPractice, 'busy' | 'choose' | 'manage' | 'rules' | 'saveRules' | 'selected' | 'staff'> } =
+		$props();
+	const workspace = useWorkspace();
 	const uid = $props.id();
 	function startingRules() {
 		return model.rules;
@@ -54,7 +58,7 @@
 	}
 	function save(event: SubmitEvent) {
 		event.preventDefault();
-		if (draft.valid) void model.act(() => model.repo.saveRules(model.selectedUser, $state.snapshot(draft.rules)));
+		if (draft.valid) void model.saveRules($state.snapshot(draft.rules));
 	}
 </script>
 
@@ -66,8 +70,7 @@
 					{workspace.t('ui.ws.booking.schedule_for')}
 				</label>
 				<Choice
-					id="{uid}-for"
-					class="w-full max-w-64"
+					field={{ id: `${uid}-for`, class: 'w-full max-w-64' }}
 					value={model.selected}
 					options={[
 						{ value: 'me', label: workspace.t('ui.ws.booking.my_schedule') },

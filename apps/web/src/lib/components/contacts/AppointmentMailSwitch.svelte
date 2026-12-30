@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Switch } from '@clinks/ui/components/ui/switch';
 	import SideCard from '#lib/components/contacts/ContactSideCard.svelte';
-	import type { PartyView } from '#lib/data/parties';
+	import type { PartyView } from '#lib/data/parties/directory';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** Whether this contact gets appointment confirmations and reminders (when the workspace sends them). */

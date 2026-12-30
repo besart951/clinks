@@ -10,7 +10,7 @@
 	import { Resource } from '#lib/state/resource.svelte';
 	import AsyncView from '../common/AsyncView.svelte';
 	const workspace = useWorkspace(),
-		signature = new Resource(workspace.db, [], () => workspace.userSignatureRepo.get());
+		signature = new Resource(workspace.changes, [], () => workspace.userSignatureRepo.get());
 	let busy = $state(false);
 	onMount(() => signature.connect());
 	async function update(v: Signature | null) {
@@ -36,9 +36,7 @@
 		<AsyncView resource={signature}>
 			{#snippet children(value)}<div class="flex flex-wrap items-center gap-2">
 					<SignatureEntry
-						{value}
-						disabled={busy}
-						onchange={update}
+						edit={{ value, disabled: busy, onchange: update }}
 						label={workspace.t('ui.ws.contract.save_signature')}
 					/>{#if value}<Button variant="outline" class="min-h-11" disabled={busy} onclick={() => update(null)}>
 							{workspace.t('ui.ws.delete')}

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { decideMediaAccess, type MediaGrantWindow } from '../src/media-access.ts';
+import { decideMediaAccess, type MediaGrantWindow } from '../src/media/media-access.ts';
 
 const asset = { blocked: false, free: false, personal: true, paid: true };
 const now = new Date('2030-01-01T12:00Z'),

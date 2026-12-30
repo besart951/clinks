@@ -29,7 +29,7 @@
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
 	import UnsavedChangesGuard from '#lib/components/common/UnsavedChangesGuard.svelte';
 	import { campaignTone } from '#lib/components/common/tones';
-	import ModuleGate from '#lib/components/shell/ModuleGate.svelte';
+	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import { CampaignEditorModel } from '#lib/features/mail/campaign.svelte';
 	import ShieldAlert from '@lucide/svelte/icons/shield-alert';
 	import { fillPlaceholders, placeholders } from '@clinks/domain/placeholders';
@@ -177,22 +177,21 @@
 										<LabelChecklist
 											{catalog}
 											bind:value={model.value.audienceLabels}
-											count={(id) => model.audienceCount(id)}
-											disabled={!model.editable}
+											audience={{ count: (id) => model.audienceCount(id), disabled: !model.editable }}
 										/>
 									</div>
 								</div>
 								<FormField
 									id="cp-subject"
 									label={workspace.t('ui.ws.mail.subject')}
-									hint={workspace.t('ui.ws.campaign.length', { count: model.value.subject.length })}
+									feedback={{ hint: workspace.t('ui.ws.campaign.length', { count: model.value.subject.length }) }}
 								>
 									<Input id="cp-subject" bind:value={model.value.subject} />
 								</FormField>
 								<FormField
 									id="cp-preview"
 									label={workspace.t('ui.ws.campaign.preview_text')}
-									hint={workspace.t('ui.ws.campaign.preview_hint')}
+									feedback={{ hint: workspace.t('ui.ws.campaign.preview_hint') }}
 								>
 									<Input id="cp-preview" bind:value={model.value.previewText} />
 								</FormField>

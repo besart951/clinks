@@ -29,7 +29,7 @@
 				<FormField
 					id="nf-title"
 					label={workspace.t('ui.ws.newsletter_forms.form_title')}
-					error={model.draftErrors.title}
+					feedback={{ error: model.draftErrors.title }}
 				>
 					<Input id="nf-title" required maxlength={120} bind:value={draft.title} />
 				</FormField>
@@ -48,8 +48,7 @@
 				<FormField
 					id="nf-consent"
 					label={workspace.t('ui.ws.newsletter_forms.consent')}
-					hint={workspace.t('ui.ws.newsletter_forms.consent_hint')}
-					error={model.draftErrors.consentText}
+					feedback={{ hint: workspace.t('ui.ws.newsletter_forms.consent_hint'), error: model.draftErrors.consentText }}
 				>
 					<Textarea id="nf-consent" rows={3} maxlength={1000} bind:value={draft.consentText} />
 				</FormField>

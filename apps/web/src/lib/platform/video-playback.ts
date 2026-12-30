@@ -1,9 +1,15 @@
-import type { MediaSession } from '../data/media-playback.ts';
+import { bindDemoVideo } from './demo-video.ts';
+
+export interface VideoSource {
+	url: string;
+	demo: boolean;
+	authorize?: () => Promise<string | null>;
+}
 
 /** Bind one authorized source and remove buffered bytes and old listeners on release. */
 export async function attachVideo(
 	video: HTMLVideoElement,
-	session: MediaSession,
+	session: VideoSource,
 	signal: AbortSignal,
 	fail: () => void,
 ) {
@@ -16,7 +22,8 @@ export async function attachVideo(
 	};
 	signal.throwIfAborted();
 	signal.addEventListener('abort', clear, { once: true });
-	if (session.demo || (!session.authorize && video.canPlayType('application/vnd.apple.mpegurl'))) {
+	if (session.demo) return bindDemoVideo(video, session.url, signal);
+	if (!session.authorize && video.canPlayType('application/vnd.apple.mpegurl')) {
 		video.src = session.url;
 		return;
 	}

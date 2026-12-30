@@ -2,7 +2,8 @@
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Trash from '@lucide/svelte/icons/trash-2';
-	import { isValidGln, isValidZsr, type PhysioTariffSettings, type PointValue } from '@clinks/domain/physio-tariff';
+	import { isValidGln, isValidZsr, normalizeZsr } from '@clinks/domain/formats';
+	import type { PhysioTariffSettings, PointValue } from '@clinks/domain/physio-tariff';
 	import { swissCantons } from '@clinks/domain/swiss-holidays';
 	import type { CalendarDate } from '@clinks/domain/records';
 	import type { FieldMode } from '@clinks/domain/field-mode';
@@ -67,7 +68,7 @@
 			field.key === 'canton'
 				? { canton: value || null }
 				: field.key === 'zsr'
-					? { zsr: value.replace(/[.\s]/g, '').toUpperCase() }
+					? { zsr: normalizeZsr(value) }
 					: { gln: value };
 		return form.onsave(change, field.label);
 	}
@@ -107,9 +108,13 @@
 		<div class="@container">
 			<div class="grid grid-cols-2 items-end gap-2 @lg:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)]">
 				<FormField id="{uid}-canton" label={workspace.t('ui.ws.tariff_settings.canton')}>
-					<Choice id="{uid}-canton" bind:value={draft.canton} searchable options={cantons} />
+					<Choice field={{ id: `${uid}-canton`, searchable: true }} bind:value={draft.canton} options={cantons} />
 				</FormField>
-				<FormField id="{uid}-value" label={workspace.t('ui.ws.tariff_settings.value')} error={invalid || undefined}>
+				<FormField
+					id="{uid}-value"
+					label={workspace.t('ui.ws.tariff_settings.value')}
+					feedback={{ error: invalid || undefined }}
+				>
 					<Input
 						id="{uid}-value"
 						inputmode="decimal"

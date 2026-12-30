@@ -1,402 +1,202 @@
 import 'dart:async';
-import 'dart:convert';
 
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:powersync/powersync.dart';
 import 'package:uuid/uuid.dart';
 
-import 'access.dart';
-import 'data/device_keys.dart';
-import 'data/device_lock.dart';
-import 'data/encrypted_database.dart';
-import 'data/phone_api.dart';
-import 'data/sync_upload.dart';
+import 'data/local/encrypted_database.dart';
+import 'data/rows.dart';
+import 'data/secrets/device_secrets.dart';
+import 'data/secrets/secret_slot.dart';
+import 'data/session/account_repository.dart';
+import 'data/session/device_keys.dart';
+import 'data/session/device_lock.dart';
+import 'data/session/devices.dart';
+import 'data/session/firebase_push.dart';
+import 'data/session/push.dart';
+import 'data/session/push_notifications.dart';
+import 'data/session/remote_devices.dart';
+import 'data/session/sign_in.dart';
+import 'data/session/token_session.dart';
+import 'data/session/workspace_identity.dart';
 import 'data/transport.dart';
-import 'domain/phone_pairing.dart';
-import 'models.g.dart';
-import 'push.dart';
+import 'data/workspace/connection.dart';
+import 'data/workspace/lease.dart';
+import 'data/workspace/ports.dart';
+import 'data/workspace/repository.dart';
+import 'data/workspace/session.dart';
+import 'domain/session/phone_pairing.dart';
+import 'domain/session/tenant.g.dart';
+import 'domain/session/tokens.g.dart';
 
 export 'data/transport.dart' show ApiFailure;
 
-class MobileBackend extends PowerSyncBackendConnector {
+class MobileBackend implements HomeSession, SignIn, SessionStartup {
   static const api = String.fromEnvironment('CLINKS_API');
   static const syncEndpoint = String.fromEnvironment('CLINKS_SYNC');
+  @override
   final String locale;
-  late final push = PushNotifications(authorized);
-  Future<void> loadPush() async {
-    try {
-      await push.load();
-    } catch (_) {
-      /* Remain available without a platform push token. */
-    }
+  final PushProvider pushProvider;
+  late final _push = DevicePush(authorized, pushProvider);
+  @override
+  PushPreferences get push => _push.current;
+
+  void _resumePush() {
+    if (accessValid && !offline) unawaited(_push.current.resume());
   }
 
   final DeviceLock deviceLock;
-  final FlutterSecureStorage store;
+  final SecretProvider _slot;
   final Transport transport;
-  final DatabaseFactory openDatabase;
+  final DatabaseFactory? _openDatabase;
   final SigningKeys Function() makeKeys;
-  SessionTokens? session;
-  int _context = 0;
-  Future<void>? refreshing;
-  PowerSyncDatabase? database;
-  WorkspaceAccess? access;
-  RowData? account;
-  String get _lease => 'workspace.v1.$api';
-  bool get offline => session == null;
-  String? challenge;
-  String? verification;
-  List<TenantSummary> tenants = [];
+  final DateTime Function() now;
+  WorkspaceServices? get workspace => _workspace.services;
+  @override
+  bool get accessValid => _workspace.accessValid;
+  @override
+  bool get signedIn => session != null;
+  @override
+  bool get directoryReady => _accounts.account != null;
+  @override
+  Future<DeviceUnlock> unlock(String reason) => deviceLock.unlock(reason);
+  @override
+  Future<bool> pendingLogins() async =>
+      (await devices.phoneStatus()).requests.isNotEmpty;
+  @override
+  bool get offline => _workspace.offline;
+
   final void Function()? onSessionExpired;
-  Future<void> cleanup = Future.value();
+  Future<void> _cleanup = Future.value();
   MobileBackend(
     this.locale, {
+    required this._accessMessage,
     this.onSessionExpired,
+    this.pushProvider = const FirebasePush(),
+    this.now = DateTime.now,
     this.deviceLock = const DeviceLock(),
-    this.store = const FlutterSecureStorage(),
-    Transport? transport,
-    DatabaseFactory? openDatabase,
+    SecretProvider? secrets,
+    required this.transport,
+    this._openDatabase,
     this.makeKeys = DeviceKeys.new,
-  }) : transport = transport ?? HttpTransport(api, locale),
-       openDatabase = openDatabase ?? EncryptedDatabase(store).open;
+  }) : _slot = secrets ?? DeviceSecrets().open;
 
-  Future<dynamic> authorized(String path, {Map<String, dynamic>? body}) async {
-    final previous = session;
-    final context = _context;
-    try {
-      return await request(path, body: body);
-    } on ApiFailure catch (error) {
-      if (previous == null ||
-          error.status != 401 ||
-          session == null ||
-          context != _context) {
-        rethrow;
-      }
-      if (identical(session, previous)) await refresh();
-      if (session == null || context != _context) rethrow;
-      return request(path, body: body);
-    }
+  final String _accessMessage;
+  late final tokens = TokenSession(
+    accessMessage: _accessMessage,
+    transport: transport,
+    refreshToken: _slot('refresh'),
+    savedScopeKey: _lease.savedScopeKey,
+    onExpired: _expire,
+  );
+  late final _accounts = AccountRepository(tokens, now: now);
+  late final _lease = StoredWorkspaceLease(_slot('workspace.v1.$api'));
+  late final _workspace = WorkspaceConnection(
+    accessMessage: _accessMessage,
+    api: api,
+    syncEndpoint: syncEndpoint,
+    lease: _lease,
+    identity: RemoteWorkspaceIdentity(tokens, _accounts.load, now),
+    bind: WorkspaceRepository.new,
+    openDatabase: _openDatabase ?? EncryptedDatabase(_slot).open,
+    now: now,
+    expire: _expire,
+  );
+  @override
+  DeviceRepository get devices => RemoteDevices(
+    send: authorized,
+    delete: (path) => _workspace.authorized(path, delete: true),
+    makeKeys: makeKeys,
+    newAlias: () => const Uuid().v7(),
+    session: _deviceSession,
+    secrets: _slot,
+  );
+  DeviceSession _deviceSession() {
+    final user = _workspace.access?.user ?? _accounts.account?.userId;
+    if (user == null) throw ApiFailure(_accessMessage, 401);
+    return (user: user, scope: tokens.scope);
   }
 
-  Future<dynamic> request(String path, {RowData? body}) =>
-      transport.request(path, session?.accessToken, body: body);
-
-  Future<void> adopt(Map<String, dynamic> body, {bool rotation = false}) async {
-    final context = rotation ? _context : ++_context;
-    final next = SessionTokens.fromJson(body);
-    if (next.refreshToken != null) {
-      await store.write(key: 'refresh', value: next.refreshToken!);
-    }
-    if (context == _context) session = next;
-  }
-
-  Future<bool> get hasRefresh async => await store.read(key: 'refresh') != null;
-  String get _phoneKey => 'phone.${account!['user']['id']}';
-  PhonePairing phonePairing() {
-    final key = _phoneKey;
-    return PhonePairing(
-      keys: makeKeys(),
-      api: RemotePhoneApi(authorized),
-      newAlias: () => const Uuid().v7(),
-      read: () => store.read(key: key),
-      save: (value) => store.write(key: key, value: value),
-    );
-  }
-
-  Future<void> clearPendingPhone(String id) async {
-    final key = _phoneKey;
-    if ((await phonePairing().pending())?.id == id) {
-      await store.delete(key: key);
-    }
-  }
-
-  Future<RowData> phoneStatus() async => await authorized('/me/phones');
-  Future<List<dynamic>> listSessions() async =>
-      await authorized('/me/sessions');
-  Future<void> revokePhone(String id) async {
-    await authorized('/me/phones/revoke', body: {'id': id});
-  }
-
-  Future<void> endSession(String id) async {
-    await fetchCredentials();
-    final active = session;
-    if (active == null) throw ApiFailure('', 401);
-    await transport.request(
-      '/me/sessions/$id',
-      active.accessToken,
-      delete: true,
-    );
-  }
-
+  @override
+  int get sessionScope => tokens.scope;
+  SessionTokens? get session => tokens.current;
+  @override
+  List<TenantSummary> get tenants => _accounts.tenants;
+  @override
+  bool get needsCode => _accounts.needsCode;
+  @override
+  void cancelChallenge() => _accounts.cancelChallenge();
+  @override
+  Future<bool> get hasRefresh => tokens.hasRefresh;
+  Future<Object?> authorized(String path, {RowData? body}) =>
+      _workspace.authorized(path, body: body);
+  @override
   Future<void> login(String email, String password) async {
-    await store.delete(key: _lease);
-    final data = await request(
-      '/auth/sign-in',
-      body: {'email': email, 'password': password},
-    );
-    challenge = data['challengeId'];
-    verification = data['verificationId'];
-    if (data['session'] != null) {
-      await adopt(data['session']);
-      await loadTenants();
-    }
+    await _cleanup;
+    _push.detach();
+    await _lease.clear();
+    await _accounts.login(email, password);
   }
 
-  Future<void> confirm(String code) async {
-    final data = challenge != null
-        ? await request(
-            '/auth/two-factor',
-            body: {'challengeId': challenge, 'code': code},
-          )
-        : await request(
-            '/auth/verify-email',
-            body: {'verificationId': verification, 'code': code},
-          );
-    await adopt(data);
-    challenge = null;
-    verification = null;
-    await loadTenants();
-  }
-
+  @override
+  Future<void> confirm(String code) => _accounts.confirm(code);
+  @override
+  Future<void> refresh() => tokens.refresh();
+  @override
   Future<void> loadTenants() async {
-    final account = await authorized('/me');
-    this.account = account;
-    tenants = [
-      for (final tenant in account['tenants']) TenantSummary.fromJson(tenant),
-    ];
-  }
-
-  Future<void> refresh() =>
-      refreshing ??= _refresh().whenComplete(() => refreshing = null);
-
-  Future<void> _refresh() async {
-    final context = _context;
-    final token = await store.read(key: 'refresh');
-    if (context != _context) return;
-    if (token == null) {
-      if (session != null) _expire();
-      return;
-    }
-    try {
-      final tokens = await request(
-        '/auth/refresh',
-        body: {'refreshToken': token},
-      );
-      if (_context == context) await adopt(tokens, rotation: true);
-    } on ApiFailure catch (error) {
-      if (error.status == 401 && _context == context) {
-        await store.delete(key: 'refresh');
-        if (_context == context) _expire();
-      }
-      rethrow;
-    }
-  }
-
-  Future<void> open(TenantSummary tenant, {String? databasePath}) async {
-    await cleanup;
-    final next = await authorized('/me/tenant', body: {'tenantId': tenant.id});
-    await leave();
-    await adopt(next);
-    await loadTenants();
-    final grant = WorkspaceAccess.fromAccount(
-      account!,
-      tenant.id,
-      DateTime.now(),
+    final scope = tokens.scope;
+    final directory = await _accounts.load();
+    await _lease.retainMatching(
+      directory.active,
+      api,
+      current: () => scope == tokens.scope,
     );
-    if (grant == null || account!['tenantId'] != tenant.id) {
-      throw ApiFailure('', 403);
-    }
-    await _attach(grant, databasePath);
-    await store.write(key: _lease, value: jsonEncode(grant.toJson()));
   }
 
-  Future<void> leave() async {
-    final db = database;
-    database = null;
-    access = null;
-    if (db != null) await db.close();
-    await store.delete(key: _lease);
+  @override
+  Future<void> open(TenantSummary tenant, {String? databasePath}) async {
+    await _cleanup;
+    await _workspace.open(tenant, databasePath: databasePath);
+    _resumePush();
   }
 
-  Future<bool> restoreOffline() async {
-    final saved = await store.read(key: _lease);
-    if (saved == null || await store.read(key: 'refresh') == null) return false;
-    final grant = WorkspaceAccess.restore(jsonDecode(saved));
-    if (!grant.valid(DateTime.now())) return false;
-    session = null;
-    await _attach(grant, null);
-    return true;
-  }
-
+  @override
+  Future<void> leave() =>
+      _workspace.whenSynced(() => _workspace.close(clearLease: true));
+  @override
+  Future<bool> restoreOffline() => _workspace.restoreOffline();
+  @override
   Future<void> validateAccess() async {
-    final grant = access;
-    if (grant == null) return;
-    final db = database;
-    try {
-      if (offline) await refresh();
-      if (session == null) return;
-      await loadTenants();
-      if (!identical(db, database)) return;
-      final current = WorkspaceAccess.fromAccount(
-        account!,
-        grant.tenant.id,
-        DateTime.now(),
-      );
-      if (current == null ||
-          account!['tenantId'] != grant.tenant.id ||
-          current.scope(api) != grant.scope(api)) {
-        _expire();
-        return;
-      }
-      access = current;
-      await store.write(key: _lease, value: jsonEncode(current.toJson()));
-      if (identical(db, database) &&
-          db != null &&
-          !db.currentStatus.connected &&
-          !db.currentStatus.connecting) {
-        await db.connect(connector: this);
-      }
-    } on ApiFailure catch (e) {
-      if (e.status == 401 || e.status == 403) {
-        if (database == db) _expire();
-      } else {
-        rethrow;
-      }
-    }
-  }
-
-  Future<void> _attach(WorkspaceAccess grant, String? customPath) async {
-    final db = await openDatabase(grant.scope(api), customPath);
-    try {
-      if (!offline) await db.connect(connector: this);
-      database = db;
-      access = grant;
-    } catch (_) {
-      await db.close();
-      rethrow;
-    }
-  }
-
-  Future<bool> hasPending() async {
-    final db = database;
-    return db != null &&
-        ((await db.getNextCrudTransaction()) != null ||
-            (await db.getOptional('SELECT id FROM pending_actions LIMIT 1')) !=
-                null);
-  }
-
-  // This connector outlives its databases. The session already caches the current
-  // tenant's token and coalesces refreshes. Never reuse the SDK's previous token
-  // or a prefetch that started for another database.
-  @override
-  Future<PowerSyncCredentials?> getCredentialsCached() => fetchCredentials();
-
-  @override
-  Future<PowerSyncCredentials?> prefetchCredentials() => fetchCredentials();
-
-  @override
-  Future<PowerSyncCredentials?> fetchCredentials() async {
-    if (session == null ||
-        DateTime.parse(session!.expiresAt)
-            .isBefore(DateTime.now().add(const Duration(minutes: 1)))) {
-      await refresh();
-    }
-    return session == null
-        ? null
-        : PowerSyncCredentials(
-            endpoint: syncEndpoint,
-            token: session!.accessToken,
-          );
+    await _workspace.validateAccess();
+    _resumePush();
   }
 
   @override
-  Future<void> uploadData(PowerSyncDatabase database) async {
-    if (!identical(database, this.database)) return;
-    final tx = await database.getNextCrudTransaction();
-    if (tx == null || !identical(database, this.database)) return;
-    await uploadTransaction(tx, database.getCrudBatch);
-  }
-
-  Future<void> uploadTransaction(
-    CrudTransaction tx,
-    Future<CrudBatch?> Function({int limit}) readBatch,
-  ) {
-    final current = database;
-    final generation = _context;
-    return SyncUpload(
-      db: current,
-      valid: () => _context == generation && identical(current, database),
-      fetchCredentials: fetchCredentials,
-      authorized: authorized,
-    ).uploadTransaction(tx, readBatch);
-  }
+  Future<bool> hasPending() => _workspace.hasPending();
 
   void _expire() {
-    push.close();
-    _context++;
-    session = null;
-    tenants = [];
-    challenge = verification = null;
-    final db = database;
-    database = null;
-    access = null;
-    account = null;
-    cleanup = Future(() async {
-      await store.delete(key: _lease);
-      await db?.close();
-    });
+    _push.detach();
+    tokens.invalidate();
+    _accounts.clear();
+    _cleanup = _workspace.close(clearLease: true);
     onSessionExpired?.call();
   }
 
-  Future<void> _close(PowerSyncDatabase db, {required bool clear}) async {
-    try {
-      if (clear) await db.disconnectAndClear();
-    } finally {
-      await db.close();
-    }
-  }
-
+  @override
   Future<void> close() async {
-    push.close();
-    final db = database;
-    database = null;
-    if (db != null) await _close(db, clear: false);
-    await cleanup;
+    _push.detach();
+    await _workspace.close();
+    await _cleanup;
   }
 
-  Future<void> logout() async {
-    push.close();
-    _context++;
-    final db = database;
-    database = null;
-    Future<void> revoke() async {
-      try {
-        // Rotation may have stored a new refresh token before noticing logout.
-        await refreshing;
-      } finally {
-        final token = await store.read(key: 'refresh');
-        if (token != null || session != null) {
-          await request('/auth/sign-out', body: {'refreshToken': ?token});
-        }
-      }
-    }
+  @override
+  Future<void> logout() => _workspace.whenSynced(_logout);
 
-    try {
-      await Future.wait([
-        cleanup,
-        if (db != null) _close(db, clear: true),
-        revoke(),
-      ]);
-    } finally {
-      session = null;
-      tenants = [];
-      challenge = null;
-      verification = null;
-      await store.delete(key: 'refresh');
-      await store.delete(key: _lease);
-
-      access = null;
-      account = null;
-    }
+  Future<void> _logout() async {
+    _push.detach();
+    _accounts.clear();
+    await Future.wait([
+      _cleanup,
+      _workspace.close(clearLease: true, clearData: true),
+      tokens.revoke(),
+    ]);
   }
 }

@@ -1,9 +1,8 @@
 import { audit } from '../audit.ts';
 import type { Tx } from '@clinks/db/scope';
 import type { ContractScope, ContractStatus } from '@clinks/domain/contracts';
-import { validateSignerSubmission, type TypedSignature, type VectorSignatureStrokes } from '@clinks/domain/contracts';
 import { ApiError, rateLimited } from '../../errors.ts';
-import type { Services } from '../context.ts';
+import type { Services, WithConfig, WithSecrets } from '../context.ts';
 import type { MemberScope } from '../permissions.ts';
 import {
 	requireWrite,
@@ -17,16 +16,23 @@ import {
 	auditEvent,
 } from './common.ts';
 import { links } from './issue.ts';
-import { invalidateLinks } from './public.ts';
+import { invalidateLinks } from './signing-links.ts';
 import { contractMail } from './mail.ts';
 import { sealedPdf } from './storage.ts';
 
-export async function listContracts(
-	tx: Tx,
-	now: Date,
-	member: MemberScope,
-	filters: { scope?: ContractScope; status?: ContractStatus; partyId?: string; q?: string; mine?: boolean },
-) {
+type Dependencies = Pick<Services, 'now' | 'stores'> &
+	WithConfig<'WEB_ORIGIN'> &
+	WithSecrets<'deriveToken' | 'open' | 'seal'>;
+
+export type ContractFilters = {
+	scope?: ContractScope;
+	status?: ContractStatus;
+	partyId?: string;
+	q?: string;
+	mine?: boolean;
+};
+
+export async function listContracts(tx: Tx, now: Date, member: MemberScope, filters: ContractFilters) {
 	if (filters.mine && (filters.partyId || (filters.scope && filters.scope !== 'hr'))) throw invalid();
 	if (
 		filters.partyId &&
@@ -62,7 +68,7 @@ export async function listContracts(
 	}
 	return (await q.orderBy('createdAt', 'desc').orderBy('id').execute()).map((r) => contractSummary(r, now));
 }
-export async function contractDetail(tx: Tx, services: Services, id: string, scope: MemberScope) {
+export async function contractDetail(tx: Tx, services: Dependencies, id: string, scope: MemberScope) {
 	const row = await readContract(tx, id),
 		events = await tx
 			.selectFrom('contractAuditEvents')
@@ -90,7 +96,7 @@ export async function contractDetail(tx: Tx, services: Services, id: string, sco
 		auditEvents: events.map((e) => ({ ...e, createdAt: e.createdAt.toISOString() })),
 	};
 }
-export async function remind(tx: Tx, scope: MemberScope, services: Services, id: string) {
+export async function remind(tx: Tx, scope: MemberScope, services: Dependencies, id: string) {
 	const row = await readContract(tx, id, true);
 	await requireWrite(tx, scope, row.scope);
 	const now = services.now();
@@ -108,7 +114,7 @@ export async function remind(tx: Tx, scope: MemberScope, services: Services, id:
 		}
 	}
 }
-export async function revoke(tx: Tx, scope: MemberScope, services: Services, id: string) {
+export async function revoke(tx: Tx, scope: MemberScope, services: Dependencies, id: string) {
 	const row = await readContract(tx, id, true);
 	await requireWrite(tx, scope, row.scope);
 	if (row.status === 'revoked') return;
@@ -122,7 +128,7 @@ export async function revoke(tx: Tx, scope: MemberScope, services: Services, id:
 	await invalidateLinks(tx, id, now);
 	await auditEvent(tx, row, 'revoked', { at: now, actorUserId: scope.userId });
 }
-export async function downloadPdf(tx: Tx, scope: MemberScope, services: Services, id: string) {
+export async function downloadPdf(tx: Tx, scope: MemberScope, services: Dependencies, id: string) {
 	const row = await readContract(tx, id);
 	const bytes = await sealedPdf(tx, services, row);
 	// General audit stream omits all clinical metadata and document contents.
@@ -132,26 +138,4 @@ export async function downloadPdf(tx: Tx, scope: MemberScope, services: Services
 		null,
 	);
 	return bytes;
-}
-export async function getSavedSignature(tx: Tx, scope: MemberScope) {
-	const row = await tx
-		.selectFrom('auth.userSavedSignatures')
-		.select('signature')
-		.where('tenantId', '=', scope.tenantId)
-		.where('userId', '=', scope.userId)
-		.executeTakeFirst();
-	return { signature: row?.signature ?? null };
-}
-export async function saveSignature(tx: Tx, scope: MemberScope, signature: TypedSignature | VectorSignatureStrokes) {
-	if (
-		validateSignerSubmission([{ id: 'signature', type: 'signature', roleKey: 'me', label: '', required: true }], 'me', {
-			signature,
-		}).length
-	)
-		throw invalid();
-	await tx
-		.insertInto('auth.userSavedSignatures')
-		.values({ ...scope, signature })
-		.onConflict((oc) => oc.columns(['tenantId', 'userId']).doUpdateSet({ signature, updatedAt: new Date() }))
-		.execute();
 }

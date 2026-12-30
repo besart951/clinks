@@ -1,14 +1,14 @@
 import { sql } from 'kysely';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import type { MediaPaymentGateway } from '../../src/services/media/payment-gateway.ts';
+import type { MediaPaymentGateway } from '../../src/services/ports/media-payments.ts';
 import { serve } from '@hono/node-server';
 import { S3Client } from '@aws-sdk/client-s3';
 import { basename, join } from 'node:path';
 import { runCopies } from '../../src/services/media/copies.ts';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { startApi } from './harness.ts';
-import { MediaStore } from '../../src/media-store.ts';
+import { MediaStore } from '../../src/adapters/media/s3.ts';
 
 /** The real application and a disposable migrated database, with locally generated objects in place of external S3. */
 export async function loopbackMediaPilot(directory: string, webOrigin: string, port: number) {
@@ -75,7 +75,7 @@ export async function loopbackMediaPilot(directory: string, webOrigin: string, p
 		await sql`insert into auth.media_copies(id,tenant_id,scope) select id,tenant_id,scope from auth.media_sources where scope='physio' limit 1`.execute(
 			api.owner,
 		);
-		await runCopies({ db: api.db, mediaStorage: store, mediaPostgres: true });
+		await runCopies(api.media);
 		const copied = await sql`select id from auth.media_copies where status='ready'`.execute(api.owner);
 		if (copied.rows.length !== 1) throw Error('Expected a verified media copy before restore');
 

@@ -2,7 +2,7 @@ import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import { expect, test, type Page } from '@playwright/test';
 import { addDays } from '@clinks/domain/dates';
-import { calendarDateIn } from '@clinks/domain/spitex-release';
+import { calendarDateIn } from '@clinks/domain/zoned-day';
 import { newId } from '@clinks/domain/ids';
 
 type Api = <T>(method: string, path: string, options?: { token?: string; body?: unknown }) => Promise<T>;

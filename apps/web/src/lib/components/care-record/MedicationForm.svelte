@@ -1,21 +1,23 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { doseTimes, isMedicationHandling, medicationHandlings, type Medication } from '@clinks/domain/care-record';
-	import { today } from '@clinks/domain/dates';
 	import type { CalendarDate } from '@clinks/domain/records';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import FormField from '#lib/components/common/FormField.svelte';
 	import ToggleChoice from '#lib/components/common/ToggleChoice.svelte';
-	import { medicationHandlingLabels, type MedicationInput } from '#lib/features/care/care-record.svelte';
+	import { medicationHandlingLabels } from '#lib/features/care/record-fields';
+	import { type MedicationInput } from '#lib/features/care/record-actions';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	/** One line of the medication plan: name, form, the four doses, reserve use, who handles it and since when. */
 	let {
 		initial,
+		defaultDay,
 		actions,
 	}: {
 		initial: Medication | null;
+		defaultDay: CalendarDate;
 		actions: { save: (input: MedicationInput) => Promise<void>; stop: (() => Promise<void>) | null };
 	} = $props();
 	const workspace = useWorkspace();
@@ -31,7 +33,7 @@
 		asNeeded: start?.asNeeded ?? '',
 		handling: start?.handling ?? 'spitex_prepares',
 		prescribedBy: start?.prescribedBy ?? '',
-		validFrom: (start?.validFrom ?? today()) as string,
+		validFrom: untrack(() => start?.validFrom ?? defaultDay) as string,
 	});
 	let error = $state(''),
 		busy = $state(false);
@@ -43,6 +45,7 @@
 	} as const satisfies Record<(typeof doseTimes)[number], string>;
 
 	async function run(action: () => Promise<void>) {
+		if (busy) return;
 		busy = true;
 		error = '';
 		try {
@@ -91,7 +94,7 @@
 	<FormField
 		id="{uid}-reserve"
 		label={workspace.t('ui.ws.record.as_needed')}
-		hint={workspace.t('ui.ws.record.as_needed_hint')}
+		feedback={{ hint: workspace.t('ui.ws.record.as_needed_hint') }}
 	>
 		<Input id="{uid}-reserve" bind:value={draft.asNeeded} />
 	</FormField>

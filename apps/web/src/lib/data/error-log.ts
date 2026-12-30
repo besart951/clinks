@@ -1,6 +1,6 @@
 import type { ClientErrorGroup, ClientErrorReport } from '@clinks/contracts/client-errors';
 import { ApiError } from './api-error.ts';
-import type { ApiClient } from './api-client.ts';
+import type { ApiRequests } from './http.ts';
 
 export type { ClientErrorGroup };
 
@@ -62,7 +62,7 @@ export function errorReporter(send: (report: ClientErrorReport) => Promise<unkno
 	};
 }
 
-export function remoteErrorLog(api: ApiClient, version: string): ErrorLog {
+export function remoteErrorLog(api: ApiRequests, version: string): ErrorLog {
 	return {
 		report: errorReporter((report) => api.request('POST', '/client-errors', report), version),
 		list: () => api.request('GET', '/platform/client-errors'),

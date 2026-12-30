@@ -108,11 +108,13 @@
 			<div class="min-w-0 flex-1">
 				<SearchPicker
 					value=""
-					{options}
-					size="sm"
-					label={workspace.t('ui.ws.editorial.add_entry')}
-					placeholder={workspace.t('ui.ws.editorial.add_entry')}
-					focusOnMount
+					source={{ options }}
+					field={{
+						size: 'sm',
+						label: workspace.t('ui.ws.editorial.add_entry'),
+						placeholder: workspace.t('ui.ws.editorial.add_entry'),
+						focusOnMount: true,
+					}}
 					onchange={(mediaVersionId) => {
 						entries = [...entries, { entryId: newId<string>(), mediaVersionId, pauseSeconds: 0, repetitions: 1 }];
 					}}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { useWorkspace } from '#lib/workspace.svelte';
-	import type { PlayerClip } from '#lib/data/media-playback';
+	import type { PlayerClip } from '#lib/data/media/playback';
 	import type { EditorialDetails, EditorialPublished } from '@clinks/contracts/media-editorial';
 	import type { EditorialEntry } from '#lib/features/media/editorial-entry';
 	import MediaPlayer from './MediaPlayer.svelte';
@@ -54,8 +54,7 @@
 	{#if page.route.id?.endsWith('/offers')}{:else if clips.length && clips.length >= draft.entries.length}
 		<MediaPlayer
 			bind:this={player}
-			{context}
-			{clips}
+			playlist={{ context, clips }}
 			t={(key) => workspace.t(key)}
 			showTitle={entry.kind === 'playlist'}
 		/>

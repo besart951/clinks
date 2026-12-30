@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { inScope } from '@clinks/db/scope';
 import { uuid } from '../../src/crypto.ts';
-import { MailWorker } from '../../src/services/mail-worker.ts';
-import { enqueueMail } from '../../src/services/outbox.ts';
+import { MailWorker } from '../../src/services/delivery/worker.ts';
+import { enqueueMail, openOutbox } from '../../src/services/mail/outbox.ts';
 import { startApi, type Api } from './harness.ts';
 
 let api: Api;
@@ -88,7 +88,7 @@ describe('mail outbox', () => {
 	it('hands each mail to only one of two workers', async () => {
 		const before = api.mailer.sent.length;
 		const ids = await Promise.all(Array.from({ length: 6 }, (_, index) => queue(`pair-${index}@example.ch`)));
-		const second = new MailWorker({ db: api.db, mailer: api.mailer, now: () => new Date(), config: {} } as never, {
+		const second = new MailWorker(api.mailQueue, {
 			ratePerSecond: 10_000,
 		});
 		const workers = [api.mailWorker, second];
@@ -121,4 +121,99 @@ describe('mail outbox', () => {
 		await api.mailWorker.drain();
 		assert.deepEqual([(await row(id)).status, (await row(id)).error], ['failed', 'ArchiveMismatch']);
 	});
+});
+
+it('keeps a rejected delivery pending even when the transport supplies no error object', async () => {
+	const original = api.mailer.send.bind(api.mailer);
+	try {
+		for (const failure of [null, undefined]) {
+			api.mailer.send = async () => Promise.reject(failure);
+			const id = await queue('unavailable@example.ch');
+			await api.mailWorker.drain();
+			const outbox = await row(id);
+			assert.equal(outbox.status, 'queued');
+			assert.equal(outbox.attempts, 1);
+			assert.equal(outbox.sentAt, null);
+			assert.equal(outbox.error, 'Error');
+			assert.ok((await queued(id))!.dueAt.getTime() > Date.now());
+		}
+	} finally {
+		api.mailer.send = original;
+	}
+});
+
+it('keeps individual receipts, schedules and suppression scopes across batches', async () => {
+	const optedOut = 'news-off@example.ch',
+		bounced = 'no-mail@example.ch';
+	await api.owner
+		.insertInto('mailSuppressions')
+		.values([
+			{ tenantId, address: optedOut, scope: 'newsletter', reason: 'unsubscribed' },
+			{ tenantId, address: bounced, scope: 'all', reason: 'bounced' },
+		])
+		.execute();
+	const dueAt = new Date(Date.now() + 3_600_000);
+	const recipients = Array.from({ length: 53 }, (_, i) =>
+		i === 0 ? bounced : i === 1 || i === 50 ? optedOut : 'batch-' + i + '@example.ch',
+	);
+	const receipts = await inScope(api.db, { tenantId, userId }, async (tx) => {
+		const outbox = await openOutbox(tx, tenantId);
+		return outbox.enqueueAll([...recipients.entries()], ([i, to]) => ({
+			kind: i === 50 ? 'campaign' : 'personal',
+			to,
+			subject: 'batch-' + i,
+			content: { blocks: [{ kind: 'text', text: to }] },
+			dueAt: i === 52 ? undefined : dueAt,
+			file: i !== 50,
+		}));
+	});
+	assert.equal(receipts.length, 53);
+	assert.equal(new Set(receipts.map((r) => r.id)).size, 53);
+	assert.deepEqual(
+		receipts.flatMap((r, i) => (r.suppressed ? [i] : [])),
+		[0, 50],
+	);
+	assert.equal(await queued(receipts[0].id), undefined);
+	assert.equal(await queued(receipts[50].id), undefined);
+	assert.equal((await queued(receipts[1].id))?.dueAt.toISOString(), dueAt.toISOString());
+	assert.equal((await queued(receipts[51].id))?.dueAt.toISOString(), dueAt.toISOString());
+	assert.ok((await queued(receipts[52].id))!.dueAt < dueAt);
+	const copies = await api.owner
+		.selectFrom('mails')
+		.select(['subject', 'delivery', 'recipients'])
+		.where('subject', 'like', 'batch-%')
+		.execute();
+	assert.equal(copies.length, 52);
+	assert.equal(copies.find((c) => c.subject === 'batch-0')?.delivery, 'suppressed');
+	assert.equal(
+		copies.find((c) => c.subject === 'batch-50'),
+		undefined,
+	);
+	assert.deepEqual(copies.find((c) => c.subject === 'batch-51')?.recipients, [recipients[51]]);
+});
+
+it('rolls back the first batch when a later recipient cannot be prepared', async () => {
+	await assert.rejects(
+		inScope(api.db, { tenantId, userId }, async (tx) => {
+			const outbox = await openOutbox(tx, tenantId);
+			await outbox.enqueueAll(
+				Array.from({ length: 51 }, (_, i) => i),
+				(i) => {
+					if (i === 50) throw new Error('later-recipient');
+					return {
+						kind: 'personal',
+						to: 'rollback-' + i + '@example.ch',
+						file: true,
+						subject: 'Rollback batch',
+						content: { blocks: [] },
+					};
+				},
+			);
+		}),
+		/later-recipient/,
+	);
+	for (const table of ['mailOutbox', 'mails'] as const) {
+		const rows = await api.owner.selectFrom(table).select('id').where('subject', '=', 'Rollback batch').execute();
+		assert.deepEqual(rows, []);
+	}
 });

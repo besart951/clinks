@@ -1,12 +1,12 @@
-import { templateFor } from '../../packages/domain/src/products.ts';
+import { templateFor } from '../../packages/domain/src/tenancy/products.ts';
 import { lead } from './role.mjs';
-import { administratorPermissions } from '../../packages/domain/src/permissions.ts';
+import { administratorPermissions } from '../../packages/domain/src/tenancy/permissions.ts';
 import { randomBytes } from 'node:crypto';
 import { uuid } from '../../apps/api/src/crypto.ts';
 import { TokenService } from '../../apps/api/src/tokens.ts';
 import { createDb } from '../../packages/db/src/client.ts';
 import { migrate } from '../../packages/db/src/migrate.ts';
-import { moduleKeys } from '../../packages/domain/src/modules.ts';
+import { moduleKeys } from '../../packages/domain/src/access/modules.ts';
 
 export function labUrl({ LAB_DB, LAB_PASSWORD }) {
 	if (!/^load_clinksload[a-f0-9]{32}$/.test(LAB_DB) || !/^[a-f0-9]{48}$/.test(LAB_PASSWORD))

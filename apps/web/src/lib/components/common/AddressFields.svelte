@@ -82,7 +82,11 @@
 
 <div class="grid gap-3">
 	<div class="grid grid-cols-[minmax(0,1fr)_5rem] items-start gap-3">
-		<FormField id="{id}-street" label={workspace.t('ui.ws.field.street')} error={errors.street ?? undefined}>
+		<FormField
+			id="{id}-street"
+			label={workspace.t('ui.ws.field.street')}
+			feedback={{ error: errors.street ?? undefined }}
+		>
 			<Input
 				id="{id}-street"
 				bind:value={address.street}
@@ -104,7 +108,7 @@
 		</FormField>
 	</div>
 	<div class="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-3">
-		<FormField id="{id}-zip" label={workspace.t('ui.ws.field.zip')} error={zipMessage || undefined}>
+		<FormField id="{id}-zip" label={workspace.t('ui.ws.field.zip')} feedback={{ error: zipMessage || undefined }}>
 			<Input
 				id="{id}-zip"
 				bind:value={address.zip}
