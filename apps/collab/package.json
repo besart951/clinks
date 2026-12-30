@@ -11,8 +11,8 @@
   "dependencies": {
     "@clinks/db": "workspace:*",
     "@clinks/domain": "workspace:*",
-    "@hocuspocus/server": "4.10.0",
-    "@hocuspocus/extension-database": "4.10.0",
+    "@hocuspocus/server": "4.11.0",
+    "@hocuspocus/extension-database": "4.11.0",
     "jose": "6.3.1",
     "yjs": "13.6.33",
     "zod": "4.6.7"
