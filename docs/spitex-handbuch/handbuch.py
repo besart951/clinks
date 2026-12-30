@@ -44,7 +44,7 @@ SHORTCUTS = [
         [
             ("Serie fortsetzen", "Eine Serie im gleichen"),
             ("Arbeitsfenster übernehmen", "Arbeitsfenster für die Woche"),
-            ("Passende Person vorschlagen", "Für einen offenen Einsatz"),
+            ("Passende Person auswählen", "Für einen offenen Einsatz"),
             ("Tagesplan oder Excel ausgeben", "Tagesplan drucken"),
         ],
     ),
@@ -189,7 +189,7 @@ FLOW = [
         "Person zuteilen",
         "Die offenen Besuche im Tourenplan einzeln besetzen.",
         "tour",
-        (102, 101, 205, 145),
+        (102, 122, 205, 166),
         27,
     ),
     (

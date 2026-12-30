@@ -29,7 +29,7 @@ FINDER = [
             ("Besuch oder Serie", "Akte › Einsatzplanung › Einsatz planen", "24–26"),
             ("Tour und Arbeitsfenster", "Kalender › Team › Weitere Optionen", "27–31"),
             ("Woche freigeben", "Kalender › Team › Entwurf › Woche freigeben", "32–33"),
-            ("Ausfall abdecken", "Offene Einsätze › Springer-Reserve", "34"),
+            ("Ausfall abdecken", "Offene Einsätze › Zuweisen › Springer-Reserve", "34"),
         ],
     ),
     (
@@ -115,7 +115,7 @@ CHECKS = [
                 [
                     ("Richtigen Betrieb, heutigen Tag und Wochenstatus prüfen.", 27),
                     ("Offene Einsätze, Absagen und Springer-Reserve bearbeiten.", 34),
-                    ("Vorschläge, Arbeitsfenster und Wegzeiten kontrollieren.", 31),
+                    ("Empfehlungen, Arbeitsfenster und Wegzeiten kontrollieren.", 31),
                 ],
             ),
             (

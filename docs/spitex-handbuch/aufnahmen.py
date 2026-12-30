@@ -242,7 +242,8 @@ def planning(p):
 
 def reserve(p):
     goto(p, "spitex?date=2026-11-24")
-    button(p, "Springer-Reserve").first.click()
+    button(p, re.compile("zuweisen an$")).first.click()
+    button(p.locator("[data-visit-panel]"), "Springer-Reserve").click()
     dlg = p.get_by_role("dialog", name="Springer-Reserve", exact=True)
     button(dlg, "Reserve festlegen").click()
     for name in ("Daniel Moser", "Ruth Gerber"):
@@ -415,13 +416,13 @@ def work_windows(p):
     shot(p, "kapazitaet", week)
     p.keyboard.press("Escape")
     week.wait_for(state="hidden")
-    button(p, re.compile("^Vorschläge für Margrit Fischer")).first.click()
-    selection = p.get_by_role("dialog", name="Wer kann übernehmen?")
-    selection.get_by_role("radio", name="Besi Morina").check()
+    button(p, re.compile("Margrit Fischer.*zuweisen an$")).first.click()
+    selection = p.locator("[data-visit-panel]")
+    selection.get_by_role("heading", name="Empfohlen").wait_for()
     shot(p, "auswahlperson", selection)
-    button(selection, "Zuweisen").click()
+    button(selection, "Zuweisen an Besi Morina").click()
     selection.wait_for(state="hidden")
-    p.get_by_text("Einsatz an Besi Morina zugewiesen.", exact=True).wait_for(
+    p.get_by_text(re.compile("Margrit Fischer.*zugewiesen$")).wait_for(
         state="hidden"
     )
     grid = p.get_by_role("grid", name=re.compile("Termine Besi Morina"))
