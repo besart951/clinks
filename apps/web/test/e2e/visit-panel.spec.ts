@@ -133,12 +133,19 @@ test(
 		const panel = page.locator('[data-visit-panel]');
 		const form = panel.getByRole('form', { name: 'Zuweisung wiederholen' });
 		await form.getByRole('combobox').click();
+		// Nobody confirmed Daniel's hours: saving would leave these visits open, so nothing is promised.
+		await page.getByRole('option', { name: /Daniel/ }).click();
+		await expect(form.getByRole('button', { name: /^Dienstag, 6\. Januar .*Arbeitsfenster ungeklärt/ })).toBeVisible();
+		await expect(form.getByRole('button', { name: '0 Einsätze zuweisen' })).toBeDisabled();
+		await expect(page.getByRole('option')).toHaveCount(0);
+		await page.screenshot({ path: info.outputPath('series-unclear-1440.png') });
+		await form.getByRole('combobox').click();
 		await page.getByRole('option', { name: /Fatma/ }).click();
 		const days = form.getByRole('group', { name: 'Wochentage' });
 		await expect(days.getByRole('button', { name: 'Di', exact: true })).toHaveAttribute('aria-pressed', 'true');
 		await expect(form.getByRole('status')).toContainText('3 von 3 ausgewählt');
 		await days.getByRole('button', { name: 'Do', exact: true }).click();
-		await expect(form.getByRole('status')).toContainText('6 von 6 ausgewählt · 1 Einsatz nicht frei');
+		await expect(form.getByRole('status')).toContainText('6 von 6 ausgewählt · 1 Einsatz weiterhin offen');
 		// Fatma is busy on Thursday the 8th.
 		await expect(form.getByRole('button', { name: /^Donnerstag, 8\. Januar .*nicht frei/ })).toBeVisible();
 		const skipped = form.getByRole('button', { name: /^Dienstag, 13\. Januar/ });
