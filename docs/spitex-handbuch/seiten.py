@@ -469,14 +469,14 @@ guide(
     8,
     "Im Tourenplan offene Einsätze zuteilen",
     "Kalender   /   Spitex   /   Team",
-    ("tour", (96, 0, 475, 265), [(331, 16, "d"), (122, 128, "l"), (319, 176, "l")]),
+    ("tour", (96, 0, 475, 265), [(331, 16, "d"), (116, 159, "l"), (345, 178, "l")]),
     (
         "Tag und Team wählen",
         "Öffne «Team». Wähle die Woche und den Tag. Die Zahl neben einem Wochentag zeigt den offenen Bedarf. Prüfe den Personenfilter rechts.",
     ),
     (
         "Person zuweisen",
-        "Suche den offenen Besuch links. Wähle unter «Zuweisen» eine Person. Alternativ ziehst du den Besuch in deren Zeile zur gewünschten Zeit.",
+        "Suche den offenen Besuch links. «Zuweisen» öffnet die Personen neben dem Plan (Seite 31). Alternativ ziehst du den Besuch in eine Zeile zur gewünschten Zeit.",
     ),
     (
         "Besuch verschieben",
@@ -512,7 +512,7 @@ compare(
         "auto",
         (97, 22, 476, 220),
         "Automatisch zuweisen",
-        "«Automatisch zuweisen» verteilt mehrere Besuche und kann die Startzeiten verschieben. Prüfe Zeiten und Dienste. Für einen einzelnen Besuch zur festen Uhrzeit nutzt du «Vorschläge» (Seite 31).",
+        "«Automatisch zuweisen» verteilt mehrere Besuche und kann die Startzeiten verschieben. Prüfe Zeiten und Dienste. Für einen einzelnen Besuch zur festen Uhrzeit nutzt du «Zuweisen» (Seite 31).",
     ),
     (
         "last",
@@ -545,20 +545,20 @@ compare(
 compare(
     8,
     "Für einen offenen Einsatz eine Person auswählen",
-    "Kalender   /   Team   /   Offene Einsätze   /   Vorschläge",
+    "Kalender   /   Team   /   Offene Einsätze   /   Zuweisen",
     (
         "auswahlperson",
-        None,
+        (0, 0, 177, 180),
         "Wer hat durchgehend Zeit?",
-        "Wähle beim Besuch von Margrit Fischer «Vorschläge». Von 08.00 bis 08.45 Uhr ist Besi Morina frei. Die 45 Minuten neben dem Namen sind bereits für andere Termine eingeplant. Prüfe Fahrzeit und Qualifikation selbst.",
+        "Wähle beim Besuch von Margrit Fischer «Zuweisen». Unter «Empfohlen» steht, wer ab 08.00 Uhr in bestätigten Arbeitsfenstern frei ist. Unter dem Namen siehst du die geplante Zeit des Tages. Prüfe Fahrzeit und Qualifikation selbst.",
     ),
     (
         "zugeteilt",
-        (211, 83, 381, 168),
+        (238, 83, 408, 168),
         "Den Einsatz bestätigen",
-        "Wähle die Person und dann «Zuweisen». Der Besuch bleibt auf 08.00 Uhr. Von vier offenen Einsätzen bleiben drei. Mit Ctrl und Mausrad vergrösserst du die Zeitachse. «Abbrechen» lässt den Plan unverändert.",
+        "Zeige auf eine Person, dann erscheint der Besuch in ihrer Zeile. «Zuweisen» neben dem Namen speichert. Der Besuch bleibt auf 08.00 Uhr, von vier offenen Einsätzen bleiben drei. Mit Ctrl und Mausrad vergrösserst du die Zeitachse.",
     ),
-    "Wichtig|Ohne Vorschlag prüfst du zuerst die Arbeitsfenster. Gibt es eine Springer-Reserve, kommt nur die nächste Person infrage. Hat sich der Plan geändert, lade die Vorschläge neu.",
+    "Wichtig|Fehlt eine Empfehlung, prüfe zuerst die Arbeitsfenster. «Serie» wiederholt die Zuweisung an festen Wochentagen. Tage ohne freie Zeit oder bestätigte Arbeitsfenster bleiben offen.",
 )
 
 compare(
@@ -603,12 +603,12 @@ guide(
 compare(
     9,
     "Kurzfristiger Ausfall – wer übernimmt die Morgenpflege?",
-    "Kalender   /   Team   /   Offene Einsätze   /   Springer-Reserve",
+    "Kalender   /   Team   /   Offene Einsätze   /   Zuweisen   /   Springer-Reserve",
     (
         "reserve",
         None,
         "Die Reihenfolge festlegen",
-        "Eine Mitarbeiterin fällt aus. Verschiebe den betroffenen Besuch zu «Offene Einsätze». Wähle «Springer-Reserve» und «Reserve festlegen». Füge Daniel und Ruth hinzu, ordne sie mit den Pfeilen und speichere.",
+        "Eine Mitarbeiterin fällt aus. Verschiebe den betroffenen Besuch zu «Offene Einsätze». Wähle «Zuweisen», «Springer-Reserve» und «Reserve festlegen». Füge Daniel und Ruth hinzu, ordne sie mit den Pfeilen und speichere.",
     ),
     (
         "absage",

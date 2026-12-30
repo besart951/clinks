@@ -44,7 +44,7 @@ SHORTCUTS = [
         [
             ("Serie fortsetzen", "Eine Serie im gleichen"),
             ("Arbeitsfenster übernehmen", "Arbeitsfenster für die Woche"),
-            ("Passende Person vorschlagen", "Für einen offenen Einsatz"),
+            ("Passende Person auswählen", "Für einen offenen Einsatz"),
             ("Tagesplan oder Excel ausgeben", "Tagesplan drucken"),
         ],
     ),
