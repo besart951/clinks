@@ -1,7 +1,8 @@
 # CLinks – Build plan
 
-Source of truth for the phases. Agents tick a box in the same PR that finishes the item and keep the short phase
-checklist in [`AGENTS.md`](../AGENTS.md#phases) in step. Original planning doc (22.11.2026, not maintained):
+Source of truth for the phases 0–7 and their gates. A PR ticks a box here only when it closes a phase gate or one of
+its sub-items. Finished issues are recorded by the closed issue and its PR, not by a new line in this file; the list
+of items below this paragraph is kept as history and no longer grows. Original planning doc (22.11.2026, not maintained):
 [CLinks – Startplan](https://claude.ai/artifact/KW3EbQXgVVeDmgv4ghtyeH).
 
 - [x] Architektur · Zugriffsregeln und Dienstwochen für Spitex teilen, belegte Zeiten mit der Online-Buchung abgleichen und Beispielvideos in der Linux-Desktop-App offline abspielen.
