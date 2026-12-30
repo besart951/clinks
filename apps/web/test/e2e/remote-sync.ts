@@ -330,7 +330,7 @@ export function remoteSyncTests(setup: Setup) {
 			const { token, user } = await openPlanningOffice(page, setup, 'Spitex Weide');
 			const weekStart = '2026-11-23';
 			const [visit, conflict] = [newId<string>(), newId<string>()];
-			const path = '/spitex/visits/' + visit + '/suggestions';
+			const path = '/spitex/tour/assign';
 			const write = (ops: unknown[]) => setup.api('POST', '/sync/write', { token, body: { ops } });
 			const data = {
 				title: 'Hausbesuch',
@@ -359,44 +359,37 @@ export function remoteSyncTests(setup: Setup) {
 				if (r.url().endsWith(path) && r.request().method() === 'POST') replies.push(r.status());
 			});
 			await page.goto('/#/spitex?date=' + weekStart);
-			const suggestions = page.getByRole('button', { name: /^Vorschläge für/ });
-			const dialog = page.getByRole('dialog', { name: 'Wer kann übernehmen?' });
-			const person = dialog.getByRole('radio', { name: 'Praxis Einrichtung' });
-			const confirm = dialog.getByRole('button', { name: 'Zuweisen' });
-			const reload = dialog.getByRole('button', { name: 'Vorschläge neu laden' });
-			await expect(suggestions).toBeVisible(synced);
-			await suggestions.click();
-			await person.check();
-			await write([
-				{
-					op: 'PUT',
-					table: 'appointments',
-					id: conflict,
-					data: { ...data, assignee_id: user.id, title: 'Parallel geplant' },
-				},
-			]);
-			await confirm.click();
-			await expect(dialog.getByRole('alert')).toContainText('Verfügbarkeit hat sich geändert');
-			await reload.click();
-			await expect(dialog).toContainText('Kein Vorschlag für diese Zeit');
-			await expect(person).toHaveCount(0);
-			await page.keyboard.press('Escape');
-			await expect(dialog).toBeHidden();
+			const open = page.getByRole('button', { name: /zuweisen an$/ });
+			const panel = page.locator('[data-visit-panel]');
+			const assign = panel.getByRole('button', { name: 'Zuweisen an Praxis Einrichtung' });
+			await expect(open).toBeVisible(synced);
+			await open.click();
+			await expect(panel.getByRole('region', { name: 'Empfohlen' })).toContainText('Praxis Einrichtung', synced);
+			// Someone else books the same person while the panel is open: the server refuses, the list follows.
+			const parallel = { ...data, assignee_id: user.id, title: 'Parallel geplant' };
+			let booked = false;
+			await page.route('**' + path, async (route) => {
+				if (!booked) await write([{ op: 'PUT', table: 'appointments', id: conflict, data: parallel }]);
+				booked = true;
+				await route.continue();
+			});
+			await assign.click();
+			await expect(panel.getByRole('alert')).toBeVisible(synced);
+			await expect(assign).toHaveCount(0, synced);
 			await write([{ op: 'PATCH', table: 'appointments', id: conflict, data: { status: 'cancelled' } }]);
-			await suggestions.click();
-			await person.check();
+			await expect(assign).toBeVisible(synced);
 			await context.setOffline(true);
-			await expect(dialog.getByRole('alert')).toContainText('online');
-			await expect(confirm).toHaveCount(0);
+			await assign.click();
+			await expect(panel.getByRole('alert').first()).toContainText('Keine Verbindung');
 			await context.setOffline(false);
-			await expect(reload).toBeEnabled(synced);
-			await reload.click();
-			await expect(person).toBeVisible(synced);
-			await expect(person).not.toBeChecked();
-			await person.check();
-			await confirm.click();
-			await expect(dialog).toBeHidden(synced);
-			await expect(suggestions).toHaveCount(0, synced);
+			const retry = panel.getByRole('button', { name: 'Erneut laden' });
+			await expect(async () => {
+				if (await retry.isVisible()) await retry.click();
+				await expect(assign).toBeVisible({ timeout: 2000 });
+			}).toPass(synced);
+			await assign.click();
+			await expect(panel).toBeHidden(synced);
+			await expect(open).toHaveCount(0, synced);
 			expect(replies).toEqual([409, 200]);
 		},
 	);

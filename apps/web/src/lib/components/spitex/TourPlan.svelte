@@ -21,8 +21,7 @@
 	import TimeGrid from '#lib/components/calendar/TimeGrid.svelte';
 	import TourDays from './TourDays.svelte';
 	import ClientPicker from './ClientPicker.svelte';
-	import type { Appointment } from '@clinks/domain/appointments';
-	import VisitSuggestionDialog from './VisitSuggestionDialog.svelte';
+	import VisitPanel from './VisitPanel.svelte';
 	import { TourActions } from '#lib/features/spitex/tour-actions.svelte';
 	import TourDialogs from './TourDialogs.svelte';
 	import VisitGroups from './VisitGroups.svelte';
@@ -76,13 +75,6 @@
 	let reporting = $state(false);
 	let weekLoad = $state(false);
 	let weekSheet: WeekLoadSheet;
-	let suggestion = $state.raw<Appointment | null>(null);
-	function closeSuggestions(next?: 'capacity' | 'reserve') {
-		const target = suggestion;
-		suggestion = null;
-		if (next === 'capacity') weekSheet.showCapacity();
-		if (next === 'reserve' && target) sheet.showReserve(target);
-	}
 	const canWrite = $derived(canPlan(workspace.session));
 	const canAddClient = $derived(canWrite && workspace.session.can('contacts.write') && canSetRole(workspace, 'client'));
 	let clientSheet: ContactFormSheet;
@@ -250,8 +242,28 @@
 			/>
 		{/if}
 	{:else}
-		<StaffRowHead {column} {model} person={people.get(column.assigneeId)} {detail} />
+		{@const { projected } = actions}
+		{@const added = projected && projected.userId === column.assigneeId ? projected.minutes : 0}
+		<StaffRowHead {column} {model} person={people.get(column.assigneeId)} view={{ detail, added }} />
 	{/if}
+{/snippet}
+
+{#snippet visitPanel(docked: boolean)}
+	{#key actions.assignment?.visitId}
+		<VisitPanel
+			{actions}
+			staff={shown}
+			{docked}
+			tools={{
+				reserve: () => {
+					const visit = model.open.find((row) => row.id === actions.assignment?.visitId);
+					if (visit) sheet.showReserve(visit);
+				},
+				capacity: () => weekSheet.showCapacity(),
+				reveal: (minutes) => grid?.reveal(minutes),
+			}}
+		/>
+	{/key}
 {/snippet}
 
 <div class="contents">
@@ -291,7 +303,7 @@
 				· {workspace.t('ui.ws.spitex.day_open', { count: total.open })}
 			</span>
 		</p>
-		<VisitBoard count={model.open.length}>
+		<VisitBoard count={model.open.length} panel={actions.assignment && canWrite ? visitPanel : undefined}>
 			{#snippet visits(toggleControl)}
 				<Card.Root size="sm" class="group/open h-fit">
 					<Card.Header>
@@ -321,7 +333,6 @@
 								showGrid: wide.current,
 								editClient: (client) => clientSheet.show(client),
 								reserve: (visit) => sheet.showReserve(visit),
-								suggest: (visit) => (suggestion = visit),
 							}}
 						/>
 					</Card.Content>
@@ -369,9 +380,6 @@
 			{/snippet}
 		</VisitBoard>
 	</AsyncView>
-	{#if suggestion}
-		<VisitSuggestionDialog visit={suggestion} {people} {model} close={closeSuggestions} />
-	{/if}
 	<WeekLoadSheet bind:this={weekSheet} bind:open={weekLoad} {model} people={shown} />
 	<AppointmentSheet
 		bind:this={sheet}

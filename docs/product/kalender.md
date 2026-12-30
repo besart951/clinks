@@ -26,7 +26,11 @@ Vorhaben: [#443](https://github.com/besart951/clinks/issues/443).
   bleiben bis zur Zuteilung auf der Karte und zählen bei der Freigabe mit.
   Die Vorschau zeigt den Einsatz mit Beginn, Ende und Dauer. Der ganze Tag ist in Fünf-Minuten-Schritten erreichbar.
   Eine Ablage ausserhalb des Wunschfensters gilt sofort. Bei der Rückgabe bleibt die ursprüngliche Wunschzeit erhalten. Bei fehlendem Platz bleibt der Einsatz offen.
-  Auf dem Handy und per Tastatur lässt sich über «Zuweisen» eine Person und ein freier Beginn wählen.
+  «Zuweisen» öffnet neben dem Plan die Personen, geordnet nach empfohlen, Verfügbarkeit offen und nicht verfügbar mit Grund.
+  Zeigen oder Fokus auf eine Person blendet den Einsatz mit Zeit und neuer Tageslast in ihrer Zeile ein. Ein Beginn ausserhalb
+  des Wunschfensters ist mit Hinweis möglich. Auf schmalen Bildschirmen öffnet sich dieselbe Ansicht als Blatt.
+- **Serie** im selben Bereich wiederholt eine Zuweisung an mehreren Wochentagen. Der Kalender zeigt fünf Wochen und je Tag, ob die
+  Person frei ist. Einzelne Tage lassen sich auslassen. Tage ohne freien Platz bleiben offen.
 - **Verfügbarkeit** berücksichtigt hinterlegte Arbeitsfenster, Abwesenheiten, bestehende Termine und reservierte
   Buchungszeiten. Ohne bestätigten Wochenplan ist eine manuelle Zuteilung ganztags möglich. Für Vorschau,
   Zuteilung und Serienänderungen braucht es eine Verbindung zum Server. Er prüft die Verfügbarkeit beim Speichern erneut.

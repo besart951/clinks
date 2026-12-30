@@ -45,6 +45,26 @@ describe('visit rules', () => {
 		const rules = updateRules(null, assign, 'rule');
 		expect(rulesOn(updateRules(rules, { kind: 'revoke', ruleId: 'rule' }, ''), tue).assignment).toBeUndefined();
 	});
+	it('repeats on several weekdays in every second week, counted from the week of the start', () => {
+		const rule: Assignment = { ...assign, from: '2032-01-07', days: [1, 3, 5] };
+		const met = ['2032-01-05', '2032-01-07', '2032-01-09', '2032-01-12', '2032-01-14', '2032-01-19', '2032-01-21'];
+		// Monday the 5th lies in the first week but before the start; the week of the 12th is skipped.
+		expect(met.filter((date) => matchesVisitDate(rule, date))).toEqual([
+			'2032-01-07',
+			'2032-01-09',
+			'2032-01-19',
+			'2032-01-21',
+		]);
+	});
+	it('replaces a rule with the same rhythm and keeps one for other weekdays', () => {
+		const tuesdays = updateRules(null, assign, 'first');
+		const same = updateRules(tuesdays, { ...assign, days: [2], userId: 'b' }, 'second');
+		expect(same.assignments.map((rule) => rule.id)).toEqual(['second']);
+		const more = updateRules(same, { ...assign, days: [4], userId: 'c' }, 'third');
+		expect(more.assignments.map((rule) => rule.id)).toEqual(['second', 'third']);
+		expect(rulesOn(more, '2032-01-08').assignment?.userId).toBe('c');
+		expect(rulesOn(more, '2032-01-06').assignment?.userId).toBe('b');
+	});
 	it('protects manual moves, assignments, legacy visits, stale revisions and completed visits', () => {
 		const row = {
 			id: 'a',

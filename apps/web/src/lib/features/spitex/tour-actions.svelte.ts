@@ -18,7 +18,10 @@ type TourActionsContext = Pick<Workspace, 'run' | 't'> & {
 
 export class TourActions {
 	editing = $state.raw<Appointment[] | null>(null);
-	assignment = $state.raw<{ visitId: Appointment['id'] } | null>(null);
+	/** The open visit in the panel beside the plan. */
+	assignment = $state.raw<{ visitId: Appointment['id']; tab: 'assign' | 'series' } | null>(null);
+	/** The visit whose client's week plan is open; `repeat` starts with repeating its assignment. */
+	week = $state.raw<{ visit: Appointment; repeat: boolean } | null>(null);
 	readonly pending = new SvelteSet<Appointment['id']>();
 	get busy() {
 		return !!this.assignment && this.pending.has(this.assignment.visitId);
@@ -77,7 +80,16 @@ export class TourActions {
 			day && calendarDateIn(instant, day.timeZone) === day.date && selectable(appointment)
 				? findPlacement([appointment], target, userId, day)
 				: null;
-		const label = this.model.label(appointment);
+		return this.#placed(appointment, target, placement, pointer);
+	};
+	/** The same preview for a person chosen beside the plan, at a start in office time. */
+	propose(visit: Appointment, target: number, userId: UserId): GridPreview {
+		const day = this.model.slots;
+		const [instant] = day ? zonedDays(day.timeZone)(day.date).instants(target) : [];
+		const pointer = instant === undefined ? target : minutesOfDay(new Date(instant).toISOString());
+		return this.#placed(visit, target, day ? findPlacement([visit], target, userId, day) : null, pointer);
+	}
+	#placed(appointment: Appointment, target: number, placement: Placement | null, pointer: number): GridPreview {
 		const timing = [
 			placement ? this.describe(placement) : minutesToTime(pointer) + ' · ' + this.describe(null),
 			this.workspace.t('ui.ws.tour.minutes', { count: minutesBetween(appointment.start, appointment.end) }),
@@ -88,10 +100,20 @@ export class TourActions {
 			target,
 			minutes: placement ? minutesOfDay(placement.start) : pointer,
 			placement,
-			label,
+			label: this.model.label(appointment),
 			timing,
 		};
-	};
+	}
+	/** The minutes the shown place would add to a person's day, for the load in their row. */
+	readonly projected = $derived.by(() => {
+		const { dragging, hover, proposed } = this.selection;
+		const key = dragging ? hover?.key : proposed?.key;
+		const person = key && this.model.slots?.people.find((row) => row.userId === key)?.userId;
+		if (!person || dragging?.assigneeId === person) return null;
+		const preview = dragging ? this.preview(dragging, hover!.minutes, person as UserId) : proposed!.preview;
+		if (!preview || (preview.kind === 'place' && !preview.placement)) return null;
+		return { userId: person, minutes: minutesBetween(preview.appointment.start, preview.appointment.end) };
+	});
 	describe(slot: Placement | null, office = false) {
 		const { i18n } = this.workspace;
 		const t = this.workspace.t.bind(this.workspace);

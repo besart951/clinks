@@ -3,20 +3,24 @@ import { timeToMinutes, toCalendarDate } from '@clinks/domain/dates';
 import type { Preferences } from '../../platform/types.ts';
 import { GridResize } from './grid-resize.svelte';
 import { GridScale } from './grid-scale.svelte';
-import type { GridColumn, GridHandlers, GridView } from './grid-types';
+import type { GridColumn, GridHandlers, GridPreview, GridView } from './grid-types';
 import { appointmentPress, GridPress, slotPress } from './press';
 import { TimeZoom } from './zoom.svelte';
 
 /**
  * What a page and its time grid share: the marked appointment (a click marks it, a double click opens it), the one
  * being dragged (also from a list beside the grid) and the one pointed at outside the grid, whose arrival window then
- * shows.
+ * shows. A page can also propose a place for an appointment, which the grid shows like a drag.
  */
 export class GridSelection {
 	selectedId = $state<string | null>(null);
 	group = $state.raw<Appointment[] | null>(null);
 	dragging = $state<Appointment | null>(null);
 	focus = $state<Appointment | null>(null);
+	/** Where a drop would land: the column under the pointer and the start there. */
+	hover = $state<{ key: string; minutes: number } | null>(null);
+	/** A place proposed beside the grid, e.g. the person pointed at in a panel. */
+	proposed = $state.raw<{ key: string; preview: GridPreview } | null>(null);
 }
 
 interface GridInput {
@@ -33,8 +37,6 @@ interface GridInput {
  */
 export class TimeGridModel {
 	readonly scale: GridScale;
-	/** Where a drop would land: the column under the pointer and the start there. */
-	hover = $state<{ key: string; minutes: number } | null>(null);
 	pointer = $state.raw({ clientX: 0, clientY: 0 });
 	/** The appointment under the pointer in the grid, for its arrival window. */
 	pointed = $state<Appointment | null>(null);
@@ -78,6 +80,12 @@ export class TimeGridModel {
 	get selection() {
 		return this.#input().selection;
 	}
+	get hover() {
+		return this.selection.hover;
+	}
+	set hover(value) {
+		this.selection.hover = value;
+	}
 	get editable() {
 		return this.view.editable ?? false;
 	}
@@ -86,11 +94,14 @@ export class TimeGridModel {
 	}
 
 	readonly suggested = $derived.by(() => {
-		const { dragging } = this.selection;
-		if (!dragging || !this.hover || !this.handlers.preview) return null;
+		const { dragging, proposed } = this.selection;
+		if (!dragging) return proposed?.preview ?? null;
+		if (!this.hover || !this.handlers.preview) return null;
 		const userId = this.columns.find((c) => c.key === this.hover?.key)?.assigneeId;
 		return userId !== undefined ? this.handlers.preview(dragging, this.hover.minutes, userId) : null;
 	});
+	/** The column the shown place is in: under the pointer while dragging, else the proposed one. */
+	readonly landing = $derived(this.hover?.key ?? this.selection.proposed?.key);
 	/** Whose arrival window shows: the one being dragged, else the one pointed at here or in a list. */
 	readonly arrival = $derived.by(() => {
 		const windowed = this.suggested?.appointment ?? this.selection.dragging ?? this.selection.focus ?? this.pointed;
@@ -117,6 +128,13 @@ export class TimeGridModel {
 		return (
 			!!this.selection.dragging && !!arrival && !!hover && (hover.minutes < arrival.from || hover.minutes > arrival.to)
 		);
+	});
+
+	/** How the shown place reads: impossible, outside the arrival window, inside it, or simply free. */
+	readonly tone = $derived.by(() => {
+		if (this.suggested?.kind === 'place' && !this.suggested.placement) return 'destructive';
+		if (this.outside) return 'warning';
+		return this.suggested?.appointment.arrivalWindow ? 'success' : 'primary';
 	});
 
 	setPeek(id: string, open: boolean) {

@@ -6,7 +6,13 @@ import { shiftDate } from '../shared/swiss-holidays.ts';
 import { calendarDatesIn, wallMinutesIn, zonedDays } from '../shared/zoned-day.ts';
 import { teamCapacity, type CapacityBooking, type CapacityPlan, type Slot } from './spitex-capacity.ts';
 
-export type TourDay = { date: string; timeZone: string; people: { userId: string; free: Slot[] }[] };
+export type TourPerson = {
+	userId: string;
+	/** Whether working hours were confirmed for the week of this day; without them the whole day counts as free. */
+	confirmed: boolean;
+	free: Slot[];
+};
+export type TourDay = { date: string; timeZone: string; people: TourPerson[] };
 export type TourVisit = Pick<Appointment, 'id' | 'start' | 'end' | 'durationOnly' | 'arrivalWindow' | 'revision'>;
 export type Placement = {
 	visitId: string;
@@ -22,7 +28,10 @@ export type Placement = {
  * a confirmed empty week, in contrast, explicitly closes all its days. */
 export function tourDay(date: string, plans: CapacityPlan[], bookings: CapacityBooking[]): TourDay {
 	const free = new Map<string, Slot[]>();
+	const confirmed = new Set<string>();
 	for (const plan of plans) {
+		for (const person of plan.people)
+			if (person.revision && person.days.some((day) => day.date === date)) confirmed.add(person.userId);
 		const people = plan.people.map((p) =>
 			p.revision ? p : { ...p, windows: p.days.map((_, i) => ({ weekday: i + 1, startMinute: 0, endMinute: 1440 })) },
 		);
@@ -39,7 +48,11 @@ export function tourDay(date: string, plans: CapacityPlan[], bookings: CapacityB
 			free.set(person.userId, list);
 		}
 	}
-	return { date, timeZone: plans[0].timeZone, people: Array.from(free, ([userId, free]) => ({ userId, free })) };
+	return {
+		date,
+		timeZone: plans[0].timeZone,
+		people: Array.from(free, ([userId, free]) => ({ userId, confirmed: confirmed.has(userId), free })),
+	};
 }
 
 export function selectable(v: {

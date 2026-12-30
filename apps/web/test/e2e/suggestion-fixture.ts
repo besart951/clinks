@@ -2,10 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import type { Snapshot } from '../../src/lib/data/database';
 
 /** A one-hour visit, a perfect gap, a meeting, an absence and a one-minute conflict. */
-export async function suggestionFixture(
-	page: Page,
-	mode: 'open' | 'reserve' | 'empty' | 'restricted' | 'hold' = 'open',
-) {
+export async function suggestionFixture(page: Page, mode: 'open' | 'empty' | 'restricted' | 'hold' = 'open') {
 	const info = await page.evaluate((mode) => {
 		const key = 'clinks.workspace.database.v2';
 		const db: Snapshot = JSON.parse(localStorage.getItem(key)!);
@@ -40,20 +37,10 @@ export async function suggestionFixture(
 				arrivalWindow: null,
 				seriesId: null,
 				revision: 1,
-				reserveState: mode === 'reserve' && n === 10 ? 'open' : null,
+				reserveState: null,
 			});
 		}
 		db.visitReserves = db.visitReserves.filter((row) => row.id !== id(10));
-		if (mode === 'reserve')
-			db.visitReserves.push({
-				id: id(10),
-				tenantId,
-				sourceLabel: null,
-				candidates: [
-					{ userId: busy, status: 'pending' },
-					{ userId: free, status: 'pending' },
-				],
-			});
 		db.workDays = db.workDays.filter((row) => row.tenantId !== tenantId || row.date !== date);
 		db.workDays.push({
 			...db.workDays[0],
@@ -102,20 +89,94 @@ export async function suggestionFixture(
 	}, mode);
 	await page.goto('about:blank');
 	await page.goto('/#/spitex?date=' + info.date);
-	const trigger = page.getByRole('button', { name: /^Vorschläge für/ });
-	const dialog = page.getByRole('dialog', { name: 'Wer kann übernehmen?' });
+	const trigger = page.getByRole('button', { name: /zuweisen an$/ });
+	const panel = page.locator('[data-visit-panel]').or(page.getByRole('dialog', { name: /Beispielbesuch/ }));
 	const state = () =>
 		page.evaluate((id) => {
 			const db: Snapshot = JSON.parse(localStorage.getItem('clinks.workspace.database.v2')!);
 			const visit = db.appointments.find((a) => a.id === id)!;
-			return { assigneeId: visit.assigneeId, start: visit.start, end: visit.end, revision: visit.revision };
+			const instant = (value: string) => new Date(value).toISOString();
+			return {
+				assigneeId: visit.assigneeId,
+				start: instant(visit.start),
+				end: instant(visit.end),
+				revision: visit.revision,
+			};
 		}, info.visit);
-	if (mode === 'restricted') {
-		await expect(page.getByRole('button', { name: /zuweisen an$/ })).toBeVisible();
-		await expect(trigger).toHaveCount(0);
-	} else {
-		await trigger.click();
-		await expect(dialog).toBeVisible();
-	}
-	return { trigger, dialog, free: info.free, state };
+	await trigger.click();
+	await expect(panel).toBeVisible();
+	return { trigger, panel, free: info.free, state };
+}
+
+/** A series on Tuesdays and Thursdays over three weeks; Fatma works both days and is busy on the first Thursday. */
+export async function seriesFixture(page: Page) {
+	const dates = ['2032-01-06', '2032-01-08', '2032-01-13', '2032-01-15', '2032-01-20', '2032-01-22'];
+	await page.evaluate((dates) => {
+		const key = 'clinks.workspace.database.v2';
+		const db: Snapshot = JSON.parse(localStorage.getItem(key)!);
+		const tenantId = db.tenants.find((t) => t.name === 'Stille Spitex Seeland')!.id;
+		const userId = db.users.find((u) => u.firstName === 'Fatma')!.id;
+		const source = db.appointments.find(
+			(v) => v.tenantId === tenantId && v.kind === 'spitex' && v.partyId && !v.assigneeId,
+		)!;
+		db.partyRoles.find((r) => r.role === 'client' && r.partyId === source.partyId)!.status = 'active';
+		const facet = db.clientFacets.find((f) => f.partyId === source.partyId);
+		if (facet) facet.status = 'active';
+		const id = (n: number) => '019be661-2a0f-71fa-91dc-61045e6bc0' + n;
+		const seriesId = id(65) as NonNullable<typeof source.seriesId>;
+		for (const [n, weekStart] of ['2032-01-05', '2032-01-12', '2032-01-19'].entries())
+			db.workWindows.push({
+				id: id(20 + n),
+				userId,
+				tenantId,
+				revision: 1,
+				weekStart,
+				windows: [2, 4].map((weekday) => ({ weekday, startMinute: 420, endMinute: 1100 })),
+			});
+		db.visitNeeds.push({
+			id: seriesId,
+			tenantId,
+			revision: 1,
+			createdAt: source.createdAt,
+			updatedAt: source.updatedAt,
+			title: 'Morgenpflege',
+			notes: '',
+			partyId: source.partyId!,
+			startTime: '08:00',
+			durationMinutes: 30,
+			arrivalWindow: null,
+			startsOn: dates[0]!,
+			endsOn: dates.at(-1)!,
+			weekdays: [2, 4],
+		});
+		const visit = (n: number, date: string) => ({
+			...source,
+			id: id(n) as typeof source.id,
+			title: 'Morgenpflege',
+			seriesId,
+			start: date + 'T08:00:00+01:00',
+			end: date + 'T08:30:00+01:00',
+			revision: 1,
+			arrivalWindow: null,
+			service: null,
+			visitOrigin: { date, revision: 1 },
+			status: 'planned' as const,
+			reserveState: null,
+			billedInvoiceId: null,
+		});
+		dates.forEach((date, index) => db.appointments.push(visit(30 + index, date)));
+		db.appointments.push({ ...visit(50, dates[1]!), title: 'Besetzt', seriesId: null, assigneeId: userId });
+		localStorage.setItem(key, JSON.stringify(db));
+	}, dates);
+	await page.goto('about:blank');
+	await page.goto('/#/spitex?date=' + dates[0]);
+	return () =>
+		page.evaluate(() => {
+			const db: Snapshot = JSON.parse(localStorage.getItem('clinks.workspace.database.v2')!);
+			return Object.fromEntries(
+				db.appointments
+					.filter((a) => a.seriesId === '019be661-2a0f-71fa-91dc-61045e6bc065')
+					.map((a) => [a.visitOrigin!.date, db.users.find((user) => user.id === a.assigneeId)?.firstName ?? null]),
+			);
+		});
 }

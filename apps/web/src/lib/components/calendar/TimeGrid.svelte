@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import Minus from '@lucide/svelte/icons/minus';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -46,8 +47,23 @@
 	// Fit a whole number of days beside the fixed clock, so the last visible appointment is readable.
 	const layout = $derived(scale.weekColumns(week ? columns.length : 1));
 	const nowInView = $derived(scale.nowShown && columns.some((column) => column.highlight || column.now));
+	const landingTint = {
+		destructive: 'tint-destructive',
+		warning: 'tint-warning',
+		success: 'tint-success',
+		primary: 'tint-primary',
+	};
 	const zoomButton =
 		'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring grid size-8 place-items-center rounded-md border pointer-coarse:size-11 outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40';
+
+	/** Brings a time into view, e.g. the visit a panel beside the plan is about. */
+	export function reveal(minutes: number) {
+		if (!frame || !scale.horizontal) return;
+		const at = scale.offset(minutes);
+		const visible = frame.clientWidth - scale.labelWidth;
+		if (at >= frame.scrollLeft && at + 120 <= frame.scrollLeft + visible) return;
+		frame.scrollTo({ left: Math.max(0, at - visible / 3), behavior: prefersReducedMotion.current ? 'auto' : 'smooth' });
+	}
 
 	/** Zooms around the middle of the visible grid; the page's own controls (density, «⋯») call this. */
 	export function stepZoom(direction: 1 | -1 | 0) {
@@ -154,9 +170,10 @@
 			</div>
 			{#each columns as column (column.key)}
 				<div
-					class="group/head bg-background sticky left-0 z-10 flex flex-col justify-center border-t border-r px-3 text-sm {column.highlight
-						? 'text-primary font-semibold'
-						: ''}"
+					class="group/head sticky left-0 z-10 flex flex-col justify-center border-t border-r px-3 text-sm transition-colors {grid.landing ===
+						column.key && grid.suggested
+						? landingTint[grid.tone]
+						: 'bg-background'} {column.highlight ? 'text-primary font-semibold' : ''}"
 				>
 					<GridColumnLabel {column} {view} labelWidth={scale.labelWidth} />
 				</div>

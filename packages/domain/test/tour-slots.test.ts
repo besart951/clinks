@@ -4,9 +4,11 @@ import {
 	matchesPlacement,
 	findPlacement,
 	nearestVisit,
+	tourDay,
 	type TourVisit,
 	type TourDay,
 } from '../src/spitex/tour-slots.ts';
+import { dutyDays } from '../src/spitex/spitex-capacity.ts';
 import { withinArrivalWindow } from '../src/calendar/scheduling.ts';
 import { newId, type UserId } from '../src/shared/ids.ts';
 const timeZone = 'Europe/Zurich',
@@ -29,7 +31,13 @@ const evening: TourVisit = {
 const day = (...slots: string[][]): TourDay => ({
 	date,
 	timeZone,
-	people: [{ userId: 'u', free: slots.map(([a, b]) => ({ start: Date.parse(at(a)), end: Date.parse(at(b)) })) }],
+	people: [
+		{
+			userId: 'u',
+			confirmed: true,
+			free: slots.map(([a, b]) => ({ start: Date.parse(at(a)), end: Date.parse(at(b)) })),
+		},
+	],
 });
 it('chooses the closest treatment independently of availability, or keeps a specific selection', () => {
 	expect(nearestVisit([morning, evening], 1030, timeZone).visit.id).toBe(evening.id);
@@ -77,7 +85,11 @@ it('compares the whole preview, including its revision and selected team member'
 const user = newId<UserId>();
 const open = { ...morning, assigneeId: null, status: 'planned' as const, billedInvoiceId: null };
 function roster(date: string, from: string, to: string, zone = timeZone): TourDay {
-	return { date, timeZone: zone, people: [{ userId: user, free: [{ start: Date.parse(from), end: Date.parse(to) }] }] };
+	return {
+		date,
+		timeZone: zone,
+		people: [{ userId: user, confirmed: true, free: [{ start: Date.parse(from), end: Date.parse(to) }] }],
+	};
 }
 
 it('uses the same office time for an automatic proposal, a manual check and the arrival warning', () => {
@@ -126,4 +138,30 @@ it('skips visits outside the office date, reserved or billed visits, and simulta
 	const result = plannedPlacements([open, other], [], [user], slots);
 	expect(result).toHaveLength(1);
 	expect(result[0].visitId).toBe(open.id);
+});
+
+it('tells confirmed hours of the day apart from a whole day that only counts as free', () => {
+	const week = (weekStart: string, revision: number) => ({
+		weekStart,
+		timeZone,
+		people: [
+			{
+				userId: 'a',
+				revision,
+				windows: revision ? [{ weekday: 7, startMinute: 480, endMinute: 720 }] : [],
+				days: dutyDays(weekStart, { targets: [], fallback: 1800, days: [], accounts: [] }),
+			},
+		],
+	});
+	// The following week is needed for visits past midnight. Its hours say nothing about Sunday.
+	const sunday = '2026-11-29';
+	expect(tourDay(sunday, [week('2026-11-23', 0), week('2026-11-30', 1)], []).people[0]).toMatchObject({
+		confirmed: false,
+	});
+	const [person] = tourDay(sunday, [week('2026-11-23', 1), week('2026-11-30', 0)], []).people;
+	expect(person.confirmed).toBe(true);
+	expect(person.free[0]).toEqual({
+		start: Date.parse('2026-11-29T08:00:00+01:00'),
+		end: Date.parse('2026-11-29T12:00:00+01:00'),
+	});
 });

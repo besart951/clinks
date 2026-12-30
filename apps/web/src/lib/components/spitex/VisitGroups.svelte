@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { canChangeVisit } from '#lib/features/spitex/plan-access';
 	import type { PartyView } from '#lib/data/parties/directory';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import type { Appointment } from '@clinks/domain/appointments';
@@ -8,7 +7,6 @@
 	import type { PlanningModel } from '#lib/features/spitex/planning.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 	import OpenVisit from './OpenVisit.svelte';
-	import ClientWeek from './ClientWeek.svelte';
 	let {
 		model,
 		tour,
@@ -18,14 +16,13 @@
 		model: PlanningModel;
 		tour: TourActions;
 		staff: Person[];
-		actions: Record<'reserve' | 'suggest', (v: Appointment) => void> & {
+		actions: {
+			reserve: (visit: Appointment) => void;
 			showGrid: boolean;
 			editClient: (client: PartyView) => void;
 		};
 	} = $props();
 	const workspace = useWorkspace();
-	const editable = $derived(canChangeVisit(workspace.session));
-	let current = $state.raw<{ visit: Appointment; repeat: boolean } | null>(null);
 </script>
 
 <ul
@@ -44,15 +41,7 @@
 				staff,
 				editClient: actions.editClient,
 				reserve: actions.reserve,
-				suggest: actions.suggest,
-				week: (visit, repeat) => (current = { visit, repeat }),
 			}}
 		/>
 	{/each}
 </ul>
-{#if current && editable}
-	{@const client = model.clientOf(current.visit)}
-	{#if client}
-		<ClientWeek {client} {staff} initial={current} tools={{ tour, close: () => (current = null) }} />
-	{/if}
-{/if}

@@ -17,12 +17,20 @@
 		column,
 		model,
 		person,
-		detail,
-	}: { column: GridColumn; model: PlanningModel; person: Person | undefined; detail: LabelDetail } = $props();
+		view,
+	}: {
+		column: GridColumn;
+		model: PlanningModel;
+		person: Person | undefined;
+		/** How much fits, and the minutes a visit shown in this row would add. */
+		view: { detail: LabelDetail; added: number };
+	} = $props();
+	const detail = $derived(view.detail);
 	const workspace = useWorkspace();
 	const userId = $derived(column.assigneeId!);
 	const minutes = $derived(model.minutesFor(userId, model.date));
-	const load = $derived(dayLoad(minutes));
+	const load = $derived(dayLoad(minutes + view.added));
+	const current = $derived(dayLoad(minutes));
 	const week = $derived(model.weekMinutesFor(userId));
 	const color = $derived(person?.avatarColor ?? '#a1a1aa');
 </script>
@@ -60,18 +68,26 @@
 						<a class="block truncate text-sm font-medium hover:underline" href={column.href}>{column.label}</a>
 						<p class="text-muted-foreground flex justify-between gap-2 text-[11px] whitespace-nowrap tabular-nums">
 							<span class={load.over ? 'text-destructive font-semibold' : ''}>
-								{workHours(minutes)} / {workHours(dayTargetMinutes)} h
+								{workHours(minutes + view.added)} / {workHours(dayTargetMinutes)} h
 							</span>
-							{#if detail === 'full'}<span class="shrink-0 max-sm:hidden">
+							{#if view.added}<span class="text-foreground shrink-0 font-semibold">
+									{workspace.t('ui.ws.plan_panel.added', { count: view.added })}
+								</span>{:else if detail === 'full'}<span class="shrink-0 max-sm:hidden">
 									{workspace.t('ui.ws.spitex.week_hours', { time: workHours(week) })}
 								</span>{/if}
 						</p>
-						<div class="bg-muted mt-1 h-1 overflow-hidden rounded-full" aria-hidden="true">
+						<div class="bg-muted relative mt-1 h-1 overflow-hidden rounded-full" aria-hidden="true">
 							<div
-								class="h-full rounded-full"
+								class="absolute inset-y-0 start-0 rounded-full"
 								style:width="{load.share * 100}%"
 								style:background-color={load.over ? 'var(--destructive)' : color}
+								style:opacity={view.added ? 0.5 : undefined}
 							></div>
+							{#if view.added}<div
+									class="absolute inset-y-0 start-0 rounded-full"
+									style:width="{current.share * 100}%"
+									style:background-color={color}
+								></div>{/if}
 						</div>
 					</div>
 				{/if}

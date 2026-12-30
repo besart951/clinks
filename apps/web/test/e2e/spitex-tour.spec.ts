@@ -144,18 +144,17 @@ test(
 		await dialog.getByText('Änderungen prüfen').click();
 		await dialog.getByText('Änderungen speichern').click();
 		await page.getByRole('button', { name: /zuweisen an$/ }).click();
-		await dialog.getByRole('combobox').click();
-		await page.getByRole('option', { name: /Ruth/ }).click();
-		await expect(dialog.getByText('Kein Platz')).toBeVisible();
-		await expect(dialog.getByRole('button', { name: 'Zuweisen', exact: true })).toBeDisabled();
 		await expect(dialog).toContainText('Ankunft 10:00–10:05');
-		await dialog.getByRole('combobox').click();
-		await page.getByRole('option', { name: /Daniel/ }).click();
-		await expect(dialog.getByText('Kein Platz')).toBeVisible();
+		const unavailable = dialog.getByRole('region', { name: 'Nicht verfügbar' });
+		await expect(unavailable).toContainText('Ruth Gerber');
+		await expect(unavailable).toContainText('Daniel Moser');
+		const daniel = dialog.getByRole('button', { name: 'Zuweisen an Daniel Moser' });
+		await expect(daniel).toHaveCount(0);
 		await dialog.getByLabel('Einsatzbeginn').fill('09:45');
-		await expect(dialog.getByRole('status')).toContainText('09:45–10:45');
+		await expect(dialog.getByRole('status')).toContainText('09:45–10:45 · ausserhalb');
+		await expect(unavailable).toContainText('Ruth Gerber');
 		expect((await fixture.state()).assigneeId).toBeNull();
-		await dialog.getByRole('button', { name: 'Zuweisen', exact: true }).click();
+		await daniel.click();
 		await expect.poll(async () => (await fixture.state()).assigneeId).not.toBeNull();
 		expect(await fixture.state()).toMatchObject({
 			start: '2026-11-23T08:45:00.000Z',
@@ -233,45 +232,34 @@ test.describe('touch planning', () => {
 			await page.goto('/#/spitex?date=2026-11-24');
 			const card = page.locator('[data-client-visits]').filter({ hasText: 'Margrit Fischer' });
 			await card.getByRole('button', { name: /zuweisen an$/ }).tap();
-			const dialog = page.getByRole('dialog', { name: 'Zuweisen' });
-			const person = dialog.getByRole('combobox');
+			const dialog = page.getByRole('dialog', { name: /Margrit Fischer/ });
+			const person = dialog.getByRole('listitem').filter({ hasText: surname });
+			const assign = person.getByRole('button', { name: 'Zuweisen an Besi ' + surname });
 			const time = dialog.getByLabel('Einsatzbeginn');
-			await person.tap();
-			const option = page.getByRole('option', { name: 'Besi ' + surname });
-			await expect(option).toBeInViewport({ ratio: 1 });
-			await option.tap();
-			await expect(person).toContainText(surname);
 			for (const viewport of [
 				{ width: 320, height: 640 },
 				{ width: 844, height: 390 },
 			]) {
 				await page.setViewportSize(viewport);
+				await person.scrollIntoViewIfNeeded();
 				await expect
 					.poll(async () => {
-						const field = (await person.boundingBox())!;
-						const input = (await time.boundingBox())!;
+						const name = (await person.getByText('Besi ' + surname).boundingBox())!;
+						const button = (await assign.boundingBox())!;
 						const panel = (await dialog.boundingBox())!;
-						const right = field.x + field.width;
-						return right <= panel.x + panel.width && (right <= input.x || field.y + field.height <= input.y);
+						return name.x + name.width <= button.x && button.x + button.width <= panel.x + panel.width;
 					})
 					.toBe(true);
-				await expect
-					.poll(() =>
-						person.evaluate((button) =>
-							[button, button.querySelector('span')!].every(
-								(el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1,
-							),
-						),
-					)
-					.toBe(true);
-				await expect(dialog.getByRole('button', { name: 'Zuweisen', exact: true })).toBeInViewport({ ratio: 1 });
+				await expect.poll(() => layoutProblems(page)).toEqual([]);
+				await assign.scrollIntoViewIfNeeded();
+				await expect(assign).toBeInViewport({ ratio: 1 });
 			}
 			await time.fill('10:25');
 			await expect(dialog.getByRole('status')).toContainText('10:25–11:10');
 		},
 	);
 	test(
-		'keeps the selected employee and time for a retry after lost connectivity',
+		'keeps the chosen time for a retry after lost connectivity',
 		{ tag: ['@spitex', '@calendar'] },
 		async ({ page, context }) => {
 			await tour(page);
@@ -279,22 +267,21 @@ test.describe('touch planning', () => {
 			await page.goto('/#/spitex?date=2026-11-24');
 			const card = page.locator('[data-client-visits]').filter({ hasText: 'Margrit Fischer' });
 			await card.getByRole('button', { name: /zuweisen an$/ }).tap();
-			const assignment = page.getByRole('dialog', { name: 'Zuweisen' });
+			const assignment = page.getByRole('dialog', { name: /Margrit Fischer/ });
 			await expect(assignment).toContainText('45 Min.');
-			await assignment.getByRole('combobox').tap();
-			await page.getByRole('option', { name: 'Besi Morina' }).tap();
 			const time = assignment.getByLabel('Einsatzbeginn');
 			await time.fill('10:25');
-			const submit = assignment.getByRole('button', { name: 'Zuweisen', exact: true });
+			const submit = assignment.getByRole('button', { name: 'Zuweisen an Besi Morina' });
 			await expect(assignment.getByRole('status')).toContainText('10:25–11:10 · ausserhalb');
 			await context.setOffline(true);
 			await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
 			await submit.tap();
-			await expect(assignment.getByRole('alert')).toContainText('Keine Verbindung');
-			await expect(assignment.getByRole('combobox')).toContainText('Besi Morina');
+			await expect(assignment.getByRole('alert').first()).toContainText('Keine Verbindung');
 			await expect(time).toHaveValue('10:25');
 			await context.setOffline(false);
 			await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(true);
+			const retry = assignment.getByRole('button', { name: 'Erneut laden' });
+			if (await retry.isVisible()) await retry.tap();
 			await submit.tap();
 			await expect(assignment).toBeHidden();
 			await expect(card).toContainText('10:25 · Besi Morina');

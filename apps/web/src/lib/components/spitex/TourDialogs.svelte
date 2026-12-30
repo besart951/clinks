@@ -5,9 +5,13 @@
 	import type { TourActions } from '#lib/features/spitex/tour-actions.svelte';
 	import type { Person } from '#lib/features/collaboration/people.svelte';
 	import TourEditor from './TourEditor.svelte';
-	import TourAssignment from './TourAssignment.svelte';
+	import { canChangeVisit } from '#lib/features/spitex/plan-access';
+	import { useWorkspace } from '#lib/workspace.svelte';
+	import ClientWeek from './ClientWeek.svelte';
 	let { actions, staff }: { actions: TourActions; staff: Person[] } = $props();
+	const workspace = useWorkspace();
 	const model = $derived(actions.model);
+	const weekClient = $derived(actions.week && model.clientOf(actions.week.visit));
 	const client = $derived(actions.editing && model.clientOf(actions.editing[0]));
 	const partyId = $derived(actions.editing?.[0]?.partyId);
 </script>
@@ -29,6 +33,11 @@
 		close={() => (actions.editing = null)}
 	/>
 {/if}
-{#if actions.assignment}
-	<TourAssignment {actions} {staff} initial={actions.assignment} />
+{#if actions.week && weekClient && canChangeVisit(workspace.session)}
+	<ClientWeek
+		client={weekClient}
+		{staff}
+		initial={actions.week}
+		tools={{ tour: actions, close: () => (actions.week = null) }}
+	/>
 {/if}

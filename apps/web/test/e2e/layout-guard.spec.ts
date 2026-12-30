@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './helpers.ts';
-import { suggestionFixture } from './suggestion-fixture.ts';
+import { seriesFixture, suggestionFixture } from './suggestion-fixture.ts';
 import { layoutProblems } from './layout-probe.ts';
 
 /**
@@ -234,9 +234,19 @@ const areas: Area[] = [
 			{
 				name: '/spitex › suggested staff for an open visit',
 				async open(tab) {
-					const { dialog } = await suggestionFixture(tab);
-					await expect(dialog.getByRole('radio')).toHaveCount(2);
-					await dialog.getByRole('radio').last().check();
+					const { panel } = await suggestionFixture(tab);
+					await expect(panel.getByRole('button', { name: /^Zuweisen an/ })).toHaveCount(2);
+				},
+			},
+			{
+				name: '/spitex › repeat an assignment as a series',
+				async open(tab) {
+					await seriesFixture(tab);
+					await tab
+						.getByRole('button', { name: /^Zuweisung für .* wiederholen$/ })
+						.first()
+						.click();
+					await expect(tab.getByRole('button', { name: /^Dienstag, 13\. Januar/ })).toBeVisible();
 				},
 			},
 			{
@@ -261,10 +271,8 @@ const areas: Area[] = [
 						.getByRole('button', { name: /zuweisen an$/ })
 						.first()
 						.click();
-					const sheet = tab.getByRole('dialog', { name: 'Zuweisen' });
-					await sheet.getByRole('combobox').click();
-					await tab.getByRole('option', { name: /Fatma/ }).click();
-					await expect(sheet.getByRole('status')).toBeVisible();
+					await expect(tab.getByLabel('Einsatzbeginn')).toBeVisible();
+					await expect(tab.getByRole('button', { name: /^Zuweisen an/ }).first()).toBeVisible();
 				},
 			},
 		],

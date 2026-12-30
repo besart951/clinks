@@ -1,5 +1,5 @@
 import type { ArrivalWindow, SpitexService } from '../calendar/appointments.ts';
-import { daysBetween, isoWeekday, timeToMinutes } from '../shared/dates.ts';
+import { daysBetween, isoWeekday, startOfWeek, timeToMinutes } from '../shared/dates.ts';
 import { zonedDays } from '../shared/zoned-day.ts';
 
 export interface VisitTimes {
@@ -16,6 +16,8 @@ export type Assignment = {
 	userId: string;
 	unit: 'days' | 'weeks';
 	interval: number;
+	/** Weekdays of a weekly rule; without them it repeats on the weekday of `from`. */
+	days?: number[];
 	until: string | null;
 };
 export type RuleAction = DayEdit | Assignment | { kind: 'revoke'; ruleId: string };
@@ -25,7 +27,18 @@ export function matchesVisitDate(rule: DayEdit | Assignment, date: string) {
 	if (date < rule.from) return false;
 	if (rule.kind === 'edit') return rule.days.includes(isoWeekday(date));
 	if (rule.until && date > rule.until) return false;
+	if (rule.unit === 'weeks' && rule.days)
+		return (
+			rule.days.includes(isoWeekday(date)) &&
+			(daysBetween(startOfWeek(rule.from), startOfWeek(date)) / 7) % rule.interval === 0
+		);
 	return daysBetween(rule.from, date) % (rule.interval * (rule.unit === 'weeks' ? 7 : 1)) === 0;
+}
+
+/** Two rules with the same rhythm replace each other. */
+function sameRhythm(a: Assignment, b: Assignment) {
+	const days = (rule: Assignment) => [...(rule.days ?? [isoWeekday(rule.from)])].sort().join();
+	return a.from === b.from && a.interval === b.interval && a.unit === b.unit && days(a) === days(b);
 }
 
 export function updateRules(previous: VisitRules | null | undefined, action: RuleAction, id: string): VisitRules {
@@ -34,12 +47,7 @@ export function updateRules(previous: VisitRules | null | undefined, action: Rul
 	if (action.kind === 'assign')
 		return {
 			days,
-			assignments: [
-				...assignments.filter(
-					(row) => !(row.from === action.from && row.interval === action.interval && row.unit === action.unit),
-				),
-				{ ...action, id },
-			],
+			assignments: [...assignments.filter((row) => !sameRhythm(row, action)), { ...action, id }],
 		};
 	// Retain earlier effective dates, but a new edit replaces later settings for the selected weekdays.
 	const retained = days

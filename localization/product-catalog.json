@@ -12530,34 +12530,6 @@
         "de-CH": "Aktuelle Zeiten geladen. Du kannst sie jetzt bearbeiten.",
         "en-US": "Current working hours loaded. You can now edit them."
       },
-      "ui.ws.suggest.open": {
-        "de-CH": "Vorschläge",
-        "en-US": "Suggestions"
-      },
-      "ui.ws.suggest.for": {
-        "de-CH": "Vorschläge für {name}",
-        "en-US": "Suggestions for {name}"
-      },
-      "ui.ws.suggest.title": {
-        "de-CH": "Wer kann übernehmen?",
-        "en-US": "Who can take this visit?"
-      },
-      "ui.ws.suggest.available": {
-        "de-CH": "Für den ganzen Einsatz frei",
-        "en-US": "Available for the full visit"
-      },
-      "ui.ws.suggest.order": {
-        "de-CH": "Wer weniger Stunden im Plan hat, steht weiter oben.",
-        "en-US": "People with fewer scheduled hours appear first."
-      },
-      "ui.ws.suggest.queue": {
-        "de-CH": "Nur die nächste Person der Springer-Reserve kommt infrage.",
-        "en-US": "Only the next person on the reserve list can take over."
-      },
-      "ui.ws.suggest.load": {
-        "de-CH": "{time} Std. verplant",
-        "en-US": "{time} h scheduled"
-      },
       "ui.ws.suggest.note": {
         "de-CH": "Fahrzeit und Qualifikation bitte selbst prüfen.",
         "en-US": "Check travel time and qualifications before assigning."
@@ -12566,10 +12538,6 @@
         "de-CH": "Kein Vorschlag für diese Zeit",
         "en-US": "No match for this time"
       },
-      "ui.ws.suggest.empty_hint": {
-        "de-CH": "Für einen Vorschlag braucht es ein bestätigtes Arbeitsfenster ohne Abwesenheit oder Überschneidung.",
-        "en-US": "Only confirmed working hours with no absences or overlapping appointments are considered."
-      },
       "ui.ws.suggest.windows": {
         "de-CH": "Arbeitsfenster prüfen",
         "en-US": "Check working hours"
@@ -12577,26 +12545,6 @@
       "ui.ws.suggest.stale": {
         "de-CH": "Der Einsatz hat sich geändert. Schliesse die Auswahl und prüfe den aktuellen Plan.",
         "en-US": "The visit has changed. Close this dialog and check the latest schedule."
-      },
-      "ui.ws.suggest.success": {
-        "de-CH": "Einsatz an {name} zugewiesen.",
-        "en-US": "Visit assigned to {name}."
-      },
-      "ui.ws.suggest.sync": {
-        "de-CH": "Für Vorschläge muss der Plan online und vollständig abgeglichen sein.",
-        "en-US": "Suggestions require an online connection and a fully synced schedule."
-      },
-      "ui.ws.suggest.again": {
-        "de-CH": "Lade die Vorschläge nach dem Abgleich neu.",
-        "en-US": "Reload the suggestions after the schedule has synced."
-      },
-      "ui.ws.suggest.refresh": {
-        "de-CH": "Vorschläge neu laden",
-        "en-US": "Reload suggestions"
-      },
-      "ui.ws.suggest.missing": {
-        "de-CH": "Die Teamliste ist noch unvollständig. Lade die Vorschläge nach dem Abgleich neu.",
-        "en-US": "The team list is incomplete. Reload the suggestions once sync has finished."
       },
       "ui.ws.capacity.reload": {
         "de-CH": "Aktuelle Zeiten laden",
@@ -20017,6 +19965,110 @@
       "ui.mobile.klv": {
         "de-CH": "KLV {category}",
         "en-US": "KLV {category}"
+      },
+      "ui.ws.plan_panel.sections": {
+        "de-CH": "Bereich",
+        "en-US": "Section"
+      },
+      "ui.ws.plan_panel.series": {
+        "de-CH": "Serie",
+        "en-US": "Series"
+      },
+      "ui.ws.plan_panel.group.recommended": {
+        "de-CH": "Empfohlen",
+        "en-US": "Recommended"
+      },
+      "ui.ws.plan_panel.group.unclear": {
+        "de-CH": "Arbeitsfenster ungeklärt",
+        "en-US": "Working hours not confirmed"
+      },
+      "ui.ws.plan_panel.group.unavailable": {
+        "de-CH": "Nicht verfügbar",
+        "en-US": "Not available"
+      },
+      "ui.ws.plan_panel.assign_to": {
+        "de-CH": "Zuweisen an {name}",
+        "en-US": "Assign to {name}"
+      },
+      "ui.ws.plan_panel.familiar": {
+        "de-CH": "Um {time} bereits bei dieser Person im Einsatz",
+        "en-US": "Already with this client at {time}"
+      },
+      "ui.ws.plan_panel.overlap": {
+        "de-CH": "Überschneidung mit {name} um {time}",
+        "en-US": "Overlaps with {name} at {time}"
+      },
+      "ui.ws.plan_panel.not_free": {
+        "de-CH": "Zu dieser Zeit nicht frei",
+        "en-US": "Not free at this time"
+      },
+      "ui.ws.plan_panel.inside": {
+        "de-CH": "im Ankunftsfenster",
+        "en-US": "within the arrival window"
+      },
+      "ui.ws.plan_panel.empty_hint": {
+        "de-CH": "Wähle einen anderen Beginn oder prüfe die Arbeitsfenster.",
+        "en-US": "Choose another start or check the working hours."
+      },
+      "ui.ws.plan_panel.added": {
+        "de-CH": "+{count} Min.",
+        "en-US": "+{count} min"
+      },
+      "ui.ws.plan_panel.assignee": {
+        "de-CH": "Zuweisen an",
+        "en-US": "Assign to"
+      },
+      "ui.ws.plan_panel.every": {
+        "de-CH": "Alle",
+        "en-US": "Every"
+      },
+      "ui.ws.plan_panel.earlier": {
+        "de-CH": "Frühere Wochen",
+        "en-US": "Earlier weeks"
+      },
+      "ui.ws.plan_panel.later": {
+        "de-CH": "Spätere Wochen",
+        "en-US": "Later weeks"
+      },
+      "ui.ws.plan_panel.day.ready": {
+        "de-CH": "wird zugewiesen",
+        "en-US": "will be assigned"
+      },
+      "ui.ws.plan_panel.day.blocked": {
+        "de-CH": "nicht frei, bleibt offen",
+        "en-US": "not free, stays open"
+      },
+      "ui.ws.plan_panel.day.skipped": {
+        "de-CH": "ausgelassen",
+        "en-US": "left out"
+      },
+      "ui.ws.plan_panel.day.unchecked": {
+        "de-CH": "Verfügbarkeit nicht geprüft",
+        "en-US": "availability not checked"
+      },
+      "ui.ws.plan_panel.taken": {
+        "de-CH": "bisher {name}",
+        "en-US": "so far {name}"
+      },
+      "ui.ws.plan_panel.stay_open": {
+        "de-CH": "{visits} nicht frei",
+        "en-US": "{visits} not free"
+      },
+      "ui.ws.plan_panel.no_days": {
+        "de-CH": "Kein Einsatz passt zu diesem Rhythmus.",
+        "en-US": "No visit matches this rhythm."
+      },
+      "ui.ws.plan_panel.series_apply": {
+        "de-CH": "{visits} zuweisen",
+        "en-US": "Assign {visits}"
+      },
+      "ui.ws.plan_panel.series_none": {
+        "de-CH": "Dieser Einsatz gehört zu keiner Serie. Im Wochenplan lassen sich Folgetermine planen.",
+        "en-US": "This visit is not part of a series. Follow-up visits can be planned in the weekly plan."
+      },
+      "ui.ws.plan_panel.series_flex": {
+        "de-CH": "Ohne Wunschzeit lässt sich die Zuweisung nicht wiederholen. Trage die Zeit im Behandlungsplan ein.",
+        "en-US": "An assignment cannot repeat without a preferred time. Enter the time in the treatment plan."
       }
     }
   }
