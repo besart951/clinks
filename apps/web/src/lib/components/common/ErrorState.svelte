@@ -3,7 +3,16 @@
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	let { message, onRetry }: { message: string; onRetry: () => void } = $props();
+	let {
+		title,
+		message,
+		onRetry,
+	}: {
+		title?: string;
+		message: string;
+		/** Left out while trying again cannot help. */
+		onRetry?: () => void;
+	} = $props();
 	const workspace = useWorkspace();
 </script>
 
@@ -13,8 +22,10 @@
 >
 	<CircleAlert class="text-destructive size-6" aria-hidden="true" />
 	<div class="space-y-1">
-		<p class="font-medium">{workspace.t('ui.ws.state.error_title')}</p>
+		<p class="font-medium">{title ?? workspace.t('ui.ws.state.error_title')}</p>
 		<p class="text-muted-foreground text-sm">{message || workspace.t('error.internal')}</p>
 	</div>
-	<Button variant="outline" size="sm" onclick={onRetry}>{workspace.t('ui.try_again')}</Button>
+	{#if onRetry}
+		<Button variant="outline" size="sm" onclick={onRetry}>{workspace.t('ui.try_again')}</Button>
+	{/if}
 </div>

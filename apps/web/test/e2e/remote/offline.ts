@@ -3,11 +3,17 @@ import { signInOnDevice, signUpAndOnboard } from '../remote-access.ts';
 import { openSidebar } from '../remote-sync.ts';
 import { readFileSync } from 'node:fs';
 import { newId } from '@clinks/domain/ids';
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { addContactField } from '../helpers.ts';
 import { test } from './devices.ts';
 import { openDirectory } from './navigation.ts';
 import { openNewContact, saveContact } from './contact-form.ts';
+
+/** Saving opens a page this device has not visited: its code must come from the service worker, not the network. */
+async function storedForOffline(page: Page) {
+	const controlled = () => page.evaluate(() => navigator.serviceWorker.controller !== null);
+	await expect.poll(controlled, { timeout: 30_000 }).toBe(true);
+}
 
 export function offlineTests() {
 	test(
@@ -26,6 +32,7 @@ export function offlineTests() {
 			await page.getByRole('combobox', { name: 'Zuweisung durch' }).click();
 			await page.getByRole('option', { name: 'Spital' }).click();
 
+			await storedForOffline(page);
 			await context.setOffline(true);
 			await saveContact(page, 'Lena', 'Neuhaus');
 			const label = page.getByText('Spital', { exact: true });
@@ -104,12 +111,12 @@ export function offlineTests() {
 			// A previously loaded PWA can restart offline with its pending SQLite transaction.
 			await page.getByRole('main').getByRole('link', { name: 'Kontakte', exact: true }).click();
 			await openNewContact(page);
+			await storedForOffline(page);
 			await context.setOffline(true);
 			await saveContact(page, 'Otto', 'Offline');
 			// The party and its profile wait for upload. On phones the status lives in the drawer.
 			await openSidebar(page);
 			await expect(page.getByRole('status', { name: /Sync/ })).toContainText('2 Änderungen warten auf den Upload');
-			await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
 			await page.reload();
 			await expect(page.getByRole('heading', { level: 1, name: 'Otto Offline' })).toBeVisible();
 			await context.setOffline(false);

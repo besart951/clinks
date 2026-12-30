@@ -354,6 +354,22 @@
         "de-CH": "Daten konnten nicht geladen werden",
         "en-US": "Data could not be loaded"
       },
+      "ui.ws.state.page_offline_title": {
+        "de-CH": "Diese Seite ist offline noch nicht verfügbar",
+        "en-US": "This page is not available offline yet"
+      },
+      "ui.ws.state.page_offline_text": {
+        "de-CH": "CLinks war auf diesem Gerät noch nicht vollständig geladen. Sobald du wieder online bist, lässt sich die Seite laden.",
+        "en-US": "CLinks was not fully loaded on this device yet. You can load the page once you are back online."
+      },
+      "ui.ws.state.page_error_title": {
+        "de-CH": "Die Seite konnte nicht geladen werden",
+        "en-US": "The page could not be loaded"
+      },
+      "ui.ws.state.page_error_text": {
+        "de-CH": "Lade sie erneut. Bleibt der Fehler, prüfe deine Verbindung.",
+        "en-US": "Load it again. If the error remains, check your connection."
+      },
       "ui.ws.state.forbidden_title": {
         "de-CH": "Kein Zugriff",
         "en-US": "No access"
