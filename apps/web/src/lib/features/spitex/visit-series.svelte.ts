@@ -18,8 +18,8 @@ export interface SeriesSource {
 }
 type Item = ReturnType<typeof visitPreview<Appointment>>[number];
 
-/** Left out, taken over by the person, not free that day (stays open), or not checked yet. */
-export type SeriesDayState = 'skipped' | 'ready' | 'blocked' | 'unchecked';
+/** Left out, taken over by the person, not free or without confirmed hours that week (stays open), or not checked yet. */
+export type SeriesDayState = 'skipped' | 'ready' | 'blocked' | 'unclear' | 'unchecked';
 
 const weeksShown = 5;
 
@@ -83,10 +83,10 @@ export class VisitSeriesModel {
 	);
 	readonly #byDate = $derived(Map.groupBy(this.items, (item) => item.date));
 	readonly selected = $derived(this.items.filter((item) => this.#included(item)));
-	/** The visits that stay open because the person is not free, as far as the days were checked. */
-	readonly blocked = $derived(this.selected.filter((item) => this.#state(item) === 'blocked').length);
-	/** What saving assigns; the blocked visits stay open. */
-	readonly assignable = $derived(this.selected.length - this.blocked);
+	/** The visits that stay open although they are selected, as far as the days were checked. */
+	readonly open = $derived(this.selected.filter((item) => ['blocked', 'unclear'].includes(this.#state(item))).length);
+	/** What saving assigns. */
+	readonly assignable = $derived(this.selected.length - this.open);
 	readonly dates = $derived(Array.from({ length: weeksShown * 7 }, (_, index) => addDays(this.#firstWeek, index)));
 	readonly canGoBack = $derived(this.#firstWeek > startOfWeek(this.from));
 	readonly canGoOn = $derived((this.items.at(-1)?.date ?? '') > this.dates.at(-1)!);
@@ -97,7 +97,9 @@ export class VisitSeriesModel {
 
 	stateOn(date: CalendarDate): SeriesDayState | null {
 		const states = this.itemsOn(date).map((item) => this.#state(item));
-		return (['blocked', 'unchecked', 'ready', 'skipped'] as const).find((state) => states.includes(state)) ?? null;
+		return (
+			(['blocked', 'unclear', 'unchecked', 'ready', 'skipped'] as const).find((state) => states.includes(state)) ?? null
+		);
 	}
 
 	/** Leaves the visits of a day out of the series, or takes them in again. */
@@ -161,6 +163,8 @@ export class VisitSeriesModel {
 		const day = this.#days.get(this.#dayOf(item.row.start));
 		if (!day) return 'unchecked';
 		const target = timeToMinutes(this.#clock.format(new Date(item.row.start)));
-		return findPlacement([item.row], target, this.userId, day) ? 'ready' : 'blocked';
+		if (!findPlacement([item.row], target, this.userId, day)) return 'blocked';
+		// One visit can go to a person without confirmed hours, a rule only assigns within confirmed ones.
+		return day.people.some((person) => person.userId === this.userId && person.confirmed) ? 'ready' : 'unclear';
 	}
 }

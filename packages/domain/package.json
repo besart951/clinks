@@ -101,7 +101,7 @@
     "./spitex-release": "./src/spitex/spitex-release.ts",
     "./spitex-report": "./src/spitex/spitex-report.ts",
     "./spitex-reserve": "./src/spitex/spitex-reserve.ts",
-    "./spitex-suggestions": "./src/spitex/spitex-suggestions.ts",
+    "./free-staff": "./src/spitex/free-staff.ts",
     "./storage": "./src/documents/storage.ts",
     "./swiss-holidays": "./src/shared/swiss-holidays.ts",
     "./sync-demand": "./src/tenancy/sync-demand.ts",
