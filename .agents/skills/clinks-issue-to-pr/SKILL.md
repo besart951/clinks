@@ -13,7 +13,8 @@ The process is defined in [docs/ops/issues.md](../../../docs/ops/issues.md). Thi
   «Relationships». An `entscheid` issue comes before everything it blocks, and only the owner closes it.
 - Read the whole issue: Ziel, Befund, Umsetzung, Akzeptanzkriterien. If a criterion cannot be checked, ask before
   building.
-- No issue for the work: say so and propose one. Do not fold unrelated work into another issue.
+- No issue for the work: say so and propose one. A small fix next to your change goes in the same PR and is named
+  there; anything larger becomes a follow-up issue that the PR links, without stopping the original work.
 
 ## 2. Branch
 
