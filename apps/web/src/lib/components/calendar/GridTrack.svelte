@@ -4,6 +4,9 @@
 	appointments in side-by-side lanes. A double click on free time creates an appointment there.
 -->
 <script lang="ts">
+	import Check from '@lucide/svelte/icons/check';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import X from '@lucide/svelte/icons/x';
 	import { layoutDay } from '@clinks/domain/layout';
 	import { weekGroups } from '#lib/features/calendar/week-groups';
 	import WeekGroup from './WeekGroup.svelte';
@@ -57,17 +60,25 @@
 	const arrival = $derived(grid.arrival?.date === column.date ? grid.arrival : null);
 	const arrivalBand = $derived(arrival && scale.span(arrival.from, arrival.to));
 	const dragging = $derived(grid.suggested?.appointment ?? grid.selection.dragging);
+	const landingAt = $derived(grid.suggested?.minutes ?? grid.hover?.minutes ?? 0);
 	const preview = $derived(
-		grid.hover?.key === column.key && dragging
+		grid.landing === column.key && dragging
 			? {
-					minutes: grid.suggested?.minutes ?? grid.hover.minutes,
+					minutes: landingAt,
 					box: scale.place(
-						(grid.suggested?.minutes ?? grid.hover.minutes) - scale.start,
+						landingAt - scale.start,
 						(new Date(dragging.end).getTime() - new Date(dragging.start).getTime()) / 60000,
 					),
 				}
 			: null,
 	);
+	const tints = {
+		destructive: { border: 'border-destructive', fill: 'tint-destructive', text: 'text-destructive' },
+		warning: { border: 'border-warning', fill: 'tint-warning', text: 'text-warning' },
+		success: { border: 'border-success', fill: 'tint-success', text: 'text-success' },
+		primary: { border: 'border-primary', fill: 'bg-primary/10', text: 'text-primary' },
+	};
+	const marks = { destructive: X, warning: TriangleAlert, success: Check, primary: Check };
 	/** Puts a placement on the time axis only; across it the element fills the track. */
 	function along(box: { top: string; left: string; width: string; height: string }) {
 		return horizontal ? { left: box.left, width: box.width } : { top: box.top, height: box.height };
@@ -148,30 +159,39 @@
 		{/if}
 	{/if}
 	{#if preview}
-		{@const unavailable = grid.suggested?.kind === 'place' && !grid.suggested.placement}
-		{@const tint = unavailable
-			? 'border-destructive tint-destructive'
-			: grid.outside
-				? 'border-warning tint-warning'
-				: grid.suggested?.appointment.arrivalWindow
-					? 'border-success tint-success'
-					: 'border-primary bg-primary/10'}
+		{@const tint = tints[grid.tone]}
 		{#if grid.suggested}
-			<!-- The sticky row headings cover the beginning of the track. Keep the proposed visit by the pointer. -->
+			<!--
+				While dragging, the label stays by the pointer: the sticky row headings cover the beginning of the track. A
+				place proposed from a panel has no pointer here, so its label sits on the place itself.
+			-->
+			{@const Mark = marks[grid.tone]}
 			<div
 				data-tour-preview
-				class="bg-popover text-popover-foreground pointer-events-none fixed z-30 w-80 max-w-[calc(100vw-1rem)] rounded-lg border-2 px-3 py-2 text-sm shadow-lg {unavailable
-					? 'border-destructive'
-					: grid.outside
-						? 'border-warning'
-						: 'border-primary'}"
-				style:left="clamp(0.5rem, calc({grid.pointer.clientX}px - 10rem), calc(100vw - 20.5rem))"
-				style:bottom={grid.pointer.clientY > 144 ? 'calc(100% - ' + grid.pointer.clientY + 'px + 1.75rem)' : undefined}
-				style:top={grid.pointer.clientY <= 144 ? grid.pointer.clientY + 28 + 'px' : undefined}
+				class="bg-popover text-popover-foreground pointer-events-none z-30 rounded-lg border-2 px-2.5 py-1.5 text-xs shadow-lg {tint.border} {grid
+					.selection.dragging
+					? 'fixed w-80 max-w-[calc(100vw-1rem)]'
+					: 'absolute w-max max-w-72'}"
+				style:left={grid.selection.dragging
+					? `clamp(0.5rem, calc(${grid.pointer.clientX}px - 10rem), calc(100vw - 20.5rem))`
+					: horizontal
+						? `min(${preview.box.left}, calc(100% - 18rem))`
+						: '2px'}
+				style:bottom={!grid.selection.dragging
+					? horizontal
+						? 'calc(100% + 2px)'
+						: `calc(100% - ${preview.box.top} + 2px)`
+					: grid.pointer.clientY > 144
+						? 'calc(100% - ' + grid.pointer.clientY + 'px + 1.75rem)'
+						: undefined}
+				style:top={grid.selection.dragging && grid.pointer.clientY <= 144
+					? grid.pointer.clientY + 28 + 'px'
+					: undefined}
 			>
-				<p class="truncate font-semibold">{grid.suggested.label}</p>
-				<p class="truncate">{column.label}</p>
-				<p class="font-medium tabular-nums">{grid.suggested.timing}</p>
+				<p class="flex items-center gap-1.5 text-sm font-semibold tabular-nums">
+					<Mark class="size-4 shrink-0 {tint.text}" aria-hidden="true" />{grid.suggested.timing}
+				</p>
+				<p class="text-muted-foreground truncate">{grid.suggested.label} · {column.label}</p>
 			</div>
 		{/if}
 		{#if grid.suggested?.kind === 'release'}
@@ -183,7 +203,7 @@
 			<!-- Only the part up to midnight belongs on the track. The floating label shows the full interval. -->
 			<div
 				data-drop-preview
-				class="@container/marker pointer-events-none absolute z-[4] overflow-hidden rounded-md border-2 border-dashed text-[11px] leading-tight {tint}"
+				class="@container/marker pointer-events-none absolute z-[4] overflow-hidden rounded-md border-2 border-dashed text-[11px] leading-tight {tint.border} {tint.fill}"
 				style:top={preview.box.top}
 				style:left={preview.box.left}
 				style:width={preview.box.width}

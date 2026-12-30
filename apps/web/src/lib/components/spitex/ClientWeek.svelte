@@ -21,6 +21,7 @@
 	import type { TourActions } from '#lib/features/spitex/tour-actions.svelte';
 	import VisitNeeds from './VisitNeeds.svelte';
 	import VisitRules from './VisitRules.svelte';
+	import VisitSeries from './VisitSeries.svelte';
 	import TourEditor from './TourEditor.svelte';
 	import { selectable } from '@clinks/domain/tour-slots';
 	let {
@@ -104,16 +105,24 @@
 					{#if creating}
 						<VisitNeeds {partyId} {status} needs={[]} embedded={{ ...creating, done: () => (creating = null) }} />
 					{:else if editing && ruleNeed}
-						<VisitRules
-							need={ruleNeed}
-							{staff}
-							context={{
-								visit: editing.visit,
-								assign: editing.assign,
-								rows: data.visits.filter((v) => v.seriesId === ruleNeed.id),
-							}}
-							close={() => (editing = null)}
-						/>
+						{@const rows = data.visits.filter((v) => v.seriesId === ruleNeed.id)}
+						{#if editing.assign}
+							<Button variant="ghost" size="sm" class="mb-3 pointer-coarse:min-h-11" onclick={() => (editing = null)}>
+								<ChevronLeft />{workspace.t('ui.ws.weekplan.title')}
+							</Button>
+							<VisitSeries
+								source={{ visit: editing.visit, need: ruleNeed, rows }}
+								{staff}
+								close={() => (editing = null)}
+							/>
+						{:else}
+							<VisitRules
+								need={ruleNeed}
+								{staff}
+								context={{ visit: editing.visit, rows }}
+								close={() => (editing = null)}
+							/>
+						{/if}
 					{:else}
 						<div class="mb-3 flex items-center justify-between gap-1">
 							<Button

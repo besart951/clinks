@@ -6,7 +6,18 @@
 	import ResizeHandle from '@clinks/ui/kit/ResizeHandle.svelte';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
-	let { count, visits, calendar }: { count: number; visits: Snippet<[Snippet]>; calendar: Snippet } = $props();
+	let {
+		count,
+		visits,
+		calendar,
+		panel,
+	}: {
+		count: number;
+		visits: Snippet<[Snippet]>;
+		calendar: Snippet;
+		/** Something about one visit, beside the plan; it hears whether there is room there (`docked`). */
+		panel?: Snippet<[boolean]>;
+	} = $props();
 	const workspace = useWorkspace();
 	const panelId = $props.id();
 	const preferences = workspace.platform.preferences;
@@ -21,6 +32,8 @@
 	const maxWidth = $derived(
 		boardWidth ? Math.max(minWidth, Math.min(480, Math.floor(boardWidth / 2), boardWidth - 336)) : 480,
 	);
+	/** Beside the plan as long as both keep a usable width; otherwise the panel is a sheet above it. */
+	const docked = $derived(boardWidth >= 880);
 	const actualWidth = $derived(Math.max(minWidth, Math.min(width, maxWidth)));
 	const toggleLabel = $derived(workspace.t(open ? 'ui.ws.spitex.hide_open_visits' : 'ui.ws.spitex.show_open_visits'));
 
@@ -65,9 +78,13 @@
 
 <div class="md:@container/board" bind:clientWidth={boardWidth}>
 	<div
-		class="relative grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 @xl/board:gap-4 {open
-			? '@xl/board:grid-cols-[var(--visit-width)_minmax(0,1fr)]'
-			: ''}"
+		class="relative grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 @xl/board:gap-4 {panel && docked
+			? open
+				? 'grid-cols-[minmax(0,1fr)_22rem] @min-[84rem]/board:grid-cols-[var(--visit-width)_minmax(0,1fr)_22rem]'
+				: 'grid-cols-[minmax(0,1fr)_22rem]'
+			: open
+				? '@xl/board:grid-cols-[var(--visit-width)_minmax(0,1fr)]'
+				: ''}"
 		style:--visit-width="{actualWidth}px"
 	>
 		{#if !open}
@@ -78,7 +95,12 @@
 				{@render toggleControl()}
 			</div>
 		{/if}
-		<div class="contents {open ? '@xl/board:relative @xl/board:grid @xl/board:content-start @xl/board:gap-4' : ''}">
+		<!-- The panel is about a visit already chosen: with little room it takes the place of the list until it closes. -->
+		<div
+			class={panel && docked
+				? `hidden ${open ? '@min-[84rem]/board:relative @min-[84rem]/board:grid @min-[84rem]/board:content-start @min-[84rem]/board:gap-4' : '@min-[84rem]/board:contents'}`
+				: `contents ${open ? '@xl/board:relative @xl/board:grid @xl/board:content-start @xl/board:gap-4' : ''}`}
+		>
 			<div id={panelId} hidden={!open} class="min-w-0 print:hidden">
 				{#if open}{@render visits(toggleControl)}{/if}
 			</div>
@@ -94,5 +116,8 @@
 		<div class="order-2 min-w-0">
 			{@render calendar()}
 		</div>
+		{#if panel}
+			{#if docked}<div class="order-3 min-w-0">{@render panel(true)}</div>{:else}{@render panel(false)}{/if}
+		{/if}
 	</div>
 </div>

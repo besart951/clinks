@@ -9,7 +9,13 @@ export const tourQuery = z.object({ date });
 export const availability = z.object({
 	date,
 	timeZone: z.string(),
-	people: z.array(z.object({ userId: z.uuid(), free: z.array(z.object({ start: z.number(), end: z.number() })) })),
+	people: z.array(
+		z.object({
+			userId: z.uuid(),
+			confirmed: z.boolean(),
+			free: z.array(z.object({ start: z.number(), end: z.number() })),
+		}),
+	),
 });
 export const placement = z.object({
 	visitId: z.uuid(),

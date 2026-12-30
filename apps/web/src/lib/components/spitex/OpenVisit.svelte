@@ -2,7 +2,6 @@
 	import { canChangeVisit } from '#lib/features/spitex/plan-access';
 	import { canPlanNeed } from '@clinks/domain/client-status';
 	import { clientStatusOf } from '#lib/features/contacts/contact-roles';
-	import { capacityAccess } from '@clinks/domain/spitex-capacity';
 	import Grip from '@lucide/svelte/icons/grip-vertical';
 	import Repeat from '@lucide/svelte/icons/repeat';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
@@ -24,10 +23,8 @@
 	interface OpenVisitTools {
 		actions: TourActions;
 		staff: Person[];
-		week: (visit: Appointment, repeat: boolean) => void;
 		editClient: (client: PartyView) => void;
 		reserve: (visit: Appointment) => void;
-		suggest: (visit: Appointment) => void;
 	}
 
 	let {
@@ -38,7 +35,6 @@
 	}: { visits: Appointment[]; model: PlanningModel; showGrid: boolean; tools: OpenVisitTools } = $props();
 	const workspace = useWorkspace();
 	const canWrite = $derived(canChangeVisit(workspace.session));
-	const suggest = $derived(canWrite && capacityAccess((p) => workspace.session.can(p)).write);
 	const selection = $derived(tools.actions.selection);
 	const available = $derived(visits.filter((v) => selectable(v) && !tools.actions.pending.has(v.id)));
 	const assigned = $derived(visits.filter((v) => v.assigneeId));
@@ -138,7 +134,7 @@
 				class="text-muted-foreground px-1 text-xs pointer-coarse:min-h-11"
 				title={workspace.t('ui.ws.weekplan.edit', { name })}
 				aria-label={workspace.t('ui.ws.weekplan.edit', { name })}
-				onclick={() => tools.week(visits[0], false)}
+				onclick={() => (tools.actions.week = { visit: visits[0], repeat: false })}
 			>
 				<CalendarDays class="size-3.5" />{count}
 			</Button>
@@ -179,10 +175,10 @@
 							size="sm"
 							variant="outline"
 							class="pointer-coarse:min-h-11"
-							aria-haspopup="dialog"
+							aria-expanded={tools.actions.assignment?.visitId === visit.id}
 							disabled={tools.actions.pending.has(visit.id)}
 							aria-label={workspace.t('ui.ws.spitex.assign_to', { title: model.label(visit) + ' · ' + timing })}
-							onclick={() => (tools.actions.assignment = { visitId: visit.id })}
+							onclick={() => (tools.actions.assignment = { visitId: visit.id, tab: 'assign' })}
 						>
 							{workspace.t('ui.ws.spitex.assign')}
 						</Button>
@@ -197,31 +193,18 @@
 							class="pointer-coarse:size-11"
 							aria-label={workspace.t('ui.ws.weekplan.repeat_for', { title: visit.title })}
 							title={workspace.t('ui.ws.weekplan.repeat_assign')}
-							onclick={() => tools.week(visit, true)}
+							onclick={() => (tools.actions.assignment = { visitId: visit.id, tab: 'series' })}
 						>
 							<Repeat />
 						</Button>
 					{/if}
-					{#if suggest && !visit.durationOnly && visit.status !== 'done' && !visit.billedInvoiceId}
-						<Button
-							size="sm"
-							variant="outline"
-							class="max-w-full pointer-coarse:min-h-11"
-							aria-haspopup="dialog"
-							aria-label={workspace.t('ui.ws.suggest.for', { name })}
-							onclick={() => tools.suggest(visit)}
-						>
-							{workspace.t('ui.ws.suggest.open')}
-						</Button>
-					{/if}
-
-					{#if canWrite && (visit.reserveState || (!visit.durationOnly && visit.status !== 'done'))}<Button
+					{#if canWrite && visit.reserveState}<Button
 							variant="ghost"
 							size="sm"
 							class="max-w-full pointer-coarse:min-h-11"
 							onclick={() => tools.reserve(visit)}
 						>
-							{workspace.t(visit.reserveState ? 'ui.ws.reserve.open' : 'ui.ws.reserve.title')}
+							{workspace.t('ui.ws.reserve.open')}
 						</Button>
 					{:else if visit.reserveState}<span class="text-muted-foreground text-xs">
 							{workspace.t('ui.ws.reserve.open')}

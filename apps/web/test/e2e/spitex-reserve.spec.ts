@@ -11,11 +11,11 @@ test(
 		await page.getByRole('button', { name: 'Arbeitsbereich' }).click();
 		await page.getByRole('menuitem', { name: 'Stille Spitex Seeland' }).click();
 		await page.goto('/#/spitex?date=2026-11-24');
-		const card = page
-			.getByRole('listitem')
-			.filter({ has: page.getByRole('button', { name: 'Springer-Reserve', exact: true }) })
-			.first();
-		await card.getByRole('button', { name: 'Springer-Reserve' }).click();
+		await page
+			.getByRole('button', { name: /zuweisen an$/ })
+			.first()
+			.click();
+		await page.locator('[data-visit-panel]').getByRole('button', { name: 'Springer-Reserve' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Springer-Reserve', exact: true });
 		await dialog.getByRole('button', { name: 'Reserve festlegen' }).click();
 		for (const name of ['Daniel Moser', 'Ruth Gerber']) {

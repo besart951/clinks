@@ -6,6 +6,9 @@ import { toCalendarDate, startOfWeek } from '@clinks/domain/dates';
 import type { DropCommand } from '@clinks/contracts/tour';
 import type { Appointment } from '@clinks/domain/appointments';
 import { StoragePreferences } from '../src/lib/platform/web-storage.ts';
+import { GridSelection } from '../src/lib/features/calendar/time-grid.svelte.ts';
+import { TourActions } from '../src/lib/features/spitex/tour-actions.svelte.ts';
+import { VisitPanelModel } from '../src/lib/features/spitex/visit-panel.svelte.ts';
 import { PlanningModel } from '../src/lib/features/spitex/planning.svelte.ts';
 import { workspaceActions } from '../src/lib/state/actions.ts';
 import { reportSource } from './support/report.ts';
@@ -42,7 +45,13 @@ function planning() {
 	const slots = {
 		date,
 		timeZone: 'America/New_York',
-		people: [{ userId: user.id, free: [{ start: Date.parse(visits[0].start), end: Date.parse(visits[1].end) }] }],
+		people: [
+			{
+				userId: user.id,
+				confirmed: true,
+				free: [{ start: Date.parse(visits[0].start), end: Date.parse(visits[1].end) }],
+			},
+		],
 	};
 	const workspace = {
 		...workspaceActions((k) => k, notify),
@@ -196,4 +205,39 @@ it('never generates a week after losing the active workspace during the load', a
 	await expect(result).rejects.toMatchObject({ code: 'unauthorized' });
 	expect(capacity.slots).not.toHaveBeenCalled();
 	expect(capacity.ensureWeek).not.toHaveBeenCalled();
+});
+
+it('groups people for the chosen start, shows the place in the plan and saves exactly that place', async () => {
+	const { model, workspace, capacity, pending, visits, staff } = planning();
+	const [person] = staff;
+	const other = { id: newId<typeof person.id>(), name: 'Ohne Zeit', avatarColor: '#000' };
+	const context = { ...workspace, i18n: { time: (value: string) => value.slice(11, 16) } };
+	const actions = new TourActions(context, model, new GridSelection());
+	const people = [other, { id: person.id, name: 'Frei', avatarColor: '#fff' }] as Parameters<
+		typeof VisitPanelModel.prototype.assign
+	>[0]['person'][];
+	const panel = new VisitPanelModel(context, actions, visits[0].id, () => people);
+	expect(panel.time).toBe('08:00');
+	expect(panel.in('recommended').map((row) => row.person.name)).toEqual(['Frei']);
+	expect(panel.in('unavailable')).toMatchObject([{ placement: null, note: 'ui.ws.plan_panel.not_free' }]);
+
+	const [choice] = panel.in('recommended');
+	panel.point(choice);
+	expect(actions.selection.proposed).toMatchObject({ key: person.id, preview: { kind: 'place', target: 480 } });
+	expect(actions.projected).toEqual({ userId: person.id, minutes: 30 });
+	panel.setTime('08:45');
+	expect(actions.selection.proposed).toBeNull();
+	expect(actions.projected).toBeNull();
+	panel.setTime('12:00');
+	expect(panel.in('recommended')).toEqual([]);
+
+	panel.setTime('09:00');
+	const saving = panel.assign(panel.in('recommended')[0]);
+	expect(capacity.place).toHaveBeenCalledWith({
+		date: '2027-01-05',
+		target: 540,
+		expected: expect.objectContaining({ userId: person.id, start: '2027-01-05T14:00:00.000Z' }),
+	});
+	pending.resolve();
+	await saving;
 });

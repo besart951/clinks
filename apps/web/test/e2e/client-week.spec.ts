@@ -106,34 +106,18 @@ test(
 		await sheet.getByRole('button', { name: 'Übernehmen' }).click();
 		await expect(sheet).toContainText('09:15');
 		await sheet.getByRole('button', { name: 'Zuweisung wiederholen' }).click();
-		const unit = sheet.getByRole('combobox', { name: 'Zeiteinheit' });
-		await expect(unit).toHaveText('Woche');
-		await expect(sheet).toContainText('Dienstag · Wöchentlich');
-		await unit.click();
-		await page.getByRole('option', { name: 'Tag', exact: true }).click();
-		await expect(sheet).toContainText('Täglich');
-		await unit.click();
-		await page.getByRole('option', { name: 'Woche', exact: true }).click();
+		await expect(sheet.getByRole('status')).toContainText('2 von 2 ausgewählt');
 		await sheet.getByText('Person wählen', { exact: true }).first().click();
 		await page.getByRole('option', { name: /Fatma/ }).first().click();
-		await sheet.getByLabel('Abstand', { exact: true }).fill('2');
-		await expect(unit).toHaveText('Wochen');
-		await sheet.getByRole('button', { name: 'Vorschau' }).click();
-		await expect(sheet).toContainText('1 von 1 ausgewählt');
-		await expect(sheet).toContainText('Alle 2 Wochen');
-		await sheet.getByRole('button', { name: 'Übernehmen' }).click();
+		await sheet.getByLabel('Alle', { exact: true }).fill('2');
+		await expect(sheet.getByRole('status')).toContainText('1 von 1 ausgewählt');
+		await sheet.getByRole('button', { name: '1 Einsatz zuweisen' }).click();
 		await expect(page.getByText('Regel gespeichert · 1 Einsatz angepasst', { exact: true })).toBeVisible();
 		await expect(sheet).toContainText('Fatma');
 		await page.keyboard.press('Escape');
 		await expect(card).toContainText('1/2 geplant');
 		await card.getByRole('button', { name: /zuweisen an$/ }).click();
-		const assignment = page.getByRole('dialog', { name: 'Zuweisen' });
-		await assignment.getByRole('combobox').click();
-		await page
-			.getByRole('option', { name: /Daniel/ })
-			.first()
-			.click();
-		await assignment.getByRole('button', { name: 'Zuweisen', exact: true }).click();
+		await page.getByRole('button', { name: /^Zuweisen an Daniel/ }).click();
 		await expect(card).toContainText('2/2 geplant');
 		await expect(card).toContainText('Fatma');
 		await expect(card).toContainText('Daniel');
