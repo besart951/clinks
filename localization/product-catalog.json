@@ -20038,6 +20038,10 @@
         "de-CH": "nicht frei, bleibt offen",
         "en-US": "not free, stays open"
       },
+      "ui.ws.plan_panel.day.unclear": {
+        "de-CH": "Arbeitsfenster ungeklärt, bleibt offen",
+        "en-US": "working hours not confirmed, stays open"
+      },
       "ui.ws.plan_panel.day.skipped": {
         "de-CH": "ausgelassen",
         "en-US": "left out"
@@ -20051,8 +20055,8 @@
         "en-US": "so far {name}"
       },
       "ui.ws.plan_panel.stay_open": {
-        "de-CH": "{visits} nicht frei",
-        "en-US": "{visits} not free"
+        "de-CH": "{visits} weiterhin offen",
+        "en-US": "{visits} still open"
       },
       "ui.ws.plan_panel.no_days": {
         "de-CH": "Kein Einsatz passt zu diesem Rhythmus.",

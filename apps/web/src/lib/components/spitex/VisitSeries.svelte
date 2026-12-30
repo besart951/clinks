@@ -6,6 +6,7 @@
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import CircleQuestionMark from '@lucide/svelte/icons/circle-question-mark';
 	import Minus from '@lucide/svelte/icons/minus';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import { Button } from '@clinks/ui/components/ui/button';
@@ -36,6 +37,7 @@
 	const looks = {
 		ready: { icon: Check, class: 'border-success/60 tint-success text-success' },
 		blocked: { icon: TriangleAlert, class: 'border-warning/60 border-dashed tint-warning text-warning' },
+		unclear: { icon: CircleQuestionMark, class: 'border-warning/60 border-dashed text-warning' },
 		skipped: { icon: Minus, class: 'border-dashed text-muted-foreground' },
 		unchecked: { icon: null, class: 'border-primary/60 tint-primary text-primary' },
 	} satisfies Record<SeriesDayState, { icon: typeof Check | null; class: string }>;
@@ -59,8 +61,7 @@
 		series.items.length
 			? [
 					workspace.t('ui.ws.weekplan.affected', { count: series.selected.length, total: series.items.length }),
-					series.blocked &&
-						workspace.t('ui.ws.plan_panel.stay_open', { visits: visitCount(workspace, series.blocked) }),
+					series.open && workspace.t('ui.ws.plan_panel.stay_open', { visits: visitCount(workspace, series.open) }),
 				]
 					.filter(Boolean)
 					.join(' · ')
