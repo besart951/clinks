@@ -1,6 +1,6 @@
 import type { TenantId } from '@clinks/domain/ids';
 import type { ReserveSnapshot } from '@clinks/domain/spitex-reserve';
-import { suggestStaff, visitPeriod, visitWeeks } from '@clinks/domain/spitex-suggestions';
+import { freeStaff, visitPeriod, visitWeeks } from '@clinks/domain/free-staff';
 import type { TableReader } from '../../data/database.ts';
 import type { DemoBookingStore } from '../booking/state.ts';
 import { demoWeek } from './duty-week.ts';
@@ -22,5 +22,5 @@ export function available(
 	}
 	const visits = db.table('appointments').filter((a) => a.tenantId === tenantId && a.id !== excludeId);
 	const reserved = bookings?.reservedDuring(tenantId, period, visits);
-	return suggestStaff(current, period, plans, visits).filter((p) => !reserved?.has(p.userId));
+	return freeStaff(current, period, plans, visits).filter((userId) => !reserved?.has(userId));
 }

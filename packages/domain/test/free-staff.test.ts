@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { dutyDays, type DutyWeek, type ShiftWindow } from '../src/spitex/spitex-capacity.ts';
 import type { ReserveSnapshot } from '../src/spitex/spitex-reserve.ts';
-import { suggestStaff, matchesSuggestion, visitPeriod, visitWeeks } from '../src/spitex/spitex-suggestions.ts';
+import { freeStaff, visitPeriod, visitWeeks } from '../src/spitex/free-staff.ts';
 
 const weekStart = '2026-11-23',
 	timeZone = 'Europe/Zurich';
@@ -37,7 +37,7 @@ it('honours both exact boundaries, busy minutes, unspecified absences and unconf
 	people[3].days[0].absence = 'half';
 	people[4].windows = [];
 	people[5].windows[0].endMinute = 659;
-	const result = suggestStaff(
+	const result = freeStaff(
 		current,
 		period,
 		[{ weekStart, timeZone, people }],
@@ -48,11 +48,9 @@ it('honours both exact boundaries, busy minutes, unspecified absences and unconf
 			booking('b', '10:59', '11:00'),
 		],
 	);
-	expect(result).toEqual([{ userId: 'a', planned: 105, windowRevisions: [2] }]);
-	expect(matchesSuggestion(result, { userId: 'a', windowRevisions: [1] })).toBe(false);
-	expect(matchesSuggestion(result, { userId: 'b', windowRevisions: [2] })).toBe(false);
+	expect(result).toEqual(['a']);
 });
-it('orders by local daily load with stable ties and never combines gaps around a break', () => {
+it('never combines gaps around a break', () => {
 	const people = ['d', 'c', 'b', 'a', 'other'].map((id) => person(id));
 	people[0].windows = [
 		{ weekday: 1, startMinute: 480, endMinute: 630 },
@@ -63,12 +61,8 @@ it('orders by local daily load with stable ties and never combines gaps around a
 		{ ...booking('b', '07:00', '11:00'), start: at('07:00', '2026-11-24'), end: at('11:00', '2026-11-24') },
 	];
 	for (const order of [people, [...people].reverse()]) {
-		const result = suggestStaff(current, period, [{ weekStart, timeZone, people: order }], bookings);
-		expect(result.map((s) => [s.userId, s.planned])).toEqual([
-			['b', 0],
-			['c', 0],
-			['a', 60],
-		]);
+		const result = freeStaff(current, period, [{ weekStart, timeZone, people: order }], bookings);
+		expect(result.sort()).toEqual(['a', 'b', 'c']);
 	}
 });
 it('keeps the next reserve person in front even when another has more time', () => {
@@ -81,12 +75,11 @@ it('keeps the next reserve person in front even when another has more time', () 
 		],
 	};
 	const weeks = [{ weekStart, timeZone, people: [person('b'), person('a')] }];
-	expect(suggestStaff(queued, period, weeks, [booking('a', '10:20', '10:25')])).toEqual([]);
-	expect(suggestStaff(queued, period, weeks, [booking('a', '09:00', '09:55')]).map((x) => x.userId)).toEqual(['a']);
-	expect(suggestStaff({ ...queued, eligibleUserIds: ['b'] }, period, weeks, [])).toEqual([]);
-	expect(suggestStaff({ ...current, assigneeId: 'c' }, period, weeks, [])).toEqual([]);
-	for (const status of ['done', 'cancelled'])
-		expect(suggestStaff({ ...current, status }, period, weeks, [])).toEqual([]);
+	expect(freeStaff(queued, period, weeks, [booking('a', '10:20', '10:25')])).toEqual([]);
+	expect(freeStaff(queued, period, weeks, [booking('a', '09:00', '09:55')])).toEqual(['a']);
+	expect(freeStaff({ ...queued, eligibleUserIds: ['b'] }, period, weeks, [])).toEqual([]);
+	expect(freeStaff({ ...current, assigneeId: 'c' }, period, weeks, [])).toEqual([]);
+	for (const status of ['done', 'cancelled']) expect(freeStaff({ ...current, status }, period, weeks, [])).toEqual([]);
 });
 it('requires both weekly confirmations when crossing a local Monday, and only one when ending at midnight', () => {
 	const next = '2026-11-30';
@@ -103,16 +96,13 @@ it('requires both weekly confirmations when crossing a local Monday, and only on
 		timeZone,
 		people: [{ ...person('a', next, [{ weekday: 1, startMinute: 0, endMinute: 30 }]), revision: 7 }],
 	};
-	expect(suggestStaff(current, night, [first], [])).toEqual([]);
-	const result = suggestStaff(current, night, [first, second], []);
-	expect(matchesSuggestion(result, { userId: 'a', windowRevisions: [2, 7] })).toBe(true);
-	expect(matchesSuggestion(result, { userId: 'a', windowRevisions: [2] })).toBe(false);
-	expect(matchesSuggestion(result, { userId: 'a', windowRevisions: [2, 6] })).toBe(false);
+	expect(freeStaff(current, night, [first], [])).toEqual([]);
+	expect(freeStaff(current, night, [first, second], [])).toEqual(['a']);
 	second.people[0].windows[0].startMinute = 1;
-	expect(suggestStaff(current, night, [first, second], [])).toEqual([]);
+	expect(freeStaff(current, night, [first, second], [])).toEqual([]);
 	const midnight = visitPeriod(sunday, at('00:00', next), timeZone);
 	expect([...visitWeeks(midnight)]).toEqual([weekStart]);
-	expect(suggestStaff(current, midnight, [first], [])).toHaveLength(1);
+	expect(freeStaff(current, midnight, [first], [])).toHaveLength(1);
 });
 it('checks the whole elapsed visit when the local clock repeats', () => {
 	const weekStart = '2026-10-19';
@@ -120,9 +110,9 @@ it('checks the whole elapsed visit when the local clock repeats', () => {
 	const weeks = [
 		{ weekStart, timeZone, people: [person('a', weekStart, [{ weekday: 7, startMinute: 60, endMinute: 180 }])] },
 	];
-	expect(suggestStaff(current, autumn, weeks, [])).toHaveLength(1);
+	expect(freeStaff(current, autumn, weeks, [])).toHaveLength(1);
 	expect(
-		suggestStaff(current, autumn, weeks, [
+		freeStaff(current, autumn, weeks, [
 			{ assigneeId: 'a', start: '2026-10-25T02:10:00+01:00', end: '2026-10-25T02:11:00+01:00', status: 'confirmed' },
 		]),
 	).toEqual([]);

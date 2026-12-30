@@ -242,10 +242,6 @@
         "de-CH": "Die Leistungen liegen mehr als 5 % über der Verordnung oder es fehlt eine. Bitte eine Begründung angeben.",
         "en-US": "The services are more than 5 % over the order, or there is none. Please give a reason."
       },
-      "error.ws.suggestion_changed": {
-        "de-CH": "Der Einsatz oder die Verfügbarkeit hat sich geändert. Lade die Vorschläge neu.",
-        "en-US": "The visit or availability has changed. Reload the suggestions."
-      },
       "error.ws.vacation.empty": {
         "de-CH": "Wähle einen Zeitraum mit mindestens einem Arbeitstag innerhalb der Anstellung und höchstens 366 Kalendertagen.",
         "en-US": "Choose a period of up to 366 calendar days with at least one working day within employment."
@@ -357,6 +353,22 @@
       "ui.ws.state.error_title": {
         "de-CH": "Daten konnten nicht geladen werden",
         "en-US": "Data could not be loaded"
+      },
+      "ui.ws.state.page_offline_title": {
+        "de-CH": "Diese Seite ist offline noch nicht verfügbar",
+        "en-US": "This page is not available offline yet"
+      },
+      "ui.ws.state.page_offline_text": {
+        "de-CH": "CLinks war auf diesem Gerät noch nicht vollständig geladen. Sobald du wieder online bist, lässt sich die Seite laden.",
+        "en-US": "CLinks was not fully loaded on this device yet. You can load the page once you are back online."
+      },
+      "ui.ws.state.page_error_title": {
+        "de-CH": "Die Seite konnte nicht geladen werden",
+        "en-US": "The page could not be loaded"
+      },
+      "ui.ws.state.page_error_text": {
+        "de-CH": "Lade sie erneut. Bleibt der Fehler, prüfe deine Verbindung.",
+        "en-US": "Load it again. If the error remains, check your connection."
       },
       "ui.ws.state.forbidden_title": {
         "de-CH": "Kein Zugriff",
@@ -20038,6 +20050,10 @@
         "de-CH": "nicht frei, bleibt offen",
         "en-US": "not free, stays open"
       },
+      "ui.ws.plan_panel.day.unclear": {
+        "de-CH": "Arbeitsfenster ungeklärt, bleibt offen",
+        "en-US": "working hours not confirmed, stays open"
+      },
       "ui.ws.plan_panel.day.skipped": {
         "de-CH": "ausgelassen",
         "en-US": "left out"
@@ -20051,8 +20067,8 @@
         "en-US": "so far {name}"
       },
       "ui.ws.plan_panel.stay_open": {
-        "de-CH": "{visits} nicht frei",
-        "en-US": "{visits} not free"
+        "de-CH": "{visits} weiterhin offen",
+        "en-US": "{visits} still open"
       },
       "ui.ws.plan_panel.no_days": {
         "de-CH": "Kein Einsatz passt zu diesem Rhythmus.",

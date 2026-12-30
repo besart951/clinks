@@ -24,14 +24,14 @@ const visit = (date: string, over: Partial<Appointment> = {}) =>
 	}) as unknown as Appointment;
 const need = { id: 'need', revision: 4, weekdays: [2, 4], intervalDays: null } as unknown as VisitNeed;
 
-function series(rows = dates.map((date) => visit(date)), busy: string[] = []) {
+function series(rows = dates.map((date) => visit(date)), busy: string[] = [], unconfirmed: string[] = []) {
 	const slots = vi.fn(async (date: string): Promise<TourDay> => ({
 		date,
 		timeZone: zone,
 		people: [
 			{
 				userId: 'fatma',
-				confirmed: true,
+				confirmed: !unconfirmed.includes(date),
 				free: busy.includes(date)
 					? []
 					: [{ start: Date.parse(date + 'T07:00:00+01:00'), end: Date.parse(date + 'T12:00:00+01:00') }],
@@ -55,7 +55,7 @@ it('starts on the weekday of the visit, takes in others and says which days stay
 	await vi.waitFor(() => expect(model.stateOn('2032-01-15')).toBe('ready'));
 	expect(model.stateOn('2032-01-08')).toBe('blocked');
 	expect(model.stateOn('2032-01-07')).toBeNull();
-	expect(model.blocked).toBe(1);
+	expect(model.open).toBe(1);
 	expect(model.assignable).toBe(3);
 	// Every day is asked for once, also when a day is left out or another person is chosen.
 	model.toggle('2032-01-13');
@@ -94,4 +94,12 @@ it('asks again after a failed check and refuses an impossible rhythm', async () 
 	model.setRhythm({ interval: Number.NaN });
 	expect(model.valid).toBe(false);
 	expect(model.items).toEqual([]);
+});
+
+it('does not promise a day in a week without confirmed hours, which saving leaves open', async () => {
+	const { model } = series(undefined, [], ['2032-01-13']);
+	model.userId = 'fatma';
+	await vi.waitFor(() => expect(model.stateOn('2032-01-06')).toBe('ready'));
+	expect(model.stateOn('2032-01-13')).toBe('unclear');
+	expect([model.open, model.assignable]).toEqual([1, 1]);
 });

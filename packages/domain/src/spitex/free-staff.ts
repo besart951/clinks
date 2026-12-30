@@ -4,14 +4,6 @@ import { calendarDateIn, zonedDays } from '../shared/zoned-day.ts';
 import { teamCapacity, type CapacityBooking, type CapacityPlan } from './spitex-capacity.ts';
 import { changeReserve, type ReserveSnapshot } from './spitex-reserve.ts';
 
-export interface Suggestion {
-	userId: string;
-	/** Already planned minutes on the local day(s) of the visit, before assignment. */
-	planned: number;
-	/** One revision per affected week, in chronological order. */
-	windowRevisions: number[];
-}
-
 export function visitPeriod(start: string, end: string, timeZone: string) {
 	const first = calendarDateIn(start, timeZone);
 	// A visit ending at midnight requires no confirmation for the next day.
@@ -32,53 +24,39 @@ export function* visitWeeks(period: Period) {
 	for (let week = startOfWeek(period.first); week <= period.last; week = shiftDate(week, 7)) yield week;
 }
 
-/** Only an unbroken chain of free intervals can cover the original visit, even across midnight. */
-export function suggestStaff(
+/**
+ * Who can take the whole visit within confirmed hours. Only an unbroken chain of free intervals covers it, even across
+ * midnight, and every week it touches needs its own confirmation.
+ */
+export function freeStaff(
 	current: ReserveSnapshot,
 	period: Period,
 	plans: readonly CapacityPlan[],
 	bookings: readonly CapacityBooking[],
-): Suggestion[] {
-	const candidates = new Map<string, Suggestion & { coveredUntil: number }>();
+): string[] {
+	const candidates = new Map<string, { coveredUntil: number; weeks: number }>();
 	for (const week of plans) {
-		for (const person of teamCapacity(week, bookings)) {
-			const { userId, revision } = person;
+		for (const { userId, revision, days } of teamCapacity(week, bookings)) {
 			if (!revision) continue;
 			let candidate = candidates.get(userId);
 			if (!candidate) {
 				if (!changeReserve(current, { action: 'claim', revision: current.revision, userId }).ok) continue;
-				candidate = { userId, planned: 0, coveredUntil: period.start, windowRevisions: [] };
+				candidate = { coveredUntil: period.start, weeks: 0 };
 				candidates.set(userId, candidate);
 			}
-			candidate.windowRevisions.push(revision);
-			for (const day of person.days) {
+			candidate.weeks++;
+			for (const day of days) {
 				if (day.date < period.first || day.date > period.last) continue;
-				candidate.planned += day.planned;
 				for (const slot of day.free) {
 					if (slot.start <= candidate.coveredUntil) candidate.coveredUntil = Math.max(candidate.coveredUntil, slot.end);
 				}
 			}
 		}
 	}
-	return [...candidates.values()]
+	return [...candidates]
 		.filter(
-			(person) =>
-				period.start < period.end &&
-				person.coveredUntil >= period.end &&
-				person.windowRevisions.length === plans.length,
+			([, { coveredUntil, weeks }]) =>
+				period.start < period.end && coveredUntil >= period.end && weeks === plans.length,
 		)
-		.map(({ userId, planned, windowRevisions }) => ({ userId, planned, windowRevisions }))
-		.sort((a, b) => a.planned - b.planned || a.userId.localeCompare(b.userId));
-}
-
-export function matchesSuggestion(
-	candidates: readonly Suggestion[],
-	selection: Pick<Suggestion, 'userId' | 'windowRevisions'>,
-) {
-	const candidate = candidates.find((c) => c.userId === selection.userId);
-	return (
-		candidate !== undefined &&
-		candidate.windowRevisions.length === selection.windowRevisions.length &&
-		candidate.windowRevisions.every((revision, i) => selection.windowRevisions[i] === revision)
-	);
+		.map(([userId]) => userId);
 }
