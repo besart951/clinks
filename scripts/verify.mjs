@@ -38,6 +38,8 @@ const checks = [
 	['components', 'node', ['scripts/ci/check-components.mjs']],
 	['import-cycles', 'node', ['--test', 'scripts/ci/check-cycles.test.mjs']],
 	['cycles', 'node', ['scripts/ci/check-cycles.mjs']],
+	['agent-docs:test', 'node', ['--test', 'scripts/ci/check-agent-docs.test.mjs']],
+	['agent-docs', 'node', ['scripts/ci/check-agent-docs.mjs']],
 	['format:check', 'pnpm', ['format:check']],
 	['lint', 'pnpm', ['lint']],
 	['check:translations', 'pnpm', ['check:translations']],
