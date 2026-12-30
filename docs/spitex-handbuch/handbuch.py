@@ -189,7 +189,7 @@ FLOW = [
         "Person zuteilen",
         "Die offenen Besuche im Tourenplan einzeln besetzen.",
         "tour",
-        (102, 101, 205, 145),
+        (102, 122, 205, 166),
         27,
     ),
     (

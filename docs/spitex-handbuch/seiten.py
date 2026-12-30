@@ -469,14 +469,14 @@ guide(
     8,
     "Im Tourenplan offene Einsätze zuteilen",
     "Kalender   /   Spitex   /   Team",
-    ("tour", (96, 0, 475, 265), [(331, 16, "d"), (116, 159, "l"), (345, 178, "l")]),
+    ("tour", (96, 0, 475, 265), [(331, 16, "d"), (111, 159, "l"), (345, 178, "l")]),
     (
         "Tag und Team wählen",
         "Öffne «Team». Wähle die Woche und den Tag. Die Zahl neben einem Wochentag zeigt den offenen Bedarf. Prüfe den Personenfilter rechts.",
     ),
     (
         "Person zuweisen",
-        "Suche den offenen Besuch links. «Zuweisen» öffnet die Personen neben dem Plan (Seite 31). Alternativ ziehst du den Besuch in eine Zeile zur gewünschten Zeit.",
+        "«Zuweisen» beim offenen Besuch zeigt die Personen neben dem Plan (Seite 31). Oder ziehe den Besuch in eine Zeile.",
     ),
     (
         "Besuch verschieben",
@@ -554,7 +554,7 @@ compare(
     ),
     (
         "zugeteilt",
-        (238, 83, 408, 168),
+        (214, 83, 410, 181),
         "Den Einsatz bestätigen",
         "Zeige auf eine Person, dann erscheint der Besuch in ihrer Zeile. «Zuweisen» neben dem Namen speichert. Der Besuch bleibt auf 08.00 Uhr, von vier offenen Einsätzen bleiben drei. Mit Ctrl und Mausrad vergrösserst du die Zeitachse.",
     ),
