@@ -242,10 +242,6 @@
         "de-CH": "Die Leistungen liegen mehr als 5 % über der Verordnung oder es fehlt eine. Bitte eine Begründung angeben.",
         "en-US": "The services are more than 5 % over the order, or there is none. Please give a reason."
       },
-      "error.ws.suggestion_changed": {
-        "de-CH": "Der Einsatz oder die Verfügbarkeit hat sich geändert. Lade die Vorschläge neu.",
-        "en-US": "The visit or availability has changed. Reload the suggestions."
-      },
       "error.ws.vacation.empty": {
         "de-CH": "Wähle einen Zeitraum mit mindestens einem Arbeitstag innerhalb der Anstellung und höchstens 366 Kalendertagen.",
         "en-US": "Choose a period of up to 366 calendar days with at least one working day within employment."

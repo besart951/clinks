@@ -1,6 +1,6 @@
 import { type Tx } from '@clinks/db/scope';
 import type { CapacityPlan } from '@clinks/domain/spitex-capacity';
-import { suggestStaff, visitPeriod, visitWeeks } from '@clinks/domain/spitex-suggestions';
+import { freeStaff, visitPeriod, visitWeeks } from '@clinks/domain/free-staff';
 import { activeReservations, overlappingAppointments } from '../appointments/occupied.ts';
 import type { PlanningScope } from '../permissions.ts';
 import { projectWeek } from './duty-week.ts';
@@ -50,7 +50,7 @@ export async function available(
 		);
 	if (excludeId) occupied = occupied.where('id', '!=', excludeId);
 	const rows = await occupied.execute();
-	return suggestStaff(
+	return freeStaff(
 		current,
 		period,
 		weeks,

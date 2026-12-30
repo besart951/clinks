@@ -41,7 +41,7 @@ export function applyDemoRule(
 			{ tenantId, timeZone: zone, start: proposal.start, end: proposal.end, excludeId: visit.id },
 		);
 		const candidate = team.find((id) => id === proposal.wanted);
-		if (candidate && choices.some((p) => p.userId === candidate)) available = candidate;
+		if (candidate && choices.includes(candidate)) available = candidate;
 	}
 	const resolved = proposal.resolve(available);
 	if (!resolved) return false;
