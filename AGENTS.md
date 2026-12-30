@@ -105,13 +105,12 @@ Stop and ask Besi before any of these. Everything else you decide yourself and n
 - Anything on a real system: `ssh debi`, `ssh zep`, files under `/etc/clinks`, production data, DNS, Stripe, mail
   providers. Instead: change the scripts in `infra/production` and let the quality workflow deploy.
 - Deleting or rewriting data other than the local dev stack. Instead: write a migration and a test.
-- A new dependency, a major upgrade, a paid service or a new environment variable. Instead: name the need and the
-  candidates in the issue.
+- A new runtime dependency or a paid service. Instead: name the need and the candidates in the issue. Upgrades come
+  through Renovate and Dependabot; a new environment variable needs no question, only its entry in `.env.example`.
 - Changing how sign-in, tokens, crypto, RLS scope or audit work (as opposed to using them). Instead: open an
   `entscheid` issue.
 - Editing `.github/workflows`, `component-limits.json` or any other check so that it passes. Instead: fix the code.
 - Merging a UI change the owner has not seen. Instead: put the before and after images in the PR and wait.
-- Work outside the issue. Instead: open a follow-up issue and link it.
 
 ## Fast checks
 
@@ -145,6 +144,9 @@ A check that fails twice the same way is information: read the rule it names ins
    a module, update the mapping and tests in `scripts/ci/select-ui-tests.mjs`. See
    [UI test selection](docs/ops/ui-tests.md).
 6. Merge only when CI (`verify`, `integration`, `e2e`, `e2e-remote`) is green.
+7. Stay inside the issue without stopping for it: a small fix next to your change (a typo, a wrong link, a failing
+   assertion you caused to surface) goes in the same PR and is named there. Anything larger becomes a follow-up issue
+   that the PR links; keep working on the original one.
 
 The record of finished work is the closed issue and its PR. Do not keep a list of finished items in this file or in
 any other guide. Open phase gates stay in [docs/plan.md](docs/plan.md).
