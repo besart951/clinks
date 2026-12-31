@@ -78,9 +78,9 @@ async function prepare(setup: Setup, email: string, name: string, client: string
 	const member = await invite(email, role.id, invitee);
 	const party = newId<string>();
 	const visit = newId<string>();
-	const start = new Date();
-	start.setUTCDate(12);
-	start.setUTCHours(9, 0, 0, 0);
+	// Match the month displayed by the Swiss workspace around UTC month boundaries.
+	const month = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' }).slice(0, 7);
+	const start = new Date(month + '-12T09:00:00.000Z');
 	const write = (ops: unknown[]) => api('POST', '/sync/write', { token, body: { ops } });
 	await write([
 		...partyOps(party, { firstName: 'Rosa', lastName: client }),
