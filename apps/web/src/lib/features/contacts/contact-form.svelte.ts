@@ -77,7 +77,7 @@ export class ContactFormModel {
 		this.careRole = contact ? null : careRole;
 		this.referrer = { mode: 'none' };
 		this.roles = contact ? rolesOf(contact) : careRole ? [careRole] : [];
-		this.#initial = JSON.stringify([this.value, this.roles]);
+		this.#initial = JSON.stringify([this.value, this.roles, this.referrer]);
 		this.#catalog = labelCatalog(this.#workspace);
 		this.#disconnect = this.#catalog.connect();
 	}
