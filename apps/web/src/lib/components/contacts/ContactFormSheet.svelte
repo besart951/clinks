@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
+	import PatientReferrerField from './PatientReferrerField.svelte';
 	import ContactOptionalFields from './ContactOptionalFields.svelte';
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import * as Tabs from '@clinks/ui/components/ui/tabs';
@@ -140,6 +141,7 @@
 				</FormField>
 			{/if}
 			{#if form.catalogError}<p role="alert" class="text-destructive text-sm">{form.catalogError}</p>{/if}
+			{#if form.careRole === 'patient'}<PatientReferrerField {form} />{/if}
 			{#key form.value}<ContactOptionalFields {form} />{/key}
 		</form>
 		<Sheet.Footer class="flex-row flex-wrap justify-end max-md:border-t max-md:[&_button]:flex-1">

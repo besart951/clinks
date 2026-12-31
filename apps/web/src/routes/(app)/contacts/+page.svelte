@@ -319,7 +319,7 @@
 <ImportContactsDialog
 	bind:open={importOpen}
 	catalog={model.catalog.data}
-	onImport={(drafts) => model.importContacts(drafts)}
+	onImport={(drafts, asReferrers) => model.importContacts(drafts, asReferrers)}
 />
 <MergeContactsDialog bind:this={mergeDialog} onMerge={(kept, others, decided) => model.merge(kept, others, decided)} />
 <ConfirmDialog bind:request={confirm} />

@@ -6,7 +6,10 @@ import type { PartyView } from '../../data/parties/directory.ts';
 import { emptyPartyForm, type PartyFormValue } from '../../data/parties/form.ts';
 
 /** A row of the file: the contact, and for a person the organisation they work for. */
-export type ImportedContact = PartyFormValue & { employer: string };
+export type ImportedContact = PartyFormValue & {
+	employer: string;
+	referrer?: { glnNumber: string; zsrNumber: string; institution: string; specialty: string };
+};
 
 /** Splits CSV text with comma or semicolon separators and quoted fields. */
 export function parseCsv(text: string): string[][] {
@@ -52,6 +55,10 @@ const columnAliases: { [field: string]: string[] } = {
 	houseNumber: ['hausnummer', 'hausnr', 'nr', 'nr.', 'house number', 'number', 'numéro'],
 	zip: ['plz', 'zip', 'postleitzahl'],
 	city: ['ort', 'city', 'stadt', 'wohnort'],
+	gln: ['gln', 'gln-number', 'gln-nummer'],
+	zsr: ['zsr', 'zsr-number', 'zsr-nummer'],
+	institution: ['institution', 'praxis'],
+	specialty: ['fachrichtung', 'specialty'],
 	labels: ['merkmale', 'etiketten', 'tags', 'schlagwörter', 'labels', 'étiquettes'],
 };
 
@@ -92,6 +99,16 @@ export function contactsFromCsv(
 			lastName,
 			organizationName: organization ? company : '',
 			employer: organization ? '' : company,
+			...(['gln', 'zsr', 'institution', 'specialty'].some((field) => columns[field] >= 0)
+				? {
+						referrer: {
+							glnNumber: value(row, 'gln'),
+							zsrNumber: value(row, 'zsr'),
+							institution: value(row, 'institution'),
+							specialty: value(row, 'specialty'),
+						},
+					}
+				: {}),
 			email: value(row, 'email'),
 			phone: value(row, 'phone'),
 			mobile: value(row, 'mobile'),

@@ -9,6 +9,7 @@ import type { ListQueries } from '../../data/workspace-api.ts';
 import type { SaveContact } from '../../data/contact-write.ts';
 import { labelCatalog } from './label-catalog.ts';
 import type { TableChanges } from '../../data/table-changes.ts';
+import { normalizeReferrer, referrerErrors, type ReferrerSelection } from '../../data/parties/referrer-selection.ts';
 import { rolesOf, roleChanges, visibleRoles } from './contact-roles.ts';
 
 type ContactFormContext = Pick<PartyReader, 'session'> &
@@ -22,6 +23,7 @@ type ContactFormContext = Pick<PartyReader, 'session'> &
 export class ContactFormModel {
 	/** The list that started creation determines the role needed to find the record there. */
 	careRole = $state<'patient' | 'client' | null>(null);
+	referrer = $state<ReferrerSelection>({ mode: 'none' });
 	value = $state<PartyFormValue>(emptyPartyForm());
 	/** The contact's roles the caller sees; saving changes only those they may set. */
 	roles = $state<PartyRole[]>([]);
@@ -50,7 +52,7 @@ export class ContactFormModel {
 	#initial = $state('');
 	#workspace: ContactFormContext;
 
-	dirty = $derived(JSON.stringify([this.value, this.roles]) !== this.#initial);
+	dirty = $derived(JSON.stringify([this.value, this.roles, this.referrer]) !== this.#initial);
 
 	constructor(workspace: ContactFormContext) {
 		this.#workspace = workspace;
@@ -73,6 +75,7 @@ export class ContactFormModel {
 		this.#original = contact;
 		this.value = contact ? partyFormOf(contact) : { ...emptyPartyForm(), ...preset };
 		this.careRole = contact ? null : careRole;
+		this.referrer = { mode: 'none' };
 		this.roles = contact ? rolesOf(contact) : careRole ? [careRole] : [];
 		this.#initial = JSON.stringify([this.value, this.roles]);
 		this.#catalog = labelCatalog(this.#workspace);
@@ -130,14 +133,25 @@ export class ContactFormModel {
 		const wanted = $state.snapshot(this.value);
 		const selected = $state.snapshot(this.roles);
 		const original = this.#original;
+		const selection = $state.snapshot(this.referrer);
+		const referrer = selection.mode === 'new' ? { ...selection, draft: normalizeReferrer(selection.draft) } : selection;
+		if (referrer.mode === 'new') {
+			const errors = referrerErrors(referrer.draft);
+			if (Object.keys(errors).length) {
+				submission.fields = Object.fromEntries(
+					Object.entries(errors).map(([key, value]) => ['referrer.' + key, t(value)]),
+				);
+				return null;
+			}
+		}
 		const roles = roleChanges(this.#workspace, original, selected);
 		const current = () => scope === this.#scope && scope.active();
 		const saved = await submission.record(
-			() => (original ? updateParty(api, original, wanted, t, roles) : createParty(api, wanted, t, roles)),
+			() => (original ? updateParty(api, original, wanted, t, roles) : createParty(api, wanted, t, roles, referrer)),
 			current,
 		);
 		if (!saved || !current()) return null;
-		this.#initial = JSON.stringify([wanted, selected]);
+		this.#initial = JSON.stringify([wanted, selected, referrer]);
 		return saved;
 	}
 }

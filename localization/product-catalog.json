@@ -13586,6 +13586,30 @@
         "de-CH": "Hausärzt:in von",
         "en-US": "GP of"
       },
+      "ui.ws.referrer.import": {
+        "de-CH": "Als Zuweiser importieren",
+        "en-US": "Import as referrers"
+      },
+      "ui.ws.referrer.search": {
+        "de-CH": "Name, Ort, GLN oder ZSR suchen",
+        "en-US": "Search name, city, GLN or ZSR"
+      },
+      "ui.ws.referrer.new": {
+        "de-CH": "Zuweiser neu erfassen",
+        "en-US": "Add a new referrer"
+      },
+      "ui.ws.referrer.local": {
+        "de-CH": "Suche im eigenen Kontaktverzeichnis",
+        "en-US": "Search your contact directory"
+      },
+      "ui.ws.link.referrer": {
+        "de-CH": "Zuweiser:in",
+        "en-US": "Referrer"
+      },
+      "ui.ws.link.referrer_of": {
+        "de-CH": "Zuweiser:in von",
+        "en-US": "Referrer of"
+      },
       "ui.ws.link.insurer": {
         "de-CH": "Krankenkasse",
         "en-US": "Health insurer"

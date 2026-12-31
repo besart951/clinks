@@ -59,3 +59,22 @@ test(
 		await expect(page.getByRole('link', { name: /UngültigeZeile/ })).toHaveCount(0);
 	},
 );
+
+test('imports a referrer for reuse in patient registration', { tag: ['@contacts', '@physio'] }, async ({ page }) => {
+	await signIn(page);
+	await page.goto('/#/contacts');
+	await page.getByRole('button', { name: 'Importieren', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Kontakte importieren' });
+	await dialog.getByRole('switch', { name: 'Als Zuweiser importieren' }).click();
+	const csv = dialog.getByLabel('CSV-Inhalt');
+	await csv.fill('Vorname;Nachname;ZSR;Ort\nAlex;Importzuweiser;ungültig;Bern');
+	await expect(dialog.getByText(/ZSR-Nummer mit einem Grossbuchstaben/)).toBeVisible();
+	await csv.fill('Vorname;Nachname;ZSR;Ort\nAlex;Importzuweiser;N 7372.01;Bern');
+	await dialog.getByRole('button', { name: '1 importieren', exact: true }).click();
+	await expect(dialog).toBeHidden();
+	await page.goto('/#/physio');
+	await page.getByRole('button', { name: 'Neue:r Patient:in' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Neue:r Patient:in' });
+	await sheet.getByLabel('Name, Ort, GLN oder ZSR suchen').fill('N737201');
+	await expect(sheet.getByRole('button', { name: /Alex Importzuweiser/ })).toBeVisible();
+});
