@@ -43,7 +43,7 @@ describe.each(['remote', 'demo'] as const)('%s account operations', (mode) => {
 		const { account } = setup(mode);
 		expect(account.billing.kind).toBe(mode === 'remote' ? 'hosted' : 'in_app');
 		expect(account.deleteAccount === null).toBe(mode === 'remote');
-		expect(account.platform === null).toBe(mode === 'remote');
+		expect(account.platform === null).toBe(false);
 	});
 	it('exposes a confirmed second factor immediately in the account cache', async () => {
 		const { account, user, requests, refreshAccount } = setup(mode, () => ({ recoveryCodes: ['first', 'second'] }));

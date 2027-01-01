@@ -56,6 +56,8 @@ export const tenantDto = z.object({
 	timeZone: z.string(),
 	plan: z.string(),
 	billingCycle: z.enum(['monthly', 'yearly']),
+	billingExempt: z.boolean(),
+	billingNote: z.string(),
 	logoDataUrl: image,
 	address,
 	vatNumber: z.string(),
@@ -69,5 +71,25 @@ export const tenantDto = z.object({
 	requireTwoFactor: z.boolean(),
 });
 
+export const platformTenantOverview = z.object({
+	tenant: tenantDto,
+	members: z.number().int().nonnegative(),
+	contacts: z.number().int().nonnegative(),
+	invoices: z.number().int().nonnegative(),
+});
+
+export const platformTenantEntitlementsUpdate = z
+	.strictObject({
+		billingExempt: z.boolean(),
+		billingNote: z.string().trim().max(500),
+		plan: z.enum(['starter', 'team', 'business']),
+		enabledModules: z.array(z.enum(moduleKeys)).max(moduleKeys.length),
+		trialEndsAt: z.iso.datetime().nullable(),
+		featureFlags: z.array(z.string().trim().min(1).max(64)).max(32),
+	})
+	.partial();
+
 export type TenantDto = z.infer<typeof tenantDto>;
 export type CreateTenantRequest = z.input<typeof createTenantRequest>;
+export type PlatformTenantOverview = z.infer<typeof platformTenantOverview>;
+export type PlatformTenantEntitlementsUpdate = z.input<typeof platformTenantEntitlementsUpdate>;

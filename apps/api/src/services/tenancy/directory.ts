@@ -69,7 +69,7 @@ function userDto(user: UserRow, twoFactorEnabled: boolean) {
 	};
 }
 
-function tenantDto(tenant: TenantRow): MeResponse['tenants'][number] {
+export function tenantDto(tenant: TenantRow): MeResponse['tenants'][number] {
 	return {
 		id: tenant.id,
 		name: tenant.name,
@@ -85,6 +85,8 @@ function tenantDto(tenant: TenantRow): MeResponse['tenants'][number] {
 		timeZone: tenant.timeZone,
 		plan: tenant.plan,
 		billingCycle: tenant.billingCycle,
+		billingExempt: tenant.billingExempt,
+		billingNote: tenant.billingNote,
 		trialEndsAt: tenant.trialEndsAt?.toISOString() ?? null,
 		enabledModules: tenant.enabledModules as MeResponse['tenants'][number]['enabledModules'],
 		featureFlags: tenant.featureFlags,

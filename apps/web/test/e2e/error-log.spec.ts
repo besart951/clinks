@@ -80,3 +80,38 @@ test(
 		await expect(page.getByRole('region', { name: 'Fehlerprotokoll' })).toHaveCount(0);
 	},
 );
+
+test(
+	'super administrator unlocks complimentary tenant access and billing reflects it',
+	{ tag: ['@settings', '@layout'] },
+	async ({ page }) => {
+		await page.goto('/#/login');
+		await page.getByLabel('E-Mail-Adresse').fill('admin@clinks.ch');
+		await page.getByLabel('Passwort', { exact: true }).fill('demo1234');
+		await page.getByRole('button', { name: 'Anmelden' }).click();
+		await expect(page).toHaveURL(/#\/admin/);
+
+		const row = page.getByRole('row').filter({ hasText: 'Stille Physio' });
+		await row.getByRole('button', { name: 'Freigaben' }).click();
+		const dialog = page.getByRole('dialog');
+		await expect(dialog.getByText('Mandant verwalten')).toBeVisible();
+		await dialog.getByRole('switch', { name: 'Kostenlos freigeschaltet' }).click();
+		await dialog.getByLabel('Interne Begründung').fill('Partnerlizenz Pilot');
+		await dialog.getByRole('button', { name: 'Speichern' }).click();
+		await expect(dialog).toBeHidden();
+		await expect(row.getByText('Kostenlos', { exact: true })).toBeVisible();
+		await expect(row.getByText('Partnerlizenz Pilot')).toBeVisible();
+
+		for (const width of [390, 1440]) {
+			await page.setViewportSize({ width, height: 900 });
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+		}
+
+		await row.getByRole('button', { name: 'Als Admin ansehen' }).click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Als Admin ansehen' }).click();
+		await page.goto('/#/settings/billing');
+		await expect(page.getByText('Kostenlos', { exact: true })).toBeVisible();
+		await expect(page.getByText('Partnerlizenz Pilot')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Abo wechseln' })).toHaveCount(0);
+	},
+);

@@ -8302,6 +8302,18 @@
         "de-CH": "Gültig bis (MM/JJ)",
         "en-US": "Expiry (MM/YY)"
       },
+      "ui.ws.billing.exempt_badge": {
+        "de-CH": "Kostenlos",
+        "en-US": "Complimentary"
+      },
+      "ui.ws.billing.exempt_text": {
+        "de-CH": "Dieser Arbeitsbereich ist als Partner- oder Sonderlizenz kostenlos freigeschaltet. Es fällt keine Abrechnung an.",
+        "en-US": "This workspace is unlocked free of charge as a partner or special licence. No billing applies."
+      },
+      "ui.ws.billing.exempt_note_label": {
+        "de-CH": "Hinweis",
+        "en-US": "Note"
+      },
       "ui.ws.privacy.text": {
         "de-CH": "Deine Rechte nach dem Schweizer Datenschutzgesetz (revDSG).",
         "en-US": "Your rights under the Swiss Data Protection Act (revFADP)."
@@ -8721,6 +8733,46 @@
       "ui.ws.admin.trial_until": {
         "de-CH": "Test bis {date}",
         "en-US": "Trial until {date}"
+      },
+      "ui.ws.admin.entitlements_action": {
+        "de-CH": "Freigaben",
+        "en-US": "Entitlements"
+      },
+      "ui.ws.admin.entitlements_title": {
+        "de-CH": "Mandant verwalten",
+        "en-US": "Manage tenant"
+      },
+      "ui.ws.admin.entitlements_description": {
+        "de-CH": "Abo, Module, kostenlose Freigabe und Testzeitraum für «{tenant}» festlegen.",
+        "en-US": "Configure plan, modules, complimentary access and trial period for «{tenant}»."
+      },
+      "ui.ws.admin.entitlements_saved": {
+        "de-CH": "Mandanteneinstellungen gespeichert",
+        "en-US": "Tenant settings saved"
+      },
+      "ui.ws.admin.billing_exempt": {
+        "de-CH": "Kostenlos freigeschaltet",
+        "en-US": "Complimentary access"
+      },
+      "ui.ws.admin.billing_exempt_hint": {
+        "de-CH": "Kein bezahltes Abo erforderlich. Stripe-Webhooks stufen diesen Mandanten nicht herunter.",
+        "en-US": "No paid subscription required. Stripe webhooks will not downgrade this tenant."
+      },
+      "ui.ws.admin.billing_note": {
+        "de-CH": "Interne Begründung",
+        "en-US": "Internal note"
+      },
+      "ui.ws.admin.modules": {
+        "de-CH": "Aktivierte Module",
+        "en-US": "Enabled modules"
+      },
+      "ui.ws.admin.trial_ends_at": {
+        "de-CH": "Testphase bis",
+        "en-US": "Trial ends on"
+      },
+      "ui.ws.admin.trial_clear": {
+        "de-CH": "Ablauf entfernen",
+        "en-US": "Remove expiry"
       },
       "ui.ws.admin.flag_command_palette": {
         "de-CH": "Befehlspalette",
@@ -9657,6 +9709,10 @@
       "error.billing.unavailable": {
         "de-CH": "Die Abrechnung ist zurzeit nicht verfügbar.",
         "en-US": "Billing is currently unavailable."
+      },
+      "error.billing.exempt": {
+        "de-CH": "Dieser Arbeitsbereich ist kostenlos freigeschaltet und benötigt kein bezahltes Abo.",
+        "en-US": "This workspace is complimentary and does not require a paid subscription."
       },
       "ui.ws.billing.portal": {
         "de-CH": "Abo und Rechnungen verwalten",

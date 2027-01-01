@@ -24,6 +24,8 @@ export type Tenant = RecordMeta<TenantId> & {
 	timeZone: string;
 	plan: PlanCode;
 	billingCycle: 'monthly' | 'yearly';
+	billingExempt?: boolean;
+	billingNote?: string;
 	trialEndsAt: Timestamp | null;
 	cancelledAt: Timestamp | null;
 	enabledModules: ModuleKey[];

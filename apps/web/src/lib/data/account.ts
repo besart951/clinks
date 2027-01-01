@@ -121,11 +121,21 @@ export type Billing =
 	| { kind: 'hosted'; link(selection?: BillingSelection): Promise<{ url: string }> }
 	| ({ kind: 'in_app' } & InAppBilling);
 
-/** The platform backoffice of a super administrator: every workspace, its people and its feature flags. */
+export interface PlatformEntitlementChanges {
+	billingExempt?: boolean;
+	billingNote?: string;
+	plan?: PlanCode;
+	enabledModules?: Tenant['enabledModules'];
+	trialEndsAt?: string | null;
+	featureFlags?: string[];
+}
+
+/** The platform backoffice of a super administrator: every workspace, its entitlements and feature flags. */
 export interface PlatformBackoffice {
 	tenants(): Promise<TenantOverview[]>;
-	members(tenantId: TenantId): Promise<Member[]>;
+	members?(tenantId: TenantId): Promise<Member[]>;
 	setFeatureFlag(tenantId: TenantId, flag: string, enabled: boolean): Promise<Tenant>;
+	updateEntitlements(tenantId: TenantId, changes: PlatformEntitlementChanges): Promise<Tenant>;
 }
 
 export interface StorageOperations {

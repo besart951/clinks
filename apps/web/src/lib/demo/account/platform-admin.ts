@@ -3,7 +3,13 @@ import type { TenantId } from '@clinks/domain/ids';
 import type { Tenant } from '@clinks/domain/tenancy';
 import type { TableTransaction } from '../../data/database.ts';
 import { ApiError } from '../../data/api-error.ts';
-import type { Caller, Member, PlatformBackoffice, TenantOverview } from '../../data/account.ts';
+import type {
+	Caller,
+	Member,
+	PlatformBackoffice,
+	PlatformEntitlementChanges,
+	TenantOverview,
+} from '../../data/account.ts';
 
 export function demoPlatform(
 	db: TableTransaction,
@@ -47,6 +53,29 @@ export function demoPlatform(
 				if (enabled) flags.add(flag);
 				else flags.delete(flag);
 				const next = { ...tenant, featureFlags: [...flags], revision: tenant.revision + 1 };
+				db.replace(
+					'tenants',
+					db.table('tenants').map((row) => (row.id === tenantId ? next : row)),
+				);
+				return next;
+			}, ['tenants']);
+		},
+
+		updateEntitlements(tenantId: TenantId, changes: PlatformEntitlementChanges): Promise<Tenant> {
+			return db.request(() => {
+				requireSuperAdministrator();
+				const tenant = db.table('tenants').find((row) => row.id === tenantId);
+				if (!tenant) throw new ApiError('not_found', localize('error.tenant_not_found'));
+				const next: Tenant = {
+					...tenant,
+					...(changes.billingExempt !== undefined ? { billingExempt: changes.billingExempt } : {}),
+					...(changes.billingNote !== undefined ? { billingNote: changes.billingNote } : {}),
+					...(changes.plan !== undefined ? { plan: changes.plan } : {}),
+					...(changes.enabledModules !== undefined ? { enabledModules: [...new Set(changes.enabledModules)] } : {}),
+					...(changes.trialEndsAt !== undefined ? { trialEndsAt: changes.trialEndsAt } : {}),
+					...(changes.featureFlags !== undefined ? { featureFlags: [...new Set(changes.featureFlags)] } : {}),
+					revision: tenant.revision + 1,
+				};
 				db.replace(
 					'tenants',
 					db.table('tenants').map((row) => (row.id === tenantId ? next : row)),
