@@ -1,3 +1,5 @@
+import { uniqueReferrers } from './referrer-import.ts';
+import { normalizeZsr } from '@clinks/domain/formats';
 import { matchesLabels } from '@clinks/domain/contact-labels';
 import type { LabelId, PartyId } from '@clinks/domain/ids';
 import type { PartyKind } from '@clinks/domain/party';
@@ -154,12 +156,25 @@ export class ContactsModel {
 	}
 
 	/** Creates the organisations the rows name as employer (unless one of that name exists), then the contacts. */
-	async importContacts(drafts: ImportedContact[]) {
+	async importContacts(drafts: ImportedContact[], asReferrers = false) {
 		const { api } = this.#workspace;
 		const localize = (key: string) => this.#workspace.t(key);
+		const selected = asReferrers ? uniqueReferrers(drafts, this.resource.data ?? []) : drafts;
 		const key = (name: string) => name.trim().toLocaleLowerCase('de');
 		const result = await this.#workspace.run(
 			async () => {
+				if (asReferrers) {
+					for (const draft of selected) {
+						const facet = {
+							glnNumber: (draft.referrer?.glnNumber ?? '').replace(/\s/gu, ''),
+							zsrNumber: normalizeZsr(draft.referrer?.zsrNumber ?? ''),
+							institution: draft.referrer?.institution || draft.employer,
+							specialty: draft.referrer?.specialty ?? '',
+						};
+						await createParty(api, draft, localize, { add: ['referrer'], remove: [] }, { mode: 'none' }, facet);
+					}
+					return;
+				}
 				const organizations = new Map(
 					(this.resource.data ?? [])
 						.filter((view) => view.party.kind === 'organization')
@@ -194,7 +209,7 @@ export class ContactsModel {
 						}),
 				);
 			},
-			{ success: 'ui.ws.contacts.imported', successParams: { count: drafts.length } },
+			{ success: 'ui.ws.contacts.imported', successParams: { count: selected.length } },
 		);
 		return result !== null;
 	}

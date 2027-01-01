@@ -18,8 +18,9 @@ import {
 	personFields,
 	type PartyFormValue,
 } from './form.ts';
-import { newId, type PartyId } from '@clinks/domain/ids';
+import { newId, type FacetId, type PartyId } from '@clinks/domain/ids';
 import type { ContactTables, SaveContact } from '../contact-write.ts';
+import { referrerWrites, type ReferrerSelection } from './referrer-selection.ts';
 import { changedRoles, roleWrites, unchangedRoles, type ContactRoles } from './role-changes.ts';
 
 type ContactWriter = { saveContact: SaveContact };
@@ -28,6 +29,8 @@ export async function createParty(
 	value: PartyFormValue,
 	localize: (key: string) => string,
 	roles: ContactRoles = unchangedRoles,
+	referrer: ReferrerSelection = { mode: 'none' },
+	referrerFacet?: { glnNumber: string; zsrNumber: string; institution: string; specialty: string },
 ): Promise<Party> {
 	checkPartyForm(value, localize);
 	const id = newId<PartyId>();
@@ -36,7 +39,7 @@ export async function createParty(
 	const assignLabelsAfterRoles = roles.add.length > 0 && value.labels.length > 0;
 	return api.saveContact({
 		id,
-		changedRoles: changedRoles(roles),
+		changedRoles: [...changedRoles(roles), ...(referrer.mode === 'new' ? ['referrer' as const] : [])],
 		prepare<Write>(tables: ContactTables<Write>) {
 			const writes = [
 				tables.parties.prepareCreate(
@@ -66,6 +69,9 @@ export async function createParty(
 			writes.push(...roleWrites(tables.roles, id, roles, 'new'));
 			// The server checks the role at the point where each label is assigned.
 			if (assignLabelsAfterRoles) writes.push(tables.parties.prepareUpdate(id, 1, { labels: value.labels }));
+			if (referrerFacet)
+				writes.push(tables.referrers.prepareCreate({ partyId: id, ...referrerFacet }, newId<FacetId>()));
+			writes.push(...referrerWrites(tables, id, referrer));
 			return writes;
 		},
 	});

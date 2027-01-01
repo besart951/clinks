@@ -6,7 +6,7 @@ import type { TenantOwned } from '../shared/records.ts';
  * Directed relationship between two parties (`linkedPartyId` is the `kind` of `partyId`).
  * Role-scoped links follow the visibility of `role` so sensitive healthcare links never leak into general views.
  */
-export const partyLinkKinds = ['relative', 'emergency', 'gp', 'insurer', 'payer', 'guardian'] as const;
+export const partyLinkKinds = ['relative', 'emergency', 'gp', 'referrer', 'insurer', 'payer', 'guardian'] as const;
 export type PartyLinkKind = (typeof partyLinkKinds)[number];
 
 export type PartyLink = TenantOwned<PartyLinkId> & {

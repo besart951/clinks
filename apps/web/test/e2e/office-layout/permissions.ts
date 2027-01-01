@@ -216,10 +216,13 @@ export function permissionsTests() {
 				await signIn(page);
 				await page.goto('/#/time');
 				await page.getByRole('radio', { name: /^Team/ }).click();
-				const now = new Date();
-				const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-				const iso = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-01`;
+				const month = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' }).slice(0, 7);
+				const next = new Date(month + '-01T12:00:00Z');
+				next.setUTCMonth(next.getUTCMonth() + 1);
+				const iso = next.toISOString().slice(0, 10);
 				await page.getByRole('button', { name: 'Pensum von Sandra Roth ändern: 100 % · 42:00 h' }).click();
+				const history = page.getByRole('region', { name: 'Verlauf' });
+				const previousEntry = await history.getByRole('listitem').last().innerText();
 				await page.getByRole('textbox', { name: 'Pensum (%)' }).fill('80');
 				await page.getByLabel('Gültig ab').fill(iso);
 				await page.getByRole('button', { name: 'Speichern' }).click();
@@ -228,11 +231,10 @@ export function permissionsTests() {
 				const edit = page.getByRole('button', { name: 'Pensum von Sandra Roth ändern: 100 % · 42:00 h' });
 				await expect(edit).toBeVisible();
 				await edit.click();
-				const history = page.getByRole('region', { name: 'Verlauf' });
-				const day = `${String(next.getDate()).padStart(2, '0')}.${String(next.getMonth() + 1).padStart(2, '0')}.${next.getFullYear()}`;
+				const day = `01.${String(next.getUTCMonth() + 1).padStart(2, '0')}.${next.getUTCFullYear()}`;
 				await expect(history.getByRole('listitem').first()).toContainText(`ab ${day}`);
 				await expect(history.getByRole('listitem').first()).toContainText('80 % · 33:36 h');
-				await expect(history.getByRole('listitem').last()).toContainText(`ab 01.01.${now.getFullYear()}`);
+				await expect(history.getByRole('listitem').last()).toHaveText(previousEntry);
 				await expect(history.getByRole('listitem').last()).toContainText('100 % · 42:00 h');
 				expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 			},

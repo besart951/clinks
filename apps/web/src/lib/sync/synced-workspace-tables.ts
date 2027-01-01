@@ -36,6 +36,8 @@ export function syncedWorkspaceTables(store: SyncStore, context: RequestContext,
 				points: repository('party_contact_points'),
 				addresses: repository('party_addresses'),
 				roles: repository('party_roles'),
+				links: repository('party_links'),
+				referrers: repository('referrer_facets'),
 			});
 			const current = parties.prepareGet(change.id);
 			return scopedTransaction(store, context, ['contacts.read', 'contacts.write'], async (tx, scope) => {

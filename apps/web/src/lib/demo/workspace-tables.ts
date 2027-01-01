@@ -69,6 +69,8 @@ export class DemoWorkspaceTables implements WorkspaceTables {
 			points: this.repository('party_contact_points'),
 			addresses: this.repository('party_addresses'),
 			roles: this.repository('party_roles'),
+			links: this.repository('party_links'),
+			referrers: this.repository('referrer_facets'),
 		});
 		const current = parties.prepareGet(change.id);
 		return this.#db.request(() => {

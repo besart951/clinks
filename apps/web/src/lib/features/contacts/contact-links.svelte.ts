@@ -27,6 +27,7 @@ export const linkKindLabels = {
 	relative: { to: 'ui.ws.link.relative', of: 'ui.ws.link.relative_of' },
 	emergency: { to: 'ui.ws.link.emergency', of: 'ui.ws.link.emergency_of' },
 	gp: { to: 'ui.ws.link.gp', of: 'ui.ws.link.gp_of' },
+	referrer: { to: 'ui.ws.link.referrer', of: 'ui.ws.link.referrer_of' },
 	insurer: { to: 'ui.ws.link.insurer', of: 'ui.ws.link.insurer_of' },
 	payer: { to: 'ui.ws.link.payer', of: 'ui.ws.link.payer_of' },
 	guardian: { to: 'ui.ws.link.guardian', of: 'ui.ws.link.guardian_of' },

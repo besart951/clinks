@@ -7,6 +7,9 @@
 
 	import Upload from '@lucide/svelte/icons/upload';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
+	import { Switch } from '@clinks/ui/components/ui/switch';
+	import { normalizeZsr } from '@clinks/domain/formats';
+	import { validFacetIdentifier } from '@clinks/domain/party-facets';
 	import { Button } from '@clinks/ui/components/ui/button';
 	import { Textarea } from '@clinks/ui/components/ui/textarea';
 	import { contactsFromCsv, importedName, parseCsv, type ImportedContact } from '#lib/features/contacts/csv';
@@ -21,7 +24,7 @@
 		open: boolean;
 		/** The label catalog, to read a «Merkmale» column. */
 		catalog: LabelCatalog | null;
-		onImport: (drafts: ImportedContact[]) => Promise<boolean>;
+		onImport: (drafts: ImportedContact[], asReferrers: boolean) => Promise<boolean>;
 	} = $props();
 	const workspace = useWorkspace();
 	const previewLabel = $props.id();
@@ -29,6 +32,7 @@
 		'Vorname;Nachname;E-Mail;Telefon;Strasse;PLZ;Ort\nLea;Graf;lea.graf@example.ch;+41 32 555 12 12;Seestrasse 4;2502;Biel/Bienne';
 	let text = $state('');
 	let busy = $state(false);
+	let asReferrers = $state(false);
 	const parsed = $derived(
 		contactsFromCsv(
 			parseCsv(text),
@@ -46,6 +50,10 @@
 		drafts.map((draft, index) => {
 			const fields = partyFormErrors(draft, (key) => workspace.t(key));
 			const reasons = Object.values(fields);
+			if (asReferrers && !validFacetIdentifier.glnNumber((draft.referrer?.glnNumber ?? '').replace(/\s/gu, '')))
+				reasons.unshift(workspace.t('error.ws.facet.gln_number'));
+			if (asReferrers && !validFacetIdentifier.zsrNumber(normalizeZsr(draft.referrer?.zsrNumber ?? '')))
+				reasons.unshift(workspace.t('error.ws.facet.zsr_number'));
 			if (!draft.lastName && !draft.organizationName) reasons.unshift(workspace.t('ui.ws.contacts.missing_last_name'));
 			return { draft, index, reason: reasons[0] };
 		}),
@@ -73,9 +81,10 @@
 		if (!valid.length || busy || fileError) return;
 		busy = true;
 		try {
-			if (await onImport(valid)) {
+			if (await onImport(valid, asReferrers)) {
 				open = false;
 				text = '';
+				asReferrers = false;
 			}
 		} finally {
 			busy = false;
@@ -97,6 +106,10 @@
 			</div>
 		</Dialog.Header>
 		<div class="min-w-0 space-y-3">
+			<label class="flex items-center gap-2 text-sm">
+				<Switch checked={asReferrers} onCheckedChange={(checked) => (asReferrers = checked)} disabled={busy} />
+				{workspace.t('ui.ws.referrer.import')}
+			</label>
 			<div class="flex flex-wrap items-center gap-2">
 				<label
 					class="border-input hover:bg-muted focus-within:ring-2 focus-within:ring-ring inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm"
