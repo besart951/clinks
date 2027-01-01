@@ -1,0 +1,8 @@
+[Unit]
+Description=CLinks isolated CI VM slot %i on demand
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/clinks-ci/kvm-ci/ci-runner.sh %i
+TimeoutStartSec=57min
+UMask=0077
+NoNewPrivileges=yes

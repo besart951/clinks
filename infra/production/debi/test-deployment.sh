@@ -123,4 +123,71 @@ python3 "$here/prune.py"
 test -s current/version && test -s previous/version
 test "$(ls www|wc -l)" == 2
 test "$(ls releases|wc -l)" == 2
+python3 - "$here/select-ci-job.py" <<'PY'
+import importlib.util, sys
+
+spec = importlib.util.spec_from_file_location("select_ci_job", sys.argv[1])
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+def run(run_id, event, repo="besart951/clinks", status="queued", path=".github/workflows/quality.yml", attempt=1):
+    return {
+        "id": run_id,
+        "event": event,
+        "status": status,
+        "path": path,
+        "run_attempt": attempt,
+        "head_repository": {"full_name": repo} if repo is not None else None,
+    }
+
+def job(job_id, name, labels, status="queued"):
+    return {"id": job_id, "name": name, "labels": labels, "status": status}
+
+# Rejects fork PRs, Deploy jobs, wrong workflow, mismatched run_id/attempt, completed runs.
+assert mod.select_job({
+    "runs": [
+        run(1, "pull_request", repo="evil/fork"),
+        run(2, "push", path=".github/workflows/other.yml"),
+        run(3, "push", status="completed"),
+        run(4, "push"),
+    ],
+    "jobs_by_run": {
+        "1": [job(10, "Verify", ["clinks-ci-1-1-verify"])],
+        "2": [job(11, "Verify", ["clinks-ci-2-1-verify"])],
+        "3": [job(12, "Verify", ["clinks-ci-3-1-verify"])],
+        "4": [
+            job(13, "Deploy to debi", ["clinks-ci-4-1-verify"]),
+            job(14, "Verify", ["clinks-ci-999-1-verify"]),
+            job(15, "Verify", ["clinks-ci-4-2-verify"]),
+            job(16, "Verify", ["ubuntu-latest"]),
+        ],
+    },
+    "claimed": [],
+}) is None
+
+# Picks oldest eligible job, skips claimed jobs, and applies job-specific sizing.
+payload = {
+    "runs": [
+        run(100, "pull_request", repo="besart951/clinks"),
+        run(101, "schedule"),
+    ],
+    "jobs_by_run": {
+        "100": [
+            job(501, "Select browser tests", ["clinks-ci-100-1-ui-plan"]),
+            job(502, "Verify", ["clinks-ci-100-1-verify"]),
+        ],
+        "101": [
+            job(503, "Browser tests (mock)", ["clinks-ci-101-1-e2e"]),
+        ],
+    },
+    "claimed": [],
+}
+assert mod.select_job(payload) == "100 501 clinks-ci-100-1-ui-plan 2 2048"
+payload["claimed"] = ["501"]
+assert mod.select_job(payload) == "100 502 clinks-ci-100-1-verify 4 6144"
+payload["claimed"] = ["501", "502"]
+assert mod.select_job(payload) == "101 503 clinks-ci-101-1-e2e 4 6144"
+payload["claimed"] = ["501", "502", "503"]
+assert mod.select_job(payload) is None
+PY
 echo 'Deployment tests passed'
