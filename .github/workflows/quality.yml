@@ -14,7 +14,8 @@ permissions:
 jobs:
   ui-plan:
     name: Select browser tests
-    runs-on: ubuntu-latest
+    runs-on: clinks-ci-${{ github.run_id }}-${{ github.run_attempt }}-ui-plan
+    timeout-minutes: 10
     permissions:
       actions: read
       contents: read
@@ -63,7 +64,8 @@ jobs:
   verify:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     name: Verify (format, lint, types, unit tests, build)
-    runs-on: ubuntu-latest
+    runs-on: clinks-ci-${{ github.run_id }}-${{ github.run_attempt }}-verify
+    timeout-minutes: 30
     concurrency:
       group: quality-verify-${{ github.ref }}
       cancel-in-progress: true
@@ -82,7 +84,8 @@ jobs:
   integration:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     name: Integration (API + database)
-    runs-on: ubuntu-latest
+    runs-on: clinks-ci-${{ github.run_id }}-${{ github.run_attempt }}-integration
+    timeout-minutes: 30
     concurrency:
       group: quality-integration-${{ github.ref }}
       cancel-in-progress: true
@@ -115,7 +118,8 @@ jobs:
     needs: ui-plan
     if: needs.ui-plan.outputs.run == 'true'
     name: Browser tests (mock)
-    runs-on: ubuntu-latest
+    runs-on: clinks-ci-${{ github.run_id }}-${{ github.run_attempt }}-e2e
+    timeout-minutes: 45
     concurrency:
       group: quality-e2e-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: true
@@ -141,7 +145,8 @@ jobs:
     needs: ui-plan
     if: needs.ui-plan.outputs.run == 'true'
     name: Browser tests (API, PowerSync, S3)
-    runs-on: ubuntu-latest
+    runs-on: clinks-ci-${{ github.run_id }}-${{ github.run_attempt }}-e2e-remote
+    timeout-minutes: 45
     concurrency:
       group: quality-e2e-remote-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: true

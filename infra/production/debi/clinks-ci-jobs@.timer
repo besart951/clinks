@@ -1,0 +1,9 @@
+[Unit]
+Description=Look for queued CLinks CI jobs (slot %i)
+[Timer]
+OnStartupSec=20s
+OnUnitInactiveSec=20s
+RandomizedDelaySec=5s
+AccuracySec=5s
+[Install]
+WantedBy=timers.target
