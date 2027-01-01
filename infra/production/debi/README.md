@@ -19,8 +19,8 @@ CI und Release bleiben strikt getrennt:
   unter `~/.config/systemd/user`. Der Timer prüft jede Minute den neuesten Push. Diagnose mit
   `journalctl --user -u clinks-ci.service`.
 - **CI-Runner (`kvm-ci`):** `clinks-ci-jobs@1.timer` und `clinks-ci-jobs@2.timer` führen bis zu zwei parallele
-  Einweg-VMs für `ui-plan` (`2 vCPU`, `2 GiB RAM`), `verify`, `integration`, `e2e` und `e2e-remote`
-  (`4 vCPU`, `6 GiB RAM`) ohne Production-Secrets aus. `select-ci-job.py` lehnt Fork-PRs (`head_repository !=
+  Einweg-VMs für `ui-plan` (`2 vCPU`, `2 GiB RAM`), `verify` (`4 vCPU`, `8 GiB RAM`) sowie `integration`, `e2e`
+  und `e2e-remote` (`4 vCPU`, `6 GiB RAM`) mit `4 GiB` ephemerer Swap-Datei und ohne Production-Secrets aus. `select-ci-job.py` lehnt Fork-PRs (`head_repository !=
 besart951/clinks`) und `Deploy to debi` ab. Einrichtung einmalig mit `bash prepare-ci-runner.sh`
   (Basis `ci-base.qcow2` mit Node 26.13.1, pnpm 12.21.0, Google Chrome + `/etc/clinks-ci-chrome-ready`, `gh`,
   `psql` und vorgepullten Docker-Images), dann `ci-runner.sh` (0700) und `select-ci-job.py` (0600) nach

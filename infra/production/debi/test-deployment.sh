@@ -184,7 +184,7 @@ payload = {
 }
 assert mod.select_job(payload) == "100 501 clinks-ci-100-1-ui-plan 2 2048"
 payload["claimed"] = ["501"]
-assert mod.select_job(payload) == "100 502 clinks-ci-100-1-verify 4 6144"
+assert mod.select_job(payload) == "100 502 clinks-ci-100-1-verify 4 8192"
 payload["claimed"] = ["501", "502"]
 assert mod.select_job(payload) == "101 503 clinks-ci-101-1-e2e 4 6144"
 payload["claimed"] = ["501", "502", "503"]

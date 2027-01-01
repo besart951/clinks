@@ -12,7 +12,7 @@ LABEL_PATTERN = re.compile(
 )
 SIZING = {
     "ui-plan": (2, 2048),
-    "verify": (4, 6144),
+    "verify": (4, 8192),
     "integration": (4, 6144),
     "e2e": (4, 6144),
     "e2e-remote": (4, 6144),

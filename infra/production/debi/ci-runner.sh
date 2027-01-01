@@ -90,6 +90,7 @@ mkdir -p /mnt/job
 mount -o ro /dev/vdb /mnt/job
 ticket=$(cat /mnt/job/ticket)
 umount /mnt/job
+fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
 systemctl start docker
 cd /opt/actions
 echo CLINKS-CI-BOOTED >/dev/ttyS0
