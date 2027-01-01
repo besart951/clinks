@@ -137,3 +137,65 @@ class TransferTests(unittest.TestCase):
         }
         log = [{"entity": "appointment", "source_id": "a", "blocking": False}]
         self.assertEqual(review_queue([row], log, "2026-12-02"), [])
+
+    def test_supports_spitex_lead_and_planning_roles(self):
+        for role in ("spitex.lead", "spitex.planning", "spitex.care"):
+            bindings = {"s": {"email": "planner@example.invalid", "name": "Test Person", "role": role}}
+            member = {**self.member, "kind": "custom", "template": role}
+            rows, errors = stage(self.plan, bindings, [member], "2026-12-02")
+            self.assertEqual(errors, [])
+            self.assertEqual(rows.assignees["s"], "u")
+
+    def test_from_date_excludes_older_visits_and_reconciles_100_percent(self):
+        from mapping import build_plan
+        from transfer_package import package_counts
+
+        records = [
+            {
+                "entity": "client",
+                "id": "c",
+                "deleted_at": None,
+                "data": {
+                    "name": "Frau Beispiel",
+                    "weekdays": ["fr", "sa"],
+                    "visitNeeds": [{"id": "n", "label": "Morgeneinsatz", "durationMinutes": 30}],
+                },
+            },
+            {"entity": "employee", "id": "s", "deleted_at": None, "data": {"name": "Test Person"}},
+            {
+                "entity": "appointment",
+                "id": "old",
+                "deleted_at": None,
+                "data": {
+                    "clientName": "Frau Beispiel",
+                    "visitNeedId": "n",
+                    "visitNeedLabel": "Morgeneinsatz",
+                    "date": "2026-12-31",
+                    "day": "do",
+                    "start": "08:00",
+                    "end": "08:30",
+                    "employeeId": "s",
+                },
+            },
+            {
+                "entity": "appointment",
+                "id": "new",
+                "deleted_at": None,
+                "data": {
+                    "clientName": "Frau Beispiel",
+                    "visitNeedId": "n",
+                    "visitNeedLabel": "Morgeneinsatz",
+                    "date": "2027-01-02",
+                    "day": "sa",
+                    "start": "08:00",
+                    "end": "08:30",
+                    "employeeId": "s",
+                },
+            },
+        ]
+        mapping = build_plan(records, cutoff="2027-01-01", from_date="2027-01-01")
+        rows, exceptions = stage(mapping, self.bounds, [self.member], "2027-01-01")
+        counts = package_counts(records, mapping, rows, "2027-01-01", exceptions)
+        self.assertEqual(counts["excluded_before_from_date"], 1)
+        self.assertEqual(counts["import_visits"], 1)
+        self.assertEqual(rows.tables["appointments"][0]["title"], "Morgeneinsatz")

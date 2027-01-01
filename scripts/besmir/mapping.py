@@ -20,8 +20,9 @@ RESERVES = {"springer", "springer 2"}
 
 
 class Mapping:
-    def __init__(self, records, cutoff, decisions):
+    def __init__(self, records, cutoff, decisions, from_date=None):
         self.cutoff = calendar_day(cutoff)
+        self.from_date = calendar_day(from_date) if from_date else None
         self.decisions = {
             k: index_unique(decisions.get(k, []), "source_id")
             for k in ("names", "manual", "clients", "appointments", "needs")
@@ -38,7 +39,16 @@ class Mapping:
             for kind in ("client", "employee", "appointment")
         }
         self.plan = {
-            k: [] for k in ("clients", "staff", "needs", "need_drafts", "appointments", "exceptions")
+            k: []
+            for k in (
+                "clients",
+                "staff",
+                "needs",
+                "need_drafts",
+                "appointments",
+                "exceptions",
+                "excluded_before_from_date",
+            )
         }
         self.clients = {}
         self.used_clients = set()
@@ -99,6 +109,9 @@ class Mapping:
             try:
                 day = calendar_day(row["data"].get("date"))
                 self.index.record_activity(row, day)
+                if self.from_date and day < self.from_date:
+                    self.plan["excluded_before_from_date"].append(aid)
+                    continue
                 item = map_appointment(
                     row,
                     day,
@@ -138,6 +151,6 @@ class Mapping:
         return self.plan
 
 
-def build_plan(records, *, cutoff, decisions=None):
+def build_plan(records, *, cutoff, decisions=None, from_date=None):
     """Return a deterministic private plan. Blocking exceptions prohibit promotion."""
-    return Mapping(list(records), cutoff, decisions or {}).run()
+    return Mapping(list(records), cutoff, decisions or {}, from_date=from_date).run()

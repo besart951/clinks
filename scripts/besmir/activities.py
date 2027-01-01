@@ -20,6 +20,10 @@ TASKS = {
     "grundpflege",
     "duschen",
     "kompressionsstrümpfe anziehen",
+    "morgeneinsatz",
+    "mittagseinsatz",
+    "nachmittageinsatz",
+    "abendeinsatz",
 }
 
 

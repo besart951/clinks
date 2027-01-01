@@ -6,8 +6,18 @@ Die Quelle ist der aktuelle fachliche Stand in `besmir.sync_records` auf debi. D
 
 - Die Dateien aus `scripts/besmir/` aus demselben Release in das nur für root zugängliche Verzeichnis `/srv/clinks/admin/homecare24-transfer/tools` kopieren. Im Elternverzeichnis steht in `tenant-id` die unabhängig verifizierte UUID des bestehenden Mandanten Homecare24. Quelldaten werden mit erzwungenem PostgreSQL-Lesemodus und einer konsistenten Transaktion gelesen.
 - Die Prüfsumme eines Pakets umfasst alle von `transfer.py` verwendeten Module aus `TOOL_FILES`. Den verwendeten Werkzeugstand mit dem Lauf aufbewahren. Nach einem Versionswechsel ein neues Paket vorbereiten und erneut proben. Für die Rücknahme eines früheren Imports den zugehörigen Werkzeugstand verwenden.
-- Das private Vorschauverzeichnis unter `/srv/clinks/admin/homecare24-preview` liefert das Manifest und die bisherigen Namens- und Feldentscheidungen. Bestätigte Personalzuordnungen stehen in `staff.json`, nach Quellpersonal-ID indiziert mit `name`, `email` und `role` (`administrator` oder `spitex.care`). CLinks prüft die bestätigte E-Mail-Adresse und die aktive, reguläre Mitgliedschaft im Zielmandanten. Fehlende Anmeldungen bleiben als Aufgabe im Bericht.
-- `prepare` erzeugt jeweils ein neues privates Paket. `review.json` enthält die zu prüfenden Felder. Die Ausnahmeliste erfasst historische Auslassungen über Quell-ID, Datum und Grund. `manual-recheck.json` enthält erneut geprüfte ältere Feldentscheidungen. Neue Entscheidungen gehören ins private `reviews.json` mit Listen `clients`, `needs` und `appointments`. Jede Zeile trägt Quell-ID und `expected_hash` der geprüften Originaldaten. Bei einem manuellen Klientenbezug am Einsatz sind zusätzlich `client_id` und `client_hash` erforderlich. Ein korrekturbedürftiger Datensatz bleibt bei einer veränderten Quelle zur Prüfung offen.
+- Das private Vorschauverzeichnis unter `/srv/clinks/admin/homecare24-preview` ist optional: Fehlt es bei einer
+  Erstübernahme, arbeitet `transfer.py` mit leeren Legacy-Zuordnungen und einem leeren Manifest. Bestätigte
+  Personalzuordnungen stehen in `staff.json`, nach Quellpersonal-ID indiziert mit `name`, `email` und `role`
+  (`administrator`, `spitex.lead`, `spitex.planning` oder `spitex.care`). CLinks prüft die bestätigte E-Mail-Adresse
+  und die aktive, reguläre Mitgliedschaft im Zielmandanten. Fehlende Anmeldungen bleiben als Aufgabe im Bericht.
+- Für die vorgängige Datenbereinigung erzeugt `python3 audit_snapshot.py --from-date YYYY-MM-DD` rein lesend einen
+  eingefrorenen Snapshot unter `/srv/clinks/admin/homecare24-transfer/snapshots/<datum>.json` (`0600`) sowie
+  `cleanup-report.json`, `reviews.draft.json` und `staff.template.json` in `audit-<datum>/` (`0700`). Auf `stdout`
+  erscheinen ausschliesslich aggregierte Zähler ohne Personendaten.
+- `prepare` erzeugt jeweils ein neues privates Paket. Mit `--from-date YYYY-MM-DD` werden ältere Termine vor dem
+  Stichtag sauber ausgeschlossen und als `excluded_before_from_date` bilanziert. `review.json` enthält die zu
+  prüfenden Felder. Die Ausnahmeliste erfasst historische Auslassungen über Quell-ID, Datum und Grund. `manual-recheck.json` enthält erneut geprüfte ältere Feldentscheidungen. Neue Entscheidungen gehören ins private `reviews.json` mit Listen `clients`, `needs` und `appointments`. Jede Zeile trägt Quell-ID und `expected_hash` der geprüften Originaldaten. Bei einem manuellen Klientenbezug am Einsatz sind zusätzlich `client_id` und `client_hash` erforderlich. Ein korrekturbedürftiger Datensatz bleibt bei einer veränderten Quelle zur Prüfung offen.
 - Pro Klient können Fachentscheidungen Vorname, Nachname, Anrede, strukturierte Adresse, Kontaktpunkte, Bezugspersonen und die allgemeine Notiz festlegen. Für eine bestätigte Bezugsperson werden Name, Beziehung und eigene Telefonnummer geführt. Eine geprüfte Tätigkeit wird am betreffenden Einsatz oder Bedarf hinterlegt. Für die Freigabe einer Bedarfsperiode müssen Start, Ende, Startzeit, Dauer und Wochentage vorliegen. Bedarfe ohne belegten Zeitraum bleiben private Entwürfe. Der fachliche Status eines kopierten Einsatzes ist geplant.
 
 ## Probelauf auf debi

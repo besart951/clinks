@@ -68,26 +68,29 @@ def optional(path, default):
     return read_json(path) if path.exists() else default
 
 
-def prepare(run, cutoff):
+def prepare(run, cutoff, from_date=None):
     date.fromisoformat(cutoff)
+    if from_date:
+        date.fromisoformat(from_date)
     tenant = tenant_id()
     records = snapshot()
     ids_path = ROOT / "ids.json"
     decisions = merge_reviews(
         optional(ROOT / "reviews.json", {}),
         optional(ROOT / "manual-recheck.json", {}).get("clients", []),
-        read_json(LEGACY / "kontakt-namenszuordnung.json"),
-        read_json(LEGACY / "kontakt-feldzuordnung-manuell.json"),
+        optional(LEGACY / "kontakt-namenszuordnung.json", {}),
+        optional(LEGACY / "kontakt-feldzuordnung-manuell.json", {}),
     )
     package, review, registry = prepare_package(
         tenant=tenant,
         version=tool_version(),
         cutoff=cutoff,
+        from_date=from_date,
         records=records,
         decisions=decisions,
         state=target_state(LIVE),
         staff_config=optional(ROOT / "staff.json", {}),
-        manifest=read_json(LEGACY / (tenant + ".json")),
+        manifest=optional(LEGACY / (tenant + ".json"), {"tenant": tenant, "rows": []}),
         registry=optional(ids_path, {}),
         new_ids=lambda count: allocate_ids(LIVE, count),
         activity_candidates=optional(LEGACY / "taetigkeiten-vorschlaege.json", {}),
@@ -132,7 +135,7 @@ def run_action(args, run):
     if args.action == "prepare":
         if not args.cutoff:
             raise ValueError("Provide --cutoff YYYY-MM-DD")
-        return prepare(run, args.cutoff)
+        return prepare(run, args.cutoff, args.from_date)
     pkg = read_json(run / "package.json")
     if pkg["tenant"] != tenant_id():
         raise ValueError("This package belongs to a different pinned tenant")
@@ -199,6 +202,7 @@ def main():
     parser.add_argument("action", choices=["prepare", "rehearse", "undo-rehearsal", "apply", "rollback"])
     parser.add_argument("--run", required=True, help="New private package directory name for prepare")
     parser.add_argument("--cutoff")
+    parser.add_argument("--from-date", help="Optional earliest appointment date (YYYY-MM-DD) to include")
     parser.add_argument("--confirm-tenant")
     args = parser.parse_args()
     if (
