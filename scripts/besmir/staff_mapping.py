@@ -24,7 +24,7 @@ def resolve_staff(plan, config, members):
         role = binding.get("role")
         valid = member and (
             (role == "administrator" and member["kind"] == "administrator")
-            or (role == "spitex.care" and member["template"] == "spitex.care")
+            or (role in ("spitex.lead", "spitex.planning", "spitex.care") and member["template"] == role)
         )
         if not valid or binding.get("name") != name or member["user_id"] in used:
             unresolved.append(key)

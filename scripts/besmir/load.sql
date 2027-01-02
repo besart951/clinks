@@ -102,7 +102,7 @@ BEGIN
     WHERE m.tenant_id=tenant AND m.user_id=(s->>'user_id')::uuid AND NOT m.platform_access AND m.status='active'
       AND u.email_verified_at IS NOT NULL AND lower(u.email::text)=s->>'email'
       AND ((s->>'role'='administrator' AND r.kind='administrator') OR
-           (s->>'role'='spitex.care' AND r.template='spitex.care'))
+           (s->>'role' IN ('spitex.lead','spitex.planning','spitex.care') AND r.template=s->>'role'))
   )) THEN RAISE EXCEPTION 'Membership changed'; END IF;
   FOR i IN 1..2 LOOP
     named := (ARRAY['parties','appointments'])[i];

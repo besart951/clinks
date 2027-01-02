@@ -53,19 +53,26 @@ def preview_ids(manifest):
     return preview
 
 
-def reconcile(records, rows, exceptions):
+def reconcile(records, rows, exceptions, before_from_date=()):
     active_appointments = {
         r["id"] for r in records if r["entity"] == "appointment" and r["deleted_at"] is None
     }
     mapped = {e["source_id"] for e in rows.edges}
     omitted = {e["source_id"] for e in exceptions if e["entity"] == "appointment"}
-    if mapped & omitted or mapped | omitted != active_appointments:
+    historical = set(before_from_date)
+    if (
+        (mapped & omitted)
+        or (mapped & historical)
+        or (omitted & historical)
+        or (mapped | omitted | historical != active_appointments)
+    ):
         raise ValueError("Appointment reconciliation failed")
     return mapped, omitted
 
 
 def package_counts(records, mapping, rows, cutoff, exceptions):
-    mapped, omitted = reconcile(records, rows, exceptions)
+    before_from_date = mapping.get("excluded_before_from_date", [])
+    mapped, omitted = reconcile(records, rows, exceptions, before_from_date)
     return {
         "source_active": dict(Counter(r["entity"] for r in records if not r["deleted_at"])),
         "source_deleted": dict(Counter(r["entity"] for r in records if r["deleted_at"])),
@@ -78,6 +85,7 @@ def package_counts(records, mapping, rows, cutoff, exceptions):
         "eligible_visits": len(mapped) + len(omitted),
         "import_visits": len(mapped),
         "excluded_visits": len(omitted),
+        "excluded_before_from_date": len(before_from_date),
         "import_clients": len(rows.tables["client_facets"]),
         "import_needs": len(mapping["needs"]),
         "draft_needs": len(mapping["need_drafts"]),
@@ -100,10 +108,11 @@ def prepare_package(
     registry,
     new_ids,
     activity_candidates,
+    from_date=None,
 ):
     if manifest["tenant"] != tenant:
         raise ValueError("Preview manifest belongs to a different tenant")
-    mapping = build_plan(records, cutoff=cutoff, decisions=decisions)
+    mapping = build_plan(records, cutoff=cutoff, decisions=decisions, from_date=from_date)
     rows, exceptions = stage(mapping, staff_config, state["members"], cutoff)
     counts = package_counts(records, mapping, rows, cutoff, exceptions)
     updated_registry = dict(registry)
@@ -113,6 +122,7 @@ def prepare_package(
         "tool_version": version,
         "source_hash": source_version(records),
         "cutoff": cutoff,
+        "from_date": from_date,
         "counts": counts,
         "blockers": counts["blocking"],
         "baseline": {k: state[k] for k in ("parties", "appointments")},
