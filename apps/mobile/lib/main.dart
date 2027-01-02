@@ -17,6 +17,7 @@ import 'platform/camera_page.dart';
 import 'platform/dictation/local_tools.dart';
 import 'platform/external_contact_links.dart';
 import 'platform/native_document_scanner.dart';
+import 'platform/native_location_capture.dart';
 
 void main() => runApp(
   MaterialApp(
@@ -35,6 +36,7 @@ class WorkspacePage extends StatefulWidget {
 class _WorkspacePageState extends State<WorkspacePage> {
   final DeviceTools tools = (
     links: const ExternalContactLinks(),
+    location: const NativeLocationCapture(),
     camera: CameraPage.new,
     scanner: const NativeDocumentScanner(),
     voice: localVoiceTools,

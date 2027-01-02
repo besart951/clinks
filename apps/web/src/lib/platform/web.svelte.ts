@@ -4,7 +4,7 @@ import { prepareBrowserUpdate } from './browser-update.ts';
 import { saveWebFile } from './save-file.ts';
 import { version } from '$app/env';
 import { updated } from '$app/state';
-import type { SharedInbox, FileStore, Notifier, Platform, Updater } from './types.ts';
+import type { SharedInbox, FileStore, GeoPoint, LocationProvider, Notifier, Platform, Updater } from './types.ts';
 import { StoragePreferences, StorageSecrets, browserStorage, removePreferencePrefixes } from './web-storage.ts';
 
 const browserFiles: FileStore = {
@@ -79,6 +79,33 @@ const browserInbox: SharedInbox = {
 	},
 };
 
+const browserLocation: LocationProvider = {
+	current() {
+		if (typeof navigator === 'undefined' || !navigator.geolocation) return Promise.resolve(null);
+		return new Promise<GeoPoint | null>((resolve) => {
+			navigator.geolocation.getCurrentPosition(
+				(position) => {
+					const { latitude, longitude, accuracy } = position.coords;
+					if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+						resolve(null);
+						return;
+					}
+					const roundedAccuracy = Number.isFinite(accuracy)
+						? Math.min(100_000, Math.max(0, Math.round(accuracy)))
+						: null;
+					resolve({
+						lat: Number(latitude.toFixed(6)),
+						lng: Number(longitude.toFixed(6)),
+						accuracyM: roundedAccuracy,
+					});
+				},
+				() => resolve(null),
+				{ enableHighAccuracy: true, timeout: 6000, maximumAge: 30_000 },
+			);
+		});
+	},
+};
+
 export function createWebPlatform(): Platform {
 	const storage = browserStorage();
 	return {
@@ -93,6 +120,7 @@ export function createWebPlatform(): Platform {
 		files: browserFiles,
 		qr: browserQrImages,
 		notifier: browserNotifier,
+		location: browserLocation,
 		updater: browserUpdater,
 		inbox: browserInbox,
 		offline: browserFileCache('clinks-offline-files'),

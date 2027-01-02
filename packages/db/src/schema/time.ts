@@ -10,6 +10,12 @@ export interface TimeTables {
 		endsAt: ColumnType<Date | null, Date | string | null, Date | string | null>;
 		kind: string;
 		note: Defaulted<string>;
+		startLat?: number | null;
+		startLng?: number | null;
+		startAccuracyM?: number | null;
+		endLat?: number | null;
+		endLng?: number | null;
+		endAccuracyM?: number | null;
 	};
 	work_time_days: SyncedRow & {
 		vacationRequestId: string | null;

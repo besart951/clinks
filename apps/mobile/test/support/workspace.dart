@@ -14,12 +14,14 @@ WorkspaceAccess accessFor({
     'planner.write',
     'time.track',
   ],
+  List<String> featureFlags = const [],
 }) => WorkspaceAccess(
   tenant: TenantSummary.fromJson({
     'id': id,
     'name': 'Stille Spitex Seeland',
     'industry': 'spitex',
     'enabledModules': modules,
+    'featureFlags': featureFlags,
   }),
   user: 'u',
   role: 'r',

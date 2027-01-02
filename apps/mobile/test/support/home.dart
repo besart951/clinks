@@ -6,6 +6,7 @@ import 'package:clinks_mobile/data/rows.dart';
 import 'package:clinks_mobile/data/session/device_lock.dart';
 import 'package:clinks_mobile/data/sync/outbox.dart';
 import 'package:clinks_mobile/data/tasks/task_repository.dart';
+import 'package:clinks_mobile/data/time/location_capture.dart';
 import 'package:clinks_mobile/data/time/time_repository.dart';
 import 'package:clinks_mobile/data/workspace/ports.dart';
 import 'package:clinks_mobile/data/workspace/session.dart';
@@ -164,26 +165,34 @@ class DemoRepository extends Fake implements WorkspaceServices {
   final DemoCare care = DemoCare();
 }
 
-WorkspaceAccess demoGrant() => WorkspaceAccess(
-  tenant: TenantSummary.fromJson({
-    'id': 't',
-    'name': 'Stille Spitex Seeland',
-    'industry': 'spitex',
-    'enabledModules': ['planner', 'spitex'],
-  }),
-  user: 'u',
-  role: 'r',
-  admin: true,
-  permissions: const {},
-  checked: DateTime.now().toUtc(),
-);
+WorkspaceAccess demoGrant({List<String> featureFlags = const []}) =>
+    WorkspaceAccess(
+      tenant: TenantSummary.fromJson({
+        'id': 't',
+        'name': 'Stille Spitex Seeland',
+        'industry': 'spitex',
+        'enabledModules': ['planner', 'spitex'],
+        'featureFlags': featureFlags,
+      }),
+      user: 'u',
+      role: 'r',
+      admin: true,
+      permissions: const {},
+      checked: DateTime.now().toUtc(),
+    );
 
 class _Links extends Fake implements ContactLinks {}
+
+class _Location extends Fake implements LocationCapture {
+  @override
+  Future<({double lat, double lng, int? accuracyM})?> current() async => null;
+}
 
 class _Scanner extends Fake implements DocumentScanner {}
 
 final DeviceTools testTools = (
   links: _Links(),
+  location: _Location(),
   scanner: _Scanner(),
   voice: () => fail('Unexpected voice input'),
   camera: (_) => fail('Unexpected camera'),

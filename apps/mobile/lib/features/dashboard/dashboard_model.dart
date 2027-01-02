@@ -13,7 +13,7 @@ class DashboardModel {
   final ({int worked, int target})? hours;
   final List<TaskItem> pending;
   final List<Notice> unread;
-  final bool canScan, canRecord, canReadTasks;
+  final bool focused, canScan, canRecord, canReadTasks;
 
   DashboardModel({
     required WorkspaceAccess grant,
@@ -31,6 +31,7 @@ class DashboardModel {
          tasks.where((task) => task.mine && !task.done),
        ),
        unread = List.unmodifiable(notices.where((notice) => !notice.read)),
+       focused = grant.spitexFocused,
        canScan = grant.canScan,
        canRecord = grant.canRecord,
        canReadTasks = WorkspaceTab.tasks.available(grant);

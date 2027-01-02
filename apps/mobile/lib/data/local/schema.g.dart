@@ -195,6 +195,12 @@ const workspaceSchema = Schema([
     Column.text('ends_at'),
     Column.text('kind'),
     Column.text('note'),
+    Column.real('start_lat'),
+    Column.real('start_lng'),
+    Column.integer('start_accuracy_m'),
+    Column.real('end_lat'),
+    Column.real('end_lng'),
+    Column.integer('end_accuracy_m'),
   ]),
   Table('work_time_days', [
     Column.text('tenant_id'),

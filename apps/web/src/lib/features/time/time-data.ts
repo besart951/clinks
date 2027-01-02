@@ -28,6 +28,7 @@ export type TimeTrackingContext = Pick<Workspace, 'changes'> & {
 	>;
 	readonly session: Pick<Workspace['session'], 'can' | 'user' | 'tenantId'>;
 	readonly sync: Pick<NonNullable<Workspace['sync']>, 'lastSyncedAt'> | null;
+	readonly platform?: Pick<Workspace['platform'], 'location'>;
 };
 
 export type TimeData = {

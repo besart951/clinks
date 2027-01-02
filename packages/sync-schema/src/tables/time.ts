@@ -13,6 +13,12 @@ export const workTimeTables = {
 			{ column: 'ends_at', field: 'endsAt', type: 'timestamp', nullable: true },
 			text('kind', 'kind'),
 			text('note', 'note'),
+			{ column: 'start_lat', field: 'startLat', type: 'real', nullable: true, optional: true },
+			{ column: 'start_lng', field: 'startLng', type: 'real', nullable: true, optional: true },
+			{ column: 'start_accuracy_m', field: 'startAccuracyM', type: 'integer', nullable: true, optional: true },
+			{ column: 'end_lat', field: 'endLat', type: 'real', nullable: true, optional: true },
+			{ column: 'end_lng', field: 'endLng', type: 'real', nullable: true, optional: true },
+			{ column: 'end_accuracy_m', field: 'endAccuracyM', type: 'integer', nullable: true, optional: true },
 		],
 	},
 	work_time_days: {

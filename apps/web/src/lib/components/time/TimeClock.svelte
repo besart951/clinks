@@ -68,4 +68,5 @@
 			</Button>
 		{/if}
 	</div>
+	<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.time.stamp_location_hint')}</p>
 </section>

@@ -26,6 +26,8 @@ export type WorkWeekStatus = (typeof workWeekStatuses)[number];
 export const workExtraKinds = ['expense', 'surcharge'] as const;
 export type WorkExtraKind = (typeof workExtraKinds)[number];
 
+export type StampLocation = { lat: number; lng: number; accuracyM?: number | null };
+
 export type WorkBlock = TenantOwned<WorkBlockId> & {
 	userId: UserId;
 	date: CalendarDate;
@@ -34,7 +36,17 @@ export type WorkBlock = TenantOwned<WorkBlockId> & {
 	endsAt: Timestamp | null;
 	kind: WorkBlockKind;
 	note: string;
+	startLat?: number | null;
+	startLng?: number | null;
+	startAccuracyM?: number | null;
+	endLat?: number | null;
+	endLng?: number | null;
+	endAccuracyM?: number | null;
 };
+
+export function formatStampCoordinates(lat: number, lng: number): string {
+	return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+}
 
 /** An expense (amount in Rappen) or a surcharge (amount in percent) recorded for a day. */
 export type WorkExtra = { id: string; kind: WorkExtraKind; label: string; amount: number };

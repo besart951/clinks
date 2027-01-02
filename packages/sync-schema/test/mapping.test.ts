@@ -100,4 +100,37 @@ describe('row mapping', () => {
 			assert.deepEqual(unknown, ['amount']);
 		}
 	});
+
+	it('round-trips real GPS coordinates and rejects invalid values', () => {
+		const record = {
+			id: 'b1',
+			tenantId: 't1',
+			revision: 1,
+			createdAt: '2026-11-22T08:00:00.000Z',
+			updatedAt: '2026-11-22T08:00:00.000Z',
+			userId: 'u1',
+			date: '2026-11-22',
+			startsAt: '2026-11-22T08:00:00.000Z',
+			endsAt: '2026-11-22T12:00:00.000Z',
+			kind: 'work',
+			note: '',
+			startLat: 47.136812,
+			startLng: 7.246734,
+			startAccuracyM: 14,
+			endLat: 47.139105,
+			endLng: 7.251208,
+			endAccuracyM: 22,
+		};
+		const row: SqliteRow = { id: 'b1', ...recordToRow('work_time_blocks', record) };
+		assert.equal(row.start_lat, 47.136812);
+		assert.equal(row.start_lng, 7.246734);
+		assert.equal(row.start_accuracy_m, 14);
+		assert.deepEqual(rowToRecord('work_time_blocks', row), record);
+
+		for (const bad of ['', '   ', 'abc', Number.NaN, Number.POSITIVE_INFINITY, true, false]) {
+			const { fields, unknown } = uploadToFields('work_time_blocks', { start_lat: bad });
+			assert.deepEqual(fields, {});
+			assert.deepEqual(unknown, ['start_lat']);
+		}
+	});
 });

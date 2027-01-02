@@ -13,6 +13,14 @@ export function seedWorkTime(context: SeedContext, tenantId: TenantId, staff: Us
 		to: string | null,
 		kind: 'work' | 'break',
 		note = '',
+		coords?: {
+			startLat: number;
+			startLng: number;
+			startAccuracyM: number;
+			endLat?: number;
+			endLng?: number;
+			endAccuracyM?: number;
+		},
 	) =>
 		add(context, 'workBlocks', {
 			tenantId,
@@ -22,6 +30,7 @@ export function seedWorkTime(context: SeedContext, tenantId: TenantId, staff: Us
 			endsAt: to === null ? null : atTime(date, to),
 			kind,
 			note,
+			...coords,
 		});
 	const tours = ['Tour Nord', 'Tour Süd', 'Tour Zentrum', 'Pflegedokumentation'];
 	staff.forEach((person, index) => {
@@ -46,9 +55,27 @@ export function seedWorkTime(context: SeedContext, tenantId: TenantId, staff: Us
 			const pause = index === 0 && date === addDays(monday, 3) ? 20 : 30 + between(context, 0, 15);
 			const end = lunch + pause + 3 * 60 + 50 + between(context, 0, 25);
 			const tour = tours[(index + offset) % tours.length];
-			block(person.id, date, minutesToTime(start), minutesToTime(lunch), 'work', tour);
+			const latOffset = (index * 3 + offset) * 0.0012;
+			const lngOffset = (index * 2 + (offset % 3)) * 0.0015;
+			const morningCoords = {
+				startLat: Number((47.1368 + latOffset).toFixed(6)),
+				startLng: Number((7.2467 + lngOffset).toFixed(6)),
+				startAccuracyM: 12 + ((index + offset) % 8),
+				endLat: Number((47.1404 + latOffset).toFixed(6)),
+				endLng: Number((7.2518 + lngOffset).toFixed(6)),
+				endAccuracyM: 16 + ((index + offset) % 10),
+			};
+			const afternoonCoords = {
+				startLat: morningCoords.endLat,
+				startLng: morningCoords.endLng,
+				startAccuracyM: 14,
+				endLat: Number((47.1352 + latOffset).toFixed(6)),
+				endLng: Number((7.2449 + lngOffset).toFixed(6)),
+				endAccuracyM: 19,
+			};
+			block(person.id, date, minutesToTime(start), minutesToTime(lunch), 'work', tour, morningCoords);
 			block(person.id, date, minutesToTime(lunch), minutesToTime(lunch + pause), 'break');
-			block(person.id, date, minutesToTime(lunch + pause), minutesToTime(end), 'work', tour);
+			block(person.id, date, minutesToTime(lunch + pause), minutesToTime(end), 'work', tour, afternoonCoords);
 		}
 		if (index > 0)
 			add(context, 'workWeeks', {
@@ -99,9 +126,21 @@ export function seedWorkTime(context: SeedContext, tenantId: TenantId, staff: Us
 	// Today: a morning and a break; still running during the working day, clocked out in the evening.
 	if (isoWeekday(context.today) <= 5 && context.now.getHours() >= 13) {
 		const me = staff[0].id;
-		block(me, context.today, '07:42', '12:05', 'work', 'Tour Süd');
+		block(me, context.today, '07:42', '12:05', 'work', 'Tour Süd', {
+			startLat: 47.136812,
+			startLng: 7.246734,
+			startAccuracyM: 12,
+			endLat: 47.141234,
+			endLng: 7.250987,
+			endAccuracyM: 18,
+		});
 		block(me, context.today, '12:05', '12:50', 'break');
-		block(me, context.today, '12:50', context.now.getHours() < 18 ? null : '16:58', 'work', 'Tour Süd');
+		block(me, context.today, '12:50', context.now.getHours() < 18 ? null : '16:58', 'work', 'Tour Süd', {
+			startLat: 47.141234,
+			startLng: 7.250987,
+			startAccuracyM: 15,
+			...(context.now.getHours() < 18 ? {} : { endLat: 47.13702, endLng: 7.24711, endAccuracyM: 14 }),
+		});
 	}
 	add(context, 'workDays', {
 		tenantId,

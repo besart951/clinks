@@ -41,7 +41,15 @@ int vacationGrant(int year, int annual, String? from, String? until) {
   return 5 * (annual * employed / (days * 5)).round();
 }
 
-typedef TimeBlock = ({String date, String kind, DateTime start, DateTime? end});
+typedef StampLocation = ({double lat, double lng, int? accuracyM});
+typedef TimeBlock = ({
+  String date,
+  String kind,
+  DateTime start,
+  DateTime? end,
+  StampLocation? startLocation,
+  StampLocation? endLocation,
+});
 typedef AnnualBalance = ({double vacationDays, int carryoverMinutes});
 
 class TimeSheet {

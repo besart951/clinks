@@ -16,4 +16,12 @@ class ExternalContactLinks implements ContactLinks {
     }),
     mode: LaunchMode.externalApplication,
   );
+  @override
+  Future<bool> coordinates(double lat, double lng) => launchUrl(
+    Uri.https('www.google.com', '/maps/search/', {
+      'api': '1',
+      'query': '${lat.toStringAsFixed(6)},${lng.toStringAsFixed(6)}',
+    }),
+    mode: LaunchMode.externalApplication,
+  );
 }

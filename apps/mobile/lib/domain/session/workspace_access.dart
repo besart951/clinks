@@ -22,6 +22,7 @@ class WorkspaceAccess {
 
   bool get hasCare => can('spitex.own.read');
   bool get hasCalendar => hasCare || can('calendar.read');
+  bool get spitexFocused => tenant.featureFlags.contains('spitex_focused');
   bool get canScan => ScanKind.values.any((kind) => kind.canRead(can));
   // The mobile editor requires contact editing. The synced comments table
   // also requires permission to read the target.

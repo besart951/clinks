@@ -3022,6 +3022,30 @@
         "de-CH": "Weiterarbeiten",
         "en-US": "Resume work"
       },
+      "ui.ws.time.stamp_location_hint": {
+        "de-CH": "Standort wird beim Ein- und Ausstempeln einmalig erfasst.",
+        "en-US": "Location is captured once when clocking in and out."
+      },
+      "ui.ws.time.stamp_start_location": {
+        "de-CH": "Start-Standort auf Karte öffnen",
+        "en-US": "Open start location on map"
+      },
+      "ui.ws.time.stamp_end_location": {
+        "de-CH": "End-Standort auf Karte öffnen",
+        "en-US": "Open end location on map"
+      },
+      "ui.ws.time.stamp_start_short": {
+        "de-CH": "Start",
+        "en-US": "Start"
+      },
+      "ui.ws.time.stamp_end_short": {
+        "de-CH": "Stopp",
+        "en-US": "Stop"
+      },
+      "ui.ws.time.stamp_accuracy": {
+        "de-CH": "±{meters} m",
+        "en-US": "±{meters} m"
+      },
       "ui.ws.time.week": {
         "de-CH": "KW {number}",
         "en-US": "Week {number}"
@@ -19649,6 +19673,18 @@
       "ui.mobile.clock_out": {
         "de-CH": "Ausstempeln",
         "en-US": "Clock out"
+      },
+      "ui.mobile.location_hint": {
+        "de-CH": "Standort wird beim Stempeln einmalig erfasst.",
+        "en-US": "Location is captured once when clocking in and out."
+      },
+      "ui.mobile.location_start": {
+        "de-CH": "Start-Standort",
+        "en-US": "Start location"
+      },
+      "ui.mobile.location_end": {
+        "de-CH": "End-Standort",
+        "en-US": "End location"
       },
       "ui.mobile.hours": {
         "de-CH": "Ist / Soll",

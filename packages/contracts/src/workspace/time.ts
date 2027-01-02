@@ -13,10 +13,32 @@ export const workTimeSchemas = {
 			endsAt: timestamp.nullable(),
 			kind: z.enum(workBlockKinds),
 			note: text.max(200),
+			startLat: z.number().min(-90).max(90).nullish(),
+			startLng: z.number().min(-180).max(180).nullish(),
+			startAccuracyM: z.int().min(0).max(100_000).nullish(),
+			endLat: z.number().min(-90).max(90).nullish(),
+			endLng: z.number().min(-180).max(180).nullish(),
+			endAccuracyM: z.int().min(0).max(100_000).nullish(),
 		})
 		.refine((b) => b.endsAt === null || Date.parse(b.endsAt) >= Date.parse(b.startsAt), {
 			error: 'error.validation',
 			path: ['endsAt'],
+		})
+		.refine((b) => (b.startLat == null) === (b.startLng == null), {
+			error: 'error.validation',
+			path: ['startLat'],
+		})
+		.refine((b) => (b.endLat == null) === (b.endLng == null), {
+			error: 'error.validation',
+			path: ['endLat'],
+		})
+		.refine((b) => b.startAccuracyM == null || b.startLat != null, {
+			error: 'error.validation',
+			path: ['startAccuracyM'],
+		})
+		.refine((b) => b.endAccuracyM == null || b.endLat != null, {
+			error: 'error.validation',
+			path: ['endAccuracyM'],
 		}),
 	work_time_days: z.object({
 		userId: id,
