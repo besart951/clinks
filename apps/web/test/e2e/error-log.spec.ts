@@ -176,6 +176,7 @@ test(
 
 		const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
 		await expect(nav.getByRole('link', { name: 'Kalender' })).toBeVisible();
+		await expect(nav.getByRole('link', { name: 'Zeiterfassung' })).toBeVisible();
 		await expect(nav.getByRole('link', { name: 'Klient:innen' })).toBeVisible();
 		await expect(nav.getByRole('link', { name: 'Team' })).toBeVisible();
 		for (const hidden of [
@@ -183,7 +184,6 @@ test(
 			'Kontakte',
 			'Dokumente',
 			'Verträge',
-			'Zeiterfassung',
 			'Finanzen',
 			'Mail',
 			'Auswertungen',
@@ -194,8 +194,9 @@ test(
 
 		await nav.getByRole('link', { name: 'Klient:innen' }).click();
 		await expect(page).toHaveURL(/#\/spitex\/clients/);
-		await expect(page.getByRole('link', { name: 'Leistungen' })).toHaveCount(0);
-		await expect(page.getByRole('link', { name: 'Zeiterfassung' })).toHaveCount(0);
+		const main = page.getByRole('main');
+		await expect(main.getByRole('link', { name: 'Leistungen' })).toHaveCount(0);
+		await expect(main.getByRole('link', { name: 'Zeiterfassung' })).toHaveCount(0);
 
 		await page.getByRole('link', { name: 'Einstellungen' }).click();
 		await expect(page).toHaveURL(/#\/settings/);
