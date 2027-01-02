@@ -100,8 +100,8 @@ Alternativ die Umgebungsvariablen `CLINKS_ANDROID_KEYSTORE_PATH`, `CLINKS_ANDROI
 ```sh
 cd apps/mobile
 flutter build appbundle --release \
-  --dart-define=CLINKS_API=https://clinks.ch \
-  --dart-define=CLINKS_SYNC=https://clinks.ch/sync
+  --dart-define=CLINKS_API=https://api.clinks.ch \
+  --dart-define=CLINKS_SYNC=https://sync.clinks.ch
 ```
 
 Die Datei liegt unter `build/app/outputs/bundle/release/app-release.aab`.

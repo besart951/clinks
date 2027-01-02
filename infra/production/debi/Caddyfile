@@ -53,7 +53,7 @@ codelinks.clinks.ch {
 	header /service-worker.js Cache-Control "no-cache"
 	import security
 	import booking-frame-policy
-	header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+	header Permissions-Policy "camera=(), microphone=(), geolocation=(self), payment=()"
 	route {
 		@pending not file /index.html
 		respond @pending 503
