@@ -30,11 +30,16 @@ function bindCustomer({ db, billing }: Dependencies, scope: MemberScope, input?:
 	const { tenantId, userId } = scope;
 	return inScope(db, scope, async (tx) => {
 		await requirePermission(tx, tenantId, userId, 'billing.manage');
+		const tenant = await tx
+			.selectFrom('tenants')
+			.select(['id', 'billingExempt'])
+			.where('id', '=', tenantId)
+			.forUpdate()
+			.executeTakeFirstOrThrow();
+		if (tenant.billingExempt) throw new ApiError(409, 'error.billing.exempt');
 		const account = () => tx.selectFrom('billingAccounts').select('customerId').where('tenantId', '=', tenantId);
 		const existing = await account().executeTakeFirst();
 		if (existing) return existing.customerId;
-		// No billing row to lock yet. Only the first caller should create a customer.
-		await tx.selectFrom('tenants').select('id').where('id', '=', tenantId).forUpdate().executeTakeFirstOrThrow();
 		await requirePermission(tx, tenantId, userId, 'billing.manage');
 		const concurrent = await account().executeTakeFirst();
 		if (concurrent) return concurrent.customerId;

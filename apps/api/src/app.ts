@@ -53,6 +53,7 @@ import { registerNewsletterRoutes } from './routes/mail/newsletter.ts';
 import { registerCampaignRoutes } from './routes/mail/campaigns.ts';
 import { registerPublicNewsletterRoutes } from './routes/mail/public-newsletter.ts';
 import { registerClientErrorRoutes } from './routes/client-errors.ts';
+import { registerPlatformRoutes } from './routes/platform.ts';
 
 export interface AppOptions {
 	services: Services;
@@ -128,6 +129,7 @@ export function createApp({ services, config }: AppOptions) {
 	registerCampaignRoutes(me, deps);
 	registerPublicNewsletterRoutes(app, deps);
 	registerClientErrorRoutes(app, me, deps);
+	registerPlatformRoutes(me, deps);
 
 	app.route('/', me);
 

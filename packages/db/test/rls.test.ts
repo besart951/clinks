@@ -1542,3 +1542,56 @@ it('isolates Spitex work windows by team and tenant and rejects writing for a fo
 		/check constraint/,
 	);
 });
+
+it('lets super administrators read tenant metadata and counts without exposing foreign tenant data', async () => {
+	const superAdmin = randomUUID();
+	const foreignParty = randomUUID();
+	await owner
+		.insertInto('users')
+		.values({ id: superAdmin, email: 'platform@example.ch', globalRole: 'super_administrator', emailVerifiedAt: null })
+		.execute();
+	await owner
+		.insertInto('parties')
+		.values({ id: foreignParty, tenantId: tenantB, kind: 'person', displayName: 'Hidden Person' })
+		.execute();
+
+	// Regular user sees only their own tenant, zero platform counts, and cannot update another tenant.
+	await inScope(app, { tenantId: tenantA, userId: alice }, async (tx) => {
+		const visible = await tx.selectFrom('tenants').select('id').execute();
+		assert.deepEqual(visible, [{ id: tenantA }]);
+		const counts = await sql`SELECT * FROM public.platform_tenant_counts()`.execute(tx);
+		assert.deepEqual(counts.rows, []);
+		const denied = await tx
+			.updateTable('tenants')
+			.set({ billingExempt: true })
+			.where('id', '=', tenantB)
+			.executeTakeFirstOrThrow();
+		assert.equal(denied.numUpdatedRows, 0n);
+	});
+
+	const expectedMembers = (
+		await owner
+			.selectFrom('memberships')
+			.select((eb) => eb.fn.countAll<string>().as('count'))
+			.where('tenantId', '=', tenantB)
+			.where('status', '=', 'active')
+			.executeTakeFirstOrThrow()
+	).count;
+
+	// Super administrator can list all tenant metadata and integer counts, but still sees zero foreign parties.
+	await inScope(app, { tenantId: null, userId: superAdmin }, async (tx) => {
+		const visible = (await tx.selectFrom('tenants').select('id').execute()).map((row) => row.id);
+		assert.ok(visible.includes(tenantA));
+		assert.ok(visible.includes(tenantB));
+		const counts = (
+			await sql<{ tenantId: string; members: number; contacts: number; invoices: number }>`
+				SELECT * FROM public.platform_tenant_counts()
+			`.execute(tx)
+		).rows;
+		const rowB = counts.find((row) => row.tenantId === tenantB);
+		assert.ok(rowB);
+		assert.equal(rowB.members, Number(expectedMembers));
+		assert.ok(rowB.contacts >= 1);
+		assert.deepEqual(await tx.selectFrom('parties').select('id').where('id', '=', foreignParty).execute(), []);
+	});
+});

@@ -10252,6 +10252,12 @@
 															"yearly"
 														]
 													},
+													"billingExempt": {
+														"type": "boolean"
+													},
+													"billingNote": {
+														"type": "string"
+													},
 													"logoDataUrl": {
 														"type": [
 															"string",
@@ -10423,6 +10429,8 @@
 													"timeZone",
 													"plan",
 													"billingCycle",
+													"billingExempt",
+													"billingNote",
 													"logoDataUrl",
 													"address",
 													"vatNumber",
@@ -49005,6 +49013,1396 @@
 											"lastSeenAt"
 										]
 									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/platform/tenants": {
+			"get": {
+				"tags": [
+					"platform"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"tenant": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"name": {
+														"type": "string"
+													},
+													"industry": {
+														"type": "string",
+														"enum": [
+															"physio",
+															"spitex",
+															"services"
+														]
+													},
+													"brandColor": {
+														"type": "string"
+													},
+													"locale": {
+														"type": "string"
+													},
+													"timeZone": {
+														"type": "string"
+													},
+													"plan": {
+														"type": "string"
+													},
+													"billingCycle": {
+														"type": "string",
+														"enum": [
+															"monthly",
+															"yearly"
+														]
+													},
+													"billingExempt": {
+														"type": "boolean"
+													},
+													"billingNote": {
+														"type": "string"
+													},
+													"logoDataUrl": {
+														"type": [
+															"string",
+															"null"
+														],
+														"maxLength": 1350000,
+														"pattern": "^data:image\\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+=*$/u"
+													},
+													"address": {
+														"type": "object",
+														"properties": {
+															"street": {
+																"type": "string",
+																"maxLength": 256
+															},
+															"houseNumber": {
+																"type": "string",
+																"maxLength": 16,
+																"default": ""
+															},
+															"zip": {
+																"type": "string",
+																"maxLength": 24
+															},
+															"city": {
+																"type": "string",
+																"maxLength": 128
+															}
+														},
+														"required": [
+															"street",
+															"zip",
+															"city"
+														]
+													},
+													"vatNumber": {
+														"type": "string"
+													},
+													"iban": {
+														"type": "string"
+													},
+													"qrIban": {
+														"type": "string"
+													},
+													"invoiceSettings": {
+														"type": "object",
+														"properties": {
+															"paymentTermDays": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 120
+															},
+															"footer": {
+																"type": "string",
+																"maxLength": 500
+															},
+															"delivery": {
+																"type": "string",
+																"enum": [
+																	"auto",
+																	"attachment",
+																	"link"
+																]
+															},
+															"reminders": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"days": {
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 90
+																		},
+																		"fee": {
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 10000
+																		},
+																		"text": {
+																			"type": "string",
+																			"maxLength": 1000
+																		}
+																	},
+																	"required": [
+																		"days",
+																		"fee",
+																		"text"
+																	],
+																	"additionalProperties": false
+																},
+																"maxItems": 3
+															},
+															"defaultInterest": {
+																"type": "boolean"
+															},
+															"interestRate": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 2000
+															},
+															"replyTo": {
+																"anyOf": [
+																	{
+																		"type": "string",
+																		"enum": [
+																			""
+																		]
+																	},
+																	{
+																		"type": "string",
+																		"maxLength": 254,
+																		"format": "email"
+																	}
+																]
+															}
+														},
+														"required": [
+															"paymentTermDays",
+															"footer",
+															"delivery",
+															"reminders",
+															"defaultInterest"
+														],
+														"additionalProperties": false
+													},
+													"trialEndsAt": {
+														"type": [
+															"string",
+															"null"
+														],
+														"format": "date-time"
+													},
+													"enabledModules": {
+														"type": "array",
+														"items": {
+															"type": "string",
+															"enum": [
+																"contacts",
+																"calendar",
+																"documents",
+																"mail",
+																"finance",
+																"planner",
+																"physio",
+																"spitex"
+															]
+														}
+													},
+													"featureFlags": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													},
+													"onboardingCompleted": {
+														"type": "boolean"
+													},
+													"requireTwoFactor": {
+														"type": "boolean"
+													}
+												},
+												"required": [
+													"id",
+													"name",
+													"industry",
+													"brandColor",
+													"locale",
+													"timeZone",
+													"plan",
+													"billingCycle",
+													"billingExempt",
+													"billingNote",
+													"logoDataUrl",
+													"address",
+													"vatNumber",
+													"iban",
+													"qrIban",
+													"invoiceSettings",
+													"trialEndsAt",
+													"enabledModules",
+													"featureFlags",
+													"onboardingCompleted",
+													"requireTwoFactor"
+												]
+											},
+											"members": {
+												"type": "integer",
+												"minimum": 0
+											},
+											"contacts": {
+												"type": "integer",
+												"minimum": 0
+											},
+											"invoices": {
+												"type": "integer",
+												"minimum": 0
+											}
+										},
+										"required": [
+											"tenant",
+											"members",
+											"contacts",
+											"invoices"
+										]
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": [
+					"platform"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"industry": {
+										"type": "string",
+										"enum": [
+											"physio",
+											"spitex",
+											"services"
+										]
+									},
+									"plan": {
+										"type": "string",
+										"enum": [
+											"starter",
+											"team",
+											"business"
+										],
+										"default": "business"
+									},
+									"enabledModules": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"enum": [
+												"contacts",
+												"calendar",
+												"documents",
+												"mail",
+												"finance",
+												"planner",
+												"physio",
+												"spitex"
+											]
+										},
+										"maxItems": 8
+									},
+									"billingExempt": {
+										"type": "boolean",
+										"default": false
+									},
+									"billingNote": {
+										"type": "string",
+										"maxLength": 500,
+										"default": ""
+									},
+									"trialEndsAt": {
+										"type": [
+											"string",
+											"null"
+										],
+										"format": "date-time",
+										"default": null
+									},
+									"featureFlags": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"minLength": 1,
+											"maxLength": 64
+										},
+										"maxItems": 32,
+										"default": []
+									},
+									"brandColor": {
+										"type": "string",
+										"pattern": "^#[a-f0-9]{6}$/iu",
+										"default": "#0f766e"
+									},
+									"locale": {
+										"type": "string",
+										"enum": [
+											"de-CH",
+											"en-US"
+										],
+										"default": "de-CH"
+									},
+									"timeZone": {
+										"type": "string",
+										"enum": [
+											"Europe/Zurich",
+											"Europe/Berlin",
+											"Europe/Vienna"
+										],
+										"default": "Europe/Zurich"
+									},
+									"address": {
+										"type": "object",
+										"properties": {
+											"street": {
+												"type": "string",
+												"maxLength": 256
+											},
+											"houseNumber": {
+												"type": "string",
+												"maxLength": 16,
+												"default": ""
+											},
+											"zip": {
+												"type": "string",
+												"maxLength": 24
+											},
+											"city": {
+												"type": "string",
+												"maxLength": 128
+											}
+										},
+										"required": [
+											"street",
+											"zip",
+											"city"
+										]
+									},
+									"vatNumber": {
+										"type": "string",
+										"maxLength": 50,
+										"default": ""
+									},
+									"administrators": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"email": {
+													"type": "string",
+													"maxLength": 254,
+													"format": "email"
+												},
+												"firstName": {
+													"type": "string",
+													"maxLength": 100,
+													"default": ""
+												}
+											},
+											"required": [
+												"email"
+											],
+											"additionalProperties": false
+										},
+										"maxItems": 10,
+										"default": []
+									},
+									"sendInvitations": {
+										"type": "boolean",
+										"default": true
+									},
+									"welcomeMessage": {
+										"type": "string",
+										"maxLength": 500,
+										"default": ""
+									}
+								},
+								"required": [
+									"name",
+									"industry",
+									"enabledModules"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"tenant": {
+											"type": "object",
+											"properties": {
+												"id": {
+													"type": "string",
+													"format": "uuid"
+												},
+												"name": {
+													"type": "string"
+												},
+												"industry": {
+													"type": "string",
+													"enum": [
+														"physio",
+														"spitex",
+														"services"
+													]
+												},
+												"brandColor": {
+													"type": "string"
+												},
+												"locale": {
+													"type": "string"
+												},
+												"timeZone": {
+													"type": "string"
+												},
+												"plan": {
+													"type": "string"
+												},
+												"billingCycle": {
+													"type": "string",
+													"enum": [
+														"monthly",
+														"yearly"
+													]
+												},
+												"billingExempt": {
+													"type": "boolean"
+												},
+												"billingNote": {
+													"type": "string"
+												},
+												"logoDataUrl": {
+													"type": [
+														"string",
+														"null"
+													],
+													"maxLength": 1350000,
+													"pattern": "^data:image\\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+=*$/u"
+												},
+												"address": {
+													"type": "object",
+													"properties": {
+														"street": {
+															"type": "string",
+															"maxLength": 256
+														},
+														"houseNumber": {
+															"type": "string",
+															"maxLength": 16,
+															"default": ""
+														},
+														"zip": {
+															"type": "string",
+															"maxLength": 24
+														},
+														"city": {
+															"type": "string",
+															"maxLength": 128
+														}
+													},
+													"required": [
+														"street",
+														"zip",
+														"city"
+													]
+												},
+												"vatNumber": {
+													"type": "string"
+												},
+												"iban": {
+													"type": "string"
+												},
+												"qrIban": {
+													"type": "string"
+												},
+												"invoiceSettings": {
+													"type": "object",
+													"properties": {
+														"paymentTermDays": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 120
+														},
+														"footer": {
+															"type": "string",
+															"maxLength": 500
+														},
+														"delivery": {
+															"type": "string",
+															"enum": [
+																"auto",
+																"attachment",
+																"link"
+															]
+														},
+														"reminders": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"days": {
+																		"type": "integer",
+																		"minimum": 1,
+																		"maximum": 90
+																	},
+																	"fee": {
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 10000
+																	},
+																	"text": {
+																		"type": "string",
+																		"maxLength": 1000
+																	}
+																},
+																"required": [
+																	"days",
+																	"fee",
+																	"text"
+																],
+																"additionalProperties": false
+															},
+															"maxItems": 3
+														},
+														"defaultInterest": {
+															"type": "boolean"
+														},
+														"interestRate": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 2000
+														},
+														"replyTo": {
+															"anyOf": [
+																{
+																	"type": "string",
+																	"enum": [
+																		""
+																	]
+																},
+																{
+																	"type": "string",
+																	"maxLength": 254,
+																	"format": "email"
+																}
+															]
+														}
+													},
+													"required": [
+														"paymentTermDays",
+														"footer",
+														"delivery",
+														"reminders",
+														"defaultInterest"
+													],
+													"additionalProperties": false
+												},
+												"trialEndsAt": {
+													"type": [
+														"string",
+														"null"
+													],
+													"format": "date-time"
+												},
+												"enabledModules": {
+													"type": "array",
+													"items": {
+														"type": "string",
+														"enum": [
+															"contacts",
+															"calendar",
+															"documents",
+															"mail",
+															"finance",
+															"planner",
+															"physio",
+															"spitex"
+														]
+													}
+												},
+												"featureFlags": {
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												},
+												"onboardingCompleted": {
+													"type": "boolean"
+												},
+												"requireTwoFactor": {
+													"type": "boolean"
+												}
+											},
+											"required": [
+												"id",
+												"name",
+												"industry",
+												"brandColor",
+												"locale",
+												"timeZone",
+												"plan",
+												"billingCycle",
+												"billingExempt",
+												"billingNote",
+												"logoDataUrl",
+												"address",
+												"vatNumber",
+												"iban",
+												"qrIban",
+												"invoiceSettings",
+												"trialEndsAt",
+												"enabledModules",
+												"featureFlags",
+												"onboardingCompleted",
+												"requireTwoFactor"
+											]
+										},
+										"invitations": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"format": "uuid"
+													},
+													"email": {
+														"type": "string"
+													},
+													"firstName": {
+														"type": "string"
+													},
+													"roleName": {
+														"type": "string"
+													},
+													"expiresAt": {
+														"type": "string",
+														"format": "date-time"
+													},
+													"link": {
+														"type": "string"
+													},
+													"sent": {
+														"type": "boolean"
+													}
+												},
+												"required": [
+													"id",
+													"email",
+													"firstName",
+													"roleName",
+													"expiresAt",
+													"link",
+													"sent"
+												]
+											}
+										}
+									},
+									"required": [
+										"tenant",
+										"invitations"
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Validation failed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Not allowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"fields": {
+													"type": "object",
+													"additionalProperties": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											]
+										}
+									},
+									"required": [
+										"error"
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/platform/tenants/{id}/entitlements": {
+			"patch": {
+				"tags": [
+					"platform"
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						},
+						"required": true,
+						"name": "id",
+						"in": "path"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"billingExempt": {
+										"type": "boolean"
+									},
+									"billingNote": {
+										"type": "string",
+										"maxLength": 500
+									},
+									"plan": {
+										"type": "string",
+										"enum": [
+											"starter",
+											"team",
+											"business"
+										]
+									},
+									"enabledModules": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"enum": [
+												"contacts",
+												"calendar",
+												"documents",
+												"mail",
+												"finance",
+												"planner",
+												"physio",
+												"spitex"
+											]
+										},
+										"maxItems": 8
+									},
+									"trialEndsAt": {
+										"type": [
+											"string",
+											"null"
+										],
+										"format": "date-time"
+									},
+									"featureFlags": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"minLength": 1,
+											"maxLength": 64
+										},
+										"maxItems": 32
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"type": "string",
+											"format": "uuid"
+										},
+										"name": {
+											"type": "string"
+										},
+										"industry": {
+											"type": "string",
+											"enum": [
+												"physio",
+												"spitex",
+												"services"
+											]
+										},
+										"brandColor": {
+											"type": "string"
+										},
+										"locale": {
+											"type": "string"
+										},
+										"timeZone": {
+											"type": "string"
+										},
+										"plan": {
+											"type": "string"
+										},
+										"billingCycle": {
+											"type": "string",
+											"enum": [
+												"monthly",
+												"yearly"
+											]
+										},
+										"billingExempt": {
+											"type": "boolean"
+										},
+										"billingNote": {
+											"type": "string"
+										},
+										"logoDataUrl": {
+											"type": [
+												"string",
+												"null"
+											],
+											"maxLength": 1350000,
+											"pattern": "^data:image\\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+=*$/u"
+										},
+										"address": {
+											"type": "object",
+											"properties": {
+												"street": {
+													"type": "string",
+													"maxLength": 256
+												},
+												"houseNumber": {
+													"type": "string",
+													"maxLength": 16,
+													"default": ""
+												},
+												"zip": {
+													"type": "string",
+													"maxLength": 24
+												},
+												"city": {
+													"type": "string",
+													"maxLength": 128
+												}
+											},
+											"required": [
+												"street",
+												"zip",
+												"city"
+											]
+										},
+										"vatNumber": {
+											"type": "string"
+										},
+										"iban": {
+											"type": "string"
+										},
+										"qrIban": {
+											"type": "string"
+										},
+										"invoiceSettings": {
+											"type": "object",
+											"properties": {
+												"paymentTermDays": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 120
+												},
+												"footer": {
+													"type": "string",
+													"maxLength": 500
+												},
+												"delivery": {
+													"type": "string",
+													"enum": [
+														"auto",
+														"attachment",
+														"link"
+													]
+												},
+												"reminders": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"days": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 90
+															},
+															"fee": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 10000
+															},
+															"text": {
+																"type": "string",
+																"maxLength": 1000
+															}
+														},
+														"required": [
+															"days",
+															"fee",
+															"text"
+														],
+														"additionalProperties": false
+													},
+													"maxItems": 3
+												},
+												"defaultInterest": {
+													"type": "boolean"
+												},
+												"interestRate": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 2000
+												},
+												"replyTo": {
+													"anyOf": [
+														{
+															"type": "string",
+															"enum": [
+																""
+															]
+														},
+														{
+															"type": "string",
+															"maxLength": 254,
+															"format": "email"
+														}
+													]
+												}
+											},
+											"required": [
+												"paymentTermDays",
+												"footer",
+												"delivery",
+												"reminders",
+												"defaultInterest"
+											],
+											"additionalProperties": false
+										},
+										"trialEndsAt": {
+											"type": [
+												"string",
+												"null"
+											],
+											"format": "date-time"
+										},
+										"enabledModules": {
+											"type": "array",
+											"items": {
+												"type": "string",
+												"enum": [
+													"contacts",
+													"calendar",
+													"documents",
+													"mail",
+													"finance",
+													"planner",
+													"physio",
+													"spitex"
+												]
+											}
+										},
+										"featureFlags": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"onboardingCompleted": {
+											"type": "boolean"
+										},
+										"requireTwoFactor": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"id",
+										"name",
+										"industry",
+										"brandColor",
+										"locale",
+										"timeZone",
+										"plan",
+										"billingCycle",
+										"billingExempt",
+										"billingNote",
+										"logoDataUrl",
+										"address",
+										"vatNumber",
+										"iban",
+										"qrIban",
+										"invoiceSettings",
+										"trialEndsAt",
+										"enabledModules",
+										"featureFlags",
+										"onboardingCompleted",
+										"requireTwoFactor"
+									]
 								}
 							}
 						}

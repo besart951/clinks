@@ -10,6 +10,7 @@
 	import * as Card from '@clinks/ui/components/ui/card';
 	import * as Dialog from '@clinks/ui/components/ui/dialog';
 	import { Button } from '@clinks/ui/components/ui/button';
+	import { Badge } from '@clinks/ui/components/ui/badge';
 	import { Input } from '@clinks/ui/components/ui/input';
 	import { Switch } from '@clinks/ui/components/ui/switch';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -71,41 +72,61 @@
 	<Card.Root class="mb-3 rounded-[var(--detail-radius)] border ring-0" size="sm">
 		<Card.Header>
 			<Card.Title>
-				<h2 class="flex min-w-0 items-center gap-2 text-[length:var(--detail-title)] font-semibold">
+				<h2 class="flex min-w-0 flex-wrap items-center gap-2 text-[length:var(--detail-title)] font-semibold">
 					<Layers class="size-4 shrink-0" aria-hidden="true" />{workspace.t('ui.ws.billing.your_plan')}
+					{#if tenant.billingExempt}<Badge variant="secondary">{workspace.t('ui.ws.billing.exempt_badge')}</Badge>{/if}
 				</h2>
 			</Card.Title>
 			<Card.Description>
-				{workspace.t('ui.ws.billing.your_plan_text', {
-					plan: workspace.t(`ui.ws.billing.plan_${currentPlan.code}`),
-					price: workspace.i18n.money(priceFor(currentPlan, memberCount, tenant.billingCycle)),
-					cycle: workspace.t(tenant.billingCycle === 'yearly' ? 'ui.ws.billing.per_year' : 'ui.ws.billing.per_month'),
-				})}
+				{#if tenant.billingExempt}
+					{workspace.t(`ui.ws.billing.plan_${currentPlan.code}`)} · {workspace.t('ui.ws.billing.exempt_badge')}
+				{:else}
+					{workspace.t('ui.ws.billing.your_plan_text', {
+						plan: workspace.t(`ui.ws.billing.plan_${currentPlan.code}`),
+						price: workspace.i18n.money(priceFor(currentPlan, memberCount, tenant.billingCycle)),
+						cycle: workspace.t(tenant.billingCycle === 'yearly' ? 'ui.ws.billing.per_year' : 'ui.ws.billing.per_month'),
+					})}
+				{/if}
 			</Card.Description>
-			<Card.Action>
-				<Button
-					variant="outline"
-					aria-expanded={comparing}
-					aria-controls="plan-comparison"
-					onclick={() => (comparing = !comparing)}
-				>
-					{workspace.t(comparing ? 'ui.ws.billing.hide_plans' : 'ui.ws.billing.change_plan')}
-				</Button>
-			</Card.Action>
+			{#if !tenant.billingExempt}
+				<Card.Action>
+					<Button
+						variant="outline"
+						aria-expanded={comparing}
+						aria-controls="plan-comparison"
+						onclick={() => (comparing = !comparing)}
+					>
+						{workspace.t(comparing ? 'ui.ws.billing.hide_plans' : 'ui.ws.billing.change_plan')}
+					</Button>
+				</Card.Action>
+			{/if}
 		</Card.Header>
 		<Card.Content class="grid gap-1 text-sm">
 			<p>{currentPlan.modules.map((module) => workspace.t(`ui.ws.module.${module}`)).join(' · ')}</p>
-			<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.billing.text', { seats: memberCount })}</p>
-			{#if tenant.cancelledAt}<p class="font-medium text-amber-800 dark:text-amber-300">
-					{workspace.t('ui.ws.billing.cancelled_state')}
-				</p>{/if}
+			{#if tenant.billingExempt}
+				<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.billing.exempt_text')}</p>
+				{#if tenant.billingNote}
+					<p class="text-muted-foreground text-xs">
+						{workspace.t('ui.ws.billing.exempt_note_label')}: {tenant.billingNote}
+					</p>
+				{/if}
+			{:else}
+				<p class="text-muted-foreground text-xs">{workspace.t('ui.ws.billing.text', { seats: memberCount })}</p>
+				{#if tenant.cancelledAt}<p class="font-medium text-amber-800 dark:text-amber-300">
+						{workspace.t('ui.ws.billing.cancelled_state')}
+					</p>{/if}
+			{/if}
 		</Card.Content>
 	</Card.Root>
-	<div id="plan-comparison" class="mb-3" hidden={!comparing}>
-		<PlanComparison {model} seats={memberCount} {highlight} />
-	</div>
+	{#if !tenant.billingExempt}
+		<div id="plan-comparison" class="mb-3" hidden={!comparing}>
+			<PlanComparison {model} seats={memberCount} {highlight} />
+		</div>
+	{/if}
 
-	{#if model.hostedBilling}<Button variant="outline" disabled={model.busy} onclick={() => model.openBilling()}>
+	{#if tenant.billingExempt}
+		<!-- Complimentary workspace: no Stripe checkout, card form or billing portal. -->
+	{:else if model.hostedBilling}<Button variant="outline" disabled={model.busy} onclick={() => model.openBilling()}>
 			{workspace.t('ui.ws.billing.portal')}
 		</Button>{:else}
 		<div class="grid grid-cols-1 items-start gap-3 xl:grid-cols-2">

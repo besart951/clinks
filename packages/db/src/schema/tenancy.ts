@@ -20,6 +20,8 @@ export interface TenantTable {
 	timeZone: Defaulted<string>;
 	plan: Defaulted<string>;
 	billingCycle: Defaulted<'monthly' | 'yearly'>;
+	billingExempt: Defaulted<boolean>;
+	billingNote: Defaulted<string>;
 	trialEndsAt: Date | null;
 	enabledModules: Defaulted<string[]>;
 	featureFlags: Defaulted<string[]>;

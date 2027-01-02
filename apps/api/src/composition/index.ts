@@ -13,6 +13,7 @@ import { InvoiceArchive } from '../services/finance/invoice-archive.ts';
 import { PartyService } from '../services/parties/merge.ts';
 import { RecordAccess } from '../services/parties/record-access.ts';
 import { ClientErrors } from '../services/client-errors.ts';
+import { PlatformTenants } from '../services/tenancy/platform.ts';
 import type { Context } from 'hono';
 import { type OpenedSession, sessionService } from '../services/auth/sessions.ts';
 import { callerOf, claimsOf, deliverSession } from '../http/session.ts';
@@ -45,6 +46,7 @@ export function createDependencies(services: Services, config: Pick<Config, 'TRU
 		parties: new PartyService(services),
 		recordAccess: new RecordAccess(services),
 		clientErrors: new ClientErrors(services),
+		platformTenants: new PlatformTenants(services),
 		sync: new SyncService(
 			services,
 			(scope, role) => new PlanWrites(services, scope, role),

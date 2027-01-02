@@ -1,5 +1,11 @@
 import type { TenantId } from '@clinks/domain/ids';
-import type { PlatformBackoffice, TenantOverview } from '../../data/account.ts';
+import type {
+	PlatformBackoffice,
+	PlatformCreatedTenant,
+	PlatformCreateTenantInput,
+	PlatformEntitlementChanges,
+	TenantOverview,
+} from '../../data/account.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace-context.ts';
 
@@ -9,7 +15,7 @@ type AdminContext = Pick<Workspace, 'changes' | 'run'> & {
 
 export const featureFlags = ['command_palette', 'beta_reports', 'assistant'] as const;
 
-/** Platform backoffice for the super administrator: tenants, feature flags, support access. */
+/** Platform backoffice for the super administrator: tenants, entitlements, feature flags, support access. */
 export class AdminModel {
 	readonly resource: Resource<TenantOverview[]>;
 	search = $state('');
@@ -24,6 +30,10 @@ export class AdminModel {
 		);
 	}
 
+	get canImpersonate(): boolean {
+		return Boolean(this.#platform.members);
+	}
+
 	get rows(): TenantOverview[] {
 		const query = this.search.trim().toLowerCase();
 		return (this.resource.data ?? []).filter((row) => !query || row.tenant.name.toLowerCase().includes(query));
@@ -35,8 +45,25 @@ export class AdminModel {
 		});
 	}
 
+	async updateEntitlements(tenantId: TenantId, changes: PlatformEntitlementChanges): Promise<boolean> {
+		const saved = await this.#workspace.run(() => this.#platform.updateEntitlements(tenantId, changes), {
+			success: 'ui.ws.admin.entitlements_saved',
+		});
+		if (saved) await this.resource.reload(true);
+		return saved !== null;
+	}
+
+	async createTenant(input: PlatformCreateTenantInput): Promise<PlatformCreatedTenant | null> {
+		const created = await this.#workspace.run(() => this.#platform.createTenant(input), {
+			success: 'ui.ws.admin.provision_created',
+		});
+		if (created) await this.resource.reload(true);
+		return created;
+	}
+
 	/** Support access: view the tenant as one of its administrators, clearly marked by a banner. */
 	async impersonate(tenantId: TenantId): Promise<boolean> {
+		if (!this.#platform.members) return false;
 		const members = await this.#platform.members(tenantId);
 		const target = members.find((member) => member.role.kind === 'administrator') ?? members[0];
 		if (!target) return false;

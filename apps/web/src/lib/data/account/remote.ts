@@ -5,6 +5,7 @@ import { remoteTeam } from './team.ts';
 import { remoteRoles } from './roles.ts';
 import { remoteProfile } from './profile.ts';
 import { remoteTenants } from './tenants.ts';
+import { remotePlatform } from './platform.ts';
 import { remoteStorage } from './storage.ts';
 
 export function remoteAccount(connection: AccountConnection): AccountOperations {
@@ -17,7 +18,7 @@ export function remoteAccount(connection: AccountConnection): AccountOperations 
 		...remoteProfile(connection),
 		...remoteTenants(connection, team.members),
 		...remoteStorage(client),
-		platform: null,
+		platform: remotePlatform(connection),
 		billing: {
 			kind: 'hosted',
 			link: (selection) =>

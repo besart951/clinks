@@ -22,6 +22,7 @@ async function applyPlan(tx: Tx, tenantId: string, current: SubscriptionState['c
 			revision: tx('revision', '+', 1),
 		}))
 		.where('id', '=', tenantId)
+		.where('billingExempt', '=', false)
 		.$if(!current, (q) => q.where((eb) => eb.or([eb('trialEndsAt', 'is', null), eb('trialEndsAt', '<=', now)])))
 		.executeTakeFirst();
 	if (updated.numUpdatedRows) await addRoleTemplates(tx, tenantId);
