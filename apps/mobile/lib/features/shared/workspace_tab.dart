@@ -17,8 +17,8 @@ enum WorkspaceTab {
     visits => grant.hasCare,
     appointments => grant.hasCalendar && !grant.hasCare,
     time => grant.can('time.track'),
-    contacts => grant.can('contacts.read') || grant.hasCare,
-    tasks => grant.can('planner.read'),
+    contacts => !grant.spitexFocused && (grant.can('contacts.read') || grant.hasCare),
+    tasks => !grant.spitexFocused && grant.can('planner.read'),
     start || more || messages || sync => true,
   };
 

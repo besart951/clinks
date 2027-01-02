@@ -576,6 +576,12 @@ export const work_time_blocks = new Table(
 		ends_at: column.text,
 		kind: column.text,
 		note: column.text,
+		start_lat: column.real,
+		start_lng: column.real,
+		start_accuracy_m: column.integer,
+		end_lat: column.real,
+		end_lng: column.real,
+		end_accuracy_m: column.integer,
 	},
 	{ indexes: { tenant: ['tenant_id'] } },
 );

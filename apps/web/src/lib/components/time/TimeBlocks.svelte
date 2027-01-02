@@ -5,6 +5,7 @@
 	import { timeOfDay } from '@clinks/domain/dates';
 	import type { WorkBlock } from '@clinks/domain/work-time';
 	import { Button } from '@clinks/ui/components/ui/button';
+	import StampLocationBadges from './StampLocationBadges.svelte';
 	import TimeBlockForm from './TimeBlockForm.svelte';
 	import { formatMinutes } from '#lib/features/time/time-format';
 	import { type TimeTracking } from '#lib/features/time/time-tracking.svelte';
@@ -67,7 +68,7 @@
 						</div>
 					{:else}
 						<div
-							class="flex min-h-12 items-center gap-x-3 gap-y-1 px-2 py-2 {block.kind === 'break'
+							class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-2 py-2 {block.kind === 'break'
 								? 'bg-amber-500/5'
 								: block.endsAt === null
 									? 'bg-emerald-500/5'
@@ -94,6 +95,7 @@
 								>
 									{block.note}
 								</span>{/if}
+							<StampLocationBadges {block} />
 							<span class="ms-auto flex items-center gap-1">
 								{#if !locked}<span class="reveal flex gap-0.5">
 										<Button

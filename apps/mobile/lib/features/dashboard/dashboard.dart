@@ -53,7 +53,7 @@ class Dashboard {
           t('hours'),
           () => go(WorkspaceTab.time),
         ),
-      if (calendar != null)
+      if (calendar != null && !vm.focused)
         stat('${summary.unassigned}', t('unassigned'), () {
           unassigned();
           go(calendar);
@@ -84,34 +84,37 @@ class Dashboard {
             children: cards,
           ),
         ),
-      panel([
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final minimum = MediaQuery.textScalerOf(context).scale(12) * 6.5;
-            final columns = (constraints.maxWidth / minimum).floor().clamp(
-              1,
-              shortcuts.length,
-            );
-            final perRow = columns == 3 && shortcuts.length == 4 ? 2 : columns;
-            return Wrap(
-              alignment: WrapAlignment.center,
-              runSpacing: 16,
-              children: [
-                for (final action in shortcuts)
-                  SizedBox(width: constraints.maxWidth / perRow, child: action),
-              ],
-            );
-          },
-        ),
-      ]),
-      title(t('action')),
-      panel([
-        if (pendingLogin) item(Icons.shield_outlined, t('login'), security),
-        if (!pendingLogin && notices.isEmpty && pending.isEmpty)
-          Text(t('nothing')),
-        for (final n in notices.take(3)) notice(n),
-        for (final task in pending.take(3)) taskRow(task),
-      ]),
+      if (!vm.focused)
+        panel([
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final minimum = MediaQuery.textScalerOf(context).scale(12) * 6.5;
+              final columns = (constraints.maxWidth / minimum).floor().clamp(
+                1,
+                shortcuts.length,
+              );
+              final perRow = columns == 3 && shortcuts.length == 4 ? 2 : columns;
+              return Wrap(
+                alignment: WrapAlignment.center,
+                runSpacing: 16,
+                children: [
+                  for (final action in shortcuts)
+                    SizedBox(width: constraints.maxWidth / perRow, child: action),
+                ],
+              );
+            },
+          ),
+        ]),
+      if (!vm.focused) ...[
+        title(t('action')),
+        panel([
+          if (pendingLogin) item(Icons.shield_outlined, t('login'), security),
+          if (!pendingLogin && notices.isEmpty && pending.isEmpty)
+            Text(t('nothing')),
+          for (final n in notices.take(3)) notice(n),
+          for (final task in pending.take(3)) taskRow(task),
+        ]),
+      ],
     ];
   }
 

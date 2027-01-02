@@ -123,20 +123,22 @@ class WorkspaceScaffold extends StatelessWidget {
         ),
       ),
       actions: [
-        IconButton(
-          tooltip: t('new'),
-          icon: const Icon(Icons.add_circle_outline),
-          onPressed: quick,
-        ),
-        IconButton(
-          tooltip: t('messages'),
-          onPressed: () => go(WorkspaceTab.messages),
-          icon: Badge.count(
-            count: unread,
-            isLabelVisible: unread > 0,
-            child: const Icon(Icons.notifications_none),
+        if (!grant.spitexFocused) ...[
+          IconButton(
+            tooltip: t('new'),
+            icon: const Icon(Icons.add_circle_outline),
+            onPressed: quick,
           ),
-        ),
+          IconButton(
+            tooltip: t('messages'),
+            onPressed: () => go(WorkspaceTab.messages),
+            icon: Badge.count(
+              count: unread,
+              isLabelVisible: unread > 0,
+              child: const Icon(Icons.notifications_none),
+            ),
+          ),
+        ],
       ],
     );
   }

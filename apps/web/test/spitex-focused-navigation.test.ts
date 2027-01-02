@@ -45,7 +45,7 @@ describe('focused Spitex workspace navigation', () => {
 		assert.equal(landingPath(session), '/dashboard');
 	});
 
-	it('shows only calendar, clients, team, and settings for a focused administrator', () => {
+	it('shows only calendar, team, time, clients, and settings for a focused administrator', () => {
 		const session = makeSession({
 			modules: ['contacts', 'calendar', 'documents', 'spitex', 'mail', 'finance', 'planner'],
 			permissions: [],
@@ -55,25 +55,34 @@ describe('focused Spitex workspace navigation', () => {
 		const items = visibleItems(session);
 		assert.deepEqual(
 			items.map((item) => item.path),
-			['/calendar', '/settings/team', '/spitex/clients', '/settings'],
+			['/calendar', '/settings/team', '/time', '/spitex/clients', '/settings'],
 		);
 		const clients = items.find((item) => item.path === '/spitex/clients')!;
 		assert.equal(navigationLabel(clients, session), 'ui.ws.spitex.clients');
 		assert.equal(landingPath(session), '/calendar?view=team');
 	});
 
-	it('shows only own released appointments and settings for focused care staff', () => {
-		const session = makeSession({
+	it('shows own released appointments, time tracking when permitted, and settings for focused care staff', () => {
+		const withTime = makeSession({
+			modules: ['contacts', 'calendar', 'documents', 'spitex'],
+			permissions: ['spitex.own.read', 'time.track'],
+			featureFlags: [spitexFocusedFlag],
+		});
+		assert.deepEqual(
+			visibleItems(withTime).map((item) => item.path),
+			['/calendar', '/time', '/settings'],
+		);
+		assert.equal(calendarAccess(withTime).ownOnly, true);
+		assert.equal(landingPath(withTime), '/calendar');
+
+		const visitsOnly = makeSession({
 			modules: ['contacts', 'calendar', 'documents', 'spitex'],
 			permissions: ['spitex.own.read'],
 			featureFlags: [spitexFocusedFlag],
 		});
-		const items = visibleItems(session);
 		assert.deepEqual(
-			items.map((item) => item.path),
+			visibleItems(visitsOnly).map((item) => item.path),
 			['/calendar', '/settings'],
 		);
-		assert.equal(calendarAccess(session).ownOnly, true);
-		assert.equal(landingPath(session), '/calendar');
 	});
 });

@@ -25,6 +25,13 @@ function fromSqlite(column: Column, value: unknown): unknown {
 		if (!Number.isInteger(num)) throw new RangeError(`Expected integer for ${column.column}`);
 		return num;
 	}
+	if (column.type === 'real') {
+		if (typeof value === 'boolean' || (typeof value === 'string' && value.trim() === ''))
+			throw new RangeError(`Expected number for ${column.column}`);
+		const num = Number(value);
+		if (!Number.isFinite(num)) throw new RangeError(`Expected finite number for ${column.column}`);
+		return num;
+	}
 	return value;
 }
 
@@ -32,7 +39,7 @@ function toSqlite(column: Column, value: unknown): string | number | null {
 	if (value === null || value === undefined) return null;
 	if (column.type === 'boolean') return value ? 1 : 0;
 	if (column.type === 'json') return JSON.stringify(value);
-	if (column.type === 'integer') return Number(value);
+	if (column.type === 'integer' || column.type === 'real') return Number(value);
 	return String(value);
 }
 

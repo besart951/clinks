@@ -1,5 +1,5 @@
 /** How a value is stored: Postgres type on the server, SQLite type on the client. */
-export type ColumnType = 'text' | 'uuid' | 'integer' | 'boolean' | 'json' | 'timestamp' | 'date';
+export type ColumnType = 'text' | 'uuid' | 'integer' | 'real' | 'boolean' | 'json' | 'timestamp' | 'date';
 
 export interface Column {
 	/** snake_case name in Postgres and SQLite. */

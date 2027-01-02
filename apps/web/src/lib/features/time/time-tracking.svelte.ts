@@ -50,8 +50,12 @@ export class TimeTracking implements TimeState {
 	constructor(workspace: TimeTrackingContext) {
 		this.#workspace = workspace;
 		this.resource = timeResource(workspace);
-		const { api } = workspace;
-		this.timer = new ClockActions(this, api.workBlocks);
+		const { api, platform } = workspace;
+		this.timer = new ClockActions(
+			this,
+			api.workBlocks,
+			platform?.location ? () => platform.location.current() : undefined,
+		);
 		this.blocks = new BlockActions(this, api.workBlocks);
 		this.days = new DayActions(this, api.workDays);
 		this.weeks = new WeekActions(this, api.workWeeks, this.timer);

@@ -195,6 +195,91 @@ describe('working time', () => {
 		);
 		assert.equal(seen.length, 0);
 	});
+	it('stores optional one-shot stamp coordinates and rejects invalid values', async () => {
+		const id = uuid();
+		const other = await api.administrator('time-loc-other@example.ch', 'Andere Spitex Standort');
+		const start = {
+			op: 'PUT',
+			table: 'work_time_blocks',
+			id,
+			data: {
+				user_id: staff.id,
+				date: '2026-12-08',
+				starts_at: '2026-12-08T07:30:00.000Z',
+				ends_at: null,
+				kind: 'work',
+				note: 'Start Tour',
+				start_lat: 47.136812,
+				start_lng: 7.246734,
+				start_accuracy_m: 15,
+			},
+		};
+		assert.equal((await write([start], staff.token)).status, 200);
+		assert.equal(
+			(
+				await write(
+					[
+						{
+							op: 'PATCH',
+							table: 'work_time_blocks',
+							id,
+							data: {
+								ends_at: '2026-12-08T12:00:00.000Z',
+								end_lat: 47.141234,
+								end_lng: 7.250987,
+								end_accuracy_m: 22,
+							},
+						},
+					],
+					staff.token,
+				)
+			).status,
+			200,
+		);
+		for (const userId of [staff.id, sub(admin.token)]) {
+			const row = await inScope(api.db, { tenantId: admin.tenantId, userId }, (tx) =>
+				tx
+					.selectFrom('work_time_blocks')
+					.select(['startLat', 'startLng', 'startAccuracyM', 'endLat', 'endLng', 'endAccuracyM'])
+					.where('id', '=', id)
+					.executeTakeFirstOrThrow(),
+			);
+			assert.deepEqual(row, {
+				startLat: 47.136812,
+				startLng: 7.246734,
+				startAccuracyM: 15,
+				endLat: 47.141234,
+				endLng: 7.250987,
+				endAccuracyM: 22,
+			});
+		}
+		const foreign = await inScope(api.db, { tenantId: other.tenantId, userId: sub(other.token) }, (tx) =>
+			tx.selectFrom('work_time_blocks').select('id').where('id', '=', id).execute(),
+		);
+		assert.equal(foreign.length, 0);
+
+		const badCases = [
+			{ start_lat: 91, start_lng: 7.2 },
+			{ start_lat: 47.1, start_lng: 181 },
+			{ start_lat: 47.1 },
+			{ start_lng: 7.2 },
+			{ start_accuracy_m: 10 },
+			{ end_lat: -95, end_lng: 7.2 },
+			{ end_accuracy_m: 10 },
+		];
+		for (const extra of badCases) {
+			assert.equal(
+				(
+					await write(
+						[{ ...block(staff.id, '2026-12-09'), data: { ...block(staff.id, '2026-12-09').data, ...extra } }],
+						staff.token,
+					)
+				).status,
+				400,
+			);
+		}
+	});
+
 	it('does not withdraw a week approved while the device was waiting to write', async () => {
 		const pending = week(staff.id);
 		pending.data.week_start = '2027-02-01';

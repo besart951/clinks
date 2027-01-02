@@ -13,18 +13,24 @@ export function writeModels(paths, emit) {
 	};
 	for (const [name, schema] of Object.entries(models)) {
 		const fields = Object.entries(schema.properties)
-			.filter(([key]) => name !== 'TenantSummary' || ['id', 'name', 'industry', 'enabledModules'].includes(key))
+			.filter(
+				([key]) =>
+					name !== 'TenantSummary' || ['id', 'name', 'industry', 'enabledModules', 'featureFlags'].includes(key),
+			)
 			.map(([key, prop]) => {
 				const optional = !schema.required.includes(key) || (Array.isArray(prop.type) && prop.type.includes('null'));
 				const kind = Array.isArray(prop.type) ? prop.type.find((type) => type !== 'null') : prop.type;
 				const type = { string: 'String', boolean: 'bool', array: 'List<String>' }[kind];
 				if (!type || (kind === 'array' && prop.items.type !== 'string')) throw Error('Unsupported property ' + key);
+				const defaultEmptyArray = name === 'TenantSummary' && key === 'featureFlags';
 				return {
 					key,
 					type: type + (optional ? '?' : ''),
 					value:
 						kind === 'array'
-							? `List<String>.unmodifiable(json['${key}'] as List)`
+							? defaultEmptyArray
+								? `List<String>.unmodifiable((json['${key}'] as List? ?? const []).cast<String>())`
+								: `List<String>.unmodifiable(json['${key}'] as List)`
 							: `json['${key}'] as ${type}${optional ? '?' : ''}`,
 				};
 			});

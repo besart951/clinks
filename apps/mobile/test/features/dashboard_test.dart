@@ -22,6 +22,8 @@ void main() {
               kind: 'work',
               start: clock.subtract(const Duration(minutes: 15)),
               end: null,
+              startLocation: null,
+              endLocation: null,
             ),
           ],
           targets: [(from: '2026-01-01', weekly: 2400)],

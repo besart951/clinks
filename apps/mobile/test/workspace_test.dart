@@ -160,18 +160,48 @@ void main() {
       }
       await repo.tasks.addTask('Kontrollbesuch', null, 'u');
       final d = DateTime(2026, 10, 1, 8);
+      await repo.time.clockChange(
+        'work',
+        d,
+        location: (lat: 47.136812, lng: 7.246734, accuracyM: 14),
+      );
       await repo.time.clockChange('work', d);
-      await repo.time.clockChange('work', d);
-      await repo.time.clockChange('break', d.add(const Duration(hours: 1)));
+      await repo.time.clockChange(
+        'break',
+        d.add(const Duration(hours: 1)),
+        location: (lat: 47.141234, lng: 7.250987, accuracyM: 19),
+      );
       final rows = await repo.watch().first.timeout(
         const Duration(seconds: 10),
       );
       expect(rows['work_time_blocks'], hasLength(2));
       expect(
         rows['work_time_blocks']!.first.keys,
-        unorderedEquals(['date', 'kind', 'starts_at', 'ends_at']),
+        unorderedEquals([
+          'date',
+          'kind',
+          'starts_at',
+          'ends_at',
+          'start_lat',
+          'start_lng',
+          'start_accuracy_m',
+          'end_lat',
+          'end_lng',
+          'end_accuracy_m',
+        ]),
       );
       final snapshot = WorkspaceSnapshot(repo.grant, rows);
+      final workBlock = snapshot.time.blocks.firstWhere(
+        (b) => b.kind == 'work',
+      );
+      expect(
+        workBlock.startLocation,
+        (lat: 47.136812, lng: 7.246734, accuracyM: 14),
+      );
+      expect(
+        workBlock.endLocation,
+        (lat: 47.141234, lng: 7.250987, accuracyM: 19),
+      );
       expect(snapshot.time.minutes(d, now: DateTime.now()), 60);
       expect(
         snapshot.tasks.where((task) => task.mine).single.title,

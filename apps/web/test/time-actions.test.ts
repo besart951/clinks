@@ -71,6 +71,57 @@ describe('switching the clock', () => {
 		await clock.startBreak();
 		expect(create).not.toHaveBeenCalled();
 	});
+	it('attaches one-shot coordinates on clock in and clock out and skips when unavailable', async () => {
+		const state = activeShift();
+		state.running = undefined as unknown as typeof state.running;
+		const create = vi.fn(async (input) =>
+			stamp<WorkBlock>({ id: newId<WorkBlockId>(), tenantId: state.tenantId, ...input }),
+		);
+		const update = vi.fn(async (_id, _rev, patch) => ({ ...state.running, ...patch }));
+		const startSpot = { lat: 47.136812, lng: 7.246734, accuracyM: 14 };
+		const endSpot = { lat: 47.139105, lng: 7.251208, accuracyM: 22 };
+		let currentSpot: { lat: number; lng: number; accuracyM: number | null } | null = startSpot;
+		const timer = new ClockActions(state, { create, update }, async () => currentSpot);
+
+		await timer.clockIn();
+		expect(create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				startLat: startSpot.lat,
+				startLng: startSpot.lng,
+				startAccuracyM: startSpot.accuracyM,
+			}),
+		);
+
+		state.running = { ...activeShift().running, kind: 'work' };
+		currentSpot = endSpot;
+		await timer.clockOut();
+		expect(update).toHaveBeenCalledWith(
+			state.running.id,
+			state.running.revision,
+			expect.objectContaining({
+				endLat: endSpot.lat,
+				endLng: endSpot.lng,
+				endAccuracyM: endSpot.accuracyM,
+			}),
+		);
+
+		currentSpot = null;
+		update.mockClear();
+		await timer.clockOut();
+		expect(update).toHaveBeenCalledExactlyOnceWith(state.running.id, state.running.revision, { endsAt: state.nowIso });
+	});
+	it('aborts clock write if tenant or user changes while waiting for location', async () => {
+		const state = activeShift();
+		const create = vi.fn();
+		const update = vi.fn();
+		const timer = new ClockActions(state, { create, update }, async () => {
+			state.tenantId = newId();
+			return { lat: 47.136812, lng: 7.246734, accuracyM: 10 };
+		});
+		await timer.clockOut();
+		expect(update).not.toHaveBeenCalled();
+		expect(create).not.toHaveBeenCalled();
+	});
 });
 
 it('submits the week that was selected before clocking out', async () => {

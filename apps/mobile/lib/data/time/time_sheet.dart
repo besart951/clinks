@@ -5,7 +5,18 @@ import '../rows.dart';
 const timeSources = [
   RecordSource(
     'work_time_blocks',
-    ['date', 'kind', 'starts_at', 'ends_at'],
+    [
+      'date',
+      'kind',
+      'starts_at',
+      'ends_at',
+      'start_lat',
+      'start_lng',
+      'start_accuracy_m',
+      'end_lat',
+      'end_lng',
+      'end_accuracy_m',
+    ],
     own: true,
     order: [ColumnOrder('starts_at', descending: true)],
   ),
@@ -24,6 +35,14 @@ const timeSources = [
     'weekly_target_minutes',
   ], own: true),
 ];
+
+StampLocation? _readLocation(RowData row, String prefix) {
+  final lat = (row['${prefix}_lat'] as num?)?.toDouble();
+  final lng = (row['${prefix}_lng'] as num?)?.toDouble();
+  if (lat == null || lng == null || !lat.isFinite || !lng.isFinite) return null;
+  final accuracy = (row['${prefix}_accuracy_m'] as num?)?.toInt();
+  return (lat: lat, lng: lng, accuracyM: accuracy);
+}
 
 TimeSheet readTimeSheet(Map<String, Rows> data) {
   final accounts = <int, AnnualBalance>{};
@@ -49,6 +68,8 @@ TimeSheet readTimeSheet(Map<String, Rows> data) {
           kind: row.text('kind'),
           start: row.instant('starts_at'),
           end: row['ends_at'] == null ? null : row.instant('ends_at'),
+          startLocation: _readLocation(row, 'start'),
+          endLocation: _readLocation(row, 'end'),
         ),
     ],
     targets: [

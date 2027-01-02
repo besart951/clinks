@@ -78,6 +78,34 @@ Zum Entsperren und zum Wiederöffnen einer gespeicherten Sitzung ist eine Bildsc
 
 Offene Änderungen und Aktenzugriffe bleiben über einen Neustart hinweg erhalten. Unter **Mehr → Abgleich** können abgelehnte Änderungen erneut gesendet oder nach Bestätigung verworfen werden. Ausstehende Aktenzugriffe können nicht verworfen werden. Offene Vorgänge blockieren den Mandantenwechsel und die Abmeldung.
 
+## Google Play Release
+
+Upload-Schlüssel ausserhalb des Repositories erzeugen (niemals einchecken):
+
+```sh
+keytool -genkey -v -keystore ~/clinks-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+`apps/mobile/android/key.properties` lokal anlegen (in `.gitignore`):
+
+```properties
+storeFile=/pfad/zu/clinks-upload.jks
+storePassword=<passwort>
+keyAlias=upload
+keyPassword=<passwort>
+```
+
+Alternativ die Umgebungsvariablen `CLINKS_ANDROID_KEYSTORE_PATH`, `CLINKS_ANDROID_KEYSTORE_PASSWORD`, `CLINKS_ANDROID_KEY_ALIAS` und `CLINKS_ANDROID_KEY_PASSWORD` setzen. Danach das App-Bundle für den Google Play Store bauen:
+
+```sh
+cd apps/mobile
+flutter build appbundle --release \
+  --dart-define=CLINKS_API=https://clinks.ch \
+  --dart-define=CLINKS_SYNC=https://clinks.ch/sync
+```
+
+Die Datei liegt unter `build/app/outputs/bundle/release/app-release.aab`.
+
 Das Sprachmodell Whisper Base INT8 läuft über sherpa-onnx mit deutscher Spracherkennung. Für Korrekturvorschläge kann zusätzlich Gemma 4 E2B über LiteRT-LM geladen werden. Beide Downloads sind freiwillig und werden gegen feste SHA-256-Prüfsummen geprüft. Ein Aufnahmeabschnitt dauert maximal 28 Sekunden. Die App verarbeitet PCM im Arbeitsspeicher. Vor dem Speichern den Text kontrollieren. Geänderte Wörter und Zahlen erfordern manuelle Bearbeitung. Bestätigte Einträge werden gemäss ihrem Ziel synchronisiert. Die Sprachmodelle können wieder entfernt werden.
 
 ## Optionale Push-Mitteilungen

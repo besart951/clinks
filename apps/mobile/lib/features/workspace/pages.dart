@@ -94,7 +94,8 @@ class WorkspacePages {
   }
 
   TaskView get tasks => TaskView(nav, vm.grant, vm.directory, services.tasks);
-  TimeView get time => TimeView(nav, vm.time, services.time, vm.now);
+  TimeView get time =>
+      TimeView(nav, vm.time, services.time, tools.location, tools.links, vm.now);
   AgendaView get agenda =>
       AgendaView(nav, vm.directory, tools.links, file.openFile);
   late final messages = Messages(nav, session.locale, services.markRead);
@@ -163,7 +164,9 @@ class WorkspacePages {
     ),
     WorkspaceTab.time => time.timePage(
       canScanReceipt:
-          vm.grant.can('finance.write') && vm.grant.can('documents.write'),
+          !vm.grant.spitexFocused &&
+          vm.grant.can('finance.write') &&
+          vm.grant.can('documents.write'),
       scan: scan,
     ),
     WorkspaceTab.tasks => tasks.tasks(vm.tasks),

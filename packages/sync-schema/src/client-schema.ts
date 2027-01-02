@@ -7,19 +7,20 @@ import {
 	type LocalTableName,
 } from './tables.ts';
 
-const sqliteType: { [type in ColumnType]: 'text' | 'integer' } = {
+const sqliteType: { [type in ColumnType]: 'text' | 'integer' | 'real' } = {
 	text: 'text',
 	uuid: 'text',
 	timestamp: 'text',
 	date: 'text',
 	json: 'text',
 	integer: 'integer',
+	real: 'real',
 	boolean: 'integer',
 };
 
 export interface ClientTable {
 	name: LocalTableName;
-	columns: readonly { name: string; type: 'text' | 'integer' }[];
+	columns: readonly { name: string; type: 'text' | 'integer' | 'real' }[];
 	tenantIndex: boolean;
 }
 

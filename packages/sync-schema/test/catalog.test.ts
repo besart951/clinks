@@ -53,7 +53,7 @@ it('preserves registration order and SQLite column types for both client generat
 			expect(table.columns, name).toEqual(
 				fields.map(({ column, type }) => ({
 					name: column,
-					type: type === 'boolean' || type === 'integer' ? 'integer' : 'text',
+					type: type === 'boolean' || type === 'integer' ? 'integer' : type === 'real' ? 'real' : 'text',
 				})),
 			);
 		}

@@ -59,6 +59,8 @@ String encodeLease(WorkspaceAccess grant, {String? scopeKey}) => jsonEncode({
     'name': grant.tenant.name,
     'industry': grant.tenant.industry,
     'enabledModules': grant.tenant.enabledModules,
+    if (grant.tenant.featureFlags.isNotEmpty)
+      'featureFlags': grant.tenant.featureFlags,
   },
   'user': grant.user,
   'role': grant.role,

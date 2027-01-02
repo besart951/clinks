@@ -18,20 +18,21 @@ List<Widget> more({
   required VoidCallback scan,
   required VoidCallback voice,
 }) => [
-  panel([
-    if (WorkspaceTab.tasks.available(grant))
-      item(Icons.task_alt, t('tasks'), () => go(WorkspaceTab.tasks)),
-    item(Icons.forum_outlined, t('chat'), () => showChat()),
-    if (grant.canScan)
-      item(Icons.document_scanner_outlined, t('scanner'), scan),
-    if (grant.canRecord)
-      item(Icons.keyboard_voice_outlined, t('voice'), () => voice()),
-    item(
-      Icons.notifications_none,
-      t('messages'),
-      () => go(WorkspaceTab.messages),
-    ),
-  ]),
+  if (!grant.spitexFocused)
+    panel([
+      if (WorkspaceTab.tasks.available(grant))
+        item(Icons.task_alt, t('tasks'), () => go(WorkspaceTab.tasks)),
+      item(Icons.forum_outlined, t('chat'), () => showChat()),
+      if (grant.canScan)
+        item(Icons.document_scanner_outlined, t('scanner'), scan),
+      if (grant.canRecord)
+        item(Icons.keyboard_voice_outlined, t('voice'), () => voice()),
+      item(
+        Icons.notifications_none,
+        t('messages'),
+        () => go(WorkspaceTab.messages),
+      ),
+    ]),
   panel([
     item(Icons.shield_outlined, t('security'), security),
     item(Icons.lock_outline, t('lock'), lock),

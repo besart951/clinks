@@ -10,9 +10,17 @@ export interface Platform {
 	files: FileStore;
 	qr: QrImages;
 	notifier: Notifier;
+	location: LocationProvider;
 	updater: Updater;
 	inbox: SharedInbox;
 	offline: OfflineFiles;
+}
+
+export type GeoPoint = { lat: number; lng: number; accuracyM: number | null };
+
+/** One-shot device location lookup; never tracks continuously and returns null when unavailable or denied. */
+export interface LocationProvider {
+	current(): Promise<GeoPoint | null>;
 }
 
 export interface QrImages {

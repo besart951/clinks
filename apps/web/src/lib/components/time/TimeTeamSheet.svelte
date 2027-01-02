@@ -7,6 +7,7 @@
 	import * as Sheet from '@clinks/ui/components/ui/sheet';
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
 	import StatusBadge from '#lib/components/common/StatusBadge.svelte';
+	import StampLocationBadges from './StampLocationBadges.svelte';
 	import { formatMinutes } from '#lib/features/time/time-format';
 	import { type TeamWeek } from '#lib/features/time/time-data';
 	import { type TimeTracking } from '#lib/features/time/time-tracking.svelte';
@@ -62,6 +63,9 @@
 		return {
 			balance: model.balance(date, person.id),
 			kind,
+			stamped: blocks.filter(
+				(b) => (b.startLat != null && b.startLng != null) || (b.endLat != null && b.endLng != null),
+			),
 			range: blocks.length
 				? `${timeOfDay(blocks[0].startsAt)} – ${last?.endsAt ? timeOfDay(last.endsAt) : workspace.t('ui.ws.time.running')}`
 				: '',
@@ -143,6 +147,20 @@
 										{/if}
 									</p>
 									{#if day.notes}<p class="text-muted-foreground truncate text-xs">{day.notes}</p>{/if}
+									{#if day.stamped.length}
+										<ul class="mt-1.5 grid gap-1">
+											{#each day.stamped as block (block.id)}
+												<li class="flex flex-wrap items-center gap-1.5 text-xs">
+													<span class="text-muted-foreground tabular-nums">
+														{timeOfDay(block.startsAt)} – {block.endsAt
+															? timeOfDay(block.endsAt)
+															: workspace.t('ui.ws.time.running')}
+													</span>
+													<StampLocationBadges {block} />
+												</li>
+											{/each}
+										</ul>
+									{/if}
 									{#if day.balance.missingBreak}
 										<div class="mt-1">
 											<StatusBadge tone="warning" label={workspace.t('ui.ws.time.break_short')} />
