@@ -5,6 +5,7 @@ import type { Invitation, Role } from '@clinks/domain/tenancy';
 import { roleAvailable } from '@clinks/domain/products';
 import { fieldAccess, type FieldAccess } from '@clinks/domain/field-mode';
 import type { Member } from '../../data/account.ts';
+import { isSpitexFocused } from '../shell/focused-spitex.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace-context.ts';
 import { type FormFeedback, FormSubmission } from '../../state/form-submission.svelte.ts';
@@ -121,8 +122,16 @@ export class TeamModel {
 		return member ? `${member.user.firstName} ${member.user.lastName}` : entry.target.label;
 	}
 
+	get defaultInviteRole(): Role | undefined {
+		const roles = this.resource.data?.roles ?? [];
+		if (isSpitexFocused(this.#workspace.session)) {
+			return roles.find((role) => role.template === 'spitex.care') ?? roles.find((role) => role.kind === 'user');
+		}
+		return roles.find((role) => role.kind === 'user');
+	}
+
 	async invite(): Promise<boolean> {
-		const roleId = (this.inviteRole || this.resource.data?.roles.find((role) => role.kind === 'user')?.id) as RoleId;
+		const roleId = (this.inviteRole || this.defaultInviteRole?.id) as RoleId;
 		const created = await this.#saving.attempt(
 			() => this.#workspace.account.invite(this.inviteEmail, roleId),
 			'ui.ws.team.invited',

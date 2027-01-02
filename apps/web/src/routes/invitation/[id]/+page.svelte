@@ -14,6 +14,7 @@
 	import FormField from '#lib/components/common/FormField.svelte';
 	import SkeletonRows from '#lib/components/common/SkeletonRows.svelte';
 	import type { InvitationDetails } from '@clinks/contracts/account/invitations';
+	import { landingPath } from '#lib/features/auth/landing';
 	import { href, navigate } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -56,13 +57,13 @@
 			const session = workspace.session;
 			if (accepted.signedInAs) {
 				await session.adopt(accepted.signedInAs, accepted.tenantId);
-				await navigate('/dashboard');
+				await navigate(landingPath(session));
 				return;
 			}
 			if (session.status === 'authenticated' && session.user?.email === details.email) {
 				await session.refresh();
 				await session.switchTenant(accepted.tenantId);
-				await navigate('/dashboard');
+				await navigate(landingPath(session));
 				return;
 			}
 			toast.success(workspace.t('ui.ws.invitation.accepted_login'));

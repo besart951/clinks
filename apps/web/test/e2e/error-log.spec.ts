@@ -48,7 +48,7 @@ test(
 		const search = page.getByRole('searchbox', { name: 'Mandant suchen' });
 		await search.fill('Stille Physio');
 		const row = page.getByRole('row').filter({ hasText: 'Stille Physio' });
-		await expect(row.getByRole('switch')).toHaveCount(3);
+		await expect(row.getByRole('switch')).toHaveCount(4);
 		const values = await row
 			.locator('dd')
 			.evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().top));
@@ -155,5 +155,62 @@ test(
 		await dialog.getByRole('button', { name: 'Fertig' }).click();
 		await expect(dialog).toBeHidden();
 		await expect(page.getByRole('row').filter({ hasText: 'Homecare24 Test' })).toBeVisible();
+	},
+);
+
+test(
+	'focused Spitex mode narrows sidebar, clients, and settings cleanly',
+	{ tag: ['@settings', '@layout'] },
+	async ({ page }) => {
+		await page.goto('/#/login');
+		await page.getByLabel('E-Mail-Adresse').fill('admin@clinks.ch');
+		await page.getByLabel('Passwort', { exact: true }).fill('demo1234');
+		await page.getByRole('button', { name: 'Anmelden' }).click();
+		await expect(page).toHaveURL(/#\/admin/);
+
+		const row = page.getByRole('row').filter({ hasText: 'Stille Spitex Seeland' });
+		await row.getByRole('switch', { name: /Fokussierte Spitex-Ansicht/ }).click();
+		await row.getByRole('button', { name: 'Als Admin ansehen' }).click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Als Admin ansehen' }).click();
+		await expect(page).toHaveURL(/#\/dashboard/);
+
+		const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
+		await expect(nav.getByRole('link', { name: 'Kalender' })).toBeVisible();
+		await expect(nav.getByRole('link', { name: 'Klient:innen' })).toBeVisible();
+		await expect(nav.getByRole('link', { name: 'Team' })).toBeVisible();
+		for (const hidden of [
+			'Übersicht',
+			'Kontakte',
+			'Dokumente',
+			'Verträge',
+			'Zeiterfassung',
+			'Finanzen',
+			'Mail',
+			'Auswertungen',
+			'Aktivitäten',
+		]) {
+			await expect(nav.getByRole('link', { name: hidden })).toHaveCount(0);
+		}
+
+		await nav.getByRole('link', { name: 'Klient:innen' }).click();
+		await expect(page).toHaveURL(/#\/spitex\/clients/);
+		await expect(page.getByRole('link', { name: 'Leistungen' })).toHaveCount(0);
+		await expect(page.getByRole('link', { name: 'Zeiterfassung' })).toHaveCount(0);
+
+		await page.getByRole('link', { name: 'Einstellungen' }).click();
+		await expect(page).toHaveURL(/#\/settings/);
+		const settingsNav = page.getByRole('navigation', { name: 'Einstellungen' });
+		await expect(settingsNav.getByRole('link', { name: 'Profil' })).toBeVisible();
+		await expect(settingsNav.getByRole('link', { name: 'Firma' })).toBeVisible();
+		await expect(settingsNav.getByRole('link', { name: 'Team' })).toBeVisible();
+		await expect(settingsNav.getByRole('link', { name: 'Rollen & Rechte' })).toBeVisible();
+		for (const hidden of ['Dokumentenspeicher', 'E-Mail', 'Abo & Rechnungen', 'Datenschutz']) {
+			await expect(settingsNav.getByRole('link', { name: hidden })).toHaveCount(0);
+		}
+
+		for (const width of [390, 1440]) {
+			await page.setViewportSize({ width, height: 900 });
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+		}
 	},
 );

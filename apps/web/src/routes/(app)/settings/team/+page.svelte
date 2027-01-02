@@ -23,6 +23,7 @@
 	import PersonAvatar from '#lib/components/common/PersonAvatar.svelte';
 	import ModuleGate from '#lib/components/common/ModuleGate.svelte';
 	import { TeamModel } from '#lib/features/settings/team.svelte';
+	import { isSpitexFocused } from '#lib/features/shell/focused-spitex';
 	import TeamSecurity from '#lib/components/settings/TeamSecurity.svelte';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import { type ConfirmRequest } from '#lib/state/confirmation';
@@ -36,13 +37,14 @@
 	import { useWorkspace } from '#lib/workspace.svelte';
 
 	// The settings panel can take a second column beside the sidebar. Keep one editor per value.
+	const workspace = useWorkspace();
+	const focused = $derived(isSpitexFocused(workspace.session));
 	let listWidth = $state(0);
 	const roleColumn = $derived(listWidth >= 448);
 	const jobColumn = $derived(listWidth >= 640);
-	const targetColumn = $derived(listWidth >= 860);
+	const targetColumn = $derived(!focused && listWidth >= 860);
 	const accessColumn = $derived(listWidth >= 720);
 	let pending: HTMLHeadingElement;
-	const workspace = useWorkspace();
 	const model = new TeamModel(workspace);
 	const targets = new TargetTimes(workspace);
 	// The page is for whoever manages the team; the API checks the right again on every change.
@@ -92,7 +94,7 @@
 				<UserPlus class="size-4" />{workspace.t('ui.invite_user')}
 			</Button>{/snippet}
 	</PageHeader>
-	{#if workspace.session.can('settings.manage')}<TeamSecurity />{/if}
+	{#if !focused && workspace.session.can('settings.manage')}<TeamSecurity />{/if}
 	<AsyncView resource={model.resource}>
 		{#snippet children({ invitations, roles })}
 			{@const active = (model.resource.data?.members ?? []).filter(
@@ -164,7 +166,7 @@
 							{#snippet roleAndHours()}
 								<div class="grid min-w-0 grid-cols-1 justify-items-start gap-1 text-xs">
 									{@render memberRole()}
-									{#if !targetColumn}{@render memberTarget()}{/if}
+									{#if !focused && !targetColumn}{@render memberTarget()}{/if}
 								</div>
 							{/snippet}
 							<Table.Row class={member.membership.status === 'inactive' ? 'opacity-60' : ''}>
@@ -256,7 +258,7 @@
 					</Table.Body>
 				</Table.Root>
 			</div>
-			<TeamHistory {model} />
+			{#if !focused}<TeamHistory {model} />{/if}
 			<Card.Root>
 				<Card.Header>
 					<h2
@@ -321,7 +323,7 @@
 					field={{
 						searchable: true,
 						id: 'inv-role',
-						placeholder: model.resource.data?.roles.find((role) => role.kind === 'user')?.name,
+						placeholder: model.defaultInviteRole?.name,
 					}}
 					bind:value={model.inviteRole}
 					options={model.assignableRoles().map((role) => ({ value: role.id, label: role.name }))}

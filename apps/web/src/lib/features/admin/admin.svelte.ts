@@ -13,7 +13,7 @@ type AdminContext = Pick<Workspace, 'changes' | 'run'> & {
 	readonly session: Pick<Workspace['session'], 'impersonate'>;
 };
 
-export const featureFlags = ['command_palette', 'beta_reports', 'assistant'] as const;
+export const featureFlags = ['command_palette', 'beta_reports', 'assistant', 'spitex_focused'] as const;
 
 /** Platform backoffice for the super administrator: tenants, entitlements, feature flags, support access. */
 export class AdminModel {

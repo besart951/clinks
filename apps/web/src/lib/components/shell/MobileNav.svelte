@@ -7,7 +7,13 @@
 	import { actionBar } from '@clinks/ui/kit/action-bar';
 	import { NotificationsModel } from '#lib/features/notifications/notifications.svelte';
 
-	import { allNavigationItems, canNavigate, isNavigationActive } from '#lib/features/shell/navigation-items';
+	import { isSpitexFocused } from '#lib/features/shell/focused-spitex';
+	import {
+		allNavigationItems,
+		canNavigate,
+		isNavigationActive,
+		navigationLabel,
+	} from '#lib/features/shell/navigation-items';
 	import { href, routePath } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -19,13 +25,20 @@
 	onMount(() => notifications.resource.connect());
 	/** The places most used on a phone, in this order; a role only gets the ones it may open. */
 	const preferred = ['/calendar', '/contacts', '/spitex/clients', '/physio', '/mail', '/documents'];
-	const items = $derived([
-		{ path: '/dashboard', label: 'ui.ws.nav.dashboard', icon: LayoutDashboard },
-		...preferred
-			.flatMap((path) => allNavigationItems.filter((item) => item.path === path))
-			.filter((item) => canNavigate(item, session))
-			.slice(0, 3),
-	]);
+	const focusedPreferred = ['/calendar', '/spitex/clients', '/settings/team'];
+	const items = $derived(
+		isSpitexFocused(session)
+			? focusedPreferred
+					.flatMap((path) => allNavigationItems.filter((item) => item.path === path))
+					.filter((item) => canNavigate(item, session))
+			: [
+					{ path: '/dashboard', label: 'ui.ws.nav.dashboard', icon: LayoutDashboard },
+					...preferred
+						.flatMap((path) => allNavigationItems.filter((item) => item.path === path))
+						.filter((item) => canNavigate(item, session))
+						.slice(0, 3),
+				],
+	);
 </script>
 
 <nav
@@ -37,7 +50,7 @@
 	{#each items as item (item.path)}
 		<a href={href(item.path)} aria-current={isNavigationActive(item, routePath(page.url)) ? 'page' : undefined}>
 			<span class="mark"><item.icon class="size-5" aria-hidden="true" /></span>
-			{workspace.t(item.label)}
+			{workspace.t(navigationLabel(item, session))}
 		</a>
 	{/each}
 	<a
