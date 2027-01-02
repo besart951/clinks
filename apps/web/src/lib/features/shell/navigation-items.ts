@@ -20,11 +20,14 @@ import { contractAreas } from '../contracts/access';
 import { mediaAreas } from '../media/access';
 import SquareKanban from '@lucide/svelte/icons/square-kanban';
 import { calendarAccess, taskBoardPath } from '../calendar/calendar-views';
+import { focusedNavPaths, isSpitexFocused } from './focused-spitex.ts';
 export interface NavigationItem {
 	path: string;
 	/** The section the item stands for, when it opens on one of its pages (Spitex › Klient:innen). */
 	section?: string;
 	label: string;
+	/** Alternative label when the tenant uses the focused Spitex view. */
+	focusedLabel?: string;
 	icon: Component<{ class?: string }>;
 	module?: ModuleKey;
 	permission?: Permission;
@@ -34,6 +37,8 @@ export interface NavigationItem {
 	/** Shown when the person gets a view of the calendar: the whole calendar or their own visits. */
 	calendar?: boolean;
 	insights?: boolean;
+	/** Shown only when the tenant uses the focused Spitex view. */
+	focusedOnly?: boolean;
 	shortcut?: string;
 }
 
@@ -65,6 +70,14 @@ export const navigationGroups: NavigationGroup[] = [
 				module: 'calendar',
 				calendar: true,
 				shortcut: 'k',
+			},
+			{
+				path: '/settings/team',
+				label: 'ui.ws.settings.team',
+				icon: Users,
+				permission: 'team.manage',
+				focusedOnly: true,
+				shortcut: 'u',
 			},
 			{ path: '/mail', label: 'ui.ws.module.mail', icon: Mail, module: 'mail', permission: 'mail.read', shortcut: 'm' },
 			{ path: '/time', label: 'ui.ws.time.title', icon: Clock, permission: 'time.track', shortcut: 'z' },
@@ -99,6 +112,7 @@ export const navigationGroups: NavigationGroup[] = [
 				path: '/spitex/clients',
 				section: '/spitex',
 				label: 'ui.ws.module.spitex',
+				focusedLabel: 'ui.ws.spitex.clients',
 				icon: House,
 				module: 'spitex',
 				permission: 'spitex.read',
@@ -154,11 +168,29 @@ export function isNavigationActive(item: Pick<NavigationItem, 'path' | 'section'
 	return path === item.path || path === root || path.startsWith(`${root}/`) || path.startsWith(`${item.path}/`);
 }
 
+/** The display label for an item, narrowed in the focused Spitex view. */
+export function navigationLabel(
+	item: Pick<NavigationItem, 'label' | 'focusedLabel'>,
+	session: Parameters<typeof isSpitexFocused>[0],
+): string {
+	return isSpitexFocused(session) && item.focusedLabel ? item.focusedLabel : item.label;
+}
+
 /** A destination is available when the workspace includes its module and the role grants its permission. */
 export function canNavigate(
-	item: Pick<NavigationItem, 'module' | 'permission' | 'contracts' | 'media' | 'calendar' | 'insights'>,
-	session: { can(permission: Permission): boolean; hasModule(module: ModuleKey): boolean },
+	item: Pick<NavigationItem, 'module' | 'permission' | 'contracts' | 'media' | 'calendar' | 'insights'> & {
+		path?: string;
+		focusedOnly?: boolean;
+	},
+	session: {
+		can(permission: Permission): boolean;
+		hasModule(module: ModuleKey): boolean;
+		tenant?: { featureFlags: readonly string[] } | null;
+	},
 ): boolean {
+	const focused = isSpitexFocused(session);
+	if (item.focusedOnly && !focused) return false;
+	if (focused && item.path && !focusedNavPaths.has(item.path)) return false;
 	return (
 		(!item.insights || insightAccess(session).available) &&
 		(!item.contracts || contractAreas(session).length > 0) &&

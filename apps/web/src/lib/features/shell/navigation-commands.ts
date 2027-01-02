@@ -2,11 +2,15 @@ import type { PartyReader } from '../../data/parties/directory.ts';
 import type { Workspace } from '../../workspace-context.ts';
 import { taskBoardPath } from '../calendar/calendar-views.ts';
 import type { CommandEntry } from './command-search.svelte.ts';
-import { allNavigationItems, canNavigate } from './navigation-items.ts';
+import { isSpitexFocused } from './focused-spitex.ts';
+import { allNavigationItems, canNavigate, navigationLabel } from './navigation-items.ts';
 
-type NavigationContext = Pick<PartyReader, 'session'> & Pick<Workspace, 't'>;
+type NavigationContext = Pick<Workspace, 't'> & {
+	readonly session: PartyReader['session'] & { tenant?: { featureFlags: readonly string[] } | null };
+};
 
 export function navigationCommands({ session, t }: NavigationContext): CommandEntry[] {
+	const focused = isSpitexFocused(session);
 	const actions = (
 		[
 			['new-contact', 'ui.ws.command.new_contact', '/contacts?new=1', 'contacts', 'contacts.write', undefined],
@@ -23,7 +27,10 @@ export function navigationCommands({ session, t }: NavigationContext): CommandEn
 			['new-invoice', 'ui.ws.command.new_invoice', '/finance/invoices/new', 'finance', 'finance.write', undefined],
 		] as const
 	)
-		.filter(([, , , module, permission]) => canNavigate({ module, permission }, session))
+		.filter(
+			([id, , , module, permission]) =>
+				(!focused || id === 'new-appointment') && canNavigate({ module, permission }, session),
+		)
 		.map(([id, label, path, , , create]) => ({
 			id,
 			group: 'actions' as const,
@@ -37,7 +44,7 @@ export function navigationCommands({ session, t }: NavigationContext): CommandEn
 		.map((item) => ({
 			id: `page-${item.path}`,
 			group: 'pages' as const,
-			label: t(item.label),
+			label: t(navigationLabel(item, session)),
 			detail: '',
 			path: item.path,
 		}));

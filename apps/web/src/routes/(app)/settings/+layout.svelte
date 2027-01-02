@@ -18,6 +18,7 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Check from '@lucide/svelte/icons/check';
 	import * as DropdownMenu from '@clinks/ui/components/ui/dropdown-menu';
+	import { focusedSettingsPaths, isSpitexFocused } from '#lib/features/shell/focused-spitex';
 	import { href, navigate, routePath } from '#lib/navigation';
 	import { useWorkspace } from '#lib/workspace.svelte';
 
@@ -38,16 +39,17 @@
 		{ path: '/settings/privacy', label: 'ui.ws.settings.privacy', icon: Lock },
 	];
 	const visible = $derived(
-		items.filter((item) =>
-			item.path === '/settings/media'
+		items.filter((item) => {
+			if (isSpitexFocused(workspace.session) && !focusedSettingsPaths.has(item.path)) return false;
+			return item.path === '/settings/media'
 				? configurableMediaScopes(workspace).length > 0
 				: item.path === '/settings/tariffs'
 					? workspace.session.hasModule('physio') && workspace.session.can('finance.read')
 					: item.path === '/settings/booking'
 						? workspace.session.hasModule('physio') &&
 							(workspace.session.can('booking.manage') || workspace.session.can('calendar.write'))
-						: !item.permission || workspace.session.can(item.permission),
-		),
+						: !item.permission || workspace.session.can(item.permission);
+		}),
 	);
 	const current = $derived(routePath(page.url));
 	const active = $derived(visible.find((item) => item.path === current));

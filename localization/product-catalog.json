@@ -8890,6 +8890,10 @@
         "de-CH": "Assistent",
         "en-US": "Assistant"
       },
+      "ui.ws.admin.flag_spitex_focused": {
+        "de-CH": "Fokussierte Spitex-Ansicht",
+        "en-US": "Focused home-care view"
+      },
       "ui.ws.admin.flag_saved": {
         "de-CH": "Feature-Flag gespeichert",
         "en-US": "Feature flag saved"

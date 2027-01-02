@@ -21,8 +21,10 @@
 		canNavigate,
 		isNavigationActive,
 		navigationGroups,
+		navigationLabel,
 		type NavigationItem,
 	} from '#lib/features/shell/navigation-items';
+	import { isSpitexFocused } from '#lib/features/shell/focused-spitex';
 	import { NavBadges, type NavBadge } from '#lib/features/shell/nav-badges.svelte';
 	import LocalePicker from '../common/LocalePicker.svelte';
 	import TrialNote from './TrialNote.svelte';
@@ -58,7 +60,10 @@
 			}))
 			.filter((group) => group.items.length > 0),
 	);
-	const settingsActive = $derived(routePath(page.url).startsWith('/settings'));
+	const settingsActive = $derived(
+		routePath(page.url).startsWith('/settings') &&
+			!(isSpitexFocused(session) && routePath(page.url).startsWith('/settings/team')),
+	);
 
 	function active(item: NavigationItem) {
 		return isNavigationActive(item, routePath(page.url));
@@ -181,11 +186,11 @@
 							href={href(item.path)}
 							onclick={closeOnMobile}
 							aria-current={active(item) ? 'page' : undefined}
-							title={rail ? workspace.t(item.label) : undefined}
+							title={rail ? workspace.t(navigationLabel(item, session)) : undefined}
 							class="{entry} {rail ? 'justify-center' : ''}"
 						>
 							<item.icon class={entryIcon} />
-							<span class="flex-1 truncate {rail ? 'sr-only' : ''}">{workspace.t(item.label)}</span>
+							<span class="flex-1 truncate {rail ? 'sr-only' : ''}">{workspace.t(navigationLabel(item, session))}</span>
 							{#if badge && rail}
 								<span
 									class="absolute top-1 right-1 size-2 rounded-full {badge.tone === 'attention'
