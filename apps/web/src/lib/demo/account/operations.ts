@@ -67,7 +67,15 @@ export function demoAccount(
 			authorize: () => authorize('billing.manage'),
 			mutateTenant: (action, changes) => mutateTenant('billing.manage', action, changes),
 		}),
-		platform: demoPlatform(db, access.requireSuperAdministrator, localize),
+		platform: demoPlatform({
+			db,
+			requireSuperAdministrator: access.requireSuperAdministrator,
+			requireUser: access.requireUser,
+			localize,
+			insertRole: roles.insertRole,
+			addTemplates: roles.addTemplates,
+			insertInvitation: invitations.insertInvitation,
+		}),
 		...demoStorage({
 			db,
 			localize,

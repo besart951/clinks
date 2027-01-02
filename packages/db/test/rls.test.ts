@@ -1575,11 +1575,11 @@ it('lets super administrators read tenant metadata and counts without exposing f
 		assert.ok(visible.includes(tenantA));
 		assert.ok(visible.includes(tenantB));
 		const counts = (
-			await sql<{ tenant_id: string; members: number; contacts: number; invoices: number }>`
+			await sql<{ tenantId: string; members: number; contacts: number; invoices: number }>`
 				SELECT * FROM public.platform_tenant_counts()
 			`.execute(tx)
 		).rows;
-		const rowB = counts.find((row) => row.tenant_id === tenantB);
+		const rowB = counts.find((row) => row.tenantId === tenantB);
 		assert.ok(rowB);
 		assert.equal(rowB.members, 1);
 		assert.ok(rowB.contacts >= 1);

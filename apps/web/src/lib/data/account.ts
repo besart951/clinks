@@ -130,12 +130,45 @@ export interface PlatformEntitlementChanges {
 	featureFlags?: string[];
 }
 
+export interface PlatformCreateTenantInput {
+	name: string;
+	industry: Tenant['industry'];
+	plan: PlanCode;
+	enabledModules: Tenant['enabledModules'];
+	billingExempt: boolean;
+	billingNote: string;
+	brandColor?: string;
+	locale?: 'de-CH' | 'en-US';
+	timeZone?: 'Europe/Zurich' | 'Europe/Berlin' | 'Europe/Vienna';
+	address?: Tenant['address'];
+	vatNumber?: string;
+	administrators: { email: string; firstName: string }[];
+	sendInvitations: boolean;
+	welcomeMessage: string;
+}
+
+export interface PlatformProvisionedInvitation {
+	id: string;
+	email: string;
+	firstName: string;
+	roleName: string;
+	expiresAt: string;
+	link: string;
+	sent: boolean;
+}
+
+export interface PlatformCreatedTenant {
+	tenant: Tenant;
+	invitations: PlatformProvisionedInvitation[];
+}
+
 /** The platform backoffice of a super administrator: every workspace, its entitlements and feature flags. */
 export interface PlatformBackoffice {
 	tenants(): Promise<TenantOverview[]>;
 	members?(tenantId: TenantId): Promise<Member[]>;
 	setFeatureFlag(tenantId: TenantId, flag: string, enabled: boolean): Promise<Tenant>;
 	updateEntitlements(tenantId: TenantId, changes: PlatformEntitlementChanges): Promise<Tenant>;
+	createTenant(input: PlatformCreateTenantInput): Promise<PlatformCreatedTenant>;
 }
 
 export interface StorageOperations {

@@ -1,5 +1,11 @@
 import type { TenantId } from '@clinks/domain/ids';
-import type { PlatformBackoffice, PlatformEntitlementChanges, TenantOverview } from '../../data/account.ts';
+import type {
+	PlatformBackoffice,
+	PlatformCreatedTenant,
+	PlatformCreateTenantInput,
+	PlatformEntitlementChanges,
+	TenantOverview,
+} from '../../data/account.ts';
 import { Resource } from '../../state/resource.svelte.ts';
 import type { Workspace } from '../../workspace-context.ts';
 
@@ -45,6 +51,14 @@ export class AdminModel {
 		});
 		if (saved) await this.resource.reload(true);
 		return saved !== null;
+	}
+
+	async createTenant(input: PlatformCreateTenantInput): Promise<PlatformCreatedTenant | null> {
+		const created = await this.#workspace.run(() => this.#platform.createTenant(input), {
+			success: 'ui.ws.admin.provision_created',
+		});
+		if (created) await this.resource.reload(true);
+		return created;
 	}
 
 	/** Support access: view the tenant as one of its administrators, clearly marked by a banner. */

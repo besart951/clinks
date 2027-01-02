@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import Plus from '@lucide/svelte/icons/plus';
 	import UserCog from '@lucide/svelte/icons/user-cog';
 	import Building from '@lucide/svelte/icons/building';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import { Badge } from '@clinks/ui/components/ui/badge';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import ProvisionTenantDialog from '#lib/components/admin/ProvisionTenantDialog.svelte';
 	import TenantEntitlementsDialog from '#lib/components/admin/TenantEntitlementsDialog.svelte';
 	import { type ConfirmRequest } from '#lib/state/confirmation';
 	import ResponsiveTable, { type Column } from '#lib/components/common/ResponsiveTable.svelte';
@@ -31,6 +33,7 @@
 
 	let confirm = $state<ConfirmRequest | null>(null);
 	let editing = $state<Tenant | null>(null);
+	let provisioning = $state(false);
 	const usageFields = [
 		{ label: 'ui.ws.settings.team', key: 'members' },
 		{ label: 'ui.ws.module.contacts', key: 'contacts' },
@@ -111,7 +114,12 @@
 		<h2 class="flex items-center gap-2 text-sm font-semibold">
 			<Building class="size-4" aria-hidden="true" />{workspace.t('ui.tenants')}
 		</h2>
-		<SearchInput bind:value={model.search} label={workspace.t('ui.ws.admin.search')} class="w-full sm:w-72" />
+		<div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+			<SearchInput bind:value={model.search} label={workspace.t('ui.ws.admin.search')} class="w-full sm:w-72" />
+			<Button size="sm" class="max-sm:w-full" onclick={() => (provisioning = true)}>
+				<Plus class="size-4" aria-hidden="true" />{workspace.t('ui.ws.admin.provision_action')}
+			</Button>
+		</div>
 	</header>
 	<AsyncView resource={model.resource}>
 		{#if model.rows.length}
@@ -127,4 +135,9 @@
 	tenant={editing}
 	onclose={() => (editing = null)}
 	onsave={(changes) => (editing ? model.updateEntitlements(editing.id, changes) : Promise.resolve(false))}
+/>
+<ProvisionTenantDialog
+	open={provisioning}
+	onclose={() => (provisioning = false)}
+	oncreate={(input) => model.createTenant(input)}
 />

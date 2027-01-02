@@ -89,7 +89,53 @@ export const platformTenantEntitlementsUpdate = z
 	})
 	.partial();
 
+export const platformInitialAdmin = z.strictObject({
+	email: z.email().trim().toLowerCase().max(254),
+	firstName: z.string().trim().max(100).default(''),
+});
+
+export const platformCreateTenantRequest = z.strictObject({
+	name: z.string().trim().min(1).max(200),
+	industry: z.enum(industries),
+	plan: z.enum(['starter', 'team', 'business']).default('business'),
+	enabledModules: z.array(z.enum(moduleKeys)).max(moduleKeys.length),
+	billingExempt: z.boolean().default(false),
+	billingNote: z.string().trim().max(500).default(''),
+	trialEndsAt: z.iso.datetime().nullable().default(null),
+	featureFlags: z.array(z.string().trim().min(1).max(64)).max(32).default([]),
+	brandColor: z
+		.string()
+		.regex(/^#[a-f0-9]{6}$/iu)
+		.default('#0f766e'),
+	locale: z.enum(['de-CH', 'en-US']).default('de-CH'),
+	timeZone: z.enum(['Europe/Zurich', 'Europe/Berlin', 'Europe/Vienna']).default('Europe/Zurich'),
+	address: address.optional(),
+	vatNumber: z.string().trim().max(50).default(''),
+	administrators: z.array(platformInitialAdmin).max(10).default([]),
+	sendInvitations: z.boolean().default(true),
+	welcomeMessage: z.string().trim().max(500).default(''),
+});
+
+export const platformProvisionedInvitation = z.object({
+	id: uuid,
+	email: z.string(),
+	firstName: z.string(),
+	roleName: z.string(),
+	expiresAt: z.iso.datetime(),
+	link: z.string(),
+	sent: z.boolean(),
+});
+
+export const platformCreatedTenant = z.object({
+	tenant: tenantDto,
+	invitations: z.array(platformProvisionedInvitation),
+});
+
 export type TenantDto = z.infer<typeof tenantDto>;
 export type CreateTenantRequest = z.input<typeof createTenantRequest>;
 export type PlatformTenantOverview = z.infer<typeof platformTenantOverview>;
 export type PlatformTenantEntitlementsUpdate = z.input<typeof platformTenantEntitlementsUpdate>;
+export type PlatformInitialAdmin = z.input<typeof platformInitialAdmin>;
+export type PlatformCreateTenantRequest = z.input<typeof platformCreateTenantRequest>;
+export type PlatformProvisionedInvitation = z.infer<typeof platformProvisionedInvitation>;
+export type PlatformCreatedTenant = z.infer<typeof platformCreatedTenant>;

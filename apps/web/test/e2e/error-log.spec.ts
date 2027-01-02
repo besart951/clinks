@@ -115,3 +115,45 @@ test(
 		await expect(page.getByRole('button', { name: 'Abo wechseln' })).toHaveCount(0);
 	},
 );
+
+test(
+	'super administrator provisions a complimentary tenant with administrator invitations',
+	{ tag: ['@settings', '@layout'] },
+	async ({ page }) => {
+		await page.goto('/#/login');
+		await page.getByLabel('E-Mail-Adresse').fill('admin@clinks.ch');
+		await page.getByLabel('Passwort', { exact: true }).fill('demo1234');
+		await page.getByRole('button', { name: 'Anmelden' }).click();
+		await expect(page).toHaveURL(/#\/admin/);
+
+		await page.getByRole('button', { name: 'Mandant erstellen' }).click();
+		const dialog = page.getByRole('dialog');
+		await expect(dialog.getByText('Neuen Mandanten bereitstellen')).toBeVisible();
+		await dialog.getByLabel('Mandantenname').fill('Homecare24 Test');
+		await dialog.getByLabel('Interne Begründung').fill('Partnerlizenz');
+		await dialog.getByLabel('Strasse').fill('Martinsbruggstrasse');
+		await dialog.getByLabel('Nr.').fill('85');
+		await dialog.getByLabel('PLZ').fill('9016');
+		await dialog.getByLabel('Ort').fill('St. Gallen');
+		await dialog.getByLabel('Vorname').first().fill('Aulona');
+		await dialog.getByLabel('E-Mail-Adresse').first().fill('owner-a@example.ch');
+		await dialog.getByRole('button', { name: 'Administrator hinzufügen' }).click();
+		await dialog.getByLabel('Vorname').nth(1).fill('Besmir');
+		await dialog.getByLabel('E-Mail-Adresse').nth(1).fill('owner-b@example.ch');
+		await dialog.getByRole('button', { name: 'Mandant bereitstellen' }).click();
+
+		await expect(dialog.getByText('«Homecare24 Test» ist bereit')).toBeVisible();
+		await expect(dialog.getByText('Aulona · owner-a@example.ch')).toBeVisible();
+		await expect(dialog.getByText('Besmir · owner-b@example.ch')).toBeVisible();
+		await expect(dialog.getByRole('button', { name: 'Link kopieren' })).toHaveCount(2);
+
+		for (const width of [390, 1440]) {
+			await page.setViewportSize({ width, height: 900 });
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+		}
+
+		await dialog.getByRole('button', { name: 'Fertig' }).click();
+		await expect(dialog).toBeHidden();
+		await expect(page.getByRole('row').filter({ hasText: 'Homecare24 Test' })).toBeVisible();
+	},
+);

@@ -1,4 +1,10 @@
-import { platformTenantEntitlementsUpdate, platformTenantOverview, tenantDto } from '@clinks/contracts/account/tenant';
+import {
+	platformCreatedTenant,
+	platformCreateTenantRequest,
+	platformTenantEntitlementsUpdate,
+	platformTenantOverview,
+	tenantDto,
+} from '@clinks/contracts/account/tenant';
 import { z } from 'zod';
 import type { RouteDeps } from '../composition/index.ts';
 import { body, json, route, type Router } from './helpers.ts';
@@ -19,6 +25,20 @@ export function registerPlatformRoutes(
 			true,
 		),
 		async (c) => c.json(await platformTenants.list(c.var.claims), 200),
+	);
+
+	me.openapi(
+		route(
+			{
+				method: 'post',
+				path: '/platform/tenants',
+				tags: ['platform'],
+				request: body(platformCreateTenantRequest),
+				responses: { 201: json(platformCreatedTenant) },
+			},
+			true,
+		),
+		async (c) => c.json(await platformTenants.create(c.var.claims, c.req.valid('json'), caller(c)), 201),
 	);
 
 	me.openapi(

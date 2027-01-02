@@ -162,3 +162,102 @@ it('lets super administrators manage complimentary tenant entitlements and prote
 	assert.equal(after.plan, 'business');
 	assert.ok(after.enabledModules.includes('spitex'));
 });
+
+it('lets super administrators provision a complimentary tenant with administrator invitations', async () => {
+	const regularAdmin = await api.administrator('regular-provision@example.ch', 'Regular AG');
+	const platformUser = await api.administrator('platform-provision@example.ch', 'Platform Provision');
+	const platformRecord = await api.owner
+		.updateTable('users')
+		.set({ globalRole: 'super_administrator' })
+		.where('email', '=', 'platform-provision@example.ch')
+		.returning('id')
+		.executeTakeFirstOrThrow();
+
+	const payload = {
+		name: 'Homecare24',
+		industry: 'spitex',
+		plan: 'business',
+		enabledModules: ['contacts', 'calendar', 'documents', 'spitex', 'planner', 'finance', 'mail'],
+		billingExempt: true,
+		billingNote: 'Partnerlizenz',
+		address: { street: 'Martinsbruggstrasse', houseNumber: '85', zip: '9016', city: 'St. Gallen' },
+		vatNumber: 'CHE-479.411.150',
+		administrators: [
+			{ email: 'owner-a@example.ch', firstName: 'Aulona' },
+			{ email: 'owner-b@example.ch', firstName: 'Besmir' },
+			{ email: 'OWNER-A@example.ch', firstName: 'Duplicate' },
+		],
+		sendInvitations: true,
+	};
+
+	// Unauthenticated and regular tenant administrators are refused.
+	assert.equal((await api.client().call('POST', '/platform/tenants', { body: payload })).status, 401);
+	assert.equal(
+		(await regularAdmin.browser.call('POST', '/platform/tenants', { token: regularAdmin.token, body: payload })).status,
+		403,
+	);
+
+	// Super administrator provisions the workspace and gets two deduplicated invitation links.
+	const created = await platformUser.browser.call('POST', '/platform/tenants', {
+		token: platformUser.token,
+		body: payload,
+	});
+	assert.equal(created.status, 201);
+	const body = created.body as {
+		tenant: {
+			id: string;
+			name: string;
+			industry: string;
+			plan: string;
+			billingExempt: boolean;
+			vatNumber: string;
+			address: { street: string; houseNumber: string; zip: string; city: string };
+		};
+		invitations: { id: string; email: string; firstName: string; roleName: string; link: string; sent: boolean }[];
+	};
+	assert.equal(body.tenant.name, 'Homecare24');
+	assert.equal(body.tenant.industry, 'spitex');
+	assert.equal(body.tenant.plan, 'business');
+	assert.equal(body.tenant.billingExempt, true);
+	assert.equal(body.tenant.vatNumber, 'CHE-479.411.150');
+	assert.equal(body.tenant.address.city, 'St. Gallen');
+	assert.equal(body.invitations.length, 2);
+	assert.ok(body.invitations.every((item) => item.sent && item.roleName === 'Administrator'));
+
+	// Super administrator is NOT added as a member or employee party of the provisioned tenant.
+	const memberships = await api.owner
+		.selectFrom('memberships')
+		.select('id')
+		.where('tenantId', '=', body.tenant.id)
+		.where('userId', '=', platformRecord.id)
+		.execute();
+	assert.equal(memberships.length, 0);
+	const parties = await api.owner.selectFrom('parties').select('id').where('tenantId', '=', body.tenant.id).execute();
+	assert.equal(parties.length, 0);
+
+	// Personalized invitation emails were sent with the redesigned layout.
+	const mailA = api.mailer.last('owner-a@example.ch');
+	const mailB = api.mailer.last('owner-b@example.ch');
+	assert.ok(mailA.html && mailB.html);
+	assert.match(mailA.html, /Guten Tag Aulona,/);
+	assert.match(mailA.html, /Homecare24/);
+	assert.match(mailA.html, /Administrator/);
+	assert.match(mailA.html, /Martinsbruggstrasse 85/);
+	assert.match(mailB.html, /Guten Tag Besmir,/);
+
+	// Invited administrator inspects and accepts the invitation, landing directly inside Homecare24.
+	const token = api.linkTokenIn('owner-a@example.ch');
+	const details = await api.client().call('GET', `/invitations/${token}`);
+	assert.equal(details.status, 200);
+	assert.equal((details.body as { tenantName: string }).tenantName, 'Homecare24');
+	assert.equal((details.body as { roleName: string }).roleName, 'Administrator');
+	assert.equal((details.body as { hasAccount: boolean }).hasAccount, false);
+
+	const accepted = await api.client().call('POST', `/invitations/${token}/accept`, {
+		body: { firstName: 'Aulona', lastName: 'Example', password: 'correct-horse-battery' },
+	});
+	assert.equal(accepted.status, 200);
+	const acceptedBody = accepted.body as { tenantId: string; session: { accessToken: string } };
+	assert.equal(acceptedBody.tenantId, body.tenant.id);
+	assert.ok(acceptedBody.session.accessToken);
+});

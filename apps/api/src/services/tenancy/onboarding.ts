@@ -80,7 +80,7 @@ export class Onboarding {
 }
 
 /** A new workspace starts with the label groups of its industry (`labelSuggestionsFor`), all of them its own data. */
-async function addLabelSuggestions(tx: Tx, tenantId: string, industry: Industry, modules: readonly ModuleKey[]) {
+export async function addLabelSuggestions(tx: Tx, tenantId: string, industry: Industry, modules: readonly ModuleKey[]) {
 	for (const [position, suggestion] of labelSuggestionsFor(industry, modules).entries()) {
 		const groupId = uuid();
 		await tx

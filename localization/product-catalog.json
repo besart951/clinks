@@ -8774,6 +8774,110 @@
         "de-CH": "Ablauf entfernen",
         "en-US": "Remove expiry"
       },
+      "ui.ws.admin.provision_action": {
+        "de-CH": "Mandant erstellen",
+        "en-US": "Create tenant"
+      },
+      "ui.ws.admin.provision_title": {
+        "de-CH": "Neuen Mandanten bereitstellen",
+        "en-US": "Provision new tenant"
+      },
+      "ui.ws.admin.provision_description": {
+        "de-CH": "Richten Sie einen Arbeitsbereich vorab ein und erstellen Sie persönliche Einladungslinks für die Geschäftsleitung.",
+        "en-US": "Pre-configure a workspace and generate personal invitation links for its administrators."
+      },
+      "ui.ws.admin.provision_created": {
+        "de-CH": "Mandant erstellt",
+        "en-US": "Tenant created"
+      },
+      "ui.ws.admin.provision_industry": {
+        "de-CH": "Branche",
+        "en-US": "Industry"
+      },
+      "ui.ws.admin.provision_admins": {
+        "de-CH": "Erste Administratoren",
+        "en-US": "Initial administrators"
+      },
+      "ui.ws.admin.provision_admins_hint": {
+        "de-CH": "Diese Personen erhalten persönliche Einladungslinks als Administrator. Sie selbst werden nicht als Mitglied hinzugefügt.",
+        "en-US": "These people receive personal administrator invitation links. You are not added as a member."
+      },
+      "ui.ws.admin.provision_add_admin": {
+        "de-CH": "Administrator hinzufügen",
+        "en-US": "Add administrator"
+      },
+      "ui.ws.admin.provision_remove_admin": {
+        "de-CH": "Administrator entfernen",
+        "en-US": "Remove administrator"
+      },
+      "ui.ws.admin.provision_welcome": {
+        "de-CH": "Persönliche Nachricht (optional)",
+        "en-US": "Personal message (optional)"
+      },
+      "ui.ws.admin.provision_send_invites": {
+        "de-CH": "Einladungs-E-Mails direkt versenden",
+        "en-US": "Send invitation emails immediately"
+      },
+      "ui.ws.admin.provision_send_invites_hint": {
+        "de-CH": "Wenn ausgeschaltet, werden die Links nur erzeugt und hier zum Kopieren angezeigt.",
+        "en-US": "When disabled, links are only generated and shown here for copying."
+      },
+      "ui.ws.admin.provision_submit": {
+        "de-CH": "Mandant bereitstellen",
+        "en-US": "Provision tenant"
+      },
+      "ui.ws.admin.provision_result_title": {
+        "de-CH": "«{tenant}» ist bereit",
+        "en-US": "“{tenant}” is ready"
+      },
+      "ui.ws.admin.provision_result_text": {
+        "de-CH": "Teilen oder versenden Sie die persönlichen Einladungslinks. Jeder Link ist 72 Stunden gültig und einmal einlösbar.",
+        "en-US": "Share or send the personal invitation links. Each link is valid for 72 hours and can be used once."
+      },
+      "ui.ws.admin.provision_result_empty": {
+        "de-CH": "Es wurden keine Einladungen erstellt.",
+        "en-US": "No invitations were created."
+      },
+      "ui.ws.admin.provision_sent": {
+        "de-CH": "E-Mail gesendet",
+        "en-US": "Email sent"
+      },
+      "ui.ws.admin.provision_link_only": {
+        "de-CH": "Nur Link",
+        "en-US": "Link only"
+      },
+      "ui.ws.admin.provision_copied": {
+        "de-CH": "Kopiert",
+        "en-US": "Copied"
+      },
+      "ui.ws.admin.provision_copy_failed": {
+        "de-CH": "Kopieren fehlgeschlagen",
+        "en-US": "Copy failed"
+      },
+      "ui.ws.admin.provision_done": {
+        "de-CH": "Fertig",
+        "en-US": "Done"
+      },
+      "ui.ws.admin.provision_address_street": {
+        "de-CH": "Strasse",
+        "en-US": "Street"
+      },
+      "ui.ws.admin.provision_address_number": {
+        "de-CH": "Nr.",
+        "en-US": "No."
+      },
+      "ui.ws.admin.provision_address_zip": {
+        "de-CH": "PLZ",
+        "en-US": "ZIP"
+      },
+      "ui.ws.admin.provision_address_city": {
+        "de-CH": "Ort",
+        "en-US": "City"
+      },
+      "ui.ws.admin.provision_vat": {
+        "de-CH": "UID / MWST-Nummer (optional)",
+        "en-US": "UID / VAT number (optional)"
+      },
       "ui.ws.admin.flag_command_palette": {
         "de-CH": "Befehlspalette",
         "en-US": "Command palette"
@@ -12387,12 +12491,20 @@
         "en-US": "Shrink the time axis (Ctrl + mouse wheel)"
       },
       "mail.invite.subject": {
-        "de-CH": "Deine Einladung zu {tenant} auf CLinks",
-        "en-US": "Your invitation to {tenant} on CLinks"
+        "de-CH": "Einladung zu {tenant} auf CLinks",
+        "en-US": "Invitation to {tenant} on CLinks"
+      },
+      "mail.invite.preheader": {
+        "de-CH": "Ihr Zugang zu {tenant} auf CLinks (Rolle: {role}) ist bereit.",
+        "en-US": "Your access to {tenant} on CLinks (role: {role}) is ready."
+      },
+      "mail.invite.eyebrow": {
+        "de-CH": "Persönliche Einladung",
+        "en-US": "Personal invitation"
       },
       "mail.invite.heading": {
-        "de-CH": "Deine Einladung zu CLinks",
-        "en-US": "Your invitation to CLinks"
+        "de-CH": "Willkommen bei {tenant}",
+        "en-US": "Welcome to {tenant}"
       },
       "mail.invite.greeting": {
         "de-CH": "Guten Tag",
@@ -12403,12 +12515,52 @@
         "en-US": "Hello {name}"
       },
       "mail.invite.body": {
-        "de-CH": "{tenant} lädt dich zu CLinks ein. Deine Rolle im Team ist «{role}».",
-        "en-US": "{tenant} has invited you to CLinks. Your team role is “{role}”."
+        "de-CH": "Ihr Arbeitsbereich bei {tenant} auf CLinks ist bereit. Sie wurden mit der Rolle «{role}» eingeladen.",
+        "en-US": "Your workspace at {tenant} on CLinks is ready. You have been invited with the role “{role}”."
+      },
+      "mail.invite.label_workspace": {
+        "de-CH": "Organisation",
+        "en-US": "Workspace"
+      },
+      "mail.invite.label_role": {
+        "de-CH": "Rolle",
+        "en-US": "Role"
+      },
+      "mail.invite.label_validity": {
+        "de-CH": "Gültigkeit",
+        "en-US": "Validity"
+      },
+      "mail.invite.validity_value": {
+        "de-CH": "72 Stunden",
+        "en-US": "72 hours"
+      },
+      "mail.invite.steps_heading": {
+        "de-CH": "So starten Sie in weniger als einer Minute:",
+        "en-US": "Get started in under a minute:"
+      },
+      "mail.invite.step_open": {
+        "de-CH": "Persönlichen Einladungslink öffnen",
+        "en-US": "Open your personal invitation link"
+      },
+      "mail.invite.step_setup": {
+        "de-CH": "Namen bestätigen und eigenes Passwort festlegen",
+        "en-US": "Confirm your name and set your personal password"
+      },
+      "mail.invite.step_start": {
+        "de-CH": "Direkt im Arbeitsbereich von {tenant} loslegen",
+        "en-US": "Start working right away in {tenant}"
+      },
+      "mail.invite.fallback": {
+        "de-CH": "Falls die Schaltfläche nicht funktioniert, kopieren Sie diesen Link in Ihren Browser:",
+        "en-US": "If the button does not work, copy this link into your browser:"
       },
       "mail.invite.expiry": {
-        "de-CH": "Dein persönlicher Link ist 72 Stunden gültig.",
-        "en-US": "Your personal link is valid for 72 hours."
+        "de-CH": "Dieser persönliche Einladungslink ist 72 Stunden gültig und kann einmal verwendet werden.",
+        "en-US": "This personal invitation link is valid for 72 hours and can be used once."
+      },
+      "mail.invite.security_note": {
+        "de-CH": "Bitte geben Sie diesen Link nicht weiter. Falls Sie diese Einladung nicht erwartet haben, können Sie diese E-Mail einfach ignorieren.",
+        "en-US": "Please do not forward this link. If you did not expect this invitation, you can safely ignore this email."
       },
       "mail.invite.footer": {
         "de-CH": "Versendet über CLinks für {tenant}",

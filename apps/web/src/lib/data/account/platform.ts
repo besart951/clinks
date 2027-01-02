@@ -1,6 +1,12 @@
 import type { TenantId } from '@clinks/domain/ids';
 import type { Tenant } from '@clinks/domain/tenancy';
-import type { PlatformBackoffice, PlatformEntitlementChanges, TenantOverview } from '../account.ts';
+import type {
+	PlatformBackoffice,
+	PlatformCreatedTenant,
+	PlatformCreateTenantInput,
+	PlatformEntitlementChanges,
+	TenantOverview,
+} from '../account.ts';
 import type { AccountConnection } from './connection.ts';
 
 export function remotePlatform({ db, caller, client, refreshAccount }: AccountConnection): PlatformBackoffice {
@@ -23,5 +29,10 @@ export function remotePlatform({ db, caller, client, refreshAccount }: AccountCo
 			return save(tenantId, { featureFlags: [...flags] });
 		},
 		updateEntitlements: (tenantId: TenantId, changes: PlatformEntitlementChanges) => save(tenantId, changes),
+		async createTenant(input: PlatformCreateTenantInput): Promise<PlatformCreatedTenant> {
+			const created = await client.request<PlatformCreatedTenant>('POST', '/platform/tenants', input);
+			db.touch('tenants');
+			return created;
+		},
 	};
 }

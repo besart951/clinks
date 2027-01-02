@@ -15,7 +15,7 @@ RETURNS TABLE(tenant_id uuid, members integer, contacts integer, invoices intege
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = pg_catalog
 AS $$
 	SELECT
 		t.id,
