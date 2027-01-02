@@ -1569,6 +1569,15 @@ it('lets super administrators read tenant metadata and counts without exposing f
 		assert.equal(denied.numUpdatedRows, 0n);
 	});
 
+	const expectedMembers = (
+		await owner
+			.selectFrom('memberships')
+			.select((eb) => eb.fn.countAll<string>().as('count'))
+			.where('tenantId', '=', tenantB)
+			.where('status', '=', 'active')
+			.executeTakeFirstOrThrow()
+	).count;
+
 	// Super administrator can list all tenant metadata and integer counts, but still sees zero foreign parties.
 	await inScope(app, { tenantId: null, userId: superAdmin }, async (tx) => {
 		const visible = (await tx.selectFrom('tenants').select('id').execute()).map((row) => row.id);
@@ -1581,7 +1590,7 @@ it('lets super administrators read tenant metadata and counts without exposing f
 		).rows;
 		const rowB = counts.find((row) => row.tenantId === tenantB);
 		assert.ok(rowB);
-		assert.equal(rowB.members, 1);
+		assert.equal(rowB.members, Number(expectedMembers));
 		assert.ok(rowB.contacts >= 1);
 		assert.deepEqual(await tx.selectFrom('parties').select('id').where('id', '=', foreignParty).execute(), []);
 	});
