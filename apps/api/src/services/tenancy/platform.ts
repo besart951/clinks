@@ -6,7 +6,7 @@ import type {
 	TenantDto,
 } from '@clinks/contracts/account/tenant';
 import { publicRoutes, webLink } from '@clinks/contracts/public-links';
-import { inScope, type Tx } from '@clinks/db/scope';
+import { asTenantSystem, inScope, type Tx } from '@clinks/db/scope';
 import type { ModuleKey } from '@clinks/domain/modules';
 import { administratorPermissions, userPermissions } from '@clinks/domain/permissions';
 import { sql } from 'kysely';
@@ -148,7 +148,9 @@ export class PlatformTenants {
 				.execute();
 
 			await addRoleTemplates(tx, tenantId);
-			await addLabelSuggestions(tx, tenantId, input.industry, enabledModules);
+			await asTenantSystem(tx, { tenantId, userId: claims.sub }, () =>
+				addLabelSuggestions(tx, tenantId, input.industry, enabledModules),
+			);
 
 			const issued: {
 				id: string;

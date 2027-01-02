@@ -125,7 +125,7 @@ it('lets super administrators manage complimentary tenant entitlements and prote
 		body: { plan: 'business', cycle: 'monthly' },
 	});
 	assert.equal(checkout.status, 409);
-	assert.equal((checkout.body as { code: string }).code, 'error.billing.exempt');
+	assert.equal((checkout.body as { error: { code: string } }).error.code, 'error.billing.exempt');
 	const portal = await tenantAdmin.browser.call('POST', '/billing/portal', { token: tenantAdmin.token });
 	assert.equal(portal.status, 409);
 
